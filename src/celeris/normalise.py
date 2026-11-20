@@ -146,3 +146,27 @@ def period_str(year: int, month: int) -> str:
 
 def to_period(s: pd.Series) -> pd.Series:
     return pd.PeriodIndex(s, freq="M")
+
+
+def map_customers(raw_names, canonical) -> pd.DataFrame:
+    """Map every raw customer spelling to one canonical name.
+
+    Scores use rapidfuzz WRatio on `customer_key`. Returns one row per raw
+    spelling with the best match, its score and the margin to the runner-up,
+    so ambiguous mappings can be reviewed.
+    """
+    from rapidfuzz import fuzz, process
+
+    canon_keys = {customer_key(c): c for c in canonical}
+    keys = list(canon_keys)
+    rows = []
+    for raw in pd.unique(pd.Series(list(raw_names), dtype="object")):
+        k = customer_key(raw)
+        if k == "":
+            rows.append((raw, None, 0.0, 0.0))
+            continue
+        res = process.extract(k, keys, scorer=fuzz.ratio, limit=2)
+        best, s1 = res[0][0], res[0][1]
+        s2 = res[1][1] if len(res) > 1 else 0.0
+        rows.append((raw, canon_keys[best], float(s1), float(s1 - s2)))
+    return pd.DataFrame(rows, columns=["raw", "canonical", "score", "margin"])
