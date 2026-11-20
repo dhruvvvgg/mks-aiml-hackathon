@@ -181,11 +181,12 @@ and the total (0) and between the rows and the total (0).
 - EOL run-down: between a successor's launch and the predecessor's EOL, the predecessor is
   forecast at 0.58 of its normal level, the mean share over the six past replacements
   (range 0.35-0.90).
-- Launches with no history (PMP-020, PTC-029, THM-012, 10 series): family x region median level of
-  the 636 series launched since 2019-06 (mean of every month from age 6 on) times the pooled
-  launch curve (16% of the level in the launch month, 46% in month 2, 79% in month 6, about 100%
-  by month 10). Backtest on 5,622 cold-start rows: WAPE about 0.65, bias about -10%. This is the
-  weakest part of the forecast and is flagged.
+- Launches with no history (PMP-020, PTC-029, THM-012, 10 series): level = family x region median of
+  the last-12-month mean of established series (age 24 months or more), shaped by the launch curve
+  pooled over the 636 series launched since 2019-06 (16% of the eventual level in the launch month,
+  46% in month 2, 79% in month 6, about 100% by month 10). Backtest on the 230 series that started
+  after an origin: see "New launches" in docs/generated/BACKTEST.md (WAPE about 0.65, bias about -7%).
+  This is the weakest part of the forecast and every launch series is on the exception list.
 - Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): the measured effect of the only
   analogue, the Nexon Europe strike (0.22, no rebound), is applied explicitly to the model's normal
   forecast for those months. Recurring holidays (North America July, Europe August, Lunar New

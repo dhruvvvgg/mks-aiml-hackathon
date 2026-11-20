@@ -93,7 +93,7 @@ not shipments, unless stated.
   about 0.58 of its normal level once its successor launches, then nothing after EOL. 156 test rows
   after EOL are zero.
 - New products ramp slowly: 16% of their eventual level in the launch month and 79% by month 6.
-  The planned launches are forecast at 1,386 (PMP-020), 1,124 (PTC-029) and 698 (THM-012) units in
+  The planned launches are forecast at 1,387 (PMP-020), 1,129 (PTC-029) and 735 (THM-012) units in
   the window.
 
 ## 7. Where the forecast can be trusted
@@ -111,8 +111,8 @@ not shipments, unless stated.
 
 `outputs/exception_list.parquet` lists 118 series with the reason and the number behind it: 62
 affected by the Orion shutdown, 18 in EOL run-down, 16 lost accounts, 15 with no clear ordering
-pattern, 11 whose forecast is far from the last 19 months, 10 new launches and 3 with very wide
-ranges.
+pattern, 13 with very wide ranges, 11 whose forecast is far from the last 19 months and 10 new
+launches (a series can appear under more than one reason).
 
 ## 9. Risk in the forecast window (November 2026 - May 2028)
 

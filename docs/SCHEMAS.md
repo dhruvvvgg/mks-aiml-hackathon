@@ -579,8 +579,10 @@ Rows: 24
 |---|---|---|
 | level | large_string |  |
 | h_bucket | large_string |  |
+| sigma_month | double |  |
+| sigma_level | double |  |
+| sigma | double |  |
 | ratio_q10 | double |  |
-| ratio_q50 | double |  |
 | ratio_q90 | double |  |
 | coverage_loo | double |  |
 
@@ -624,8 +626,6 @@ Rows: 280
 
 Launch curve, launch levels, overlap share learned from history.
 
-(not produced yet)
-
 ## `outputs/level_model_test.parquet`
 
 Out-of-sample test of family level models (flat vs macro vs momentum).
@@ -644,28 +644,70 @@ Rows: 7
 
 Final forecast, one row per test row.
 
-(not produced yet)
+Rows: 58,219
+
+| column | type | meaning |
+|---|---|---|
+| Date | large_string |  |
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| Family_Code | large_string |  |
+| Product_Family | large_string |  |
+| Business_Unit | large_string |  |
+| SKU_Description | large_string |  |
+| Customer_Name | large_string |  |
+| Sales_Channel | large_string |  |
+| Powertrain_Application | large_string |  |
+| h | int64 |  |
+| p10 | double | P10 units |
+| p50 | double | P50 units (unrounded) |
+| p90 | double | P90 units |
+| point_forecast | int64 | integer submitted value (rounded p50) |
+| model | large_string | which model produced the row |
+| eol_zeroed | bool | zero by rule 5 |
+| lifecycle_flag | large_string | eol_zero / pre_launch_zero / eol_rundown / '' |
+| new_launch | bool | no history, launch model |
+| event_adjusted | large_string | planned event adjustment applied |
+| dormant | bool | lost account (forecast 0) |
+| cyc_k | double |  |
+| cycle | double | cycle-model forecast |
+| lgb_l1 | double |  |
+| lgb_tweedie | double |  |
+| anchor | double | family level factor |
+| lgb_with_shutdown_flag | double | model output had the shutdown flag been fed to it |
+| price_assumed | double | 2026 list price with the 2027 and 2028 January increases |
+| revenue_p50_usd | double | point_forecast x price_assumed |
 
 ## `outputs/forecast_hierarchy.parquet`
 
 Coherent bottom-up aggregates by level (total, family, region, channel, customer, family_region) and month, with aggregate P10/P90 from backtest error ratios.
 
-(not produced yet)
+Rows: 1,368
+
+| column | type | meaning |
+|---|---|---|
+| level | large_string |  |
+| key | large_string |  |
+| Date | large_string |  |
+| h | int64 |  |
+| p10 | double |  |
+| p50 | int64 | sum of row point forecasts |
+| p90 | double |  |
+| p50_raw | double |  |
+| revenue_p50_usd | double |  |
+| row_p10_sum | double | sum of row P10 (too wide as an aggregate interval; for reference) |
+| row_p90_sum | double |  |
 
 ## `outputs/forecast_checks.json`
 
 Coherence and sanity checks of the forecast.
 
-(not produced yet)
-
 ## `outputs/forecast_sanity.json`
 
 Forecast sanity checks by segment, horizon and event.
-
-(not produced yet)
 
 ## `submission.csv`
 
 Date, SKU_ID, Region, Units_Sold_Forecast (integer).
 
-(not produced yet)
+Columns: Date, SKU_ID, Region, Units_Sold_Forecast
