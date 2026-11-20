@@ -14,7 +14,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from .cycles import cycle_regimes
+from .cycles import cycle_regimes, expected_order
 from .paths import CLEAN, OUT
 
 SHORTAGE = ("2021-03", "2022-09")
@@ -136,10 +136,10 @@ def unconstrained_demand(panel: pd.DataFrame, stock: pd.DataFrame) -> tuple[pd.D
     con = p["demand_flag"].isin(["stockout_listed", "stockout_estimated"])
     lost = (p.loc[con, "demand"] - p.loc[con, "Units_Sold"]).clip(lower=0)
     val["lost_demand_units"] = {
-        "listed_months": float(lost[p.loc[con, "demand_flag"] == "stockout_listed"].sum()),
+        "listed_months_unmet_in_month": float(lost[p.loc[con, "demand_flag"] == "stockout_listed"].sum()),
+        "listed_months_never_shipped": float(stock.Lost_Units.sum()),
         "estimated_unlisted_months": float(lost[p.loc[con, "demand_flag"] == "stockout_estimated"].sum()),
         "backorder_double_count_removed": float((p.loc[adj, "Units_Sold"] - p.loc[adj, "demand"]).sum()),
-        "listed_lost_units_column": float(stock.Lost_Units.sum()),
     }
     rev = p["Unit_Price_USD"] if "Unit_Price_USD" in p else None
     if rev is not None:
@@ -171,20 +171,19 @@ def attach_cycle(p: pd.DataFrame, cyc: pd.DataFrame) -> pd.DataFrame:
     p = p.sort_values(KEY + ["t"]).reset_index(drop=True)
     c = cyc.sort_values(KEY + ["start"])
     m = pd.merge_asof(p[["t"] + KEY].reset_index().sort_values("t"),
-                      c[KEY + ["start", "k", "phase"]].sort_values("start"),
+                      c[KEY + ["start", "k", "mask"]].sort_values("start"),
                       left_on="t", right_on="start", by=KEY, direction="backward")
     m = m.set_index("index").sort_index()
     p["cycle_k"] = m["k"].fillna(0).astype(int).values
-    p["cycle_phase"] = m["phase"].fillna(0).astype(int).values
+    p["cycle_mask"] = m["mask"].fillna(0).astype(int).values
     # months before the first regime start belong to the first regime
-    first = c.groupby(KEY).first()[["k", "phase"]]
+    first = c.groupby(KEY).first()[["k", "mask"]]
     nof = m["k"].isna().values
     if nof.any():
         f = p.loc[nof, KEY].join(first, on=KEY)
         p.loc[nof, "cycle_k"] = f["k"].fillna(0).astype(int).values
-        p.loc[nof, "cycle_phase"] = f["phase"].fillna(0).astype(int).values
-    k = p.cycle_k.clip(lower=1)
-    p["in_phase"] = np.where(p.cycle_k > 0, (p.t % k) == p.cycle_phase, True)
+        p.loc[nof, "cycle_mask"] = f["mask"].fillna(0).astype(int).values
+    p["in_phase"] = expected_order(p.t.values, p.cycle_k.values, p.cycle_mask.values)
     return p
 
 
@@ -205,7 +204,7 @@ def fill_missing(p: pd.DataFrame) -> pd.DataFrame:
             if not g.at[i, "in_phase"]:
                 p.at[i, "demand_filled"] = 0.0
                 continue
-            same = g[(g["t"] % k == g.at[i, "t"] % k) & g["demand"].notna()]
+            same = g[g["in_phase"] & g["demand"].notna()]
             before = same[same.t < g.at[i, "t"]].tail(3)["demand"]
             after = same[same.t > g.at[i, "t"]].head(3)["demand"]
             vals = pd.concat([before, after])
@@ -316,8 +315,38 @@ def register_cycles(cyc: pd.DataFrame, rows):
                  action="kept and modelled: forecast uses the latest regime", confidence=float(round(min(a.score, b.score), 2)))
 
 
+DORMANT_MONTHS = 6
+
+
+def dormant_series(p: pd.DataFrame) -> pd.DataFrame:
+    """Series whose customer stopped ordering: the last DORMANT_MONTHS+ observed months are all
+    zero after a history of orders. Returns one row per series with the first zero month."""
+    obs = p[p.demand.notna()].sort_values(KEY + ["t"])
+    out = []
+    for (sku, reg), g in obs.groupby(KEY):
+        d = g.demand.to_numpy()
+        if d.sum() == 0:
+            continue
+        nz = np.flatnonzero(d > 0)
+        run = len(d) - 1 - nz[-1]
+        if run >= DORMANT_MONTHS:
+            out.append({"SKU_ID": sku, "Region": reg, "last_order": g.Date.iloc[nz[-1]],
+                        "zero_months": int(run), "orders_before": int(len(nz)),
+                        "mean_order_before": float(d[nz].mean())})
+    return pd.DataFrame(out, columns=["SKU_ID", "Region", "last_order", "zero_months", "orders_before",
+                                      "mean_order_before"])
+
+
 def register_structure(p: pd.DataFrame, master: pd.DataFrame, test: pd.DataFrame, rows):
     obs = p[p.demand.notna()]
+    for r in dormant_series(p).itertuples(index=False):
+        _reg(rows, Date=r.last_order, SKU_ID=r.SKU_ID, Region=r.Region, scope="series",
+             type="lost account (orders stopped)", detector=f">= {DORMANT_MONTHS} trailing zero months",
+             magnitude=float(r.zero_months), magnitude_unit="months without order",
+             classification="real event",
+             reason=f"{r.orders_before} orders (mean {r.mean_order_before:.0f}) up to {r.last_order}, then zeros "
+                    "while rows are still loaded",
+             action="kept; forecast set to zero unless orders resume", confidence=0.85)
     # customer switches
     for (sku, reg), g in obs.groupby(KEY):
         c = g.sort_values("t").Customer_Name
@@ -482,10 +511,11 @@ def run() -> dict:
     reg["confidence"] = pd.to_numeric(reg["confidence"], errors="coerce")
     reg.to_parquet(OUT / "anomaly_register.parquet", index=False)
     cyc.to_parquet(OUT / "order_cycles.parquet", index=False)
+    dormant_series(p).to_parquet(OUT / "dormant_series.parquet", index=False)
     eff.to_parquet(OUT / "event_effects.parquet", index=False)
     p.drop(columns=["spike_cap"]).to_parquet(CLEAN / "demand_panel.parquet", index=False)
     with open(OUT / "unconstrained_validation.json", "w") as fh:
         json.dump(val, fh, indent=2)
     return {"register_rows": len(reg), "types": int(reg.type.nunique()),
-            "lost_units_listed": round(val["lost_demand_units"]["listed_months"]),
+            "lost_units_listed": round(val["lost_demand_units"]["listed_months_never_shipped"]),
             "lost_units_estimated": round(val["lost_demand_units"]["estimated_unlisted_months"])}

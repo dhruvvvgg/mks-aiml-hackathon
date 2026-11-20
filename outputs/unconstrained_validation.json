@@ -49,10 +49,10 @@
   "unlisted_constrained_rows": 1925,
   "listed_rows": 5830,
   "lost_demand_units": {
-    "listed_months": 95150.0,
+    "listed_months_unmet_in_month": 95150.0,
+    "listed_months_never_shipped": 81827.0,
     "estimated_unlisted_months": 23283.800000000003,
-    "backorder_double_count_removed": 13321.0,
-    "listed_lost_units_column": 81827.0
+    "backorder_double_count_removed": 13321.0
   },
   "lost_demand_revenue_usd_at_list_price": 118476597.07599999
 }

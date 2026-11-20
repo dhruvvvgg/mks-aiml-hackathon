@@ -1,7 +1,7 @@
 """Customer ordering-cycle detection (business rule 6).
 
 A customer orders a series every k months (k = 1, 2, 3, 4 or 6) on a fixed
-phase. Given the order indicator (units > 0) of a series, `fit_cycle` scores
+phase pattern. Given the order indicator (units > 0) of a series, `fit_cycle` scores
 every (k, phase) pattern on a window and returns the best one. `cycle_regimes`
 slides the window through history and splits the series into regimes with a
 constant cycle, which is how cycle changes are detected and dated.
@@ -15,14 +15,15 @@ CANDIDATE_K = (1, 2, 3, 4, 6)
 
 
 def fit_cycle(t: np.ndarray, ordered: np.ndarray, min_score: float = 0.75) -> tuple[int, int, float]:
-    """Best (k, phase, score) for order indicators observed at month indices t.
+    """Best (k, mask, score) for order indicators observed at month indices t.
 
-    score = share of months whose order/no-order matches the pattern "order
-    when t % k == phase". Months with missing data are simply absent from t.
-    k=1 means monthly; its score is the share of months with an order.
-    A longer cycle must beat the shorter ones by a margin, otherwise the
-    shorter cycle is kept (a monthly series with a few random zeros should not
-    be called bimonthly). Returns k=0 when nothing reaches min_score.
+    A pattern is a period k and a binary mask over the k positions (t % k): the customer orders in
+    the positions where the mask bit is set. The mask is the majority vote of the observed months
+    at each position, so "every 3rd month" and "two months on, one off" are both period 3.
+    score = share of months whose order/no-order matches the pattern. A longer period must beat
+    the best shorter one by 0.05, so a monthly series with a few random zeros stays monthly.
+    The mask is returned as an int bitmask (bit p set = order expected when t % k == p).
+    Returns k=0 when nothing reaches min_score.
     """
     t = np.asarray(t, int)
     o = np.asarray(ordered, bool)
@@ -32,14 +33,30 @@ def fit_cycle(t: np.ndarray, ordered: np.ndarray, min_score: float = 0.75) -> tu
     for k in CANDIDATE_K:
         if len(t) < 2 * k:
             continue
+        pos = t % k
+        mask = 0
         for ph in range(k):
-            pat = (t % k) == ph
-            score = float((pat == o).mean())
-            if score > best[2] + (0.05 if best[0] else 0.0):
-                best = (k, ph, score)
+            sel = pos == ph
+            if sel.any() and o[sel].mean() > 0.5:
+                mask |= 1 << ph
+        if mask == 0:
+            continue
+        pat = ((mask >> pos) & 1).astype(bool)
+        score = float((pat == o).mean())
+        if score > best[2] + (0.05 if best[0] else 0.0):
+            best = (k, mask, score)
     if best[2] < min_score:
         return 0, 0, best[2]
     return best
+
+
+def expected_order(t, k, mask):
+    """True where the pattern (k, mask) expects an order. k=0 -> always True."""
+    t = np.asarray(t, int)
+    k = np.asarray(k, int)
+    mask = np.asarray(mask, int)
+    kk = np.where(k > 0, k, 1)
+    return np.where(k > 0, ((mask >> (t % kk)) & 1).astype(bool), True)
 
 
 def cycle_regimes(t: np.ndarray, ordered: np.ndarray, window: int = 12, min_len: int = 6) -> pd.DataFrame:
@@ -47,13 +64,13 @@ def cycle_regimes(t: np.ndarray, ordered: np.ndarray, window: int = 12, min_len:
 
     For each month the cycle is fitted on the trailing `window` observed months.
     Runs shorter than `min_len` are merged into the previous regime. Returns
-    one row per regime: start, end (month index), k, phase, score.
+    one row per regime: start, end (month index), k, mask (bitmask of order positions), score.
     """
     t = np.asarray(t, int)
     o = np.asarray(ordered, bool)
     n = len(t)
     if n == 0:
-        return pd.DataFrame(columns=["start", "end", "k", "phase", "score"])
+        return pd.DataFrame(columns=["start", "end", "k", "mask", "score"])
     ks = np.zeros(n, int)
     phs = np.zeros(n, int)
     for i in range(n):
@@ -86,7 +103,7 @@ def cycle_regimes(t: np.ndarray, ordered: np.ndarray, window: int = 12, min_len:
             prev_end = out[-1]["end_i"]
             back = a
             for i in range(a - 1, max(out[-1]["start_i"], a - window), -1):
-                if ((t[i] % k == ph) == o[i]):
+                if bool(expected_order(t[i], k, ph)) == o[i]:
                     back = i
                 else:
                     break
@@ -99,7 +116,7 @@ def cycle_regimes(t: np.ndarray, ordered: np.ndarray, window: int = 12, min_len:
     for r in out:
         sl = slice(r["start_i"], r["end_i"] + 1)
         k, ph = r["k"], r["phase"]
-        score = float(((t[sl] % k == ph) == o[sl]).mean()) if k else float(o[sl].mean())
+        score = float((expected_order(t[sl], k, ph) == o[sl]).mean()) if k else float(o[sl].mean())
         rows.append({"start": int(t[r["start_i"]]), "end": int(t[r["end_i"]]), "k": int(k),
-                     "phase": int(ph), "score": score})
+                     "mask": int(ph), "score": score})
     return pd.DataFrame(rows)
