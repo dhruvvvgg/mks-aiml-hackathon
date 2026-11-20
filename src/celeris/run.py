@@ -5,7 +5,7 @@ import time
 
 def main(argv):
     step = argv[1] if len(argv) > 1 else "all"
-    steps = ["clean", "anomalies", "drivers", "backtest", "forecast"] if step == "all" else [step]
+    steps = ["clean", "anomalies", "drivers", "level", "backtest", "forecast", "sanity", "report"] if step == "all" else [step]
     for s in steps:
         t = time.time()
         if s == "clean":
@@ -20,6 +20,15 @@ def main(argv):
         elif s == "backtest":
             from . import backtest
             print("backtest:", backtest.run())
+        elif s == "level":
+            from . import level_test
+            print("level:", level_test.run())
+        elif s == "sanity":
+            from . import sanity
+            print("sanity:", sanity.run())
+        elif s == "report":
+            from . import report
+            print("report:", report.run())
         elif s == "forecast":
             from . import forecast
             print("forecast:", forecast.run())

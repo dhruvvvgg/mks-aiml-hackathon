@@ -85,10 +85,180 @@ def data_quality_md() -> str:
     return "\n".join(parts)
 
 
+# ------------------------------------------------------------------ schemas --
+SCHEMA_NOTES = {
+    "data/clean/sales_clean.parquet": (
+        "One cleaned row per (Date, SKU_ID, Region), 2019-01..2026-10. Units_Sold is shipped units "
+        "after repair (NaN only where unrecoverable). Flags say which rule touched the row.",
+        {"Date": "YYYY-MM delivery month", "Units_Sold": "repaired shipped units (constrained)",
+         "Unit_Price_USD": "SKU list price for the period", "Revenue_USD": "Units_Sold x list price",
+         "row_status": "observed | missing_value", "units_flag": "'' | sign_fixed | scale_fixed | recovered_from_revenue | missing | set_from_stockouts | row_rebuilt_from_stockouts",
+         "price_flag": "type of price error repaired, '' if none", "revenue_flag": "type of revenue error repaired",
+         "region_flag": "recovered | unresolved (...) for originally blank regions", "n_source_rows": "raw rows behind the row (0 = rebuilt)",
+         "raw_row_id": "line number in data/raw/train.csv (-1 = rebuilt)"}),
+    "data/clean/sales_unresolved.parquet": ("Rows whose blank region could not be recovered (excluded from modelling).", {}),
+    "data/clean/panel.parquet": (
+        "Full monthly grid of every series between its first and last row, with month_status.",
+        {"month_status": "observed | zero | missing_value | lost_row | erp_gap"}),
+    "data/clean/demand_panel.parquet": (
+        "panel + unconstrained demand, order cycle and modelling targets. Main input of every model and of the history views.",
+        {"demand": "unconstrained demand (NaN where unknown)", "demand_flag": "observed | stockout_listed | stockout_estimated | backorder_adjusted | missing",
+         "demand_train": "training target: demand with one-off orders capped", "demand_filled": "demand with holes imputed (features only, never a target)",
+         "imputed": "True where demand_filled is imputed", "spike": "one-off order flag", "cycle_k": "order period of the regime (0 = no pattern)",
+         "cycle_mask": "bitmask of order positions within the period", "in_phase": "month is an expected order month",
+         "Requested_Units": "from inventory_stockouts (listed months)", "shortage_fill_rate": "ELA shortage month fill rate", "t": "month ordinal"}),
+    "data/clean/macro_clean.parquet": ("Cleaned monthly indicators 2019-01..2028-05; future months are the file's projections.",
+                                       {"is_future": "after 2026-10", "repair_flags": "column:repair for repaired cells"}),
+    "data/clean/events_clean.parquet": ("Events with parsed month and day ranges and scope split into customer/region.", {"Pct": "price change % from the description"}),
+    "data/clean/stockouts_clean.parquet": ("Stockout file with normalised keys and recomputed fill rate.", {"Fill_Rate_Pct_reported": "original value"}),
+    "data/clean/sku_master_clean.parquet": ("Product master with parsed dates.", {}),
+    "data/clean/test_clean.parquet": ("test.csv with normalised keys.", {}),
+    "data/clean/price_reference.parquet": ("List price per SKU and price period (year; 2022H2 = surcharge half).", {}),
+    "outputs/data_quality_report.json": ("Issue type, file, rule, rows affected, action, before/after, detail; plus a summary block.", {}),
+    "outputs/audit_log.parquet": ("Row-level change log.", {"raw_row_id": "line in the raw file", "rule": "rule id, see docs/DATA_QUALITY.md"}),
+    "outputs/customer_map.csv": ("Every raw customer spelling with its canonical name, similarity score and margin to the runner-up.", {}),
+    "outputs/anomaly_register.parquet": (
+        "One row per flagged point, series episode or event.",
+        {"scope": "row | series | sku | event scope", "classification": "error | real event | real event, no visible demand effect | error (master data)",
+         "action": "what the pipeline did", "magnitude_unit": "unit of magnitude", "confidence": "0-1"}),
+    "outputs/order_cycles.parquet": ("Ordering regimes per series.", {"start": "month ordinal", "start_date": "YYYY-MM", "k": "period", "mask": "order positions bitmask", "score": "pattern fit"}),
+    "outputs/dormant_series.parquet": ("Series that stopped ordering (lost accounts).", {}),
+    "outputs/event_effects.parquet": ("Measured demand effect of each event (1.00 = none).", {"effect_ratio": "during the event", "month_before_ratio": "pre-build / pull-forward", "month_after_ratio": "catch-up"}),
+    "outputs/unconstrained_validation.json": ("Hidden-month validation of the stockout correction, fill rates by month, lost demand totals.", {}),
+    "outputs/leadlag_long.parquet": ("Correlation of family same-store YoY growth with indicator change, by lag 0-12 and period (heatmap input).", {}),
+    "outputs/leadlag_table.parquet": ("Best lag per family x indicator for full, first_half, second_half, ex_covid; stability flag.", {}),
+    "outputs/family_growth.parquet": ("Family same-store YoY log growth by month.", {}),
+    "outputs/ev_shift.parquet": ("Yearly demand by family and powertrain application, with share in family.", {}),
+    "outputs/price_pullforward.parquet": ("December / January ratios around each January price increase.", {}),
+    "outputs/drivers_summary.json": ("Top indicator per family, EV-shift numbers, pull-forward table.", {}),
+    "outputs/backtest_predictions.parquet": (
+        "Every backtest row: origin, series, month, actual and the forecast of every model.",
+        {"origin": "forecast origin YYYY-MM", "h": "months ahead 1-19", "y": "actual unconstrained demand",
+         "hybrid": "final model P50", "p10": "calibrated P10", "p90": "calibrated P90", "q10": "uncalibrated P10", "q90": "uncalibrated P90",
+         "anchor": "family level factor applied to LightGBM", "lifecycle_flag": "eol_rundown etc.", "scale": "MASE scale"}),
+    "outputs/backtest_metrics.parquet": ("Summary metrics per origin and model (origin 'all' = pooled).", {}),
+    "outputs/backtest_segments.parquet": ("WAPE and bias per segment and model.", {"segment_type": "Family_Code, Region, Sales_Channel, Customer_Name, Powertrain_Application, h, h_bucket, intermittency, cyc_k"}),
+    "outputs/backtest_aggregates.parquet": ("Aggregated backtest actual vs forecast by level, key and month.", {}),
+    "outputs/backtest_aggregate_scores.parquet": ("WAPE and bias of the final model at each aggregation level.", {}),
+    "outputs/aggregate_interval_ratios.parquet": ("Quantiles of actual/forecast used for aggregate P10/P90, with leave-one-origin-out coverage.", {}),
+    "outputs/backtest_coldstart.parquet": ("Launch-model forecasts vs actuals for series that started after an origin.", {}),
+    "outputs/interval_calibration.json": ("Interval spread multipliers, raw and calibrated coverage, leave-one-origin-out coverage, cold-start scores.", {}),
+    "outputs/feature_importance.parquet": ("Gain share per feature for the two point models, per origin.", {}),
+    "outputs/lifecycle_params.json": ("Launch curve, launch levels, overlap share learned from history.", {}),
+    "outputs/level_model_test.parquet": ("Out-of-sample test of family level models (flat vs macro vs momentum).", {}),
+    "outputs/forecast_full.parquet": (
+        "Final forecast, one row per test row.",
+        {"p10": "P10 units", "p50": "P50 units (unrounded)", "p90": "P90 units", "point_forecast": "integer submitted value (rounded p50)",
+         "model": "which model produced the row", "eol_zeroed": "zero by rule 5", "lifecycle_flag": "eol_zero | pre_launch_zero | eol_rundown | ''",
+         "new_launch": "no history, launch model", "event_adjusted": "planned event adjustment applied", "dormant": "lost account (forecast 0)",
+         "price_assumed": "2026 list price with the 2027 and 2028 January increases", "revenue_p50_usd": "point_forecast x price_assumed",
+         "cycle": "cycle-model forecast", "anchor": "family level factor", "lgb_with_shutdown_flag": "model output had the shutdown flag been fed to it"}),
+    "outputs/forecast_hierarchy.parquet": (
+        "Coherent bottom-up aggregates by level (total, family, region, channel, customer, family_region) and month, with aggregate P10/P90 from backtest error ratios.",
+        {"p50": "sum of row point forecasts", "row_p10_sum": "sum of row P10 (too wide as an aggregate interval; for reference)"}),
+    "outputs/forecast_checks.json": ("Coherence and sanity checks of the forecast.", {}),
+    "outputs/forecast_sanity.json": ("Forecast sanity checks by segment, horizon and event.", {}),
+    "submission.csv": ("Date, SKU_ID, Region, Units_Sold_Forecast (integer).", {}),
+}
+
+
+def schemas_md() -> str:
+    from .paths import ROOT
+    out = ["# Output schemas", "",
+           "Generated by `python -m celeris.report` from the files themselves (columns and types) plus the",
+           "descriptions in `src/celeris/report.py`. Column names are stable: the dashboard sprint reads these",
+           "files directly. Months are strings `YYYY-MM` everywhere.", ""]
+    for rel, (desc, cols) in SCHEMA_NOTES.items():
+        path = ROOT / rel
+        out += [f"## `{rel}`", "", desc, ""]
+        if not path.exists():
+            out += ["(not produced yet)", ""]
+            continue
+        if path.suffix == ".parquet":
+            import pyarrow.parquet as pq
+            sch = pq.read_schema(path)
+            nrows = pq.ParquetFile(path).metadata.num_rows
+            out += [f"Rows: {nrows:,}", "", "| column | type | meaning |", "|---|---|---|"]
+            for f in sch:
+                out.append(f"| {f.name} | {f.type} | {cols.get(f.name, '').replace(chr(124), chr(47))} |")
+            out.append("")
+        elif path.suffix == ".csv":
+            df = pd.read_csv(path, nrows=5)
+            out += ["Columns: " + ", ".join(df.columns), ""]
+    return "\n".join(out)
+
+
+MODEL_LABELS = {"naive_ma12": "12-month moving average", "naive_ma3": "3-month moving average",
+                "seasonal_naive": "seasonal naive", "croston": "Croston", "sba": "SBA", "tsb": "TSB",
+                "cycle": "order-cycle model", "lgb_l1": "LightGBM L1", "lgb_tweedie": "LightGBM tweedie",
+                "lgb_ens_raw": "LightGBM L1+tweedie (raw)", "hybrid": "final: LightGBM shape x family cycle level"}
+
+
+def backtest_md() -> str:
+    sc = pd.read_parquet(OUT / "backtest_metrics.parquet")
+    seg = pd.read_parquet(OUT / "backtest_segments.parquet")
+    cal = json.load(open(OUT / "interval_calibration.json"))
+    agg = pd.read_parquet(OUT / "backtest_aggregate_scores.parquet")
+    ratios = pd.read_parquet(OUT / "aggregate_interval_ratios.parquet")
+    lvl = pd.read_parquet(OUT / "level_model_test.parquet") if (OUT / "level_model_test.parquet").exists() else None
+    a = sc[sc.origin == "all"].copy()
+    a["model"] = a.model.map(MODEL_LABELS)
+    cols = ["model", "wape", "bias", "wape_month_total", "wape_month_family", "wape_month_family_region",
+            "wape_sku_19m_total", "mase", "zero_hit_rate"]
+    parts = ["# Backtest results", "",
+             "Generated by `python -m celeris.report` from outputs/backtest_*.parquet and",
+             "outputs/interval_calibration.json. Rolling origins 2023-04, 2023-10, 2024-04, 2024-10, 2025-03;",
+             "19 months each; scored on unconstrained demand.", "",
+             "Columns: `wape` row-level WAPE; `bias` (forecast - actual) / actual; `wape_month_total`, ",
+             "`wape_month_family`, `wape_month_family_region` WAPE after summing to month x level; ",
+             "`wape_sku_19m_total` WAPE of each series' 19-month total (procurement view); `mase` mean scaled",
+             "error per series (every series counts equally); `zero_hit_rate` share of actual-zero rows forecast",
+             "as zero.", "", "## All origins pooled", "", _md(a[cols]), ""]
+    w = sc[sc.origin != "all"].pivot(index="model", columns="origin", values="wape").reset_index()
+    w["model"] = w.model.map(MODEL_LABELS)
+    b = sc[sc.origin != "all"].pivot(index="model", columns="origin", values="bias").reset_index()
+    b["model"] = b.model.map(MODEL_LABELS)
+    parts += ["## Row WAPE by origin", "", _md(w), "", "## Bias by origin", "", _md(b), ""]
+    keep = ["seasonal_naive", "cycle", "lgb_ens_raw", "hybrid"]
+    for st in ["Family_Code", "Region", "Sales_Channel", "h_bucket", "h", "intermittency", "cyc_k", "Powertrain_Application", "Customer_Name"]:
+        x = seg[(seg.segment_type == st) & seg.model.isin(keep)]
+        t = x.pivot(index="segment", columns="model", values="wape")[keep]
+        t.columns = [f"wape {c}" for c in keep]
+        bb = x[x.model == "hybrid"].set_index("segment")[["bias", "actual_units", "rows"]]
+        t = t.join(bb.rename(columns={"bias": "bias hybrid"})).reset_index()
+        t["final beats seasonal naive"] = t["wape hybrid"] < t["wape seasonal_naive"]
+        parts += [f"## By {st}", "", _md(t), ""]
+    parts += ["## Final model at aggregate levels (all origins, month x level)", "", _md(agg), ""]
+    parts += ["## Intervals", "",
+              f"- Row P10/P90 spread multipliers: lower {cal['lower_mult']}, upper {cal['upper_mult']}",
+              f"- Raw quantile models: {cal['raw_below_p10']:.3f} of actuals below P10, {cal['raw_above_p90']:.3f} above P90",
+              f"- Calibrated, pooled: coverage of [P10, P90] = {cal['coverage_80_in_sample']:.3f} (target 0.80)",
+              f"- Pinball loss (normalised): P10 {cal['pinball_p10']:.4f}, P90 {cal['pinball_p90']:.4f}", "",
+              "Leave-one-origin-out (multipliers fitted on the other four origins):", "",
+              _md(pd.DataFrame(cal["loo"])[["origin", "lower_mult", "upper_mult", "loo_coverage_80", "loo_below_p10", "loo_above_p90"]]), "",
+              "Aggregate interval ratios (actual / forecast quantiles) with leave-one-origin-out coverage:", "",
+              _md(ratios), ""]
+    if "cold_start" in cal:
+        cs = cal["cold_start"]
+        parts += ["## New launches (cold start)", "",
+                  f"Series that started after the origin: {cs['series']} series, {cs['rows']} rows, WAPE {cs['wape']:.3f}, "
+                  f"bias {cs['bias']:.3f}. Interval coverage with the level-dispersion band "
+                  f"{cs['coverage_80_lognormal_band']:.3f}; with the empirical ratio band used in the forecast "
+                  f"(P50 x {cs['ratio_q10']:.2f} .. x {cs['ratio_q90']:.2f}) {cs['coverage_80_ratio_band_in_sample']:.3f} (in sample).", ""]
+    if lvl is not None:
+        parts += ["## Family level models (out of sample, origins 2022-10 to 2025-03)", "", _md(lvl), ""]
+    return "\n".join(parts)
+
+
 def run() -> dict:
     GEN.mkdir(parents=True, exist_ok=True)
     (DOCS / "DATA_QUALITY.md").write_text(data_quality_md())
-    return {"written": ["docs/DATA_QUALITY.md"]}
+    (DOCS / "SCHEMAS.md").write_text(schemas_md())
+    written = ["docs/DATA_QUALITY.md", "docs/SCHEMAS.md"]
+    if (OUT / "backtest_metrics.parquet").exists() and (OUT / "interval_calibration.json").exists():
+        (GEN / "BACKTEST.md").write_text(backtest_md())
+        written.append("docs/generated/BACKTEST.md")
+    return {"written": written}
 
 
 if __name__ == "__main__":

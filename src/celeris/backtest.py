@@ -16,7 +16,9 @@ import pandas as pd
 
 from . import metrics as M
 from .data import HORIZON, Data, load, per, per_str
-from .paths import OUT
+from .paths import CLEAN, OUT
+
+MASTER_PATH = CLEAN / "sku_master_clean.parquet"
 
 ORIGINS = ["2023-04", "2023-10", "2024-04", "2024-10", "2025-03"]
 FINAL_ORIGIN = "2024-10"
@@ -111,12 +113,192 @@ def baseline_models() -> dict[str, Callable]:
     }
 
 
+POINT_MODELS = ["naive_ma12", "naive_ma3", "seasonal_naive", "croston", "sba", "tsb", "cycle",
+                "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid"]
+SEGMENTS = ["Family_Code", "Region", "Sales_Channel", "Customer_Name", "Powertrain_Application", "h",
+            "h_bucket", "intermittency", "cyc_k"]
+AGG_LEVELS = {"total": [], "family": ["Family_Code"], "region": ["Region"], "channel": ["Sales_Channel"],
+              "customer": ["Customer_Name"], "family_region": ["Family_Code", "Region"]}
+
+
+def h_bucket(h):
+    return np.select([h <= 3, h <= 6, h <= 12], ["01-03", "04-06", "07-12"], "13-19")
+
+
+def frames_for(D: Data):
+    from . import ml
+    return ml.build_frames(D, "2026-09", extra=ORIGINS + [D.months()[-1]],
+                           cache_name=f"frames_{ml.data_signature()}")
+
+
+def run_origin(D: Data, frames: pd.DataFrame, org: str, master: pd.DataFrame):
+    from . import hybrid, lifecycle, ml
+    O = D.col(org)
+    te = frames[(frames.origin_c == O) & frames.valid.astype(bool)].copy()
+    models = ml.train_all(frames, O)
+    preds = ml.predict_all(models, te)
+    comb = hybrid.combine(te, preds)
+    out = te[["sid", "h", "c", "y", "cyc_k"]].copy()
+    k = D.keys
+    for col in ["SKU_ID", "Region", "Family_Code", "Sales_Channel", "Customer_Name", "Powertrain_Application"]:
+        out[col] = k[col].to_numpy()[out.sid]
+    out["Date"] = [per_str(D.t0 + c) for c in out.c]
+    out["origin"] = org
+    cls = intermittency_class(D, O)
+    out["intermittency"] = cls[out.sid]
+    out["h_bucket"] = h_bucket(out.h.to_numpy())
+    for name, fn in baseline_models().items():
+        F = fn(D, O, HORIZON)
+        out[name] = np.clip(F[out.sid.to_numpy(), out.h.to_numpy() - 1], 0, None)
+    out["lgb_l1"] = comb.lgb_l1.to_numpy()
+    out["lgb_tweedie"] = comb.lgb_tweedie.to_numpy()
+    out["lgb_ens_raw"] = comb.point_raw.to_numpy()
+    out["anchor"] = comb.anchor.to_numpy()
+    out["hybrid"], out["q10"], out["q90"] = comb.p50.to_numpy(), comb.q10.to_numpy(), comb.q90.to_numpy()
+    lp = lifecycle.learn(upto=org)
+    out = hybrid.apply_lifecycle(out, master, lp, cols=("hybrid", "q10", "q90"))
+    Z = np.where(np.isnan(D.Yt), D.Yf, D.Yt)[:, : O + 1]
+    out["scale"] = np.nanmean(np.abs(np.diff(Z, axis=1))[:, -36:], axis=1)[out.sid]
+    imp = pd.DataFrame({m: ml.importance(models[m]) for m in ["lgb_l1", "lgb_tweedie"]})
+    imp["origin"] = org
+    # cold starts: series whose first month is after the origin, inside the window
+    first = D.keys["first"].to_numpy() - D.t0
+    cs = np.flatnonzero((first > O) & (first <= O + HORIZON))
+    cold = None
+    if len(cs):
+        kk = D.keys.iloc[cs].copy()
+        months = [per_str(D.t0 + c) for c in range(O + 1, min(O + HORIZON, D.T - 1) + 1)]
+        lf = lifecycle.launch_forecast(kk, months, lp)
+        act = pd.DataFrame([(D.keys.SKU_ID[i], D.keys.Region[i], per_str(D.t0 + c), D.Y[i, c])
+                            for i in cs for c in range(O + 1, min(O + HORIZON, D.T - 1) + 1)
+                            if D.active[i, c] and not np.isnan(D.Y[i, c])],
+                           columns=["SKU_ID", "Region", "Date", "y"])
+        cold = act.merge(lf, on=["SKU_ID", "Region", "Date"], how="left").assign(origin=org)
+        cold = cold.merge(kk[["SKU_ID", "Region", "Launch_Date"]], on=["SKU_ID", "Region"])
+        cold["launched_before_origin"] = cold.Launch_Date <= org
+    return out, imp, cold
+
+
+def aggregate_errors(pred: pd.DataFrame, f="hybrid") -> pd.DataFrame:
+    rows = []
+    for lvl, keys in AGG_LEVELS.items():
+        g = pred.groupby(["origin", "Date", "h"] + keys, observed=True)[["y", f, "q10", "q90"]].sum().reset_index()
+        g["level"] = lvl
+        g["key"] = g[keys].astype(str).agg("|".join, axis=1) if keys else "Total"
+        rows.append(g[["origin", "Date", "h", "level", "key", "y", f]].rename(columns={f: "f"}))
+    a = pd.concat(rows, ignore_index=True)
+    a["ratio"] = a.y / a.f.replace(0, np.nan)
+    a["h_bucket"] = h_bucket(a.h.to_numpy())
+    return a
+
+
+LEVEL_ERR_FROM = "2022-06"   # windows after the shortage and the MEA ramp
+Z80 = 1.2816
+
+
+def _robust_sd(x):
+    x = np.asarray(x, float)
+    return float(1.4826 * np.median(np.abs(x - np.median(x))))
+
+
+def aggregate_sigmas(agg: pd.DataFrame, level_err: pd.DataFrame) -> pd.DataFrame:
+    """Log-scale spread of aggregate errors = window level error (shared by every month of a
+    window) + month noise around it.
+
+    sigma_level: robust sd of log(actual / cycle-level forecast) of 19-month totals over all monthly
+    origins since LEVEL_ERR_FROM (outputs/level_error_by_aggregate.parquet; the final model's
+    family totals equal the cycle model's, so this is its level error).
+    sigma_month: sd of month log errors around their window mean, from the backtest.
+    Five backtest origins alone are too few for the level part: their empirical ratio quantiles
+    covered only 58-75% out of sample.
+    """
+    a = agg.dropna(subset=["ratio"])
+    a = a[a.ratio > 0].copy()
+    a["r"] = np.log(a.ratio)
+    a["e"] = a.r - a.groupby(["origin", "level", "key"]).r.transform("mean")
+    sm = a.groupby(["level", "h_bucket"]).e.std().rename("sigma_month").reset_index()
+    lv = level_err[(level_err.H == 19) & (level_err.origin >= LEVEL_ERR_FROM)]
+    sl = lv.groupby("level").logR.apply(_robust_sd).rename("sigma_level").reset_index()
+    t = sm.merge(sl, on="level")
+    t["sigma"] = np.sqrt(t.sigma_month ** 2 + t.sigma_level ** 2)
+    t["ratio_q10"] = np.exp(-Z80 * t.sigma)
+    t["ratio_q90"] = np.exp(Z80 * t.sigma)
+    return t
+
+
+def aggregate_coverage_loo(agg: pd.DataFrame, level_err: pd.DataFrame) -> pd.DataFrame:
+    """Coverage of the aggregate intervals on each backtest origin with the month part fitted on
+    the other origins."""
+    rows = []
+    for org in sorted(agg.origin.unique()):
+        tab = aggregate_sigmas(agg[agg.origin != org], level_err).set_index(["level", "h_bucket"])
+        g = agg[(agg.origin == org)].dropna(subset=["ratio"])
+        g = g[g.ratio > 0]
+        q = tab.loc[list(zip(g.level, g.h_bucket))]
+        inside = (g.ratio.to_numpy() >= q.ratio_q10.to_numpy()) & (g.ratio.to_numpy() <= q.ratio_q90.to_numpy())
+        rows.append(pd.DataFrame({"origin": org, "level": g.level.to_numpy(), "inside": inside}))
+    r = pd.concat(rows)
+    return r.groupby("level").inside.mean().rename("coverage_loo").reset_index()
+
+
 def run() -> dict:
+    from . import hybrid
     D = load()
-    models = baseline_models()
-    pred = run_models(D, models)
-    names = list(models)
-    sc = score(pred, names)
+    master = pd.read_parquet(MASTER_PATH)
+    frames = frames_for(D)
+    preds, imps, colds = [], [], []
+    for org in ORIGINS:
+        out, imp, cold = run_origin(D, frames, org, master)
+        preds.append(out)
+        imps.append(imp)
+        if cold is not None:
+            colds.append(cold)
+    pred = pd.concat(preds, ignore_index=True)
+    # interval calibration: leave-one-origin-out for honest coverage, then on all origins for use
+    loo = []
+    for org in ORIGINS:
+        tr, te = pred[pred.origin != org], pred[pred.origin == org]
+        c = hybrid.fit_calibration(tr.y, tr.hybrid, tr.q10, tr.q90)
+        lo, hi = hybrid.apply_calibration(te.hybrid, te.q10, te.q90, c)
+        loo.append({"origin": org, **c, "loo_coverage_80": float(np.mean((te.y >= lo) & (te.y <= hi))),
+                    "loo_below_p10": float(np.mean(te.y < lo)), "loo_above_p90": float(np.mean(te.y > hi))})
+    cal = hybrid.fit_calibration(pred.y, pred.hybrid, pred.q10, pred.q90)
+    pred["p10"], pred["p90"] = hybrid.apply_calibration(pred.hybrid, pred.q10, pred.q90, cal)
+    cal["loo"] = loo
+    cal["coverage_80_in_sample"] = float(np.mean((pred.y >= pred.p10) & (pred.y <= pred.p90)))
+    cal["pinball_p10"] = M.pinball(pred.y, pred.p10, 0.1)
+    cal["pinball_p90"] = M.pinball(pred.y, pred.p90, 0.9)
+
+    sc = score(pred, POINT_MODELS)
+    seg = pd.concat([segment_scores(pred, POINT_MODELS, s) for s in SEGMENTS], ignore_index=True)
+    agg = aggregate_errors(pred)
+    level_err = pd.read_parquet(OUT / "level_error_by_aggregate.parquet")
+    aggt = aggregate_sigmas(agg, level_err)
+    aggc = aggregate_coverage_loo(agg, level_err)
+    agg_scores = (agg.groupby(["level"]).apply(lambda g: pd.Series({
+        "wape": M.wape(g.y, g.f), "bias": M.bias(g.y, g.f), "n": len(g)})).reset_index())
+    imp = pd.concat(imps).reset_index(names="feature")
     pred.to_parquet(OUT / "backtest_predictions.parquet", index=False)
     sc.to_parquet(OUT / "backtest_metrics.parquet", index=False)
-    return {"rows": len(pred)}
+    seg.to_parquet(OUT / "backtest_segments.parquet", index=False)
+    agg.to_parquet(OUT / "backtest_aggregates.parquet", index=False)
+    aggt.merge(aggc, on="level").to_parquet(OUT / "aggregate_interval_ratios.parquet", index=False)
+    agg_scores.to_parquet(OUT / "backtest_aggregate_scores.parquet", index=False)
+    imp.to_parquet(OUT / "feature_importance.parquet", index=False)
+    if colds:
+        cold = pd.concat(colds, ignore_index=True)
+        cold.to_parquet(OUT / "backtest_coldstart.parquet", index=False)
+        r = (cold.y / cold.p50.replace(0, np.nan)).dropna()
+        q10, q90 = float(r.quantile(0.10)), float(r.quantile(0.90))
+        lo, hi = cold.p50 * q10, cold.p50 * q90
+        cal["cold_start"] = {"rows": int(len(cold)), "series": int(cold.groupby(["SKU_ID", "Region"]).ngroups),
+                             "wape": M.wape(cold.y, cold.p50), "bias": M.bias(cold.y, cold.p50),
+                             "coverage_80_lognormal_band": float(np.mean((cold.y >= cold.p10) & (cold.y <= cold.p90))),
+                             "ratio_q10": q10, "ratio_q90": q90,
+                             "coverage_80_ratio_band_in_sample": float(np.mean((cold.y >= lo) & (cold.y <= hi)))}
+    with open(OUT / "interval_calibration.json", "w") as fh:
+        json.dump(cal, fh, indent=2)
+    allrow = sc[(sc.origin == "all")].set_index("model")
+    return {"rows": len(pred), "wape_hybrid": round(allrow.at["hybrid", "wape"], 4),
+            "wape_seasonal_naive": round(allrow.at["seasonal_naive", "wape"], 4),
+            "coverage_80": round(cal["coverage_80_in_sample"], 3)}

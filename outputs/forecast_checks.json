@@ -1,0 +1,31 @@
+{
+  "coherent": true,
+  "levels": {
+    "total": {
+      "max_abs_diff_vs_total": 0.0
+    },
+    "family": {
+      "max_abs_diff_vs_total": 0.0
+    },
+    "region": {
+      "max_abs_diff_vs_total": 0.0
+    },
+    "channel": {
+      "max_abs_diff_vs_total": 0.0
+    },
+    "customer": {
+      "max_abs_diff_vs_total": 0.0
+    },
+    "family_region": {
+      "max_abs_diff_vs_total": 0.0
+    }
+  },
+  "rows_vs_total_diff": 0.0,
+  "price_increases_assumed": {
+    "2027-01": 4.5,
+    "2028-01": 4.0
+  },
+  "shutdown_effect": 0.2220705908121938,
+  "rows": 58219,
+  "units_total_p50": 2763819.0
+}

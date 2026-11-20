@@ -12,17 +12,24 @@ import pandas as pd
 
 from .data import HORIZON, Data, per
 from .features import FEATURES, Calendar, origin_frame
-from .paths import OUT
+from .paths import CLEAN, OUT
 
 CACHE = OUT / "cache"
 FIRST_TRAIN_ORIGIN = "2020-06"
 ORIGIN_STEP = 2
 SEED = 7
 
-PARAMS = dict(objective="l1", learning_rate=0.05, num_leaves=63, min_data_in_leaf=300,
+PARAMS = dict(objective="l1", learning_rate=0.1, num_leaves=63, min_data_in_leaf=300,
               feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0,
-              seed=SEED, deterministic=True, num_threads=4, verbose=-1)
-ROUNDS = 700
+              seed=SEED, deterministic=True, force_row_wise=True, num_threads=4, verbose=-1)
+ROUNDS = 300
+# the four models of the final system: two point models (averaged) and two quantile models
+MODEL_SPECS = {
+    "lgb_l1": dict(objective="l1"),
+    "lgb_tweedie": dict(objective="tweedie", tweedie_variance_power=1.2),
+    "lgb_q10": dict(objective="quantile", alpha=0.10),
+    "lgb_q90": dict(objective="quantile", alpha=0.90),
+}
 
 
 def build_frames(D: Data, last_origin: str, step: int = ORIGIN_STEP, first: str = FIRST_TRAIN_ORIGIN,
@@ -48,6 +55,12 @@ def build_frames(D: Data, last_origin: str, step: int = ORIGIN_STEP, first: str 
     return out
 
 
+def data_signature() -> str:
+    import hashlib
+    h = hashlib.md5((CLEAN / "demand_panel.parquet").read_bytes()).hexdigest()[:10]
+    return h
+
+
 def train(frames: pd.DataFrame, O: int, params=None, rounds=ROUNDS, features=FEATURES, target="yt",
           objective=None, alpha=None):
     import lightgbm as lgb
@@ -67,3 +80,21 @@ def train(frames: pd.DataFrame, O: int, params=None, rounds=ROUNDS, features=FEA
 
 def predict(model, frame: pd.DataFrame, features=FEATURES) -> np.ndarray:
     return np.clip(model.predict(frame[features]), 0, None) * frame.scale.to_numpy()
+
+
+def train_all(frames: pd.DataFrame, O: int, specs=None) -> dict:
+    out = {}
+    for name, spec in (specs or MODEL_SPECS).items():
+        p = dict(PARAMS)
+        p.update(spec)
+        out[name] = train(frames, O, params=p)
+    return out
+
+
+def predict_all(models: dict, frame: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({k: predict(m, frame) for k, m in models.items()}, index=frame.index)
+
+
+def importance(model) -> pd.Series:
+    imp = pd.Series(model.feature_importance("gain"), index=model.feature_name())
+    return (imp / imp.sum()).sort_values(ascending=False)

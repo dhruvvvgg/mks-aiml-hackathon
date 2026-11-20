@@ -31,3 +31,6 @@ all: pipeline test
 
 clean:
 	rm -rf data/clean/* outputs/*
+
+report:
+	$(PY) -m celeris.run report
