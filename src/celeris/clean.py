@@ -366,11 +366,13 @@ def fix_numbers(df: pd.DataFrame, audit: Audit) -> tuple[pd.DataFrame, pd.DataFr
     rk[rev_bad & (rk == "other") & (p > 0) & _close(r, (u * p).round(2), 0.001)] = "follows wrong units"
     cand = rev_bad & (rk == "other")
     digits = pd.Series(False, index=df.index)
-    digits[cand] = [_is_adjacent_swap(a, b) for a, b in zip(r[cand], new_rev[cand])]
+    if cand.any():
+        digits[cand] = [_is_adjacent_swap(a, b) for a, b in zip(r[cand], new_rev[cand])]
     rk[digits] = "digit transposition"
     cand = rev_bad & (rk == "other")
     dropped = pd.Series(False, index=df.index)
-    dropped[cand] = [_is_dropped_digit(a, b) for a, b in zip(r[cand], new_rev[cand])]
+    if cand.any():
+        dropped[cand] = [_is_dropped_digit(a, b) for a, b in zip(r[cand], new_rev[cand])]
     rk[dropped] = "digit dropped"
     rk[rev_bad & (p == 0) & (r == 0)] = "zero (price was 0)"
     blank_rev = r.isna() & units.notna()
