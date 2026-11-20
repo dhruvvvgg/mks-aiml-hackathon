@@ -19,10 +19,13 @@ ANCHOR_KEYS = ["origin_c", "Family_Code"]
 
 def combine(frame: pd.DataFrame, preds: pd.DataFrame, cal: dict | None = None) -> pd.DataFrame:
     f = frame[["origin_c", "Family_Code", "sid", "h", "c", "scale", "cyc_f"]].copy()
-    # anchor on the live series only; dormant series are zero in both models
     f["Family_Code"] = f["Family_Code"].astype(str)
     f["cycle"] = f.cyc_f * f.scale
     f["point_raw"] = (preds["lgb_l1"] + preds["lgb_tweedie"]) / 2
+    # lost accounts: no series in history resumed after >= 6 zero months (docs/DECISIONS.md D15).
+    # Zeroed before anchoring so family totals still match the cycle level (cycle is 0 there too).
+    dorm = frame["dormant"].to_numpy() > 0
+    f.loc[dorm, "point_raw"] = 0.0
     g = f.groupby(ANCHOR_KEYS)
     anchor = g.cycle.transform("sum") / g.point_raw.transform("sum").replace(0, np.nan)
     f["anchor"] = anchor.fillna(1.0)
@@ -32,8 +35,6 @@ def combine(frame: pd.DataFrame, preds: pd.DataFrame, cal: dict | None = None) -
     f["q10"] = np.minimum(q10, f.p50)
     f["q90"] = np.maximum(q90, f.p50)
     f["p10"], f["p90"] = apply_calibration(f.p50, f.q10, f.q90, cal)
-    # lost accounts: no series in history resumed after >= 6 zero months (docs/DECISIONS.md D15)
-    dorm = frame["dormant"].to_numpy() > 0
     for c in ["p50", "q10", "q90", "p10", "p90"]:
         f.loc[dorm, c] = 0.0
     for k in ["lgb_l1", "lgb_tweedie"]:
