@@ -1,0 +1,245 @@
+{
+  "top_indicator_by_family": [
+    {
+      "Family_Code": "ELA",
+      "indicator": "New_Vehicle_Orders_Index",
+      "lag_full": 1,
+      "corr_full": 0.9564677938991226,
+      "lag_first_half": 1,
+      "lag_second_half": 4,
+      "stable": false
+    },
+    {
+      "Family_Code": "HYD",
+      "indicator": "New_Vehicle_Orders_Index",
+      "lag_full": 1,
+      "corr_full": 0.942244850345758,
+      "lag_first_half": 1,
+      "lag_second_half": 4,
+      "stable": false
+    },
+    {
+      "Family_Code": "PMP",
+      "indicator": "New_Vehicle_Orders_Index",
+      "lag_full": 1,
+      "corr_full": 0.883810785534428,
+      "lag_first_half": 1,
+      "lag_second_half": 5,
+      "stable": false
+    },
+    {
+      "Family_Code": "PTC",
+      "indicator": "New_Vehicle_Orders_Index",
+      "lag_full": 2,
+      "corr_full": 0.8786729787835384,
+      "lag_first_half": 1,
+      "lag_second_half": 3,
+      "stable": true
+    },
+    {
+      "Family_Code": "THM",
+      "indicator": "New_Vehicle_Orders_Index",
+      "lag_full": 0,
+      "corr_full": 0.8421992026762869,
+      "lag_first_half": 0,
+      "lag_second_half": 4,
+      "stable": false
+    },
+    {
+      "Family_Code": "CSS",
+      "indicator": "New_Vehicle_Orders_Index",
+      "lag_full": 12,
+      "corr_full": -0.8259961809060467,
+      "lag_first_half": 12,
+      "lag_second_half": 12,
+      "stable": false
+    },
+    {
+      "Family_Code": "BSS",
+      "indicator": "Auto_Production_YoY_Pct",
+      "lag_full": 2,
+      "corr_full": 0.7550866933423398,
+      "lag_first_half": 2,
+      "lag_second_half": 4,
+      "stable": false
+    }
+  ],
+  "stable_pairs": 4,
+  "pairs": 56,
+  "ev": {
+    "units_by_year": {
+      "2019": {
+        "EV": 36.0,
+        "ICE": 321509.0,
+        "Universal": 1010492.0
+      },
+      "2020": {
+        "EV": 3456.0,
+        "ICE": 234340.0,
+        "Universal": 829912.0
+      },
+      "2021": {
+        "EV": 24124.1,
+        "ICE": 325855.8,
+        "Universal": 1244195.7
+      },
+      "2022": {
+        "EV": 46274.4,
+        "ICE": 273126.9,
+        "Universal": 1163266.4
+      },
+      "2023": {
+        "EV": 90427.0,
+        "ICE": 236937.0,
+        "Universal": 1186904.0
+      },
+      "2024": {
+        "EV": 157978.0,
+        "ICE": 237297.0,
+        "Universal": 1314915.0
+      },
+      "2025": {
+        "EV": 166507.0,
+        "ICE": 218926.0,
+        "Universal": 1294040.0
+      },
+      "2026": {
+        "EV": 142522.0,
+        "ICE": 188284.0,
+        "Universal": 1116813.0
+      }
+    },
+    "share_by_year": {
+      "2019": {
+        "EV": 2.7026276297129885e-05,
+        "ICE": 0.241366418500387,
+        "Universal": 0.7586065552233159
+      },
+      "2020": {
+        "EV": 0.0032368400349159134,
+        "ICE": 0.21947948315457036,
+        "Universal": 0.7772836768105137
+      },
+      "2021": {
+        "EV": 0.015132649125980852,
+        "ICE": 0.2044039565026588,
+        "Universal": 0.7804633943713604
+      },
+      "2022": {
+        "EV": 0.031210230046827082,
+        "ICE": 0.18421315848453435,
+        "Universal": 0.7845766114686386
+      },
+      "2023": {
+        "EV": 0.05971664196826453,
+        "ICE": 0.15646966058848236,
+        "Universal": 0.7838136974432531
+      },
+      "2024": {
+        "EV": 0.09237453148480579,
+        "ICE": 0.13875475824323613,
+        "Universal": 0.7688707102719581
+      },
+      "2025": {
+        "EV": 0.09914240955347302,
+        "ICE": 0.1303539860420501,
+        "Universal": 0.7705036044044768
+      },
+      "2026": {
+        "EV": 0.09845270060699673,
+        "ICE": 0.13006460954159899,
+        "Universal": 0.7714826898514042
+      }
+    },
+    "cagr_2019_2025": {
+      "EV": 3.0818308078577132,
+      "ICE": -0.062040612025300534,
+      "Universal": 0.042083381841474754
+    },
+    "same_store_growth_2023_2025": {
+      "EV": 0.8048038749488537,
+      "ICE": -0.07289052312033695,
+      "Universal": 0.0631137817380345
+    },
+    "share_vs_ev_index_corr": {
+      "EV": 0.9740221990039014,
+      "ICE": -0.9976829756335206,
+      "Universal": 0.19125309834414767
+    },
+    "ev_index_2019": 42.69166666666666,
+    "ev_index_2025": 90.55,
+    "ev_index_2028_05": 91.9
+  },
+  "price_pullforward": [
+    {
+      "Event_ID": "EV-007",
+      "increase_year": 2020,
+      "increase_pct": 2.0,
+      "announced_early": false,
+      "dec_ratio": 0.9315840798866193,
+      "jan_ratio": 0.9666072891339115,
+      "dec_excess_vs_typical": 0.026773147855193358,
+      "jan_excess_vs_typical": 0.01007915384566438
+    },
+    {
+      "Event_ID": "EV-017",
+      "increase_year": 2021,
+      "increase_pct": 2.5,
+      "announced_early": false,
+      "dec_ratio": 0.9090590502891186,
+      "jan_ratio": 1.0043027081751454,
+      "dec_excess_vs_typical": 0.0019465154076185875,
+      "jan_excess_vs_typical": 0.0494698737347552
+    },
+    {
+      "Event_ID": "EV-023",
+      "increase_year": 2022,
+      "increase_pct": 5.0,
+      "announced_early": false,
+      "dec_ratio": 0.8591304266820065,
+      "jan_ratio": 0.9559484190105337,
+      "dec_excess_vs_typical": -0.05308380459891382,
+      "jan_excess_vs_typical": -0.0010590846470526216
+    },
+    {
+      "Event_ID": "EV-031",
+      "increase_year": 2023,
+      "increase_pct": 9.0,
+      "announced_early": true,
+      "dec_ratio": 1.0857502797734107,
+      "jan_ratio": 0.8504245845608369,
+      "dec_excess_vs_typical": 0.19669201805518566,
+      "jan_excess_vs_typical": -0.11132871183660442
+    },
+    {
+      "Event_ID": "EV-040",
+      "increase_year": 2024,
+      "increase_pct": 4.5,
+      "announced_early": false,
+      "dec_ratio": 0.9055269307186384,
+      "jan_ratio": 0.9414734316620779,
+      "dec_excess_vs_typical": -0.0019465154076184765,
+      "jan_excess_vs_typical": -0.01618506511214457
+    },
+    {
+      "Event_ID": "EV-046",
+      "increase_year": 2025,
+      "increase_pct": 3.7,
+      "announced_early": false,
+      "dec_ratio": 0.9102879149092242,
+      "jan_ratio": 0.957975426370805,
+      "dec_excess_vs_typical": 0.00330094515960333,
+      "jan_excess_vs_typical": 0.0010590846470526216
+    },
+    {
+      "Event_ID": "EV-053",
+      "increase_year": 2026,
+      "increase_pct": 3.7,
+      "announced_early": false,
+      "dec_ratio": 0.8996993601343697,
+      "jan_ratio": 0.9502613317706388,
+      "dec_excess_vs_typical": -0.008369545944900914,
+      "jan_excess_vs_typical": -0.007001940998018763
+    }
+  ]
+}
