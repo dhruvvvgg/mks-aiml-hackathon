@@ -556,8 +556,8 @@
   "forecast_ev_share": 0.10738812561032837,
   "lost_accounts": {
     "series": 16,
-    "monthly_units_before": 1122.282086185031,
-    "units_not_forecast_19m": 21323.359637515587
+    "monthly_units_last12m_before_stop": 1019.0,
+    "units_not_forecast_19m": 19361.0
   },
   "backtest_by_region": {
     "Asia Pacific": {

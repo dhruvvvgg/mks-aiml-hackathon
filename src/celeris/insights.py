@@ -103,8 +103,13 @@ def run() -> dict:
     out["forecast_ev_share"] = float(fpt["EV"] / fpt.sum())
 
     # 6. lost accounts
-    out["lost_accounts"] = {"series": int(len(dorm)), "monthly_units_before": float(dorm.mean_order_before.sum()),
-                            "units_not_forecast_19m": float(dorm.mean_order_before.sum() * 19)}
+    # monthly demand of the dormant series in the 12 months up to their last order
+    mon = 0.0
+    for r in dorm.itertuples(index=False):
+        x = obs[(obs.SKU_ID == r.SKU_ID) & (obs.Region == r.Region) & (obs.Date <= r.last_order)].sort_values("Date")
+        mon += float(x.demand.tail(12).mean())
+    out["lost_accounts"] = {"series": int(len(dorm)), "monthly_units_last12m_before_stop": mon,
+                            "units_not_forecast_19m": mon * 19}
 
     # 7. trust
     def segw(st, m="hybrid"):

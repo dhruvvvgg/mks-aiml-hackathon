@@ -24,7 +24,7 @@ network access.
 
 ## 2. Cleaning
 
-Rules T01-T19 (train), M01-M13 (master, macro), E01, S01-S03, X01-X03 are listed with counts in
+Rules T00-T19 (train), M01-M02 (master), M09-M13 (macro), E01 (events), S01-S03 (stockouts), X01-X03 (test) are listed with counts in
 `docs/DATA_QUALITY.md`. The principles:
 
 - Repair, never delete. Every changed cell has an audit row (raw row id, column, old, new, rule,
@@ -51,8 +51,8 @@ Business rule 7 asks for demand, not shipments. The target `demand` is:
 Validation of step 3: listed shortage months were hidden by series fold (5 folds, 4,314 rows) and
 re-estimated from shipped units. Row WAPE against the hidden `Requested_Units` was 0.083 (bias
 +0.06%) against 0.338 with no correction and 0.112 with the month fill rate alone
-(`outputs/unconstrained_validation.json`). The shrinkage prior was chosen on the same folds
-(0.0849 at prior 0, 0.0827 at 50, 0.0831 at 200).
+(`outputs/unconstrained_validation.json`). The shrinkage prior was chosen on the same folds in an exploratory run
+(0.0848 at prior 0, 0.0827 at 50, 0.0831 at 200).
 
 The training target `demand_train` additionally caps one-off orders (more than 4x the series'
 rolling median order and 20 units above it) at 1.5x the local median: 359 such orders were
@@ -94,9 +94,10 @@ origin only (a test perturbs every value after the origin and checks the feature
 All values are divided by the series' recent mean (scale), so one model serves series of every
 size; sample weight = scale, so the loss is in units.
 
-Feature importance (gain, final origin, `outputs/feature_importance.parquet`): same month last
-year and the expected-order-month flag dominate, followed by the cycle model's mean forecast,
-same month two years back and the regional calendar index.
+Feature importance (gain, `outputs/feature_importance.parquet`): at every origin the
+expected-order-month flag and same month last year dominate, followed by the cycle model's mean
+forecast and same month two years back. The regional calendar index is top five at 2024-10 but
+not at 2025-03.
 
 ## 6. Models compared
 
@@ -130,9 +131,9 @@ Why the final model is a hybrid. The global model is best per row but learned a 
 its training years: its bias moves from -12% (2023-10 origin) to +9% (2024-10), and the drift is
 the same in every region, channel and customer. The order-cycle model's flat level is almost
 unbiased. Rescaling the global model so each family's 19-month total equals the cycle model's
-keeps the row accuracy and removes the drift. Anchoring per series or per family x region x
-horizon was tested and is worse; anchoring per family, per family x region or in total are
-within 0.001 of each other.
+keeps the row accuracy and removes the drift. In an exploratory run on three origins (not
+stored by the pipeline), anchoring per series or per family x region x horizon was worse and
+anchoring per family, per family x region or in total were within 0.002 of each other.
 
 Why no macro level. A separate test (`outputs/level_model_test.parquet`) fitted level models on
 earlier origins and scored 19-month family totals out of sample (210 family-windows): flat
@@ -148,11 +149,12 @@ Where the final model is weak (generated tables, by segment):
 - Erratic and lumpy series: WAPE 0.38-0.39 (still well below seasonal naive at 0.54).
 - Series with no clear ordering pattern (cycle k = 0): WAPE 0.86; these are mostly series in
   transition or with very little demand (0.3% of volume).
-- Short horizons: at h = 1-3 the raw global model is slightly better than the anchored one
-  (0.261 vs 0.266) because the anchor works on the 19-month total; from h = 7 on the hybrid is
-  better.
-- At the 2023-04 origin the raw global model beat the hybrid (0.282 vs 0.286).
-- Level: the final model inherits the cycle model's level error, -3.8% to +5.4% by origin.
+- Short horizons: at h = 1-4 the raw global model is slightly better than the anchored one
+  (h = 1-3: 0.261 vs 0.266) because the anchor works on the 19-month total; from h = 5 on the
+  hybrid is better.
+- At two origins the raw global model beat the hybrid on rows: 2023-04 (0.282 vs 0.286) and
+  2024-04 (0.268 vs 0.269).
+- Level: the final model inherits the cycle model's level error, -4.2% to +5.4% by origin.
 
 ## 7. Intervals
 
@@ -184,7 +186,7 @@ and the total (0) and between the rows and the total (0).
 - Launches with no history (PMP-020, PTC-029, THM-012, 10 series): level = family x region median of
   the last-12-month mean of established series (age 24 months or more), shaped by the launch curve
   pooled over the 636 series launched since 2019-06 (16% of the eventual level in the launch month,
-  46% in month 2, 79% in month 6, about 100% by month 10). Backtest on the 230 series that started
+  46% in month 2, 79% in month 6, 97% by month 10). Backtest on the 230 series that started
   after an origin: see "New launches" in docs/generated/BACKTEST.md (WAPE about 0.65, bias about -7%).
   This is the weakest part of the forecast and every launch series is on the exception list.
 - Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): the measured effect of the only

@@ -47,7 +47,7 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
 - The Jul-Dec 2022 surcharge is exactly x1.0600 on all 530 SKUs, and it was not removed in
   January 2023: the 2023 price is about 9% above the pre-surcharge 2022 price, so the surcharge
   was folded into the new list price.
-- Europe Direct OEM Jan-Mar 2022 carries price x0.89 on 495 rows. Business rule 4 says prices
+- Europe Direct OEM Jan-Mar 2022 carries price x0.89 on 498 rows. Business rule 4 says prices
   are the same in every region apart from listed surcharges, and no event lists a discount, so
   this is treated as a price error (units are unaffected).
 - Every zero-unit row has price 0 and revenue 0. 295 rows have units > 0 with price 0 and
@@ -61,20 +61,21 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
   (`outputs/order_cycles.parquet`).
 - Order size scales with the cycle: a customer moving from monthly to bimonthly orders about
   twice as much per order (example BSS-008 India, monthly until 2023-06, bimonthly from 2023-07).
-- 79 ordering-cycle changes and 271 phase shifts are dated in the anomaly register.
+- 125 ordering-cycle changes (in 90 series) and 234 phase shifts (in 210 series) are dated in the
+  anomaly register.
 - Seasonal naive beat moving averages by ~14 WAPE points in the first backtests precisely
   because it copies last year's order slots. An explicit cycle model does better still
   (see docs/METHODS.md).
 
 ## 5. Missing rows, zeros and the ERP migration
 
-- Zero months (14.7% of rows) are real "no order" months, mostly off-slot months of
+- Zero months (14.7% of panel rows; 14.8% of months with a known value) are real "no order" months, mostly off-slot months of
   bimonthly and quarterly customers.
 - Inside series lifetimes there are 1,678 empty slots before region recovery. 723 of them were
   filled by recovering the blank Region of a row (unique series of that SKU, customer and channel
   with a hole that month); 14 blank-region rows stay unresolved.
 - The Latin America ERP migration (EV-033, Mar-May 2023) shows up as 380 rows with both units
-  and revenue blank, not as missing rows. They are classified `erp_gap`, never zero.
+  and revenue blank, not as missing rows. They and 3 missing rows in the same window are classified `erp_gap` (383 months), never zero.
 - 26 months listed in the stockout file have no train row at all: direct evidence of lost rows.
   They are rebuilt from `Shipped_Units`.
 - 16 series stop ordering in 2025 and show only zeros for the last 10-19 months while rows are
@@ -90,10 +91,12 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
   not an identity (5,470 rows differ from Shipped / (Requested + Carried_In)); it is recomputed.
 - The semiconductor shortage (EV-019, Electrical Assemblies, 2021-03 to 2022-09) has no
   backorders: unmet demand was lost. The month fill rate falls from 0.90 (2021-03) to 0.48
-  (2021-09), stays near 0.50 to early 2022 and recovers to 0.91 (2022-09).
+  (2021-09), stays near 0.50 to early 2022 and recovers to 0.90 (2022-09).
 - The file lists 69% of ELA series-months in the window, apparently at random. Unlisted months
-  ship at the same depressed ratio to their pre-shortage level as listed months (2021-11: 0.74
-  and 0.74), so they are constrained too and must be corrected.
+  ship at the same depressed ratio to their pre-shortage level as listed months (for series with
+  15+ months and a mean of 5+ units in 2019-07..2021-02, shipped / that mean in 2021-11 is 0.74
+  for both listed and unlisted months; exploratory check, recorded in docs/DECISIONS.md D12), so
+  they are constrained too and must be corrected.
 - Correction method chosen by hiding listed months (series-grouped 5-fold): month fill rate
   times a shrunk per-series factor recovers hidden `Requested_Units` with row WAPE 0.083 and
   bias +0.06%, against 0.338 / -33.8% without correction.
@@ -109,7 +112,7 @@ Measured as affected demand relative to the 2-4 months either side, divided by t
 for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 
 - North America July retooling: 0.55-0.63 every year, then a +22% to +38% catch-up in August.
-- Europe August shutdown: 0.43-0.48 every year, with a +4% to +21% pre-build in July.
+- Europe August shutdown: 0.43-0.48 every year, with a +8% to +21% pre-build in July.
 - Asia Pacific Lunar New Year: 0.62-0.70 when the holiday sits inside February; weaker when it
   straddles January and February (2025: 0.92). The effect follows holiday days in the month,
   so the forecast uses actual dates.
@@ -120,7 +123,8 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 - COVID-19: India 0.46, Asia Pacific 0.57, Europe 0.79, North America 0.79, Latin America 1.01
   (no visible effect).
 - No visible effect: Red Sea export disruption (0.97), catalogue rebrand, trade fair, CRM
-  upgrade, new APAC sales director, dealer conference.
+  upgrade, dealer conference. The month a new APAC sales director was appointed (EV-035) shows
+  +15%; it is kept as recorded and not modelled, since one month gives no basis for a lasting effect.
 - Price increases: December demand is +19.7% above the typical December only before the
   announced 9% increase of 2023 (with January -11.1%). Before the 2.0-5.0% increases the
   December excess is within -5% to +3%. The forecast window has +4.5% (2027) and +4.0% (2028):
@@ -147,13 +151,14 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 
 - The Month column, not Date, is wrong in the 246 off-by-one rows (load month = Date + 1 in all
   of them), and Date's year is wrong in the 30 '2062' rows (Year column and load month say 2026).
-- The 497 negative units are not returns: they sit on the customer's normal order slots with
-  normal size (median |units| / series median = 1.00; in sparse series 82.5% have zero
-  neighbours, as an order slot does). They are sign errors and are flipped.
+- The 491 negative units (497 before de-duplication) are not returns: they sit on the customer's
+  normal order slots with normal size (median |units| / series median = 1.00; of the 80 in
+  bimonthly or quarterly series, 98.8% fall on an expected order month of the detected pattern).
+  They are sign errors and are flipped.
 - The 'x0.1' ratio group is revenue x10, not units x0.1.
 - The LatAm ERP gap is blank values, not missing rows.
 - The 0.95 fuzzy-match floor holds: 220 customer spellings map to 12 names with the closest
   runner-up at least 44 points behind.
-- Successor launches do not conserve the predecessor's volume (successor steady state / predecessor
-  level ranged 0.41-1.71 across the six past replacements), and customers mostly do not carry
-  over. Launch shapes are learned, but the level transfer is uncertain.
+- Successor launches do not conserve the predecessor's volume (successor mean in months 6-17 after
+  launch / predecessor mean in the 12 months before, summed over regions, ranged 0.51-1.69 across
+  the six past replacements), and customers mostly do not carry over. Launch shapes are learned, but the level transfer is uncertain.

@@ -465,6 +465,25 @@ def event_effects(p: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+MODELLED_HOLIDAYS = ("North American summer", "European summer", "Lunar New Year", "Ramadan")
+
+
+def _event_action(r, visible: bool) -> str:
+    if not visible:
+        return "kept (no adjustment)"
+    if r.Event_Type == "Holiday" and any(h in r.Description for h in MODELLED_HOLIDAYS):
+        return "kept and modelled: calendar feature (recurs in the forecast window)"
+    if r.Event_Type == "Price Change":
+        return "kept and modelled: price-increase features"
+    if r.Event_Type == "Customer Event":
+        return "kept and modelled: customer event feature; planned shutdowns adjusted explicitly"
+    if r.Event_Type == "Supply Constraint":
+        return "corrected: target reconstructed as unconstrained demand"
+    if r.Event_Type == "System":
+        return "data loss: affected months excluded from the training target"
+    return "kept in history; not repeated in the forecast window, so no forward adjustment"
+
+
 def register_events(eff: pd.DataFrame, rows):
     for r in eff.itertuples(index=False):
         if r.effect_ratio != r.effect_ratio:
@@ -476,7 +495,7 @@ def register_events(eff: pd.DataFrame, rows):
              classification="real event" if visible else "real event, no visible demand effect",
              reason=f"{r.Event_ID} {r.Description}; month before {r.month_before_ratio:.2f}, month after "
                     f"{r.month_after_ratio:.2f}" if r.month_after_ratio == r.month_after_ratio else f"{r.Event_ID} {r.Description}",
-             action="kept and modelled as event feature" if visible else "kept (no adjustment)",
+             action=_event_action(r, visible),
              confidence=0.8)
 
 

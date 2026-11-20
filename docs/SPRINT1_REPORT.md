@@ -50,9 +50,10 @@ Five origins (2023-04, 2023-10, 2024-04, 2024-10 which mimics the task's October
   +0.8%, -3.8%, -4.2%, +1.0% and +5.4%. Nothing tried predicted the level better (macro path,
   momentum: all worse out of sample).
 - **Raw global model drift.** Without anchoring, LightGBM's bias swung from -11.7% to +8.7% by
-  origin; this is why the hybrid exists. At short horizons (1-3 months) the raw model is slightly
-  better than the anchored one (0.261 vs 0.266).
-- **One origin where the hybrid loses**: 2023-04, raw LightGBM 0.282 vs hybrid 0.286.
+  origin; this is why the hybrid exists. At short horizons (1-4 months) the raw model is slightly
+  better than the anchored one (h = 1-3: 0.261 vs 0.266).
+- **Two origins where the hybrid loses on rows**: 2023-04 (raw LightGBM 0.282 vs hybrid 0.286) and
+  2024-04 (0.268 vs 0.269).
 - **Middle East & Africa** (WAPE 0.364), **Latin America** (0.307), **EV SKUs** (0.371, bias +9.4%).
 - **Lumpy and erratic series** (0.38-0.39) and series with no ordering pattern (0.86, 0.3% of volume).
 - **New launches**: 230 cold-start series, WAPE 0.649, bias -7.1%. The P10 of a launch row is 0
@@ -93,9 +94,9 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 - **Level risk**: a 5% level error on 2.76M units is about 140k units; the anchor's backtest level
   error ranged from -4.2% to +5.4%.
 - **Lost accounts**: 16 series set to zero on the evidence that none ever resumed; if some are only
-  paused, the forecast misses about 1,122 units a month.
+  paused, the forecast misses about 1,019 units a month.
 - **New launches and the EV transition**: the least certain part of the portfolio; successors replace
-  ICE parts with EV parts and replacement volumes were never conserved in history (0.41-1.71x).
+  ICE parts with EV parts and replacement volumes were never conserved in history (successor / predecessor 0.51-1.69x).
 - **Orion shutdown** is based on one analogue (a strike, not a planned retooling); a planned shutdown
   could come with a pre-build the forecast does not include.
 - **Price increases**: no early buying is assumed for +4.5% / +4.0%; if a large increase is announced
