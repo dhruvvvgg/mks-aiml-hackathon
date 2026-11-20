@@ -1,0 +1,30 @@
+"""Pipeline entry point: python -m celeris.run [clean|anomalies|drivers|backtest|forecast|all]"""
+import sys
+import time
+
+
+def main(argv):
+    step = argv[1] if len(argv) > 1 else "all"
+    steps = ["clean", "anomalies", "drivers", "backtest", "forecast"] if step == "all" else [step]
+    for s in steps:
+        t = time.time()
+        if s == "clean":
+            from . import clean
+            print("clean:", clean.run())
+        elif s == "anomalies":
+            from . import anomalies
+            print("anomalies:", anomalies.run())
+        elif s == "drivers":
+            from . import drivers
+            print("drivers:", drivers.run())
+        elif s == "backtest":
+            from . import backtest
+            print("backtest:", backtest.run())
+        elif s == "forecast":
+            from . import forecast
+            print("forecast:", forecast.run())
+        print(f"  {s} took {time.time() - t:.0f}s")
+
+
+if __name__ == "__main__":
+    main(sys.argv)
