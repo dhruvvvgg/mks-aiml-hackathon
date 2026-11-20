@@ -3,8 +3,10 @@
 Evidence (docs/METHODS.md, outputs/lifecycle_params.json):
 - launch curve: demand by month since launch relative to the series' steady state (months 6-17),
   pooled over every SKU launched since 2019-06;
-- successor level: family x region median steady state of those launches. On the six past
-  replacement pairs it is closer to the successor's real level than the predecessor's level;
+- successor level: family x region median level of established series (age >= 24 months, last 12
+  months). On the six past replacement pairs a family x region reference is closer to the
+  successor's real level than the predecessor's own level, and established series beat young
+  launches as that reference on the backtest cold starts;
 - overlap: between a successor's launch and its predecessor's EOL the predecessor sells at a
   reduced share of its pre-launch level; zero after EOL (rule 5).
 """
@@ -48,18 +50,24 @@ def learn(panel: pd.DataFrame | None = None, master: pd.DataFrame | None = None,
     curve = (r[(r.age >= 0) & (r.age < RAMP_MONTHS)].assign(rel=lambda x: x.demand / x.ss)
              .groupby("age").rel.mean())
     curve = {int(k): float(min(v, 1.0)) for k, v in curve.items()}
-    s = ss.reset_index()
+    # successor level reference: the typical established series (age >= 24 months) of the same
+    # family and region over the last 12 months. Young launches are still ramping and understate
+    # where a new SKU ends up (backtest cold starts: bias -23% vs -7%, docs/DECISIONS.md D26).
+    end = p.o.max()
+    est = p[(p.o > end - 12) & (p.age >= 24)].groupby(["SKU_ID", "Region"]).demand.mean().rename("ss")
+    s = est.reset_index() if level_stat != "young" else ss.reset_index()
     s["Family_Code"] = s.SKU_ID.str[:3]
     if recent_years is not None:
         L0 = s.SKU_ID.map(mm.Launch_Date).map(_o)
         s = s[L0 >= L0.max() - 12 * recent_years]
-    agg = {"median": "median", "mean": "mean",
+    agg = {"median": "median", "mean": "mean", "young": "median",
            "trimmed": lambda x: x.sort_values().iloc[int(len(x) * 0.1): max(int(len(x) * 0.9), 1)].mean()}[level_stat]
     lvl = s.groupby(["Family_Code", "Region"]).ss.agg(agg)
     fam = s.groupby("Family_Code").ss.agg(agg)
     # dispersion of steady state around the family-region median (for launch intervals)
     s["ref"] = [lvl.get((f, rg)) for f, rg in zip(s.Family_Code, s.Region)]
-    log_sd = float(np.std(np.log(s.ss / s.ref)))
+    pos = (s.ss > 0) & (s.ref > 0)
+    log_sd = float(np.std(np.log(s.ss[pos] / s.ref[pos])))
     # predecessor share during overlap
     shares = []
     for sku, row in mm[mm.Replaces_SKU.notna()].iterrows():
@@ -76,7 +84,7 @@ def learn(panel: pd.DataFrame | None = None, master: pd.DataFrame | None = None,
     return {"launch_curve": curve, "level_family_region": {f"{a}|{b}": float(v) for (a, b), v in lvl.items()},
             "level_family": {k: float(v) for k, v in fam.items()}, "launch_log_sd": log_sd,
             "overlap_share": float(np.mean(shares)) if shares else 1.0, "overlap_pairs": len(shares),
-            "overlap_shares": shares, "n_launch_series": int(len(ss))}
+            "overlap_shares": shares, "n_launch_series": int(len(ss)), "n_level_series": int(len(s))}
 
 
 def launch_forecast(keys: pd.DataFrame, months: list[str], params: dict) -> pd.DataFrame:

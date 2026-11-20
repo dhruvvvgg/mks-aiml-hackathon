@@ -2,12 +2,16 @@
 
 | Milestone | Status | Notes |
 |-----------|--------|-------|
-| 1. Setup | done | branch, identity, layout, Makefile, requirements |
-| 2. Discovery | in progress | |
-| 3. Cleaning | todo | |
-| 4. Anomalies and unconstrained demand | todo | |
-| 5. Features and drivers | todo | |
-| 6. Baselines and backtest harness | todo | |
-| 7. Models and ensemble | todo | |
-| 8. Intervals, hierarchy, lifecycle, submission | todo | |
-| 9-10. Dashboard, presentation | out of scope for sprint 1 | |
+| 1. Setup | done | branch `build/main`, repo-local identity, layout, Makefile, pinned requirements |
+| 2. Discovery | done | `docs/DISCOVERY.md` |
+| 3. Cleaning pipeline, DQ report, tests | done | `clean.py`, rules T01-T19 and file rules, `outputs/data_quality_report.json`, `outputs/audit_log.parquet`, `docs/DATA_QUALITY.md` (generated) |
+| 4. Anomalies and unconstrained demand | done | `anomalies.py`, `cycles.py`; register, order cycles, dormant accounts, event effects; stockout correction validated on hidden months |
+| 5. Features and drivers | done | `features.py`, `drivers.py`; lead-lag table with sub-period stability, EV shift, price pull-forward |
+| 6. Baselines and backtest harness | done | `backtest.py`, `models.py`, `metrics.py`; 5 rolling origins x 19 months |
+| 7. Models and ensemble | done | cycle model, Croston/SBA/TSB, LightGBM L1 + tweedie, family-anchored hybrid; level-model test (`level_test.py`) |
+| 8. Intervals, hierarchy, lifecycle, submission | done | calibrated P10/P90, decomposed aggregate intervals, bottom-up hierarchy, launches / EOL / Orion shutdown, `submission.csv`, sanity checks |
+| Sprint 1 report | done | `docs/SPRINT1_REPORT.md` |
+| 9. Dashboard | not started (sprint 2) | inputs and schemas ready: `docs/SCHEMAS.md` |
+| 10. Walkthrough, architecture, screenshots | not started (sprint 2) | |
+| 11. Final verification | partly done | clean-clone `make all`, number check of docs, git history check done for sprint 1 |
+| 12. Final report | not started | |

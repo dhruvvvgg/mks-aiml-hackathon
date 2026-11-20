@@ -1,6 +1,11 @@
 """Pipeline entry point: python -m celeris.run [clean|anomalies|drivers|backtest|forecast|all]"""
 import sys
 import time
+import warnings
+
+# NaN-slice warnings from series without enough history are expected and handled downstream
+warnings.filterwarnings("ignore", category=RuntimeWarning)
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 
 def main(argv):
