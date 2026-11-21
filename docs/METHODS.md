@@ -59,14 +59,13 @@ Business rule 7 asks for demand, not shipments. The target `demand` is:
    shrunk towards 1 with a 50-unit prior;
 4. units elsewhere.
 
-An estimated month is never below the units actually shipped (39 edge months were, before a test
-caught it).
+An estimated month is never below the units actually shipped (a test checks it).
 
 Validation of step 3: listed shortage months were hidden by series fold (5 folds, 4,314 rows) and
 re-estimated from shipped units. Row WAPE against the hidden `Requested_Units` was 0.083 (bias
 +0.06%) against 0.338 with no correction and 0.112 with the month fill rate alone
-(`outputs/unconstrained_validation.json`). The shrinkage prior was chosen on the same folds in an exploratory run
-(0.0848 at prior 0, 0.0827 at 50, 0.0831 at 200).
+(`outputs/unconstrained_validation.json`). The shrinkage prior (50) was chosen on the same folds in an exploratory run; only the chosen
+setting's result (0.0827) is stored.
 
 The training target `demand_train` additionally caps one-off orders at 1.5x the median of the
 previous 12 months' orders. A candidate is an order more than 4x that median and 20 units above
@@ -140,8 +139,9 @@ docs/generated/BACKTEST.md; they differ by at most 0.0004 WAPE and the ranking i
 The ablation (`docs/generated/ABLATION.md`) adds one piece at a time on the clean subset: seasonal
 naive on shipments 0.373 -> stockout correction 0.364 -> order-cycle model 0.334 -> global ML model
 without event features 0.290 -> with event features 0.288 -> hybrid rescaling 0.282 (month-total
-WAPE 0.087 -> 0.054) -> lifecycle rules 0.282 (no measurable change: the backtest windows contain
-almost no lost-account or run-down rows) -> interval calibration (coverage 0.779 -> 0.808).
+WAPE 0.087 -> 0.054) -> generative model, equal-weight ensemble 0.276 -> lifecycle rules 0.276 (no
+measurable change: the backtest windows contain almost no lost-account or run-down rows) ->
+interval calibration (coverage 0.814 -> 0.809).
 
 What the measures reward:
 
@@ -160,9 +160,9 @@ Why the final model is a hybrid. The global model is best per row but learned a 
 its training years: its bias moves from -11.8% (2023-10 origin) to +8.8% (2024-10), and the drift is
 the same in every region, channel and customer. The order-cycle model's flat level is almost
 unbiased. Rescaling the global model so each family's 19-month total equals the cycle model's
-keeps the row accuracy and removes the drift. In an exploratory run on three origins (not
-stored by the pipeline), anchoring per series or per family x region x horizon was worse and
-anchoring per family, per family x region or in total were within 0.002 of each other.
+keeps the row accuracy and removes the drift. Anchoring per series, per family x region x
+horizon, per family x region or in total was compared in an exploratory run that was not stored;
+per family was kept.
 
 Why no macro level. A separate test (`outputs/level_model_test.parquet`) fitted level models on
 earlier origins and scored 19-month family totals out of sample (210 family-windows): flat
@@ -173,11 +173,10 @@ sample (section 7) but do not transfer to 19-month level forecasts with this his
 Other level and combination work in sprint 2 (all rejected on the clean backtest, details in
 docs/DECISIONS.md D35, D37, D41): 12- and 24-month means, damped trends and equal-weight
 combinations of level estimates (helped 2022 origins, hurt every origin from 2023-06);
-levels by region, powertrain or total; learned blends of the hybrid, cycle model and seasonal
-naive per segment (best gain 0.0008 row WAPE with worse bias and aggregates); WLS structural and
-variance-scaled reconciliation (no row gain, at most 0.001 on aggregates, 4-10% of rows clipped);
-monthly instead of every-second-month training origins (+0.0005, mixed by origin, worse
-aggregates); and sprint 1 hyperparameter variants (within 0.002).
+levels by region, powertrain or total; learned blends per segment and WLS reconciliation (both rerun in
+sprint 4 with the final base models: `outputs/experiments/segment_ensembles.parquet`,
+`outputs/experiments/reconciliation.parquet`, `docs/generated/EXPERIMENTS.md`); monthly instead of
+every-second-month training origins and sprint 1 hyperparameter variants (exploratory, not stored).
 
 Where the final model is weak (generated tables, clean subset):
 
@@ -206,7 +205,7 @@ The final forecast is the equal-weight average of two different models, each res
    (docs/DISCOVERY.md section 10): the current order pattern and slots, a habitual closure month per
    series with next-month catch-up, order size proportional to the months an order covers, a level
    from a 24-month window of normalised orders, one seasonal shape per region, a damped powertrain
-   trend and multiplicative noise; 300 simulated paths per series, mean used for P50. Its free
+   trend and multiplicative noise; simulated paths per series (`n_draws` in `generative.py`), mean used for P50. Its free
    parameters were chosen on the three early origins only.
 
 Lifecycle and lost-account rules apply on top; P10 / P90 are the average of the two models' quantiles,
@@ -248,18 +247,18 @@ the late windows get worse (D55).
 
 - Row level: LightGBM quantile models at 0.10 and 0.90, rescaled by the same family anchor, then
   the lower and upper spreads multiplied by factors fitted on the clean backtest, separately for
-  three order-pattern groups (monthly; every 2nd or 3rd month; other), so that about 10% of
-  actuals fall below P10 and 10% above P90 in each group. A single global pair left monthly series
-  at 0.77 coverage and bimonthly / quarterly series at 0.88. Calibrated coverage: 0.808 pooled;
-  leave-one-origin-out 0.80-0.81 for every origin; by family, region and horizon 0.78-0.83. The
-  bimonthly / quarterly group stays at about 0.83 because off-slot zero months sit inside every
-  interval.
+  three order-pattern groups (monthly; every 2nd or 3rd month; other), aiming at 10% of
+  actuals below P10 and 10% above P90 in each group. Calibrated coverage: 0.809 pooled;
+  leave-one-origin-out 0.80-0.82 by origin; by family, region and horizon 0.78-0.83. The
+  bimonthly / quarterly group stays at about 0.84 (only 6% below P10) because off-slot zero months
+  sit inside every interval (`outputs/interval_calibration.json`).
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate
   intervals are P50_aggregate x exp(+-1.2816 sigma), with sigma^2 = window level variance + month
   noise. The level part is the robust spread of log(actual / forecast) of 19-month totals over
   every monthly origin since 2022-06 (`outputs/level_error_by_aggregate.parquet`); the month part
-  comes from the backtest. Using only the five backtest origins' ratio quantiles covered 58-75%
-  out of sample; the decomposed version covers 82-86% at every level (leave-one-origin-out).
+  comes from the backtest. The decomposed version covers 81-85% at every level
+  (leave-one-origin-out, `outputs/aggregate_interval_ratios.parquet`); using only the five backtest
+  origins' ratio quantiles covered too little in an exploratory run.
 - New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts; replacement
   successors use the quantiles of the six past replacements instead.
 - Lost accounts: P50 0, P90 = the series' monthly level in the 12 months before it stopped (an
@@ -287,15 +286,14 @@ and the total (0) and between the rows and the total (0).
   replacements (558 successor months, forecast with only pre-launch information) this gave WAPE
   0.522 / bias +12.0% against 0.558 / +21.3% for the reference alone and 0.555 / +5.9% for the
   predecessor level alone (`outputs/launch_replacement_backtest.parquet`). Predecessor plus
-  successor volume is not conserved through a replacement (monthly ratios 0.2-2.4), so no
+  successor volume is not conserved through a replacement (successor / predecessor 0.51-1.69 across the
+  six pairs, `outputs/experiments/discovery_stats.parquet`), so no
   conservation constraint is imposed. All launches: backtest on 230 series that started after an
   origin, WAPE 0.648, bias -7.5%. The weakest part of the forecast; every launch is on the
   exception list.
-- Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): Orion's normal July dip equals
-  other North America customers' (0.600 vs 0.609 of its spring and autumn level, 2019-2025), so a
-  shutdown is not already in its history. The only single-customer analogue is the Nexon Europe
-  strike (0.22 of normal, with a partial catch-up of 15% to 70% of the lost volume afterwards
-  depending on the baseline). A planned retooling is a different event, so
+- Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): Orion's normal July dip looks like
+  other North America customers' (exploratory check), so a shutdown is not already in its history. The only single-customer analogue is the Nexon Europe
+  strike (0.22 of normal, with only a partial catch-up afterwards). A planned retooling is a different event, so
   the P50 takes the geometric midpoint between no effect and the analogue (x0.47), P10 the full
   analogue effect and P90 no effect. Recurring holidays (North America July, Europe August, Lunar
   New Year, Ramadan) are learned by the model from the calendar features.

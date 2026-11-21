@@ -22,7 +22,7 @@ not shipments, unless stated.
   twelve months' volume. 14.8% of all series-months are zero, and most of those are simply
   off-cycle months, not lost demand.
 - 90 series changed their ordering pattern during 2019-2026 (for example BSS-008 India moved from
-  monthly to every second month in mid-2023 and ordered about 1.7 times as much each time). The pipeline dates every
+  monthly to every second month in mid-2023 and ordered correspondingly more each time). The pipeline dates every
   change in the anomaly register.
 - What it means: a forecast that spreads demand evenly over months is wrong in most months for a
   quarter of the volume. The forecast places orders in the months the customer actually orders.
@@ -36,7 +36,8 @@ not shipments, unless stated.
   worth about $88M at list price.
 - The fill rate fell from 0.90 in March 2021 to 0.48 in September 2021 and only returned to 0.90
   in September 2022. Nothing was backordered: the shortfall was lost, not delayed.
-- The stockout file lists only about 69% of the constrained months. The unlisted months were
+- The stockout file does not list every constrained month: 5,830 are listed and 1,925 more
+  shortage-window months were constrained but unlisted (`outputs/unconstrained_validation.json`). The unlisted months were
   shipping at the same depressed rate; 23,284 units of unmet demand in those months were estimated
   with a method that recovered hidden known months to within 8.3% (row WAPE).
 - Other stockouts (logistics, supplier quality, capacity, tooling; 1,516 listed months across all
@@ -59,7 +60,7 @@ not shipments, unless stated.
   increases are +4.5% (January 2027) and +4.0% (January 2028), so no pull-forward is planned for;
   if a large increase is announced early again, expect distributors and the aftermarket to order
   about 40% more than usual in December (2023: Tier-1 distributors +42%, aftermarket +44%) and
-  20-26% less in January (`outputs/price_effects_segments.parquet`, percent change).
+  23-26% less in January (`outputs/price_effects_segments.parquet`, percent change).
 - Customer events: the Nexon Motor Group strike in Europe (October-November 2023) cut that
   customer's demand to 0.22 of normal; only part of the lost volume came back in the following
   months. Helios Auto Parts' second Indian
@@ -94,7 +95,7 @@ not shipments, unless stated.
 - What it means: capacity and procurement for ICE-only parts should be planned down, and EV parts are
   where the forecast is least certain (backtest WAPE 0.340 with a +3.1% bias, against 0.27 for ICE
   and Universal). The EV error changed sign over time: the model under-forecast EV by 15-17% in 2023 while it
-  was growing and over-forecast it by 15-32% in the 2024-25 windows once EV demand flattened. Because
+  was growing and over-forecast it by 15-32% in the 2024-10 and 2025-03 windows once EV demand flattened. Because
   EV demand has been flat since 2024, the forecast now holds existing EV parts at their recent level
   instead of extending the old growth. EV parts stay on the exception list.
 
@@ -103,9 +104,9 @@ not shipments, unless stated.
 - 16 series stopped ordering in 2025 and show only zero months since (10-19 months), although
   rows are still loaded. In their last 12 months of ordering they took about 1,019 units a month
   together (about 19,400 units over the window). Nothing in the data explains the stops: the same
-  customers keep ordering 47-67 other parts at flat volumes, no successor part took the volume, and
+  customers keep ordering dozens of other parts at flat volumes, no successor part took the volume, and
   no event, stockout or master-data change lines up. No series in the history ever came back after
-  six empty months (0 of 16 across 155 checks at different points in time), so the median forecast
+  six empty months (0 of 107 checks at different points in time; `outputs/experiments/discovery_stats.parquet`), so the median forecast
   is zero; the upper (P90) forecast shows the volume if an account returns. Sales should confirm
   whether these accounts are lost.
 - Products at end of life (PMP-003, PTC-005, THM-001): history shows the predecessor selling at
@@ -146,5 +147,5 @@ launches and 2 with very wide ranges (a series can appear under more than one re
   volume for those two months (about 3,100 units fewer); the range runs from the 2023 Nexon strike
   outcome (a fifth of normal) to no effect at all. Orion's normal July dip is the same as every
   other North American customer's, so nothing in its history shows a shutdown yet.
-- Summer shutdowns in July and August 2027 will cut North American and European demand by roughly
-  40-55% in those months; capacity and inbound material should be phased accordingly.
+- Summer shutdowns in 2027 will cut North American demand in July by about 45% and European demand
+  in August by about 58% against the neighbouring months (`outputs/forecast_full.parquet`); capacity and inbound material should be phased accordingly.
