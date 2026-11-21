@@ -137,7 +137,8 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 
 ## 8. Verification
 
-Results are recorded in `docs/PROGRESS.md`:
+All passed (also recorded in `docs/PROGRESS.md`). `make verify` passed on a fresh clone at commit
+41aa78b, the last commit that changed code, with byte-identical outputs. Checks run:
 - the number audit;
 - `make verify`;
 - tests and sanity checks;

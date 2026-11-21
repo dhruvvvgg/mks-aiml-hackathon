@@ -1,8 +1,8 @@
 {
-  "commit": "012dc890aa94f47d1d4ea7469c82b27649f971f1",
+  "commit": "41aa78b4a4d324fcb0caa37392aa48965e74ed11",
   "uncommitted_code_changes": false,
   "make_all_returncode": 0,
-  "make_all_tail": "/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_fhb1590v/repo/src/celeris/features.py:102: RuntimeWarning: Mean of empty slice\n    zero12 = np.nanmean((Zs[:, -12:] == 0).astype(float) + np.where(np.isnan(Zs[:, -12:]), np.nan, 0), axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_fhb1590v/repo/src/celeris/features.py:105: RuntimeWarning: All-NaN slice encountered\n    pos_med12 = np.nanmedian(pos[:, -12:], axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /usr/local/lib/python3.13/site-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.\n    var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_fhb1590v/repo/src/celeris/features.py:106: RuntimeWarning: Mean of empty slice\n    pos_cv12 = np.nanstd(pos[:, -12:], axis=1) / np.nanmean(pos[:, -12:], axis=1)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n151 passed, 12 warnings in 22.47s\nmake[1]: Leaving directory '/tmp/celeris_verify_fhb1590v/repo'\n",
+  "make_all_tail": "/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_eo_pmywl/repo/src/celeris/features.py:102: RuntimeWarning: Mean of empty slice\n    zero12 = np.nanmean((Zs[:, -12:] == 0).astype(float) + np.where(np.isnan(Zs[:, -12:]), np.nan, 0), axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_eo_pmywl/repo/src/celeris/features.py:105: RuntimeWarning: All-NaN slice encountered\n    pos_med12 = np.nanmedian(pos[:, -12:], axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /usr/local/lib/python3.13/site-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.\n    var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_eo_pmywl/repo/src/celeris/features.py:106: RuntimeWarning: Mean of empty slice\n    pos_cv12 = np.nanstd(pos[:, -12:], axis=1) / np.nanmean(pos[:, -12:], axis=1)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n200 passed, 12 warnings in 28.84s\nmake[1]: Leaving directory '/tmp/celeris_verify_eo_pmywl/repo'\n",
   "files": {
     "submission.csv": {
       "bytes_identical": true,
@@ -13,14 +13,14 @@
     "outputs/forecast_full.parquet": {
       "bytes_identical": true,
       "content_identical": true,
-      "md5_repo": "665ab821737ddf394f7215b8e685275e",
-      "md5_clone": "665ab821737ddf394f7215b8e685275e"
+      "md5_repo": "3e93f1a148c6f0d702a964c1a97dec07",
+      "md5_clone": "3e93f1a148c6f0d702a964c1a97dec07"
     },
     "outputs/backtest_predictions.parquet": {
       "bytes_identical": true,
       "content_identical": true,
-      "md5_repo": "b17bfda580e612cfc7aa518bf151c18b",
-      "md5_clone": "b17bfda580e612cfc7aa518bf151c18b"
+      "md5_repo": "4988c255db1f0ade7ffc0142e9861328",
+      "md5_clone": "4988c255db1f0ade7ffc0142e9861328"
     },
     "outputs/forecast_hierarchy.parquet": {
       "bytes_identical": true,
