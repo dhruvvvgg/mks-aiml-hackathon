@@ -869,6 +869,7 @@ Rows: 58,219
 | hybrid_lgb | double |  |
 | generative | double |  |
 | p50_ev_switch_off | double | P50 with the EV plateau rescale switched off |
+| p50_ev_switch_mix_shift | double |  |
 | p_order | double | probability that the series orders in the month |
 | expected_order_month | bool | True when p_order says an order is expected this month |
 | price_assumed | double | 2026 list price with the 2027 and 2028 January increases |
@@ -993,6 +994,7 @@ Rows: 113
 | p10 | double | forecast P10 (forecast rows) |
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
+| p50_ev_switch_off | double |  |
 
 ## `outputs/dashboard/monthly_family.parquet`
 
@@ -1015,6 +1017,7 @@ Rows: 791
 | p10 | double | forecast P10 (forecast rows) |
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
+| p50_ev_switch_off | double |  |
 
 ## `outputs/dashboard/monthly_region.parquet`
 
@@ -1037,6 +1040,7 @@ Rows: 642
 | p10 | double | forecast P10 (forecast rows) |
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
+| p50_ev_switch_off | double |  |
 
 ## `outputs/dashboard/monthly_channel.parquet`
 
@@ -1059,6 +1063,7 @@ Rows: 452
 | p10 | double | forecast P10 (forecast rows) |
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
+| p50_ev_switch_off | double |  |
 
 ## `outputs/dashboard/monthly_customer.parquet`
 
@@ -1081,6 +1086,7 @@ Rows: 1,248
 | p10 | double | forecast P10 (forecast rows) |
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
+| p50_ev_switch_off | double |  |
 
 ## `outputs/dashboard/monthly_powertrain.parquet`
 
@@ -1126,6 +1132,7 @@ Rows: 4,494
 | p10 | double | forecast P10 (forecast rows) |
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
+| p50_ev_switch_off | double |  |
 
 ## `outputs/dashboard/backtest_accuracy.parquet`
 

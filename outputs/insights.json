@@ -565,10 +565,10 @@
   },
   "forecast_vs_prior_window_by_powertrain": {
     "EV": 0.04614688182350757,
-    "ICE": -0.013081699674463265,
-    "Universal": 0.04556335395340416
+    "ICE": -0.01881229295435316,
+    "Universal": 0.04203433385602473
   },
-  "forecast_ev_share": 0.09949170447227709,
+  "forecast_ev_share": 0.09982532953985296,
   "lost_accounts": {
     "series": 16,
     "monthly_units_last12m_before_stop": 1019.0,
@@ -678,24 +678,24 @@
     "ratio_q90": 2.3152494658602754,
     "coverage_80_ratio_band_in_sample": 0.8922091782283885
   },
-  "forecast_total_units": 2764140.0,
+  "forecast_total_units": 2754902.0,
   "forecast_total_p10_p90_first_12m": [
-    1573580.3634650395,
-    1943734.2241291942
+    1568297.2096148552,
+    1937207.3487471382
   ],
-  "forecast_revenue_usd": 2478160951.2799997,
+  "forecast_revenue_usd": 2468521482.5,
   "forecast_by_year": {
-    "2026": 277084.0,
-    "2027": 1747694.0,
-    "2028": 739362.0
+    "2026": 276150.0,
+    "2027": 1741813.0,
+    "2028": 736939.0
   },
   "orion_shutdown": {
     "rows": 124,
-    "units_forecast": 2797.0,
-    "units_without_shutdown": 5945.392609505097,
+    "units_forecast": 2794.0,
+    "units_without_shutdown": 5930.241567150554,
     "p50_factor": 0.4712436639491228,
     "effect": 0.2220705908121938,
-    "units_lost": 3143.6640125858794
+    "units_lost": 3135.6528029431392
   },
   "eol": {
     "rows_zeroed": 156,
@@ -710,20 +710,20 @@
   "launch_curve_month6": 0.7872781404430136,
   "exception_headline": {
     "series": 56,
-    "units_at_risk": 49309.27278180946,
-    "units_at_risk_all": 164277.2378236465,
+    "units_at_risk": 49310.106379091434,
+    "units_at_risk_all": 164050.4102682768,
     "by_reason": {
       "EOL run-down": {
         "series": 18,
-        "units_at_risk": 10347.0
+        "units_at_risk": 10376.0
       },
       "EV part: growth regime uncertain": {
         "series": 334,
         "units_at_risk": 106214.0
       },
       "forecast far from last 19 months": {
-        "series": 11,
-        "units_at_risk": 4283.0
+        "series": 10,
+        "units_at_risk": 4084.0
       },
       "lost account": {
         "series": 16,
@@ -739,7 +739,7 @@
       },
       "planned customer shutdown": {
         "series": 62,
-        "units_at_risk": 25005.0
+        "units_at_risk": 24949.0
       },
       "wide forecast range": {
         "series": 2,
@@ -748,14 +748,14 @@
     }
   },
   "exceptions": {
-    "series": 441,
+    "series": 440,
     "by_reason": {
       "EV part: growth regime uncertain": 334,
       "planned customer shutdown": 62,
       "EOL run-down": 18,
       "lost account": 16,
       "no clear ordering pattern": 15,
-      "forecast far from last 19 months": 11,
+      "forecast far from last 19 months": 10,
       "new launch, no history": 10,
       "wide forecast range": 2
     }
@@ -778,8 +778,277 @@
     "forecast_origin_fires_any_choice": true,
     "backtest_origins_fire_any_choice": false,
     "backtest_min_growth": 0.408363374188897,
+    "company_units_by_version": {
+      "switch on (forecast)": 2754944.7857536185,
+      "switch off": 2764198.274375936,
+      "mix-shift design (rejected)": 2764171.3690536628
+    },
+    "max_abs_family_change_mix_shift": 16.165326950896997,
+    "explanation": "The switch holds EV parts at their flat cycle level. EV units fall and the family and company totals fall by the same amount; ICE and Universal parts are unchanged. An earlier design also moved ICE and Universal parts to their flat level, which kept every family total fixed and only shifted volume from EV to ICE and Universal parts; it was rejected because that rescaling makes non-EV parts worse at every backtest origin (D57).",
     "units_off_minus_on": 9265.0,
-    "sensitivity_total_difference": -9253.488622317554
+    "sensitivity_total_difference": -9253.488622317554,
+    "versions": [
+      {
+        "dimension": "Powertrain_Application",
+        "key": "EV",
+        "switch on (forecast)": 275001.7416975008,
+        "switch off": 284255.23031981837,
+        "mix-shift design (rejected)": 275001.7416975008,
+        "on_minus_off": -9253.488622317556,
+        "mix_shift_minus_off": -9253.488622317556
+      },
+      {
+        "dimension": "Powertrain_Application",
+        "key": "ICE",
+        "switch on (forecast)": 342119.2112985867,
+        "switch off": 342119.2112985867,
+        "mix-shift design (rejected)": 344093.23208310123,
+        "on_minus_off": 0.0,
+        "mix_shift_minus_off": 1974.0207845145487
+      },
+      {
+        "dimension": "Powertrain_Application",
+        "key": "Universal",
+        "switch on (forecast)": 2137823.8327575307,
+        "switch off": 2137823.8327575307,
+        "mix-shift design (rejected)": 2145076.39527306,
+        "on_minus_off": 0.0,
+        "mix_shift_minus_off": 7252.562515529338
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "BSS",
+        "switch on (forecast)": 522986.27239582955,
+        "switch off": 522691.76013011445,
+        "mix-shift design (rejected)": 522692.1579153938,
+        "on_minus_off": 294.5122657151078,
+        "mix_shift_minus_off": 0.39778527937596664
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "CSS",
+        "switch on (forecast)": 417239.4264736663,
+        "switch off": 418623.75425374624,
+        "mix-shift design (rejected)": 418622.88118399034,
+        "on_minus_off": -1384.3277800799697,
+        "mix_shift_minus_off": -0.8730697559076361
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "ELA",
+        "switch on (forecast)": 274556.89750362997,
+        "switch off": 277569.4960859663,
+        "mix-shift design (rejected)": 277572.24815950164,
+        "on_minus_off": -3012.59858233633,
+        "mix_shift_minus_off": 2.752073535346426
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "HYD",
+        "switch on (forecast)": 331916.2228658812,
+        "switch off": 331916.2228658812,
+        "mix-shift design (rejected)": 331916.2228658812,
+        "on_minus_off": 0.0,
+        "mix_shift_minus_off": 0.0
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "PMP",
+        "switch on (forecast)": 426860.67091333587,
+        "switch off": 428995.4859215258,
+        "mix-shift design (rejected)": 428979.3205945749,
+        "on_minus_off": -2134.8150081899366,
+        "mix_shift_minus_off": -16.165326950896997
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "PTC",
+        "switch on (forecast)": 367252.4118076308,
+        "switch off": 367766.08207707555,
+        "mix-shift design (rejected)": 367760.30402587866,
+        "on_minus_off": -513.6702694447595,
+        "mix_shift_minus_off": -5.778051196888555
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "THM",
+        "switch on (forecast)": 414132.8837936446,
+        "switch off": 416635.4730416263,
+        "mix-shift design (rejected)": 416628.2343084418,
+        "on_minus_off": -2502.5892479816684,
+        "mix_shift_minus_off": -7.238733184465673
+      }
+    ],
+    "family_test": [
+      {
+        "group": "EV",
+        "origin": "2023-04",
+        "version": "ensemble",
+        "wape": 0.3428122833711893,
+        "bias": -0.16862596994676948
+      },
+      {
+        "group": "EV",
+        "origin": "2023-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.5134944672319378,
+        "bias": -0.4782066888609119
+      },
+      {
+        "group": "EV",
+        "origin": "2023-10",
+        "version": "ensemble",
+        "wape": 0.3112153219199322,
+        "bias": -0.14933449014636568
+      },
+      {
+        "group": "EV",
+        "origin": "2023-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.48329262643354576,
+        "bias": -0.4561283565393708
+      },
+      {
+        "group": "EV",
+        "origin": "2024-04",
+        "version": "ensemble",
+        "wape": 0.2936028586839982,
+        "bias": -0.055320913191440835
+      },
+      {
+        "group": "EV",
+        "origin": "2024-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.39308665566476053,
+        "bias": -0.3478795236304105
+      },
+      {
+        "group": "EV",
+        "origin": "2024-10",
+        "version": "ensemble",
+        "wape": 0.3449814136890701,
+        "bias": 0.15043119135732463
+      },
+      {
+        "group": "EV",
+        "origin": "2024-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.31079931763552787,
+        "bias": -0.1665990690515513
+      },
+      {
+        "group": "EV",
+        "origin": "2025-03",
+        "version": "ensemble",
+        "wape": 0.4080332666935288,
+        "bias": 0.3162349373651787
+      },
+      {
+        "group": "EV",
+        "origin": "2025-03",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.26733731736013866,
+        "bias": -0.008438086015037483
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-04",
+        "version": "ensemble",
+        "wape": 0.2777926455467966,
+        "bias": 0.01925758460514526
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2826084085418659,
+        "bias": 0.04449855638976041
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-10",
+        "version": "ensemble",
+        "wape": 0.2704344911673883,
+        "bias": -0.026440372008783353
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.27308819172795196,
+        "bias": 0.00469477491514847
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-04",
+        "version": "ensemble",
+        "wape": 0.26319233031542355,
+        "bias": -0.040537247342746885
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2649096411649037,
+        "bias": -0.008824075921508245
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-10",
+        "version": "ensemble",
+        "wape": 0.2656986912638512,
+        "bias": -0.004502534072070796
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.27039718070653446,
+        "bias": 0.02988605597365157
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2025-03",
+        "version": "ensemble",
+        "wape": 0.26874470098175784,
+        "bias": 0.024884752596571635
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2025-03",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2756717781296922,
+        "bias": 0.05952491397340132
+      },
+      {
+        "group": "EV",
+        "origin": "all",
+        "version": "ensemble",
+        "wape": 0.3400338985280009,
+        "bias": 0.030570870952705054
+      },
+      {
+        "group": "EV",
+        "origin": "all",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.3858960945406951,
+        "bias": -0.27951762875860364
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "all",
+        "version": "ensemble",
+        "wape": 0.2691399778057197,
+        "bias": -0.005637913049745036
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "all",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2732932721996449,
+        "bias": 0.02580085494324491
+      }
+    ]
   },
   "dormant_accounts": {
     "count": 16,
@@ -936,25 +1205,25 @@
     "by_reason": {
       "EOL run-down": {
         "series": 7,
-        "units_at_risk": 6337.166666666667,
+        "units_at_risk": 6353.166666666667,
         "top": [
           {
             "SKU_ID": "PTC-005",
             "Region": "North America",
             "Customer_Name": "Vantara Auto",
-            "units_at_risk": 1234.3333333333333
+            "units_at_risk": 1235.3333333333333
           },
           {
             "SKU_ID": "PTC-005",
             "Region": "India",
             "Customer_Name": "Meridian Assembly",
-            "units_at_risk": 1016.0833333333333
+            "units_at_risk": 1018.0833333333333
           },
           {
             "SKU_ID": "PMP-003",
             "Region": "India",
             "Customer_Name": "Crestline Manufacturing",
-            "units_at_risk": 973.5833333333333
+            "units_at_risk": 977.5833333333333
           }
         ]
       },
@@ -984,7 +1253,7 @@
       },
       "forecast far from last 19 months": {
         "series": 3,
-        "units_at_risk": 1836.7946712368396,
+        "units_at_risk": 1837.134748611827,
         "top": [
           {
             "SKU_ID": "BSS-012",
@@ -996,7 +1265,7 @@
             "SKU_ID": "BSS-012",
             "Region": "Latin America",
             "Customer_Name": "Quantum Drive Systems",
-            "units_at_risk": 575.2946712368396
+            "units_at_risk": 575.634748611827
           },
           {
             "SKU_ID": "BSS-012",
@@ -1080,19 +1349,19 @@
       },
       "planned customer shutdown": {
         "series": 10,
-        "units_at_risk": 7953.089699317725,
+        "units_at_risk": 7937.583219224717,
         "top": [
           {
             "SKU_ID": "PTC-017",
             "Region": "North America",
             "Customer_Name": "Orion Driveline",
-            "units_at_risk": 1135.9657945753288
+            "units_at_risk": 1134.296517623589
           },
           {
             "SKU_ID": "BSS-083",
             "Region": "North America",
             "Customer_Name": "Orion Driveline",
-            "units_at_risk": 943.8430863678218
+            "units_at_risk": 944.4010259686206
           },
           {
             "SKU_ID": "THM-059",
@@ -1155,21 +1424,21 @@
     "eol": [
       {
         "SKU_ID": "PMP-003",
-        "forecast_units": 2516.0,
+        "forecast_units": 2506.0,
         "Launch_Date": "2018-12",
         "EOL_Date": "2027-08",
         "Replaces_SKU": NaN
       },
       {
         "SKU_ID": "PTC-005",
-        "forecast_units": 1643.0,
+        "forecast_units": 1639.0,
         "Launch_Date": "2014-04",
         "EOL_Date": "2027-05",
         "Replaces_SKU": NaN
       },
       {
         "SKU_ID": "THM-001",
-        "forecast_units": 4508.0,
+        "forecast_units": 4477.0,
         "Launch_Date": "2015-08",
         "EOL_Date": "2027-12",
         "Replaces_SKU": NaN
@@ -1178,21 +1447,21 @@
     "eol_rundown_predecessors": [
       {
         "SKU_ID": "PMP-003",
-        "forecast_units": 2516.0,
+        "forecast_units": 2506.0,
         "Launch_Date": "2018-12",
         "EOL_Date": "2027-08",
         "Replaces_SKU": NaN
       },
       {
         "SKU_ID": "PTC-005",
-        "forecast_units": 1643.0,
+        "forecast_units": 1639.0,
         "Launch_Date": "2014-04",
         "EOL_Date": "2027-05",
         "Replaces_SKU": NaN
       },
       {
         "SKU_ID": "THM-001",
-        "forecast_units": 4508.0,
+        "forecast_units": 4477.0,
         "Launch_Date": "2015-08",
         "EOL_Date": "2027-12",
         "Replaces_SKU": NaN
@@ -1356,15 +1625,15 @@
         "outputs/insights.json"
       ],
       "numbers": {
-        "forecast_total_units": 2764140.0,
-        "forecast_revenue_usd": 2478160951.2799997,
+        "forecast_total_units": 2754902.0,
+        "forecast_revenue_usd": 2468521482.5,
         "jan_oct_2026_vs_2025": 0.017292909190441907,
-        "forecast_ev_share": 0.09949170447227709,
+        "forecast_ev_share": 0.09982532953985296,
         "wape_row": 0.27569857989261726,
         "wape_month_total": 0.05333591648958805,
         "exception_series": 56
       },
-      "insight": "The 19-month forecast totals 2,764,140 units (about $2,478M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one."
+      "insight": "The 19-month forecast totals 2,754,902 units (about $2,469M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one."
     },
     "data_health": {
       "inputs": [
@@ -1522,12 +1791,12 @@
         "outputs/dashboard/procurement_plan.parquet"
       ],
       "numbers": {
-        "p50_first_12m": 1748839.0,
-        "p90_first_12m": 2064281.7151574884,
+        "p50_first_12m": 1742967.0,
+        "p90_first_12m": 2057350.104518725,
         "cost_p90_r4": 0.6069264176022351,
         "cost_p90_r9": 0.790305151631341,
         "coverage_80": 0.8089895941458297,
-        "p90_uplift_first_12m": 0.18037264445582957
+        "p90_uplift_first_12m": 0.18037237912061732
       },
       "insight": "Ordering to P90 adds 18.0% over P50 for the next 12 months at family x region level. In the backtest, planning on P90 cost 0.61 of volume when a shortage costs 4x a held unit and 0.79 at 9x; choose the cover level from your own shortage-to-holding ratio. Family x region P90s are not additive to a company P90."
     },

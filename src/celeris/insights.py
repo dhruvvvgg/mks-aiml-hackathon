@@ -176,7 +176,9 @@ def dashboard_sections(f, p, stock, val, drv, life, hl) -> dict:
     ev = json.load(open(OUT / "ev_switch.json"))
     o["ev_switch"] = {**ev, "units_off_minus_on": ev["ev_units_switch_off"] - ev["ev_units_switch_on"],
                       "sensitivity_total_difference": float(
-                          pd.read_parquet(OUT / "ev_switch_sensitivity.parquet").difference.sum())}
+                          pd.read_parquet(OUT / "ev_switch_sensitivity.parquet").difference.sum()),
+                      "versions": pd.read_parquet(OUT / "ev_switch_versions.parquet").to_dict(orient="records"),
+                      "family_test": pd.read_parquet(OUT / "ev_switch_family_test.parquet").to_dict(orient="records")}
     # dormant accounts: P50 is zero, P90 holds the pre-stop level
     d = f[f.dormant]
     g = d.groupby(["SKU_ID", "Region", "Customer_Name"]).agg(

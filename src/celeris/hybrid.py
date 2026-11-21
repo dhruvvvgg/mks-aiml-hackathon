@@ -201,10 +201,12 @@ def ev_same_store_growth(D, o: int) -> float:
     return float(a[both].sum() / b[both].sum() - 1) if both.any() else float("nan")
 
 
-def ev_plateau_rescale(f: pd.DataFrame, keys_df: pd.DataFrame, growth: float, dormant: np.ndarray) -> tuple[pd.DataFrame, bool]:
+def ev_plateau_rescale(f: pd.DataFrame, keys_df: pd.DataFrame, growth: float, dormant: np.ndarray,
+                       ev_only: bool = True) -> tuple[pd.DataFrame, bool]:
     """If EV demand has stopped growing (same-store 12-month growth < EV_PLATEAU_GROWTH at the origin),
-    rescale per origin x family x (EV / not EV) to the cycle model's flat level, so the forecast does
-    not carry the growth the model learned in the 2021-23 ramp. Otherwise unchanged. Columns p50, q10,
+    rescale EV parts per origin x family to the cycle model's flat EV level, so the forecast does not
+    carry the growth the model learned in the 2021-23 ramp; other parts and the rest of the family
+    are unchanged, so the family total falls by the EV reduction. Otherwise unchanged. Columns p50, q10,
     q90 are scaled by the same factor."""
     if not (growth == growth) or growth >= EV_PLATEAU_GROWTH:
         return f, False
@@ -214,6 +216,11 @@ def ev_plateau_rescale(f: pd.DataFrame, keys_df: pd.DataFrame, growth: float, do
     live = ~dormant
     new = pd.Series(_rescale(f.p50, f.cycle, live, [f.origin_c, f.Family_Code, evg]), index=f.index)
     fac = (new / f.p50.replace(0, np.nan)).fillna(1.0)
+    # EV parts only (D57): rescaling the other parts to their flat level as well would move the EV
+    # reduction onto ICE / Universal parts and keep family totals fixed; on the backtest that
+    # rescaling makes non-EV parts worse at every origin, so the family total falls instead
+    if ev_only:
+        fac = fac.where(evg == "EV", 1.0)
     for c in ["p50", "q10", "q90"]:
         f[c] = f[c] * fac
     return f, True

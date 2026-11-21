@@ -15,5 +15,12 @@
   "forecast_origin_fires_all_choices": false,
   "forecast_origin_fires_any_choice": true,
   "backtest_origins_fire_any_choice": false,
-  "backtest_min_growth": 0.408363374188897
+  "backtest_min_growth": 0.408363374188897,
+  "company_units_by_version": {
+    "switch on (forecast)": 2754944.7857536185,
+    "switch off": 2764198.274375936,
+    "mix-shift design (rejected)": 2764171.3690536628
+  },
+  "max_abs_family_change_mix_shift": 16.165326950896997,
+  "explanation": "The switch holds EV parts at their flat cycle level. EV units fall and the family and company totals fall by the same amount; ICE and Universal parts are unchanged. An earlier design also moved ICE and Universal parts to their flat level, which kept every family total fixed and only shifted volume from EV to ICE and Universal parts; it was rejected because that rescaling makes non-EV parts worse at every backtest origin (D57)."
 }
