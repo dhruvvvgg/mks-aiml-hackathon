@@ -141,7 +141,7 @@ Interval calibration brings coverage from 0.814 to 0.809 (target 0.80).
 
 ## 8. Verification
 
-The results of these checks are recorded in docs/PROGRESS.md after they run:
+Results (also in docs/PROGRESS.md): all passed. `make verify` passed at commit 012dc89 with byte-identical outputs; sanity 18/18; the audit found 9 quoted-number mismatches, all fixed. Checks run:
 - `make verify` (fresh clone, byte comparison);
 - the full test suite;
 - forecast sanity checks;
