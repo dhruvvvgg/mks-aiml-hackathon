@@ -15,8 +15,9 @@ Columns: row WAPE, bias, WAPE of monthly company totals, WAPE of each SKU-region
 | 3 + global ML model, no event features | 0.290 | -0.044 | -0.010 | 0.087 | 0.152 |  |  |
 | 4 + calendar-event features | 0.288 | -0.002 | -0.013 | 0.087 | 0.152 |  |  |
 | 5 + hybrid rescaling to cycle family level | 0.282 | -0.006 | -0.002 | 0.054 | 0.138 |  |  |
-| 6 + lifecycle rules (lost accounts, EOL run-down) | 0.282 | 0.000 | -0.002 | 0.054 | 0.138 |  |  |
-| 7 + interval calibration | 0.282 | 0.000 | -0.002 | 0.054 | 0.138 | 0.779 | 0.808 |
+| 6 + generative model, equal-weight ensemble | 0.276 | -0.006 | -0.002 | 0.054 | 0.130 |  |  |
+| 7 + lifecycle rules (lost accounts, EOL run-down) | 0.276 | -0.000 | -0.002 | 0.054 | 0.130 |  |  |
+| 8 + interval calibration | 0.276 | 0.000 | -0.002 | 0.054 | 0.130 | 0.814 | 0.809 |
 
 ## All target months
 
@@ -28,5 +29,6 @@ Columns: row WAPE, bias, WAPE of monthly company totals, WAPE of each SKU-region
 | 3 + global ML model, no event features | 0.290 | -0.044 | -0.010 | 0.087 | 0.152 |  |  |
 | 4 + calendar-event features | 0.288 | -0.002 | -0.013 | 0.088 | 0.151 |  |  |
 | 5 + hybrid rescaling to cycle family level | 0.282 | -0.006 | -0.002 | 0.054 | 0.138 |  |  |
-| 6 + lifecycle rules (lost accounts, EOL run-down) | 0.282 | 0.000 | -0.002 | 0.054 | 0.138 |  |  |
-| 7 + interval calibration | 0.282 | 0.000 | -0.002 | 0.054 | 0.138 | 0.778 | 0.807 |
+| 6 + generative model, equal-weight ensemble | 0.276 | -0.006 | -0.002 | 0.054 | 0.130 |  |  |
+| 7 + lifecycle rules (lost accounts, EOL run-down) | 0.276 | -0.000 | -0.002 | 0.054 | 0.130 |  |  |
+| 8 + interval calibration | 0.276 | 0.000 | -0.002 | 0.054 | 0.130 | 0.813 | 0.808 |

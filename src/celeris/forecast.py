@@ -88,6 +88,14 @@ def run() -> dict:
     fr0["cust_shutdown"] = 0.0
     preds0 = ml.predict_all(models, fr0)
     comb = hybrid.combine(fr, preds0, calib)
+    from . import generative
+    dorm = fr.dormant.to_numpy() > 0
+    gen = generative.generate(D, O, HORIZON, sids=hist.sid.to_numpy())
+    comb = hybrid.ensemble_with_generative(comb, gen, dorm)
+    ev_growth = hybrid.ev_same_store_growth(D, O)
+    comb, ev_switch = hybrid.ev_plateau_rescale(comb, D.keys, ev_growth, dorm)
+    comb["p10"], comb["p90"] = hybrid.apply_calibration_groups(comb.p50, comb.q10, comb.q90, fr.cyc_k.to_numpy(), calib)
+    comb.loc[dorm, ["p10", "p90"]] = 0.0
     k = D.keys
     out = pd.DataFrame({"sid": fr.sid.to_numpy(), "h": fr.h.to_numpy(),
                         "Date": [per_str(D.t0 + c) for c in fr.c], "p50": comb.p50.to_numpy(),
@@ -95,8 +103,10 @@ def run() -> dict:
                         "cycle": comb.cycle.to_numpy(), "lgb_l1": comb.lgb_l1.to_numpy(),
                         "lgb_tweedie": comb.lgb_tweedie.to_numpy(), "anchor": comb.anchor.to_numpy(),
                         "dormant": fr.dormant.to_numpy().astype(bool), "cyc_k": fr.cyc_k.to_numpy(),
-                        "cust_shutdown": fr.cust_shutdown.to_numpy()})
-    out["model"] = "hybrid: lightgbm shape x cycle family level"
+                        "cust_shutdown": fr.cust_shutdown.to_numpy(),
+                        "hybrid_lgb": comb.hybrid_lgb.to_numpy(), "generative": comb.generative.to_numpy()})
+    out["model"] = "ensemble: 0.5 lightgbm hybrid + 0.5 generative, family cycle level" + (
+        ", EV plateau rescale" if ev_switch else "")
     out["SKU_ID"] = k.SKU_ID.to_numpy()[out.sid]
     out["Region"] = k.Region.to_numpy()[out.sid]
     out["lgb_with_shutdown_flag"] = ((preds.lgb_l1 + preds.lgb_tweedie) / 2 * comb.anchor).to_numpy()
@@ -164,7 +174,7 @@ def run() -> dict:
     cols = ["Date", "SKU_ID", "Region", "Family_Code", "Product_Family", "Business_Unit", "SKU_Description",
             "Customer_Name", "Sales_Channel", "Powertrain_Application", "h", "p10", "p50", "p90",
             "point_forecast", "model", "eol_zeroed", "lifecycle_flag", "new_launch", "event_adjusted",
-            "dormant", "cyc_k", "cycle", "lgb_l1", "lgb_tweedie", "anchor", "lgb_with_shutdown_flag",
+            "dormant", "cyc_k", "cycle", "lgb_l1", "lgb_tweedie", "anchor", "lgb_with_shutdown_flag", "hybrid_lgb", "generative",
             "price_assumed", "revenue_p50_usd"]
     full = full[cols].sort_values(["SKU_ID", "Region", "Date"]).reset_index(drop=True)
     full.to_parquet(OUT / "forecast_full.parquet", index=False)
@@ -176,7 +186,8 @@ def run() -> dict:
 
     hier, checks = hierarchy(full)
     hier.to_parquet(OUT / "forecast_hierarchy.parquet", index=False)
-    checks.update({"price_increases_assumed": incs, "shutdown_effect_analogue": eff, "shutdown_effect_p50": mid,
+    checks.update({"ev_same_store_growth_12m": ev_growth, "ev_plateau_switch": bool(ev_switch),
+                   "price_increases_assumed": incs, "shutdown_effect_analogue": eff, "shutdown_effect_p50": mid,
                    "rows": int(len(sub)), "units_total_p50": float(full.point_forecast.sum())})
     with open(OUT / "forecast_checks.json", "w") as fh:
         json.dump(checks, fh, indent=2, default=float)

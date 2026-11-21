@@ -498,6 +498,9 @@ Rows: 278,337
 | lgb_tweedie | double |  |
 | lgb_ens_raw | double |  |
 | anchor | double | family level factor applied to LightGBM |
+| hybrid_lgb | double |  |
+| generative | double |  |
+| ev_plateau_switch | bool |  |
 | hybrid_pre_lifecycle | double | hybrid before lifecycle and dormant rules |
 | hybrid | double | final model P50 |
 | q10 | double | uncalibrated P10 |
@@ -511,7 +514,7 @@ Rows: 278,337
 
 Summary metrics per subset, origin and model (origin 'all' = pooled).
 
-Rows: 156
+Rows: 180
 
 | column | type | meaning |
 |---|---|---|
@@ -534,7 +537,7 @@ Rows: 156
 
 WAPE and bias per subset, segment and model.
 
-Rows: 1,716
+Rows: 1,980
 
 | column | type | meaning |
 |---|---|---|
@@ -547,11 +550,96 @@ Rows: 1,716
 | wape | double |  |
 | bias | double |  |
 
+## `outputs/scorecard.parquet`
+
+Full scorecard (celeris.scorecard) per candidate model.
+
+Rows: 6
+
+| column | type | meaning |
+|---|---|---|
+| candidate | large_string |  |
+| rows | int64 |  |
+| row_wape | double |  |
+| bias | double |  |
+| rmsse | double |  |
+| mase | double |  |
+| order_precision | double |  |
+| order_recall | double |  |
+| order_f1 | double |  |
+| order_balanced_acc | double |  |
+| order_balanced_acc_nonmonthly | double |  |
+| wape_month_total | double |  |
+| bias_month_total_abs_mean | double |  |
+| wape_month_family | double |  |
+| wape_month_region | double |  |
+| wape_month_channel | double |  |
+| wape_month_customer | double |  |
+| wape_sku_19m | double |  |
+| pinball_p50 | double |  |
+| cost_p50_r2 | double |  |
+| cost_p50_r4 | double |  |
+| cost_p50_r9 | double |  |
+| wape_2023-04 | double |  |
+| bias_2023-04 | double |  |
+| wape_2023-10 | double |  |
+| bias_2023-10 | double |  |
+| wape_2024-04 | double |  |
+| bias_2024-04 | double |  |
+| wape_2024-10 | double |  |
+| bias_2024-10 | double |  |
+| wape_2025-03 | double |  |
+| bias_2025-03 | double |  |
+| wape_spread | double |  |
+| bias_spread | double |  |
+| bias_abs_max_origin | double |  |
+| month_total_wape_spread | double |  |
+| late_wape | double |  |
+| late_bias | double |  |
+| late_month_total_wape | double |  |
+| ev_wape | double |  |
+| ev_bias | double |  |
+| ev_late_bias | double |  |
+| mea_wape | double |  |
+| mea_bias | double |  |
+| mea_late_bias | double |  |
+| lumpy_erratic_wape | double |  |
+| lumpy_erratic_bias | double |  |
+| lumpy_erratic_late_bias | double |  |
+| pinball_p10 | double |  |
+| pinball_p90 | double |  |
+| coverage_80 | double |  |
+| coverage_worst_Family_Code | double |  |
+| coverage_worst_Region | double |  |
+| coverage_worst_intermittency | double |  |
+| coverage_worst_h_bucket | double |  |
+| coverage_worst_Powertrain_Application | double |  |
+| cost_p90_r2 | double |  |
+| cost_p90_r4 | double |  |
+| cost_p90_r9 | double |  |
+
+## `outputs/exception_headline.parquet`
+
+Top series for planner review, ranked by units at risk (one row per series).
+
+Rows: 56
+
+| column | type | meaning |
+|---|---|---|
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| Family_Code | large_string |  |
+| Customer_Name | large_string |  |
+| reasons | large_string |  |
+| units_at_risk | double | max(P90 - P50, /forecast - recent run rate/) over the window |
+| forecast_19m_units | double |  |
+| rank | int64 |  |
+
 ## `outputs/ablation.parquet`
 
 Ablation: one piece added per step, scored per subset.
 
-Rows: 16
+Rows: 18
 
 | column | type | meaning |
 |---|---|---|
@@ -628,8 +716,6 @@ Rows: 558
 ## `outputs/verify_report.json`
 
 Fresh-clone reproducibility check (make verify).
-
-(not produced yet)
 
 ## `outputs/backtest_aggregates.parquet`
 
@@ -770,6 +856,8 @@ Rows: 58,219
 | lgb_tweedie | double |  |
 | anchor | double | family level factor |
 | lgb_with_shutdown_flag | double | model output had the shutdown flag been fed to it |
+| hybrid_lgb | double |  |
+| generative | double |  |
 | price_assumed | double | 2026 list price with the 2027 and 2028 January increases |
 | revenue_p50_usd | double | point_forecast x price_assumed |
 

@@ -126,7 +126,7 @@ def baseline_models() -> dict[str, Callable]:
 
 
 POINT_MODELS = ["seasonal_naive_shipped", "naive_ma12", "naive_ma3", "seasonal_naive", "croston", "sba", "tsb",
-                "cycle", "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid_pre_lifecycle", "hybrid"]
+                "cycle", "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid_lgb", "generative", "hybrid_pre_lifecycle", "hybrid"]
 SEGMENTS = ["Family_Code", "Region", "Sales_Channel", "Customer_Name", "Powertrain_Application", "h",
             "h_bucket", "intermittency", "cyc_k"]
 AGG_LEVELS = {"total": [], "family": ["Family_Code"], "region": ["Region"], "channel": ["Sales_Channel"],
@@ -214,7 +214,15 @@ def assemble(comp: pd.DataFrame, D: Data, org: str, master: pd.DataFrame, policy
     out["lgb_tweedie"] = comp.lgb_tweedie.to_numpy()
     out["lgb_ens_raw"] = comb.point_raw.to_numpy()
     out["anchor"] = comb.anchor.to_numpy()
-    out["hybrid_pre_lifecycle"] = comb.p50_pre_rules.to_numpy()
+    from . import generative
+    gen = generative.generate(D, O, HORIZON, sids=np.unique(comp.sid.to_numpy()))
+    dorm = comp.dormant.to_numpy() > 0
+    comb = hybrid.ensemble_with_generative(comb, gen, dorm)
+    comb, ev_switch = hybrid.ev_plateau_rescale(comb, D.keys, hybrid.ev_same_store_growth(D, O), dorm)
+    out["hybrid_lgb"] = comb.hybrid_lgb.to_numpy()
+    out["generative"] = comb.generative.to_numpy()
+    out["ev_plateau_switch"] = ev_switch
+    out["hybrid_pre_lifecycle"] = comb.p50.to_numpy()
     out["hybrid"], out["q10"], out["q90"] = comb.p50.to_numpy(), comb.q10.to_numpy(), comb.q90.to_numpy()
     lp = lifecycle.learn(upto=org)
     out = hybrid.apply_lifecycle(out, master, lp, cols=("hybrid", "q10", "q90"))

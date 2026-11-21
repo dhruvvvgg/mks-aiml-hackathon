@@ -549,11 +549,11 @@
     "ev_index_2028_05": 91.9
   },
   "forecast_vs_prior_window_by_powertrain": {
-    "EV": 0.11985407679608029,
-    "ICE": -0.04962211928697424,
-    "Universal": 0.04346495180986576
+    "EV": 0.04614688182350757,
+    "ICE": -0.013081699674463265,
+    "Universal": 0.04556335395340416
   },
-  "forecast_ev_share": 0.10641174261360412,
+  "forecast_ev_share": 0.09949170447227709,
   "lost_accounts": {
     "series": 16,
     "monthly_units_last12m_before_stop": 1019.0,
@@ -561,72 +561,72 @@
   },
   "backtest_by_region": {
     "Asia Pacific": {
-      "wape": 0.26658580555660993,
-      "bias": -0.006344030482159501
+      "wape": 0.2610431161232512,
+      "bias": -0.0003279531680884097
     },
     "Europe": {
-      "wape": 0.25710808033530475,
-      "bias": -0.002789074562920654
+      "wape": 0.24932227246052585,
+      "bias": -0.0007459654573305045
     },
     "India": {
-      "wape": 0.29054197313323754,
-      "bias": -0.0036316492349730244
+      "wape": 0.2850994455188062,
+      "bias": -0.0033857667982695023
     },
     "Latin America": {
-      "wape": 0.30720429490737494,
-      "bias": -0.008351200192914653
+      "wape": 0.30254325267803855,
+      "bias": -0.004522311069766712
     },
     "Middle East & Africa": {
-      "wape": 0.36507007513507655,
-      "bias": 0.005841793595823197
+      "wape": 0.3521507603373987,
+      "bias": -0.02337569661272089
     },
     "North America": {
-      "wape": 0.25158209266489406,
-      "bias": 0.004407304400723498
+      "wape": 0.2474559830461264,
+      "bias": 0.007433226881925469
     }
   },
   "backtest_by_powertrain": {
     "EV": {
-      "wape": 0.3720314774311398,
-      "bias": 0.09444349721653011
+      "wape": 0.3400338985280009,
+      "bias": 0.030570870952704977
     },
     "ICE": {
-      "wape": 0.27358160871224174,
-      "bias": -0.03224635057040066
+      "wape": 0.2700292497410106,
+      "bias": 0.0014000897476385804
     },
     "Universal": {
-      "wape": 0.27258116286002726,
-      "bias": -0.00866023591351202
+      "wape": 0.2689827712577652,
+      "bias": -0.006882099535747944
     }
   },
   "backtest_by_family": {
     "BSS": {
-      "wape": 0.2726929747421192,
-      "bias": 0.005248557793412905
+      "wape": 0.26918558331130366,
+      "bias": 0.005431419176236915
     },
     "CSS": {
-      "wape": 0.2730128543058039,
-      "bias": -0.04296208845359552
+      "wape": 0.2647285795893408,
+      "bias": -0.0429914380500579
     },
     "ELA": {
-      "wape": 0.30697142180086046,
-      "bias": -0.03225208641543257
+      "wape": 0.2988352094098901,
+      "bias": -0.03209471259923964
     },
     "HYD": {
-      "wape": 0.29375843140517066,
-      "bias": -0.0008130290234816169
+      "wape": 0.28975394443849944,
+      "bias": -0.0008779441514540143
     },
     "PMP": {
-      "wape": 0.28312125270572014,
-      "bias": 0.00973997699096206
+      "wape": 0.27822215668107475,
+      "bias": 0.009869636721573921
     },
     "PTC": {
-      "wape": 0.2802129369992242,
-      "bias": 0.04687671073731816
+      "wape": 0.2734646968232532,
+      "bias": 0.0468125385008733
     },
     "THM": {
-      "wape": 0.27643694921632406,
-      "bias": -0.010287824412597674
+      "wape": 0.26757412700146954,
+      "bias": -0.010289571014204076
     }
   },
   "backtest_pooled": {
@@ -645,14 +645,14 @@
       "wape_sku_19m_total": 0.16742895585974596
     },
     "hybrid": {
-      "wape": 0.2819179871503059,
-      "bias": -0.0023372269152475283,
-      "wape_month_total": 0.053505138120250054,
-      "wape_month_family_region": 0.08655247689710202,
-      "wape_sku_19m_total": 0.13839698154648303
+      "wape": 0.27569857989261726,
+      "bias": -0.002288133493148089,
+      "wape_month_total": 0.05333591648958805,
+      "wape_month_family_region": 0.08547299052318477,
+      "wape_sku_19m_total": 0.13029753972346136
     }
   },
-  "interval_coverage": 0.8075046266710502,
+  "interval_coverage": 0.8086866903325662,
   "cold_start": {
     "rows": 5622,
     "series": 230,
@@ -663,24 +663,24 @@
     "ratio_q90": 2.3152494658602754,
     "coverage_80_ratio_band_in_sample": 0.8922091782283885
   },
-  "forecast_total_units": 2766471.0,
+  "forecast_total_units": 2764140.0,
   "forecast_total_p10_p90_first_12m": [
-    1572707.2552672867,
-    1950189.5518370008
+    1573580.3634650395,
+    1943734.2241291942
   ],
-  "forecast_revenue_usd": 2484238249.04,
+  "forecast_revenue_usd": 2478160951.2799997,
   "forecast_by_year": {
-    "2026": 278047.0,
-    "2027": 1749651.0,
-    "2028": 738773.0
+    "2026": 277084.0,
+    "2027": 1747694.0,
+    "2028": 739362.0
   },
   "orion_shutdown": {
     "rows": 124,
-    "units_forecast": 2731.0,
-    "units_without_shutdown": 5796.106850723909,
+    "units_forecast": 2797.0,
+    "units_without_shutdown": 5945.392609505097,
     "p50_factor": 0.4712436639491228,
     "effect": 0.2220705908121938,
-    "units_lost": 3064.7282217481625
+    "units_lost": 3143.6640125858794
   },
   "eol": {
     "rows_zeroed": 156,
@@ -695,20 +695,20 @@
   "launch_curve_month6": 0.7872781404430136,
   "exception_headline": {
     "series": 56,
-    "units_at_risk": 50665.73993888764,
-    "units_at_risk_all": 175299.25637977614,
+    "units_at_risk": 49309.27278180946,
+    "units_at_risk_all": 164277.2378236465,
     "by_reason": {
       "EOL run-down": {
         "series": 18,
-        "units_at_risk": 11250.0
+        "units_at_risk": 10347.0
       },
       "EV part: growth regime uncertain": {
         "series": 334,
-        "units_at_risk": 116798.0
+        "units_at_risk": 106214.0
       },
       "forecast far from last 19 months": {
-        "series": 10,
-        "units_at_risk": 4532.0
+        "series": 11,
+        "units_at_risk": 4283.0
       },
       "lost account": {
         "series": 16,
@@ -720,27 +720,27 @@
       },
       "no clear ordering pattern": {
         "series": 15,
-        "units_at_risk": 17472.0
+        "units_at_risk": 17578.0
       },
       "planned customer shutdown": {
         "series": 62,
-        "units_at_risk": 25409.0
+        "units_at_risk": 25005.0
       },
       "wide forecast range": {
         "series": 2,
-        "units_at_risk": 1321.0
+        "units_at_risk": 1502.0
       }
     }
   },
   "exceptions": {
-    "series": 439,
+    "series": 441,
     "by_reason": {
       "EV part: growth regime uncertain": 334,
       "planned customer shutdown": 62,
       "EOL run-down": 18,
       "lost account": 16,
       "no clear ordering pattern": 15,
-      "forecast far from last 19 months": 10,
+      "forecast far from last 19 months": 11,
       "new launch, no history": 10,
       "wide forecast range": 2
     }

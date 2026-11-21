@@ -71,8 +71,9 @@ def run() -> dict:
              ("2 + order-cycle model", "cycle"),
              ("3 + global ML model, no event features", "lgb_noevents"),
              ("4 + calendar-event features", "lgb_ens_raw"),
-             ("5 + hybrid rescaling to cycle family level", "hybrid_pre_lifecycle"),
-             ("6 + lifecycle rules (lost accounts, EOL run-down)", "hybrid")]
+             ("5 + hybrid rescaling to cycle family level", "hybrid_lgb"),
+             ("6 + generative model, equal-weight ensemble", "hybrid_pre_lifecycle"),
+             ("7 + lifecycle rules (lost accounts, EOL run-down)", "hybrid")]
     rows = []
     for sub in ["clean", "all"]:
         P = pred[pred.clean] if sub == "clean" else pred
@@ -80,9 +81,16 @@ def run() -> dict:
             rows.append({"subset": sub, "step": name, "column": col, **_scores(P, col)})
         cal_raw = float(np.mean((P.y >= P.q10) & (P.y <= P.q90)))
         cal = float(np.mean((P.y >= P.p10) & (P.y <= P.p90)))
-        rows.append({"subset": sub, "step": "7 + interval calibration", "column": "p10/p90",
+        rows.append({"subset": sub, "step": "8 + interval calibration", "column": "p10/p90",
                      **_scores(P, "hybrid"), "coverage_80_before": cal_raw, "coverage_80_after": cal})
     a = pd.DataFrame(rows)
     a.to_parquet(OUT / "ablation.parquet", index=False)
+    from . import scorecard as SC
+    sc = SC.table(pred, {"seasonal naive": ("seasonal_naive", None, None), "order-cycle model": ("cycle", None, None),
+                         "LightGBM raw": ("lgb_ens_raw", None, None),
+                         "sprint 2 final (LightGBM hybrid)": ("hybrid_lgb", "q10", "q90"),
+                         "generative model": ("generative", None, None),
+                         "sprint 3 final (ensemble)": ("hybrid", "p10", "p90")})
+    sc.to_parquet(OUT / "scorecard.parquet", index=False)
     c = a[a.subset == "clean"].set_index("step")
     return {"clean_row_wape_first": round(c.row_wape.iloc[0], 4), "clean_row_wape_last": round(c.row_wape.iloc[-1], 4)}

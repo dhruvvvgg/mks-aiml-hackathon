@@ -155,3 +155,65 @@ def apply_lifecycle(df: pd.DataFrame, keys: pd.DataFrame, params: dict, cols=("p
         df.loc[after | before, c] = 0.0
         df.loc[overlap, c] = df.loc[overlap, c] * params["overlap_share"]
     return df
+
+
+# ------------------------------------------------------------- ensemble ------
+GEN_WEIGHT = 0.5          # equal weights: untuned (docs/DECISIONS.md D45)
+EV_PLATEAU_GROWTH = 0.10  # EV same-store 12-month growth below this = plateau regime (D46)
+
+
+def _rescale(val: pd.Series, cyc: pd.Series, live: np.ndarray, keys: list[pd.Series]) -> np.ndarray:
+    num = cyc.where(live, 0.0).groupby(keys).transform("sum")
+    den = val.where(live, 0.0).groupby(keys).transform("sum").replace(0, np.nan)
+    return np.where(live, (val * num / den).fillna(val), 0.0)
+
+
+def ensemble_with_generative(comb: pd.DataFrame, gen: pd.DataFrame, dormant: np.ndarray) -> pd.DataFrame:
+    """Final P50 = (1 - w) x hybrid + w x generative mean, the generative mean first rescaled per
+    origin x family to the cycle model's total (same anchor as the hybrid). Quantiles are averaged the
+    same way (generative p10 / p90 scaled by the same factor). comb: output of combine()."""
+    f = comb.copy()
+    g = f[["sid", "h"]].merge(gen[["sid", "h", "mean", "p10", "p90"]], on=["sid", "h"], how="left")
+    live = ~dormant
+    keys = [f.origin_c, f.Family_Code]
+    gm = g["mean"].fillna(0.0).set_axis(f.index)
+    fac = pd.Series(_rescale(gm, f.cycle, live, keys), index=f.index) / gm.replace(0, np.nan)
+    fac = fac.fillna(1.0)
+    f["generative"] = np.where(live, gm * fac, 0.0)
+    gp10 = (g["p10"].fillna(0.0).set_axis(f.index) * fac).where(live, 0.0)
+    gp90 = (g["p90"].fillna(0.0).set_axis(f.index) * fac).where(live, 0.0)
+    f["hybrid_lgb"] = f.p50
+    w = GEN_WEIGHT
+    f["p50"] = (1 - w) * f.p50 + w * f.generative
+    f["q10"] = np.minimum((1 - w) * f.q10 + w * gp10, f.p50)
+    f["q90"] = np.maximum((1 - w) * f.q90 + w * gp90, f.p50)
+    f.loc[dormant, ["p50", "q10", "q90"]] = 0.0
+    return f
+
+
+def ev_same_store_growth(D, o: int) -> float:
+    """EV same-store demand growth: last 12 months vs the 12 before, series with demand in both."""
+    from .models import history
+    Z = history(D, o)
+    ev = (D.keys.Powertrain_Application == "EV").to_numpy()
+    a, b = np.nansum(Z[ev, -12:], axis=1), np.nansum(Z[ev, -24:-12], axis=1)
+    both = (a > 0) & (b > 0)
+    return float(a[both].sum() / b[both].sum() - 1) if both.any() else float("nan")
+
+
+def ev_plateau_rescale(f: pd.DataFrame, keys_df: pd.DataFrame, growth: float, dormant: np.ndarray) -> tuple[pd.DataFrame, bool]:
+    """If EV demand has stopped growing (same-store 12-month growth < EV_PLATEAU_GROWTH at the origin),
+    rescale per origin x family x (EV / not EV) to the cycle model's flat level, so the forecast does
+    not carry the growth the model learned in the 2021-23 ramp. Otherwise unchanged. Columns p50, q10,
+    q90 are scaled by the same factor."""
+    if not (growth == growth) or growth >= EV_PLATEAU_GROWTH:
+        return f, False
+    f = f.copy()
+    evg = pd.Series(np.where(keys_df.Powertrain_Application.to_numpy()[f.sid.to_numpy()] == "EV", "EV", "other"),
+                    index=f.index)
+    live = ~dormant
+    new = pd.Series(_rescale(f.p50, f.cycle, live, [f.origin_c, f.Family_Code, evg]), index=f.index)
+    fac = (new / f.p50.replace(0, np.nan)).fillna(1.0)
+    for c in ["p50", "q10", "q90"]:
+        f[c] = f[c] * fac
+    return f, True
