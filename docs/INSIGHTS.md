@@ -22,7 +22,7 @@ not shipments, unless stated.
   twelve months' volume. 14.8% of all series-months are zero, and most of those are simply
   off-cycle months, not lost demand.
 - 90 series changed their ordering pattern during 2019-2026 (for example BSS-008 India moved from
-  monthly to every second month in mid-2023 and doubled its order size). The pipeline dates every
+  monthly to every second month in mid-2023 and ordered about 1.7 times as much each time). The pipeline dates every
   change in the anomaly register.
 - What it means: a forecast that spreads demand evenly over months is wrong in most months for a
   quarter of the volume. The forecast places orders in the months the customer actually orders.
@@ -31,7 +31,7 @@ not shipments, unless stated.
 
 ## 3. The semiconductor shortage cost a third of Electrical Assemblies demand
 
-- From March 2021 to September 2022, Electrical Assemblies customers asked for about 234,200
+- From March 2021 to September 2022, Electrical Assemblies customers asked for about 234,300
   units and received about 155,900. About 78,400 units (33.5% of demand) were never shipped,
   worth about $88M at list price.
 - The fill rate fell from 0.90 in March 2021 to 0.48 in September 2021 and only returned to 0.90
@@ -60,7 +60,8 @@ not shipments, unless stated.
   if a large increase is announced early again, expect distributors and the aftermarket to order
   about a third more than usual in December and correspondingly less in January.
 - Customer events: the Nexon Motor Group strike in Europe (October-November 2023) cut that
-  customer's demand to 0.22 of normal, with no catch-up afterwards. Helios Auto Parts' second Indian
+  customer's demand to 0.22 of normal; only part of the lost volume came back in the following
+  months. Helios Auto Parts' second Indian
   line (September 2025) lifted its India demand by 18% in the first year.
 - Events with no visible effect on demand: the Red Sea export disruption (0.97), the catalogue
   rebrand, the trade fair and the CRM upgrade. The month a new APAC sales director started shows
@@ -85,7 +86,7 @@ not shipments, unless stated.
   for PTC-005).
 - What it means: capacity and procurement for ICE-only parts should be planned down, and EV parts are
   where the forecast is least certain (backtest WAPE 0.372 with a +9.4% bias, against 0.27 for ICE
-  and Universal). The EV error changed sign over time: EV was under-forecast by 15% in 2023 while it
+  and Universal). The EV error changed sign over time: EV was under-forecast by 9-15% in 2023 while it
   was growing and over-forecast by 23-41% in the 2024-25 windows once EV demand flattened. The
   model still expects EV growth (+12.0%), while EV demand has been flat since 2024 and the EV
   adoption index flattens in the window. Planners should treat the EV forecast as an upper case and
@@ -96,7 +97,7 @@ not shipments, unless stated.
 - 16 series stopped ordering in 2025 and show only zero months since (10-19 months), although
   rows are still loaded. In their last 12 months of ordering they took about 1,019 units a month
   together (about 19,400 units over the window). Nothing in the data explains the stops: the same
-  customers keep ordering 50-69 other parts at flat volumes, no successor part took the volume, and
+  customers keep ordering 47-67 other parts at flat volumes, no successor part took the volume, and
   no event, stockout or master-data change lines up. No series in the history ever came back after
   six empty months (0 of 16 across 155 checks at different points in time), so the median forecast
   is zero; the upper (P90) forecast shows the volume if an account returns. Sales should confirm

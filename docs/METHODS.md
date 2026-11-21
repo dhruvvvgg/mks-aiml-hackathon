@@ -166,8 +166,8 @@ anchoring per family, per family x region or in total were within 0.002 of each 
 
 Why no macro level. A separate test (`outputs/level_model_test.parquet`) fitted level models on
 earlier origins and scored 19-month family totals out of sample (210 family-windows): flat
-level 0.065 WAPE, PMI path 0.177, PMI + orders 0.160, auto production 0.118, all five indicators
-0.381, momentum 0.148, macro as of the origin 0.149. The macro relationships are real in
+level 0.064 WAPE, PMI path 0.175, PMI + orders 0.158, auto production 0.116, all five indicators
+0.377, momentum 0.145, macro as of the origin 0.149. The macro relationships are real in
 sample (section 7) but do not transfer to 19-month level forecasts with this history.
 
 Other level and combination work in sprint 2 (all rejected on the clean backtest, details in
@@ -203,7 +203,7 @@ Where the final model is weak (generated tables, clean subset):
   three order-pattern groups (monthly; every 2nd or 3rd month; other), so that about 10% of
   actuals fall below P10 and 10% above P90 in each group. A single global pair left monthly series
   at 0.77 coverage and bimonthly / quarterly series at 0.88. Calibrated coverage: 0.808 pooled;
-  leave-one-origin-out 0.80-0.81 for every origin; by family, region and horizon 0.78-0.81. The
+  leave-one-origin-out 0.80-0.81 for every origin; by family, region and horizon 0.78-0.83. The
   bimonthly / quarterly group stays at about 0.83 because off-slot zero months sit inside every
   interval.
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate
@@ -211,7 +211,7 @@ Where the final model is weak (generated tables, clean subset):
   noise. The level part is the robust spread of log(actual / forecast) of 19-month totals over
   every monthly origin since 2022-06 (`outputs/level_error_by_aggregate.parquet`); the month part
   comes from the backtest. Using only the five backtest origins' ratio quantiles covered 58-75%
-  out of sample; the decomposed version covers 81-86% at every level (leave-one-origin-out).
+  out of sample; the decomposed version covers 82-86% at every level (leave-one-origin-out).
 - New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts; replacement
   successors use the quantiles of the six past replacements instead.
 - Lost accounts: P50 0, P90 = the series' monthly level in the 12 months before it stopped (an
@@ -233,7 +233,7 @@ and the total (0) and between the rows and the total (0).
   (range 0.35-0.90).
 - Launches with no history (PMP-020, PTC-029, THM-012, 10 series): level = family x region median of
   the last-12-month mean of established series (age 24 months or more), shaped by the launch curve
-  pooled over the 636 series launched since 2019-06 (16% of the eventual level in the launch month,
+  pooled over the 669 SKU-region series launched since 2019-06 (16% of the eventual level in the launch month,
   46% in month 2, 79% in month 6, 97% by month 10). All three are replacements, so their level is the
   geometric mean of that reference and the predecessor's average regional level: on the six past
   replacements (558 successor months, forecast with only pre-launch information) this gave WAPE
@@ -246,7 +246,8 @@ and the total (0) and between the rows and the total (0).
 - Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): Orion's normal July dip equals
   other North America customers' (0.600 vs 0.609 of its spring and autumn level, 2019-2025), so a
   shutdown is not already in its history. The only single-customer analogue is the Nexon Europe
-  strike (0.22 of normal, about 15% caught up later). A planned retooling is a different event, so
+  strike (0.22 of normal, with a partial catch-up of 15% to 70% of the lost volume afterwards
+  depending on the baseline). A planned retooling is a different event, so
   the P50 takes the geometric midpoint between no effect and the analogue (x0.47), P10 the full
   analogue effect and P90 no effect. Recurring holidays (North America July, Europe August, Lunar
   New Year, Ramadan) are learned by the model from the calendar features.
@@ -265,7 +266,7 @@ and the total (0) and between the rows and the total (0).
 - The backtest scores against reconstructed unconstrained demand where needed; the clean subset
   removes every reconstructed target month and gives the same ranking and numbers within 0.0004.
 - Five origins give a good view of row-level error but a thin one of level error; the level part of
-  the aggregate intervals therefore uses 34+ monthly origins instead.
+  the aggregate intervals therefore uses the 52 monthly origins since 2022-06 instead.
 - EV level: a regime change (growth to plateau) the model does not anticipate; documented, flagged.
 - New-launch levels are uncertain and replacement volumes are not conserved in history.
 - One historical analogue for a customer shutdown; the adjustment is deliberately modest.

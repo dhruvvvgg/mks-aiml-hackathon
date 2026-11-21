@@ -12,7 +12,7 @@
 | 8. Intervals, hierarchy, lifecycle, submission | done | calibrated P10/P90, decomposed aggregate intervals, bottom-up hierarchy, launches / EOL / Orion shutdown, `submission.csv`, sanity checks |
 | Sprint 1 report | done | `docs/SPRINT1_REPORT.md` |
 | Sprint 2: hardening | done | causal reconstruction, clean-subset scoring, `make verify`, ablation, dormant / EV / level / launch / price / Orion work, per-group interval calibration, first-pass tests; `docs/SPRINT2_REPORT.md` |
-| 9. Dashboard | not started (sprint 2) | inputs and schemas ready: `docs/SCHEMAS.md` |
-| 10. Walkthrough, architecture, screenshots | not started (sprint 2) | |
+| 9. Dashboard | not started (next sprint) | inputs and schemas ready: `docs/SCHEMAS.md` |
+| 10. Walkthrough, architecture, screenshots | not started (next sprint) | |
 | 11. Final verification | partly done | `make verify` (fresh clone, byte compare), number audit of docs and git history check done for sprint 2 |
 | 12. Final report | not started | |

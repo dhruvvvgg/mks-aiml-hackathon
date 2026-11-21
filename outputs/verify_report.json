@@ -1,0 +1,45 @@
+{
+  "commit": "99bba0d90bbbb7a86811a2469f50aaea9a228749",
+  "uncommitted_code_changes": false,
+  "make_all_returncode": 0,
+  "make_all_tail": "/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_ajfvoof5/repo/src/celeris/features.py:102: RuntimeWarning: Mean of empty slice\n    zero12 = np.nanmean((Zs[:, -12:] == 0).astype(float) + np.where(np.isnan(Zs[:, -12:]), np.nan, 0), axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_ajfvoof5/repo/src/celeris/features.py:105: RuntimeWarning: All-NaN slice encountered\n    pos_med12 = np.nanmedian(pos[:, -12:], axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /usr/local/lib/python3.13/site-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.\n    var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_ajfvoof5/repo/src/celeris/features.py:106: RuntimeWarning: Mean of empty slice\n    pos_cv12 = np.nanstd(pos[:, -12:], axis=1) / np.nanmean(pos[:, -12:], axis=1)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n143 passed, 12 warnings in 16.96s\nmake[1]: Leaving directory '/tmp/celeris_verify_ajfvoof5/repo'\n",
+  "files": {
+    "submission.csv": {
+      "bytes_identical": true,
+      "content_identical": true,
+      "md5_repo": "e5fe140e187c649287b098e4229bccd3",
+      "md5_clone": "e5fe140e187c649287b098e4229bccd3"
+    },
+    "outputs/forecast_full.parquet": {
+      "bytes_identical": true,
+      "content_identical": true,
+      "md5_repo": "7ad5be86ef87ad8d5c8f59a5b794aa18",
+      "md5_clone": "7ad5be86ef87ad8d5c8f59a5b794aa18"
+    },
+    "outputs/backtest_predictions.parquet": {
+      "bytes_identical": true,
+      "content_identical": true,
+      "md5_repo": "a317725960f38247aed1d696ac397d56",
+      "md5_clone": "a317725960f38247aed1d696ac397d56"
+    },
+    "outputs/forecast_hierarchy.parquet": {
+      "bytes_identical": true,
+      "content_identical": true,
+      "md5_repo": "bd8f7832fc85982cfd5ce8a610995127",
+      "md5_clone": "bd8f7832fc85982cfd5ce8a610995127"
+    },
+    "data/clean/sales_clean.parquet": {
+      "bytes_identical": true,
+      "content_identical": true,
+      "md5_repo": "12fbc34b9a0c1762d37491dff8eed268",
+      "md5_clone": "12fbc34b9a0c1762d37491dff8eed268"
+    },
+    "data/clean/demand_panel.parquet": {
+      "bytes_identical": true,
+      "content_identical": true,
+      "md5_repo": "e20d281b143e11c9806e670ca46ebab8",
+      "md5_clone": "e20d281b143e11c9806e670ca46ebab8"
+    }
+  },
+  "passed": true
+}

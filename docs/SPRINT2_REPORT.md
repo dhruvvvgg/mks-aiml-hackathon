@@ -72,10 +72,11 @@ they are business rule 5 and because the lost-account rule has its own backtest 
 3. **Dormant accounts.**
    - The 16 series stopped ordering between 2025-03 and 2025-12. All are active SKUs with no EOL
      and no successor.
-   - Their customers still order 50-69 other series in the same region at flat volumes. No
+   - Their customers still order 47-67 other series in the same region at flat volumes. No
      customer, family, channel or powertrain is over-represented, and no stockout, event or master
      change lines up with the stops.
-   - No monthly series in history ever paused for 2-9 months; zero runs are either 1 month or 10+.
+   - In monthly series, apart from these stops, a gap in orders never lasted more than 2 months
+     (5,162 one-month gaps and two two-month gaps).
    - Backtest at every monthly origin: in 155 origin-series cases with 3-19 months of silence,
      none resumed within 19 months. Zero had no error; 10% of the level would have added 3,168
      units of error, a 6-month half-life decay 12,068, and the pre-stop level 31,681.
@@ -122,8 +123,8 @@ they are business rule 5 and because the lost-account rule has its own backtest 
 9. **Orion shutdown.**
    - Orion's normal North America July dip equals the other NA customers' (0.600 vs 0.609 of its
      spring and autumn level, 2019-2025), so no shutdown is visible in its history.
-   - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, about 15%
-     caught up later.
+   - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, with a
+     partial catch-up afterwards (15% to 70% of the lost volume depending on the baseline).
    - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. About
      3,100 units fewer than a normal July-August.
 
@@ -163,8 +164,12 @@ fixed (D29).
 - `make pipeline` sanity checks: 18 of 18 pass (`outputs/forecast_sanity.json`).
 - `submission.csv`: 58,219 rows, keys equal to test.csv, non-negative integers, no blanks, zero
   after EOL and before launch (tests).
-- `make verify` from a fresh clone of the final commit: see `outputs/verify_report.json`
-  (`passed`, per-file byte comparison).
+- `make verify` from a fresh clone of commit 99bba0d (the last code change): passed. `submission.csv`,
+  `forecast_full`, `forecast_hierarchy`, `backtest_predictions`, `sales_clean` and `demand_panel` are
+  byte-identical to the working copy (`outputs/verify_report.json`). Later commits change only docs.
+- Number audit: every number quoted in this report, METHODS, INSIGHTS and D27-D41 was recomputed
+  from outputs by an independent check. 24 mismatches were found and corrected. Figures from
+  exploratory runs are labelled as such.
 - Commit history: author and committer dhruvvvgg for every commit, no trailers.
 
 ## 8. Remaining risks
