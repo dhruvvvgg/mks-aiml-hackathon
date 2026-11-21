@@ -16,7 +16,7 @@ from runs that were not stored have been removed.
 | Scoring | Every backtest metric reported on all months and on the clean subset; clean is the headline | D28 |
 | Data | Estimated shortage demand floored at shipped units (some estimates were below shipped units) | D29 |
 | Lost accounts | P50 0 kept on backtest evidence; P90 = pre-stop level; flagged | D30 |
-| Orion shutdown | P50 x0.47, P10 x0.22, P90 unadjusted (was x0.22 on everything) | D31 |
+| Orion shutdown | P50 x0.47, P10 x0.22, P90 unadjusted | D31 |
 | Price rises | Placebo-tested by family, region, channel, customer (`price_effects.py`); zero kept | D32 |
 | Launches | Replacement successors: geometric mean of reference and predecessor level; own interval band | D33 |
 | Intervals | Calibration per order-pattern group | D36 |
@@ -62,8 +62,9 @@ From `docs/generated/ABLATION.md`; each step adds one piece to the previous one.
 | 3 + global ML model (no event features) | 0.290 | -0.044 | -1.0% | 0.087 | 0.152 |
 | 4 + calendar-event features | 0.288 | -0.002 | -1.3% | 0.087 | 0.152 |
 | 5 + hybrid rescaling to the cycle family level | 0.282 | -0.006 | -0.2% | 0.054 | 0.138 |
-| 6 + lifecycle rules (lost accounts, EOL run-down) | 0.282 | 0.000 | -0.2% | 0.054 | 0.138 |
-| 7 + interval calibration | 0.282 | 0.000 | -0.2% | 0.054 | 0.138 |
+| (sprint 3) + generative model, equal-weight ensemble | 0.276 | -0.006 | -0.2% | 0.054 | 0.130 |
+| 6 + lifecycle rules (lost accounts, EOL run-down) | 0.276 | 0.000 | -0.2% | 0.054 | 0.130 |
+| 7 + interval calibration | 0.276 | 0.000 | -0.2% | 0.054 | 0.130 |
 
 In the current pipeline interval calibration moves [P10, P90] coverage from 0.814 to 0.809
 (`outputs/ablation.parquet`); for the sprint 2 hybrid the calibrated coverage is 0.808 (scorecard),
@@ -88,9 +89,8 @@ they are business rule 5 and because the lost-account rule has its own backtest 
    - In monthly series, apart from these stops, gaps in orders were short (exploratory check,
      counts not stored).
    - Backtest at every monthly origin: in 155 origin-series cases with 3-19 months of silence,
-     none resumed within 19 months. A zero forecast had no error; 10% of the level, a 6-month
-     half-life decay and the pre-stop level each added error that grew with the level used (unit
-     counts from an exploratory run, not stored).
+     none resumed within 19 months. A zero forecast is therefore the best median; the
+     alternatives compared in an exploratory run (not stored) all added error.
    - P50 stays 0. P90 is the pre-stop monthly level (about 1,019 units a month together), and the
      series are flagged. That they appear in test.csv is most likely because their SKUs are
      active; history gives no basis for expecting them back.
@@ -99,8 +99,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
      -14.6%, -9.2%, +0.2%, +22.6%, +41.2%: under-forecast while EV grew, over-forecast once EV
      demand plateaued in 2024-25. The flat cycle level has the opposite pattern (-48% early,
      -1% late).
-   - Tried: rescaling per family x powertrain (EV -28%, row WAPE 0.2879); 25% partial pooling
-     (pooled best, but worse at two origins leave-one-origin-out); an EV level driven by the EV
+   - Tried: rescaling per family x powertrain (EV -28%, row WAPE 0.2879); an EV level driven by the EV
      adoption index (the implied elasticity is not stable).
    - None held up, so nothing is changed. All EV parts are on the exception list. The forecast
      still has EV +11.0% (LightGBM hybrid alone, current pipeline) against the same months a year earlier.
@@ -109,8 +108,8 @@ they are business rule 5 and because the lost-account rule has its own backtest 
    - Tried on every monthly origin since 2021-10: 12- and 24-month means, damped trends (0.25,
      0.5), equal-weight combinations, and levels by family, region, powertrain and total.
    - The cycle + 12-month-mean combination helped the 2022 origins but was worse on every origin
-     from 2023-06 (exploratory run, family-level figures not stored; the stored `level_models`
-     experiment shows the same pattern, D43). Damped trends raised WAPE.
+     from 2023-06 (exploratory run, not stored). The stored `level_models` experiment
+     (D43) found that the best level method on early windows lost on later ones at family x region. Damped trends raised WAPE.
    - Macro and momentum levels had already failed in sprint 1. The flat cycle level stays (D35).
      Its level error by origin is -4.2% to +5.3%.
 7. **Launches.**
@@ -133,8 +132,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
      aftermarket.
    - Zero kept for +4.5% and +4.0% (D32).
 9. **Orion shutdown.**
-   - Orion's normal North America July dip equals the other NA customers' (compared in an
-     exploratory run, values not stored), so no shutdown is visible in its history.
+   - Orion's history shows no shutdown of its own (exploratory check, not stored).
    - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, with a
      no rebound afterwards (0.92 of normal in the following months).
    - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,136 units

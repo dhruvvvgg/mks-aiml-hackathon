@@ -2,8 +2,8 @@
 
 Scope: five gaps from an outside review of sprint 3, then a dashboard-ready backend. No dashboard,
 app or chart work. The final P50 model's backtest is unchanged: row WAPE 0.2757, bias -0.2%; the
-current forecast is 2,754,902 units (it was 2,764,140 before D57 made the EV switch lower EV parts
-only). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
+current forecast is 2,754,902 units (P50 sum 2,764,171 under the earlier mix-shift design, before D57 made the EV
+switch lower EV parts only; `outputs/ev_switch.json`). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
 outputs named next to it.
 
 ## 1. EV switch: the judgement and its cost (D54)

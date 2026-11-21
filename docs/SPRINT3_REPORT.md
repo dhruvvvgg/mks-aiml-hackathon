@@ -58,7 +58,8 @@ section 10):
 - near-stationary levels around a common path.
 
 It is a different kind of model from the LightGBM hybrid (explicit rules, simulated paths) and
-makes different errors. That is why the untuned 50/50 average beats both at every origin. Its free
+makes different errors. That is why the untuned 50/50 average beats the LightGBM hybrid at every origin and the generative
+model at four of five (at 2025-03 the generative model alone is 0.2809 against 0.2823). Its free
 parameters were re-chosen on the three early windows only, and gave the same settings.
 
 Deep global models were not run: no PyTorch is available offline, and the generative model already
@@ -76,8 +77,8 @@ EV bias by origin (clean backtest):
 The cause is a regime change: EV grew with launches until 2024 and then plateaued. Things that did
 not work for EV:
 - an EV-only model without trend features (worse);
-- always rescaling EV to its own flat level (row WAPE rises over all windows: +0.0018 inside the
-  ensemble, 0.2775 against 0.2757, and +0.0060 for the LightGBM hybrid alone);
+- always rescaling EV to its own flat level (pooled row WAPE rises: +0.0018 inside the
+  ensemble, 0.2775 against 0.2757, and +0.0060 for the LightGBM hybrid alone, though it is lower at the two late origins);
 - an EV level tied to the adoption index (no stable relation).
 
 What changed is a causal regime switch (D46). If EV same-store growth over the 12 months before the
