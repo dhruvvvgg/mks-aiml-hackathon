@@ -58,7 +58,8 @@ not shipments, unless stated.
   2024-2026 Decembers together were -1.3% against typical (95% range -4.8% to +2.3%). The coming
   increases are +4.5% (January 2027) and +4.0% (January 2028), so no pull-forward is planned for;
   if a large increase is announced early again, expect distributors and the aftermarket to order
-  about a third more than usual in December and correspondingly less in January.
+  about 40% more than usual in December (2023: Tier-1 distributors +42%, aftermarket +44%) and
+  20-26% less in January (`outputs/price_effects_segments.parquet`, percent change).
 - Customer events: the Nexon Motor Group strike in Europe (October-November 2023) cut that
   customer's demand to 0.22 of normal; only part of the lost volume came back in the following
   months. Helios Auto Parts' second Indian
