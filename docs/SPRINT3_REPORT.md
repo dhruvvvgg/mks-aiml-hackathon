@@ -15,14 +15,14 @@ outputs (`outputs/scorecard.parquet` -> `docs/generated/SCORECARD.md`, `docs/gen
 | Order-timing balanced accuracy | 0.961 | 0.912 |
 | Monthly WAPE: company / family / region / channel / customer | 0.054 / 0.077 / 0.062 / 0.061 / 0.063 | 0.054 / 0.076 / 0.061 / 0.059 / 0.062 |
 | SKU 19-month total WAPE | 0.138 | 0.130 |
-| Pinball P10 / P50 / P90 | 0.0518 / 0.1410 / 0.0771 | 0.0517 / 0.1378 / 0.0787 |
-| [P10, P90] coverage (target 0.80) | 0.814 | 0.809 |
+| Pinball P10 / P50 / P90 | 0.0531 / 0.1410 / 0.0816 | 0.0517 / 0.1378 / 0.0787 |
+| [P10, P90] coverage (target 0.80) | 0.808 | 0.809 |
 | Per-origin WAPE spread (max - min) | 0.024 | 0.016 |
 | Late windows (2024-10, 2025-03) WAPE / bias | 0.287 / +3.2% | 0.278 / +3.2% |
 | EV bias, all / late windows | +9.4% / +31.9% | +3.1% / +23.3% |
 | MEA WAPE / lumpy-erratic WAPE | 0.365 / 0.379 | 0.352 / 0.367 |
 | Procurement cost, plan on P50, shortage 4x holding | 0.708 | 0.693 |
-| Procurement cost, plan on P90, shortage 4x / 9x holding | 0.616 / 0.771 | 0.604 / 0.787 |
+| Procurement cost, plan on P90, shortage 4x / 9x holding | 0.621 / 0.816 | 0.604 / 0.787 |
 
 Row WAPE improves at every origin: 2023-04 0.286 -> 0.283, 2023-10 0.280 -> 0.274, 2024-04
 0.269 -> 0.266, 2024-10 0.282 -> 0.274, 2025-03 0.293 -> 0.282.
@@ -30,7 +30,10 @@ Row WAPE improves at every origin: 2023-04 0.286 -> 0.283, 2023-10 0.280 -> 0.27
 The trade-offs are stated, not hidden:
 - Order-timing accuracy falls, because the average puts small volumes into months where one model
   expects a habitual closure.
-- Planning on P90 is slightly costlier when shortages cost 9x holding.
+- (Corrected in sprint 4.) This report first said planning on P90 was costlier at 9x. The sprint 2
+  column had been scored with the wrong quantiles; with its own calibrated quantiles the sprint 2
+  model is worse on pinball, coverage and cost (D56). The sprint 2 quantile figures above are the
+  corrected ones.
 
 Level and bias are unchanged by design: both models are rescaled to the same family level.
 
@@ -80,7 +83,7 @@ What changed is a causal regime switch (D46). If EV same-store growth over the 1
 origin is below +10%, EV parts are held at the flat cycle level.
 - Before every backtest origin EV grew 63% or more, so the switch never fires there.
 - Before the forecast origin EV fell 3.7%, so it fires: the forecast's EV change against the same
-  months a year earlier goes from +12.0% to +4.6%. The rest is new EV parts ramping up.
+  months a year earlier goes from +8.1% to +4.6% (corrected in sprint 4; the +12.0% first quoted here had no stored source). The rest is new EV parts ramping up.
 - This is justified by the regime evidence. It cannot be validated by a backtest, because no
   backtest window had a plateau.
 

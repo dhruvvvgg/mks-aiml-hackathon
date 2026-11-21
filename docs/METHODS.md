@@ -230,6 +230,20 @@ EV regime switch (D46): when EV same-store growth over the 12 months before the 
 the forecast is rescaled per family x (EV / other) to the flat cycle level. It never fires in the
 backtest (EV grew 63% or more before every origin) and fires at the forecast origin (-3.7%).
 
+## 6c. Why P50 shows small values in months without an order
+
+P50 is an expected value: the average of two models, each of which is itself close to an average
+over possible futures. When one model expects an order in a month and the other expects a habitual
+closure (or an order a month later), the average puts a small amount in that month. Over a series'
+19 months the totals are right; month by month the value is spread. That is why the blended P50
+scores worse on order timing (balanced accuracy 0.912) than either model's own timing.
+
+Planners who schedule by month should read `expected_order_month` and `p_order` in
+`forecast_full`: the generative model's probability that an order falls in the month, which has the
+best timing score on the backtest (0.990, `outputs/order_timing.parquet`). Moving P50 onto those
+months while keeping each series' total was tested and rejected: timing improves but row WAPE and
+the late windows get worse (D55).
+
 ## 7. Intervals
 
 - Row level: LightGBM quantile models at 0.10 and 0.90, rescaled by the same family anchor, then
