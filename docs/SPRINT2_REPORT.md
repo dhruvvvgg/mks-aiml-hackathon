@@ -136,7 +136,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
    - Orion's normal North America July dip equals the other NA customers' (compared in an
      exploratory run, values not stored), so no shutdown is visible in its history.
    - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, with a
-     only a partial catch-up afterwards.
+     no rebound afterwards (0.92 of normal in the following months).
    - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,136 units
      fewer than a normal July-August (`outputs/insights.json`).
 

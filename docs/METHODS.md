@@ -299,7 +299,7 @@ and the total (0) and between the rows and the total (0).
   exception list.
 - Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): Orion's normal July dip looks like
   other North America customers' (exploratory check), so a shutdown is not already in its history. The only single-customer analogue is the Nexon Europe
-  strike (0.22 of normal, with only a partial catch-up afterwards). A planned retooling is a different event, so
+  strike (0.22 of normal, with no rebound afterwards, 0.92 of normal). A planned retooling is a different event, so
   the P50 takes the geometric midpoint between no effect and the analogue (x0.47), P10 the full
   analogue effect and P90 no effect. Recurring holidays (North America July, Europe August, Lunar
   New Year, Ramadan) are learned by the model from the calendar features.
