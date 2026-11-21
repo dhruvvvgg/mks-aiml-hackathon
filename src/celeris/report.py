@@ -86,6 +86,13 @@ def data_quality_md() -> str:
 
 
 # ------------------------------------------------------------------ schemas --
+DASH_GRAINS = {"total": "all series", "family": "product family", "region": "region", "channel": "sales channel",
+               "customer": "customer", "powertrain": "powertrain application", "family_region": "family x region"}
+DASH_COLS = {"grain": "which grain this table is", "Family_Code": "key (empty when not in the grain)", "Region": "key (empty when not in the grain)",
+             "Sales_Channel": "key (empty when not in the grain)", "Customer_Name": "key (empty when not in the grain)",
+             "Powertrain_Application": "key (empty when not in the grain)", "Date": "YYYY-MM", "kind": "history | forecast",
+             "demand": "unconstrained history demand (history rows; empty where unknown)", "shipped_units": "recorded Units_Sold (history rows)",
+             "p10": "forecast P10 (forecast rows)", "p50": "forecast P50, sum of row P50 (forecast rows)", "p90": "forecast P90 (forecast rows)"}
 SCHEMA_NOTES = {
     "data/clean/sales_clean.parquet": (
         "One cleaned row per (Date, SKU_ID, Region), 2019-01..2026-10. Units_Sold is shipped units "
@@ -129,7 +136,8 @@ SCHEMA_NOTES = {
     "outputs/leadlag_table.parquet": ("Best lag per family x indicator for full, first_half, second_half, ex_covid; stability flag.", {}),
     "outputs/family_growth.parquet": ("Family same-store YoY log growth by month.", {}),
     "outputs/ev_shift.parquet": ("Yearly demand by family and powertrain application, with share in family.", {}),
-    "outputs/price_pullforward.parquet": ("December / January excess (log, and percent change *_pct) per January price increase; a view of price_effects_overall (same values, written by price_effects.py).", {}),
+    "outputs/price_pullforward.parquet": ("December / January excess (log, and percent change *_pct) per January price increase; a view of price_effects_overall (same values, written by price_effects.py).",
+                                          {"dec_excess_pct": "December demand vs typical, percent change", "jan_excess_pct": "January demand vs typical, percent change"}),
     "outputs/drivers_summary.json": ("Top indicator per family, EV-shift numbers, pull-forward table.", {}),
     "outputs/backtest_predictions.parquet": (
         "Every backtest row: origin, series, month, actual and the forecast of every model.",
@@ -137,7 +145,10 @@ SCHEMA_NOTES = {
          "hybrid": "final model P50", "p10": "calibrated P10", "p90": "calibrated P90", "q10": "uncalibrated P10", "q90": "uncalibrated P90",
          "anchor": "family level factor applied to LightGBM", "lifecycle_flag": "eol_rundown etc.", "scale": "MASE scale",
          "clean": "target read straight from the raw file (headline subset)", "dormant": "lost account at the origin",
-         "seasonal_naive_shipped": "seasonal naive on recorded shipments (ablation)", "hybrid_pre_lifecycle": "hybrid before lifecycle and dormant rules"}),
+         "seasonal_naive_shipped": "seasonal naive on recorded shipments (ablation)", "hybrid_pre_lifecycle": "hybrid before lifecycle and dormant rules",
+         "q10_lgb": "LightGBM P10, uncalibrated", "q90_lgb": "LightGBM P90, uncalibrated",
+         "p10_lgb": "LightGBM P10, calibrated", "p90_lgb": "LightGBM P90, calibrated",
+         "p_order": "probability that the series orders in the month", "hybrid_ev_switch_off": "final P50 with the EV plateau rescale off"}),
     "outputs/backtest_metrics.parquet": ("Summary metrics per subset, origin and model (origin 'all' = pooled).",
                                          {"subset": "clean (headline: targets read straight from the raw file) or all"}),
     "outputs/backtest_segments.parquet": ("WAPE and bias per subset, segment and model.", {"subset": "clean or all", "segment_type": "Family_Code, Region, Sales_Channel, Customer_Name, Powertrain_Application, h, h_bucket, intermittency, cyc_k"}),
@@ -163,12 +174,55 @@ SCHEMA_NOTES = {
          "model": "which model produced the row", "eol_zeroed": "zero by rule 5", "lifecycle_flag": "eol_zero | pre_launch_zero | eol_rundown | ''",
          "new_launch": "no history, launch model", "event_adjusted": "planned event adjustment applied", "dormant": "lost account (forecast 0)",
          "price_assumed": "2026 list price with the 2027 and 2028 January increases", "revenue_p50_usd": "point_forecast x price_assumed",
-         "cycle": "cycle-model forecast", "anchor": "family level factor", "lgb_with_shutdown_flag": "model output had the shutdown flag been fed to it"}),
+         "cycle": "cycle-model forecast", "anchor": "family level factor", "lgb_with_shutdown_flag": "model output had the shutdown flag been fed to it",
+         "p50_ev_switch_off": "P50 with the EV plateau rescale switched off", "p_order": "probability that the series orders in the month",
+         "expected_order_month": "True when p_order says an order is expected this month"}),
     "outputs/forecast_hierarchy.parquet": (
         "Coherent bottom-up aggregates by level (total, family, region, channel, customer, family_region) and month, with aggregate P10/P90 from backtest error ratios.",
         {"p50": "sum of row point forecasts", "row_p10_sum": "sum of row P10 (too wide as an aggregate interval; for reference)"}),
     "outputs/forecast_checks.json": ("Coherence and sanity checks of the forecast.", {}),
     "outputs/forecast_sanity.json": ("Forecast sanity checks by segment, horizon and event.", {}),
+    "outputs/ev_switch_sensitivity.parquet": ("Forecast P50 by family x region x month with the EV plateau rescale on and off.",
+                                              {"p50_switch_on": "P50 with the rescale (as submitted)", "p50_switch_off": "P50 without it", "difference": "on minus off"}),
+    "outputs/ev_switch_thresholds.parquet": ("Does the EV plateau switch fire, by backtest origin, look-back window and threshold.",
+                                             {"window_months": "look-back window in months", "growth": "EV growth over the window", "threshold": "growth below this fires the switch", "switch_fires": "True if it fires"}),
+    "outputs/ev_switch.json": ("EV units with the switch on and off, change vs the prior window, growth by window, and whether it fires.", {}),
+    "outputs/order_timing.parquet": ("Order-month accuracy of each candidate, by subset.",
+                                     {"balanced_accuracy": "mean of hit rates on order and no-order months", "order_month_share_predicted": "share of months predicted as order months", "order_month_share_actual": "share of months with an actual order"}),
+    "outputs/quantile_choice.parquet": ("P10/P90 source options scored on the backtest: (a) blended quantiles (used), (b) sprint 2 LightGBM quantiles, (c) recalibrated blend.",
+                                        {"pinball_p10": "pinball loss of P10", "pinball_p90": "pinball loss of P90", "coverage_80": "share of actuals inside [P10, P90]",
+                                         "cost_p90_r2": "cost of planning on P90, shortage:holding 2 (share of volume)", "cost_p90_r4": "same, ratio 4", "cost_p90_r9": "same, ratio 9"}),
+    **{f"outputs/dashboard/monthly_{g}.parquet": (
+        f"Monthly history and forecast by {d}, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90."
+        + (" Powertrain is not in forecast_hierarchy, so p10 and p90 are empty." if g == "powertrain" else " Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).")
+        + (" p50_ev_switch_off is the P50 without the EV plateau rescale." if g == "powertrain" else ""),
+        {**DASH_COLS, **({"p50_ev_switch_off": "forecast P50 with the EV plateau rescale off (forecast rows)"} if g == "powertrain" else {})})
+        for g, d in DASH_GRAINS.items()},
+    "outputs/dashboard/backtest_accuracy.parquet": (
+        "WAPE and bias of the final model (hybrid) on the clean backtest, by family, region, horizon h and horizon bucket. A filtered copy of backtest_segments.parquet.",
+        {"segment_type": "Family_Code | Region | h | h_bucket", "segment": "the family, region, horizon or bucket", "rows": "backtest rows", "actual_units": "actual demand", "wape": "weighted absolute percentage error", "bias": "(forecast - actual) / actual"}),
+    "outputs/dashboard/procurement_plan.parquet": (
+        "Family x region x month plan: aggregate P10/P50/P90 from forecast_hierarchy, plus P90 cost guidance from quantile_choice (blended quantiles).",
+        {"Family_Code": "family", "Region": "region", "Date": "YYYY-MM", "h": "months ahead", "p10": "aggregate P10", "p50": "aggregate P50", "p90": "aggregate P90 (order-up-to level)",
+         "cost_p90_r2": "backtest cost of planning on P90, shortage 2x holding, share of volume", "cost_p90_r4": "same at 4x", "cost_p90_r9": "same at 9x", "coverage_80": "measured coverage of [P10, P90]"}),
+    "outputs/dashboard/data_health.parquet": (
+        "Data quality issues, one row per check, with the number of audit log rows behind each rule.",
+        {"file": "source file", "issue_type": "what was checked", "rule": "rule id", "rows_affected": "rows touched", "action": "what was done", "before": "value before", "after": "value after", "detail": "note", "audit_rows": "rows in audit_log for this file and rule"}),
+    "outputs/dashboard/anomaly_summary.parquet": (
+        "Anomaly counts by type, classification, family and year, from anomaly_register.",
+        {"type": "anomaly type", "classification": "error | real event | ...", "Family_Code": "family (from the SKU)", "Year": "YYYY", "count": "anomalies"}),
+    "outputs/dashboard/sku_profile.parquet": (
+        "One row per SKU x region: demand shape and lifecycle. History columns are empty for series with no observed history (new launches).",
+        {"observed_months": "months with known demand", "zero_months": "months with zero demand", "zero_month_share": "zero_months / observed_months", "cycle_k": "latest order period (0 = no pattern)",
+         "peak_month": "calendar month (1-12) with the highest average demand", "peak_index": "that month's average / overall average", "lifecycle_status": "dormant | eol | launch | active",
+         "first_month": "first month with known demand", "last_month": "last month with known demand"}),
+    "outputs/dashboard/macro_leadlag_heatmap.parquet": (
+        "Correlation of family YoY growth with each indicator by lag and period (full, first_half, second_half, ex_covid).",
+        {"corr": "correlation", "n": "months used", "period": "history window", "is_best_lag": "largest absolute correlation for this family, indicator and period", "stable": "best lag holds in both halves"}),
+    "outputs/dashboard/whatif_support.json": ("Stable indicator-family pairs, with a slope fitted on the first half and checked on the second half, and the statement that a what-if is limited to them.", {}),
+    "outputs/dashboard/order_timing_family_region.parquet": (
+        "Expected order months per family x region x forecast month.",
+        {"series": "series in the group", "expected_orders": "series with an expected order that month", "mean_p_order": "mean order probability", "expected_order_share": "expected_orders / series"}),
     "submission.csv": ("Date, SKU_ID, Region, Units_Sold_Forecast (integer).", {}),
 }
 
@@ -305,6 +359,38 @@ def scorecard_md() -> str:
              "order_balanced_acc (higher) and coverage_80 (target 0.80). late_* = origins 2024-10 and 2025-03.",
              "cost_p50_r4 / cost_p90_r4 / cost_p90_r9: procurement cost of planning on P50 or P90 with holding cost 1",
              "per unit over and shortage cost 4 or 9 per unit under, as a share of actual volume.", "", _md(x, "{:.4f}"), ""]
+    if (OUT / "order_timing.parquet").exists():
+        ot = pd.read_parquet(OUT / "order_timing.parquet").pivot(index="candidate", columns="subset",
+                                                                 values="balanced_accuracy").reset_index()
+        parts += ["## Order timing", "",
+                  "Balanced accuracy of 'an order is due' (forecast >= 0.5 units, or order probability >= 0.5) against",
+                  "'an order happened', clean rows (outputs/order_timing.parquet). The best source feeds `p_order` and",
+                  "`expected_order_month` in forecast_full (D55).", "", _md(ot, "{:.4f}"), ""]
+    if (OUT / "quantile_choice.parquet").exists():
+        q = pd.read_parquet(OUT / "quantile_choice.parquet")
+        parts += ["## Procurement quantile sources", "",
+                  "Each source calibrated leave-one-origin-out per group (outputs/quantile_choice.parquet; D56).", "",
+                  _md(q, "{:.4f}"), ""]
+    if (OUT / "ev_switch.json").exists():
+        ev = json.load(open(OUT / "ev_switch.json"))
+        th = pd.read_parquet(OUT / "ev_switch_thresholds.parquet")
+        g = th.groupby(["origin", "window_months"]).growth.first().unstack().reset_index()
+        fires = th.pivot_table(index="origin", columns=["window_months", "threshold"], values="switch_fires",
+                               aggfunc="first")
+        fires.columns = [f"w{w}_t{t:.2f}" for w, t in fires.columns]
+        mon = pd.read_parquet(OUT / "ev_switch_sensitivity.parquet").groupby("Date")[
+            ["p50_switch_on", "p50_switch_off", "difference"]].sum().reset_index()
+        parts += ["## EV plateau switch: judgement, not backtest", "",
+                  "No backtest origin had an EV plateau, so the switch cannot be validated by a backtest (D46, D54).",
+                  f"EV units over the 19 months: {ev['ev_units_switch_on']:,.0f} with the switch, "
+                  f"{ev['ev_units_switch_off']:,.0f} without (difference {ev['ev_units_difference']:+,.0f}). "
+                  f"Change against the same months a year earlier: {ev['ev_change_vs_prior_window_switch_on']:+.1%} with, "
+                  f"{ev['ev_change_vs_prior_window_switch_off']:+.1%} without.", "",
+                  "EV same-store growth before each origin (last w months vs the same months a year earlier):", "",
+                  _md(g, "{:.3f}"), "", "Does the switch fire (window w, threshold t)?", "",
+                  _md(fires.astype(int).reset_index(), "{}"), "",
+                  "EV forecast by month (all families and regions; by family x region in "
+                  "outputs/ev_switch_sensitivity.parquet):", "", _md(mon, "{:,.0f}"), ""]
     return "\n".join(parts)
 
 
@@ -322,6 +408,10 @@ def run() -> dict:
     if (OUT / "ablation.parquet").exists():
         (GEN / "ABLATION.md").write_text(ablation_md())
         written.append("docs/generated/ABLATION.md")
+    if (OUT / "experiments").exists():
+        from . import experiments_report
+        experiments_report.render()
+        written.append("docs/generated/EXPERIMENTS.md")
     return {"written": written}
 
 

@@ -10,7 +10,7 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 def main(argv):
     step = argv[1] if len(argv) > 1 else "all"
-    steps = ["clean", "anomalies", "drivers", "level", "backtest", "ablation", "forecast", "ev_switch", "sanity", "insights", "report"] if step == "all" else [step]
+    steps = ["clean", "anomalies", "drivers", "level", "backtest", "ablation", "forecast", "ev_switch", "sanity", "dashboard", "insights", "report"] if step == "all" else [step]
     for s in steps:
         t = time.time()
         if s == "clean":
@@ -35,6 +35,9 @@ def main(argv):
         elif s == "sanity":
             from . import sanity
             print("sanity:", sanity.run())
+        elif s == "dashboard":
+            from . import dashboard
+            print("dashboard:", dashboard.run())
         elif s == "insights":
             from . import insights
             print("insights:", insights.run())

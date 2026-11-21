@@ -759,5 +759,853 @@
       "new launch, no history": 10,
       "wide forecast range": 2
     }
+  },
+  "ev_switch": {
+    "threshold_used": 0.1,
+    "window_used_months": 12,
+    "ev_units_switch_on": 275009.0,
+    "ev_units_switch_off": 284274.0,
+    "ev_units_difference": -9265.0,
+    "ev_prior_window_units": 262878.0,
+    "ev_change_vs_prior_window_switch_on": 0.04614688182350757,
+    "ev_change_vs_prior_window_switch_off": 0.0813913678588547,
+    "forecast_origin_growth_by_window": {
+      "3": 0.21729671623454738,
+      "6": 0.1083172736808724,
+      "12": -0.03729349639574475
+    },
+    "forecast_origin_fires_all_choices": false,
+    "forecast_origin_fires_any_choice": true,
+    "backtest_origins_fire_any_choice": false,
+    "backtest_min_growth": 0.408363374188897,
+    "units_off_minus_on": 9265.0,
+    "sensitivity_total_difference": -9253.488622317554
+  },
+  "dormant_accounts": {
+    "count": 16,
+    "units_at_stake_p90": 19361.0,
+    "series": [
+      {
+        "SKU_ID": "PTC-003",
+        "Region": "Europe",
+        "Customer_Name": "Solaris Automotive",
+        "units_at_stake_p90": 2170.75,
+        "monthly_p90": 114.25,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "PTC-002",
+        "Region": "North America",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 2104.25,
+        "monthly_p90": 110.75,
+        "months": 19,
+        "last_order": "2025-05"
+      },
+      {
+        "SKU_ID": "BSS-082",
+        "Region": "India",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 1806.5833333333333,
+        "monthly_p90": 95.08333333333333,
+        "months": 19,
+        "last_order": "2025-12"
+      },
+      {
+        "SKU_ID": "HYD-081",
+        "Region": "North America",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 1478.8333333333333,
+        "monthly_p90": 77.83333333333333,
+        "months": 19,
+        "last_order": "2025-03"
+      },
+      {
+        "SKU_ID": "HYD-061",
+        "Region": "Europe",
+        "Customer_Name": "Nexon Motor Group",
+        "units_at_stake_p90": 1415.5,
+        "monthly_p90": 74.5,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "CSS-045",
+        "Region": "India",
+        "Customer_Name": "Vantara Auto",
+        "units_at_stake_p90": 1349.0,
+        "monthly_p90": 71.0,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "BSS-034",
+        "Region": "North America",
+        "Customer_Name": "Solaris Automotive",
+        "units_at_stake_p90": 1322.0833333333333,
+        "monthly_p90": 69.58333333333333,
+        "months": 19,
+        "last_order": "2025-11"
+      },
+      {
+        "SKU_ID": "CSS-085",
+        "Region": "Europe",
+        "Customer_Name": "Apex Tier One",
+        "units_at_stake_p90": 1135.25,
+        "monthly_p90": 59.75,
+        "months": 19,
+        "last_order": "2025-11"
+      },
+      {
+        "SKU_ID": "PMP-022",
+        "Region": "India",
+        "Customer_Name": "Helios Auto Parts",
+        "units_at_stake_p90": 938.9166666666666,
+        "monthly_p90": 49.416666666666664,
+        "months": 19,
+        "last_order": "2025-12"
+      },
+      {
+        "SKU_ID": "PTC-038",
+        "Region": "North America",
+        "Customer_Name": "Vantara Auto",
+        "units_at_stake_p90": 912.0,
+        "monthly_p90": 48.0,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "ELA-040",
+        "Region": "North America",
+        "Customer_Name": "Crestline Manufacturing",
+        "units_at_stake_p90": 878.75,
+        "monthly_p90": 46.25,
+        "months": 19,
+        "last_order": "2025-07"
+      },
+      {
+        "SKU_ID": "THM-015",
+        "Region": "North America",
+        "Customer_Name": "Crestline Manufacturing",
+        "units_at_stake_p90": 875.5833333333334,
+        "monthly_p90": 46.083333333333336,
+        "months": 19,
+        "last_order": "2025-06"
+      },
+      {
+        "SKU_ID": "CSS-062",
+        "Region": "Asia Pacific",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 839.1666666666666,
+        "monthly_p90": 44.166666666666664,
+        "months": 19,
+        "last_order": "2025-09"
+      },
+      {
+        "SKU_ID": "PMP-076",
+        "Region": "India",
+        "Customer_Name": "Meridian Assembly",
+        "units_at_stake_p90": 820.1666666666666,
+        "monthly_p90": 43.166666666666664,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "ELA-055",
+        "Region": "Latin America",
+        "Customer_Name": "Orion Driveline",
+        "units_at_stake_p90": 747.3333333333334,
+        "monthly_p90": 39.333333333333336,
+        "months": 19,
+        "last_order": "2025-12"
+      },
+      {
+        "SKU_ID": "ELA-084",
+        "Region": "India",
+        "Customer_Name": "Vantara Auto",
+        "units_at_stake_p90": 566.8333333333333,
+        "monthly_p90": 29.833333333333332,
+        "months": 19,
+        "last_order": "2025-10"
+      }
+    ]
+  },
+  "exception_groups": {
+    "series": 56,
+    "by_reason": {
+      "EOL run-down": {
+        "series": 7,
+        "units_at_risk": 6337.166666666667,
+        "top": [
+          {
+            "SKU_ID": "PTC-005",
+            "Region": "North America",
+            "Customer_Name": "Vantara Auto",
+            "units_at_risk": 1234.3333333333333
+          },
+          {
+            "SKU_ID": "PTC-005",
+            "Region": "India",
+            "Customer_Name": "Meridian Assembly",
+            "units_at_risk": 1016.0833333333333
+          },
+          {
+            "SKU_ID": "PMP-003",
+            "Region": "India",
+            "Customer_Name": "Crestline Manufacturing",
+            "units_at_risk": 973.5833333333333
+          }
+        ]
+      },
+      "EV part: growth regime uncertain": {
+        "series": 19,
+        "units_at_risk": 14226.779188128336,
+        "top": [
+          {
+            "SKU_ID": "PMP-019",
+            "Region": "Europe",
+            "Customer_Name": "Meridian Assembly",
+            "units_at_risk": 1299.5729181854915
+          },
+          {
+            "SKU_ID": "BSS-069",
+            "Region": "India",
+            "Customer_Name": "Helios Auto Parts",
+            "units_at_risk": 1242.689184219213
+          },
+          {
+            "SKU_ID": "THM-059",
+            "Region": "North America",
+            "Customer_Name": "Orion Driveline",
+            "units_at_risk": 849.0255229166878
+          }
+        ]
+      },
+      "forecast far from last 19 months": {
+        "series": 3,
+        "units_at_risk": 1836.7946712368396,
+        "top": [
+          {
+            "SKU_ID": "BSS-012",
+            "Region": "North America",
+            "Customer_Name": "Helios Auto Parts",
+            "units_at_risk": 799.5
+          },
+          {
+            "SKU_ID": "BSS-012",
+            "Region": "Latin America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 575.2946712368396
+          },
+          {
+            "SKU_ID": "BSS-012",
+            "Region": "Europe",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 462.0
+          }
+        ]
+      },
+      "lost account": {
+        "series": 15,
+        "units_at_risk": 18794.166666666668,
+        "top": [
+          {
+            "SKU_ID": "PTC-003",
+            "Region": "Europe",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 2170.75
+          },
+          {
+            "SKU_ID": "PTC-002",
+            "Region": "North America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 2104.25
+          },
+          {
+            "SKU_ID": "BSS-082",
+            "Region": "India",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 1806.583333333333
+          }
+        ]
+      },
+      "new launch, no history": {
+        "series": 3,
+        "units_at_risk": 1468.0,
+        "top": [
+          {
+            "SKU_ID": "PTC-029",
+            "Region": "Asia Pacific",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 564.0
+          },
+          {
+            "SKU_ID": "PTC-029",
+            "Region": "Latin America",
+            "Customer_Name": "Apex Tier One",
+            "units_at_risk": 464.0
+          },
+          {
+            "SKU_ID": "PMP-020",
+            "Region": "North America",
+            "Customer_Name": "Nexon Motor Group",
+            "units_at_risk": 440.0
+          }
+        ]
+      },
+      "no clear ordering pattern": {
+        "series": 14,
+        "units_at_risk": 17010.989584852156,
+        "top": [
+          {
+            "SKU_ID": "PTC-002",
+            "Region": "North America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 2104.25
+          },
+          {
+            "SKU_ID": "BSS-082",
+            "Region": "India",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 1806.583333333333
+          },
+          {
+            "SKU_ID": "HYD-081",
+            "Region": "North America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 1478.833333333333
+          }
+        ]
+      },
+      "planned customer shutdown": {
+        "series": 10,
+        "units_at_risk": 7953.089699317725,
+        "top": [
+          {
+            "SKU_ID": "PTC-017",
+            "Region": "North America",
+            "Customer_Name": "Orion Driveline",
+            "units_at_risk": 1135.9657945753288
+          },
+          {
+            "SKU_ID": "BSS-083",
+            "Region": "North America",
+            "Customer_Name": "Orion Driveline",
+            "units_at_risk": 943.8430863678218
+          },
+          {
+            "SKU_ID": "THM-059",
+            "Region": "North America",
+            "Customer_Name": "Orion Driveline",
+            "units_at_risk": 849.0255229166878
+          }
+        ]
+      },
+      "wide forecast range": {
+        "series": 2,
+        "units_at_risk": 1502.3368782057544,
+        "top": [
+          {
+            "SKU_ID": "PMP-019",
+            "Region": "Europe",
+            "Customer_Name": "Meridian Assembly",
+            "units_at_risk": 1299.5729181854915
+          },
+          {
+            "SKU_ID": "HYD-014",
+            "Region": "Middle East & Africa",
+            "Customer_Name": "Falcon Gulf Motors",
+            "units_at_risk": 202.76396002026286
+          }
+        ]
+      }
+    }
+  },
+  "stockout_lost_sales": {
+    "listed_never_shipped_units": 81827.0,
+    "estimated_unlisted_units": 23283.800000000003,
+    "total_lost_units": 105110.8,
+    "stockout_rows": 5830,
+    "stockout_lost_units_listed": 81827.0,
+    "by_reason": {
+      "Capacity constraint": {
+        "rows": 377,
+        "lost_units": 6588.0
+      },
+      "Logistics delay": {
+        "rows": 391,
+        "lost_units": 7095.0
+      },
+      "Semiconductor allocation": {
+        "rows": 4314,
+        "lost_units": 55137.0
+      },
+      "Supplier quality hold": {
+        "rows": 381,
+        "lost_units": 6528.0
+      },
+      "Tooling breakdown": {
+        "rows": 367,
+        "lost_units": 6479.0
+      }
+    }
+  },
+  "lifecycle_transitions": {
+    "eol": [
+      {
+        "SKU_ID": "PMP-003",
+        "forecast_units": 2516.0,
+        "Launch_Date": "2018-12",
+        "EOL_Date": "2027-08",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "PTC-005",
+        "forecast_units": 1643.0,
+        "Launch_Date": "2014-04",
+        "EOL_Date": "2027-05",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "THM-001",
+        "forecast_units": 4508.0,
+        "Launch_Date": "2015-08",
+        "EOL_Date": "2027-12",
+        "Replaces_SKU": NaN
+      }
+    ],
+    "eol_rundown_predecessors": [
+      {
+        "SKU_ID": "PMP-003",
+        "forecast_units": 2516.0,
+        "Launch_Date": "2018-12",
+        "EOL_Date": "2027-08",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "PTC-005",
+        "forecast_units": 1643.0,
+        "Launch_Date": "2014-04",
+        "EOL_Date": "2027-05",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "THM-001",
+        "forecast_units": 4508.0,
+        "Launch_Date": "2015-08",
+        "EOL_Date": "2027-12",
+        "Replaces_SKU": NaN
+      }
+    ],
+    "launches": [
+      {
+        "SKU_ID": "PMP-020",
+        "forecast_units": 1546.0,
+        "Launch_Date": "2027-06",
+        "EOL_Date": NaN,
+        "Replaces_SKU": "PMP-003"
+      },
+      {
+        "SKU_ID": "PTC-029",
+        "forecast_units": 1399.0,
+        "Launch_Date": "2027-03",
+        "EOL_Date": NaN,
+        "Replaces_SKU": "PTC-005"
+      },
+      {
+        "SKU_ID": "THM-012",
+        "forecast_units": 785.0,
+        "Launch_Date": "2027-10",
+        "EOL_Date": NaN,
+        "Replaces_SKU": "THM-001"
+      }
+    ],
+    "replacements": [
+      {
+        "new": "PMP-020",
+        "replaces": "PMP-003"
+      },
+      {
+        "new": "PTC-029",
+        "replaces": "PTC-005"
+      },
+      {
+        "new": "THM-012",
+        "replaces": "THM-001"
+      }
+    ],
+    "rows_eol_zero": 156,
+    "rows_eol_rundown": 54,
+    "overlap_share": 0.5774397224160491,
+    "launch_curve": {
+      "0": 0.16324442735446654,
+      "1": 0.31749809457873035,
+      "2": 0.46126741707512137,
+      "3": 0.5704575716751276,
+      "4": 0.6512085971303025,
+      "5": 0.7612468526682882,
+      "6": 0.7872781404430136,
+      "7": 0.8516404487850141,
+      "8": 0.9150663469244257,
+      "9": 0.8993760396872369,
+      "10": 0.9715907448226975,
+      "11": 0.9774601728703529
+    }
+  },
+  "macro_lead_lag": {
+    "stable_pairs": 4,
+    "pairs": 56,
+    "tracked": [
+      {
+        "Family_Code": "ELA",
+        "indicator": "New_Vehicle_Orders_Index",
+        "lag_full": 1,
+        "corr_full": 0.9567863098685258,
+        "lag_first_half": 1,
+        "lag_second_half": 4
+      },
+      {
+        "Family_Code": "HYD",
+        "indicator": "New_Vehicle_Orders_Index",
+        "lag_full": 1,
+        "corr_full": 0.9424936463931639,
+        "lag_first_half": 1,
+        "lag_second_half": 4
+      }
+    ],
+    "text": "New Vehicle Orders Index tracks ELA and HYD at a 1-month lag over the full history (correlation 0.96, 0.94), but the best lag does not hold in the second half (ELA: 4 months, HYD: 4 months). Only 4 of 56 family x indicator pairs keep a significant, same-sign correlation with a best lag within 2 months across both halves, so use the indicators as context, not as a lead-time rule."
+  },
+  "order_timing": {
+    "forecast_expected_order_share": 0.8470774145897387,
+    "forecast_mean_p_order": 0.8436413980930587,
+    "series_months": 58219,
+    "expected_order_months": 49316,
+    "backtest": [
+      {
+        "candidate": "final ensemble P50",
+        "column": "hybrid",
+        "subset": "all",
+        "balanced_accuracy": 0.9116291455087715,
+        "order_month_share_predicted": 0.8787978412562382,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "LightGBM hybrid",
+        "column": "hybrid_lgb",
+        "subset": "all",
+        "balanced_accuracy": 0.9612638530549275,
+        "order_month_share_predicted": 0.8642621521685327,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "generative mean",
+        "column": "generative",
+        "subset": "all",
+        "balanced_accuracy": 0.9195599283692866,
+        "order_month_share_predicted": 0.875905479234466,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "order-cycle model",
+        "column": "cycle",
+        "subset": "all",
+        "balanced_accuracy": 0.919385037682933,
+        "order_month_share_predicted": 0.8756321270127404,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "seasonal naive",
+        "column": "seasonal_naive",
+        "subset": "all",
+        "balanced_accuracy": 0.9833317850626062,
+        "order_month_share_predicted": 0.85673019027531,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "generative order probability",
+        "column": "p_order",
+        "subset": "all",
+        "balanced_accuracy": 0.9898591224540734,
+        "order_month_share_predicted": 0.8507349111420582,
+        "order_month_share_actual": 0.8536605187043105
+      }
+    ]
+  },
+  "quantile_source": {
+    "chosen": "(a) blended quantiles",
+    "compared_with": "(b) sprint 2 LightGBM hybrid quantiles",
+    "pinball_p10": 0.05182078853821909,
+    "pinball_p90": 0.07903051516313409,
+    "pinball_p10_vs_b": -0.0013618505761925498,
+    "pinball_p90_vs_b": -0.0028444978097036805,
+    "coverage_80": 0.8089895941458297,
+    "coverage_80_b": 0.8056133248126245,
+    "cost_p90_r2": 0.5335749239905927,
+    "cost_p90_r4": 0.6069264176022351,
+    "cost_p90_r9": 0.790305151631341,
+    "cost_p90_r4_vs_b": -0.014491937354150886,
+    "cost_p90_r9_vs_b": -0.028444978097036833
+  },
+  "views": {
+    "executive_overview": {
+      "inputs": [
+        "outputs/forecast_hierarchy.parquet",
+        "outputs/forecast_full.parquet",
+        "outputs/backtest_metrics.parquet",
+        "outputs/insights.json"
+      ],
+      "numbers": {
+        "forecast_total_units": 2764140.0,
+        "forecast_revenue_usd": 2478160951.2799997,
+        "jan_oct_2026_vs_2025": 0.017292909190441907,
+        "forecast_ev_share": 0.09949170447227709,
+        "wape_row": 0.27569857989261726,
+        "wape_month_total": 0.05333591648958805,
+        "exception_series": 56
+      },
+      "insight": "The 19-month forecast totals 2,764,140 units (about $2,478M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one."
+    },
+    "data_health": {
+      "inputs": [
+        "outputs/data_quality_report.json",
+        "outputs/audit_log.parquet",
+        "outputs/dashboard/data_health.parquet"
+      ],
+      "numbers": {
+        "issue_types_with_rows": 58,
+        "issue_types_checked": 71,
+        "rows_affected_total": 90598,
+        "audit_rows": 250642,
+        "largest_issue": "Unit_Price_USD zero price on a zero or blank line",
+        "largest_issue_rows": 36057,
+        "unresolved_rows": 14,
+        "train_raw_rows": 248248,
+        "sales_clean_rows": 244578
+      },
+      "insight": "58 of 71 checks found something to repair, with 90,598 rows affected in total (largest: Unit_Price_USD zero price on a zero or blank line, 36,057 rows). Of 248,248 raw rows, 244,578 remain as clean series-months and 14 could not be placed in a region; every change is in the audit log."
+    },
+    "demand_explorer": {
+      "inputs": [
+        "data/clean/demand_panel.parquet",
+        "outputs/order_cycles.parquet",
+        "outputs/dashboard/sku_profile.parquet"
+      ],
+      "numbers": {
+        "zero_month_share": 0.14807185942612378,
+        "series_with_cycle_change": 90,
+        "volume_share_non_monthly_last12m": 0.2543300465177418,
+        "series": 3093,
+        "most_common_peak_month": 9,
+        "peak_month_series": 365,
+        "series_by_status": {
+          "active": 3006,
+          "eol": 43,
+          "launch": 28,
+          "dormant": 16
+        },
+        "covid_2020_vs_2019": -0.19843968298177905
+      },
+      "insight": "14.8% of observed series-months are zero, so many parts order in cycles, not every month; 25.4% of last-12-month volume sits in series ordering every 2-6 months. Month 9 is the most common seasonal peak (365 of 3093 series), and 2020 demand fell 19.8% against 2019."
+    },
+    "anomaly_monitor": {
+      "inputs": [
+        "outputs/anomaly_register.parquet",
+        "outputs/dashboard/anomaly_summary.parquet"
+      ],
+      "numbers": {
+        "anomalies": 23269,
+        "top_type": "stockout (listed)",
+        "top_type_count": 5830,
+        "by_classification": {
+          "error": 13422,
+          "error (master data)": 1,
+          "real event": 9830,
+          "real event, no visible demand effect": 16
+        }
+      },
+      "insight": "23,269 anomalies are registered; the most common is 'stockout (listed)' (5,830). Each is classified as an error (repaired) or a real event (kept), so a spike on the chart is a data fix or a business event, not both."
+    },
+    "forecast_accuracy": {
+      "inputs": [
+        "outputs/backtest_segments.parquet",
+        "outputs/backtest_metrics.parquet",
+        "outputs/dashboard/backtest_accuracy.parquet",
+        "outputs/interval_calibration.json"
+      ],
+      "numbers": {
+        "wape_row": 0.27569857989261726,
+        "bias": -0.002288133493148089,
+        "best_family": "CSS",
+        "best_family_wape": 0.2647285795893408,
+        "worst_family": "ELA",
+        "worst_family_wape": 0.2988352094098901,
+        "best_region": "North America",
+        "best_region_wape": 0.2474559830461264,
+        "worst_region": "Middle East & Africa",
+        "worst_region_wape": 0.3521507603373987,
+        "wape_by_h_bucket": {
+          "01-03": 0.2639561596930333,
+          "04-06": 0.27190333648034576,
+          "07-12": 0.2787688781473008,
+          "13-19": 0.27968707747202276
+        },
+        "interval_coverage": 0.8086866903325662
+      },
+      "insight": "On the clean backtest the final model has row WAPE 27.6% and bias -0.2%. It is most accurate for CSS (26.5%) and least for ELA (29.9%); by region the range is North America 24.7% to Middle East & Africa 35.2%. Treat ELA and Middle East & Africa forecasts as weaker; the P10-P90 range covers 80.9% of actuals."
+    },
+    "macro_lead_lag": {
+      "inputs": [
+        "outputs/leadlag_long.parquet",
+        "outputs/leadlag_table.parquet",
+        "outputs/drivers_summary.json",
+        "outputs/dashboard/macro_leadlag_heatmap.parquet"
+      ],
+      "numbers": {
+        "stable_pairs": 4,
+        "pairs": 56
+      },
+      "insight": "New Vehicle Orders Index tracks ELA and HYD at a 1-month lag over the full history (correlation 0.96, 0.94), but the best lag does not hold in the second half (ELA: 4 months, HYD: 4 months). Only 4 of 56 family x indicator pairs keep a significant, same-sign correlation with a best lag within 2 months across both halves, so use the indicators as context, not as a lead-time rule. Evidence is weak for any lead-time rule."
+    },
+    "what_if": {
+      "inputs": [
+        "outputs/dashboard/whatif_support.json",
+        "outputs/leadlag_table.parquet",
+        "outputs/family_growth.parquet",
+        "data/clean/macro_clean.parquet"
+      ],
+      "numbers": {
+        "stable_pairs": 4,
+        "pairs": 56,
+        "validated_pairs": 4,
+        "pairs_detail": [
+          {
+            "Family_Code": "CSS",
+            "indicator": "Auto_Production_YoY_Pct",
+            "lag_months": 2,
+            "slope_first_half": 0.01770724542070577,
+            "slope_second_half": 0.027951115851247484,
+            "second_half_out_of_sample_r2": 0.46571821150446424
+          },
+          {
+            "Family_Code": "ELA",
+            "indicator": "ISM_Manufacturing_PMI",
+            "lag_months": 3,
+            "slope_first_half": 0.04173161327089517,
+            "slope_second_half": 0.029935247451966723,
+            "second_half_out_of_sample_r2": 0.5599630561303452
+          },
+          {
+            "Family_Code": "HYD",
+            "indicator": "ISM_Manufacturing_PMI",
+            "lag_months": 3,
+            "slope_first_half": 0.036469049145030186,
+            "slope_second_half": 0.035826035500290856,
+            "second_half_out_of_sample_r2": 0.8128769602490747
+          },
+          {
+            "Family_Code": "PTC",
+            "indicator": "New_Vehicle_Orders_Index",
+            "lag_months": 1,
+            "slope_first_half": 0.02033221055712569,
+            "slope_second_half": 0.010515621471504774,
+            "second_half_out_of_sample_r2": 0.059121935699527284
+          }
+        ]
+      },
+      "insight": "Only 4 of 56 family-indicator pairs are stable, so a what-if is limited to them; 4 have a slope fitted on the first half that keeps its sign and predicts the second half better than its mean. The weakest is PTC on New Vehicle Orders Index (second-half out-of-sample R2 0.06); use it with care."
+    },
+    "procurement_plan": {
+      "inputs": [
+        "outputs/forecast_hierarchy.parquet",
+        "outputs/quantile_choice.parquet",
+        "outputs/dashboard/procurement_plan.parquet"
+      ],
+      "numbers": {
+        "p50_first_12m": 1748839.0,
+        "p90_first_12m": 2064281.7151574884,
+        "cost_p90_r4": 0.6069264176022351,
+        "cost_p90_r9": 0.790305151631341,
+        "coverage_80": 0.8089895941458297,
+        "p90_uplift_first_12m": 0.18037264445582957
+      },
+      "insight": "Ordering to P90 adds 18.0% over P50 for the next 12 months at family x region level. In the backtest, planning on P90 cost 0.61 of volume when a shortage costs 4x a held unit and 0.79 at 9x; choose the cover level from your own shortage-to-holding ratio. Family x region P90s are not additive to a company P90."
+    },
+    "lifecycle": {
+      "inputs": [
+        "outputs/lifecycle_params.json",
+        "outputs/forecast_full.parquet",
+        "data/clean/sku_master_clean.parquet"
+      ],
+      "numbers": {
+        "eol_skus": 3,
+        "eol_rundown_skus": 3,
+        "launch_skus": 3,
+        "replacement_pairs": 3,
+        "overlap_share": 0.5774397224160491,
+        "launch_forecast_units": 3730.0,
+        "past_replacement_pairs": 6
+      },
+      "insight": "3 SKUs go to zero at end of life and 3 run down while 3 launches ramp up (3 replace an existing part). Predecessors are forecast at 57.7% of their level during the overlap. Launch forecasts rest on only 6 past replacement pairs, so treat them as weak."
+    },
+    "stockouts_lost_sales": {
+      "inputs": [
+        "data/clean/stockouts_clean.parquet",
+        "outputs/unconstrained_validation.json"
+      ],
+      "numbers": {
+        "total_lost_units": 105110.8,
+        "listed_never_shipped_units": 81827.0,
+        "estimated_unlisted_units": 23283.800000000003,
+        "ela_unmet_share": 0.33463448194624285,
+        "ela_unmet_revenue_usd_list_price": 88334011.816
+      },
+      "insight": "About 105,111 units of demand were never shipped (81,827 listed plus 23,284 estimated in months not in the stockout file). In the semiconductor window, 33.5% of ELA demand went unmet, about $88.3M at list price. Demand history is reconstructed from these shortfalls, so the forecast is not trained on shipments alone."
+    },
+    "exception_list": {
+      "inputs": [
+        "outputs/exception_headline.parquet",
+        "outputs/exception_list.parquet",
+        "outputs/dormant_series.parquet"
+      ],
+      "numbers": {
+        "series": 56,
+        "reasons": 8,
+        "largest_reason": "lost account",
+        "largest_reason_series": 15,
+        "largest_reason_units_at_risk": 18794.166666666668,
+        "dormant_series": 16,
+        "dormant_units_at_stake_p90": 19361.0
+      },
+      "insight": "56 series need a planner's eye across 8 reasons; 'lost account' carries the most units at risk (18,794 over 15 series). 16 lost accounts are forecast at zero with 19,361 units at P90 if they return; confirm with sales."
+    },
+    "data_download": {
+      "inputs": [
+        "outputs/forecast_full.parquet",
+        "submission.csv",
+        "outputs/dashboard/"
+      ],
+      "numbers": {
+        "dashboard_tables": 14,
+        "forecast_rows": 58219,
+        "tables": [
+          "anomaly_summary.parquet",
+          "backtest_accuracy.parquet",
+          "data_health.parquet",
+          "macro_leadlag_heatmap.parquet",
+          "monthly_channel.parquet",
+          "monthly_customer.parquet",
+          "monthly_family.parquet",
+          "monthly_family_region.parquet",
+          "monthly_powertrain.parquet",
+          "monthly_region.parquet",
+          "monthly_total.parquet",
+          "order_timing_family_region.parquet",
+          "procurement_plan.parquet",
+          "sku_profile.parquet"
+        ]
+      },
+      "insight": "The row-level forecast (58,219 rows, with P10/P50/P90 and flags) and 14 pre-aggregated tables can be downloaded as filtered. Aggregates from the row table should use the aggregate P10/P90 in the dashboard tables, not sums of row quantiles."
+    }
   }
 }

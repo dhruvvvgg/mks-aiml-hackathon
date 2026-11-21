@@ -442,7 +442,7 @@ Rows: 147
 
 ## `outputs/price_pullforward.parquet`
 
-December / January ratios around each January price increase.
+December / January excess (log, and percent change *_pct) per January price increase; a view of price_effects_overall (same values, written by price_effects.py).
 
 Rows: 7
 
@@ -456,6 +456,8 @@ Rows: 7
 | jan_ratio | double |  |
 | dec_excess_vs_typical | double |  |
 | jan_excess_vs_typical | double |  |
+| dec_excess_pct | double | December demand vs typical, percent change |
+| jan_excess_pct | double | January demand vs typical, percent change |
 
 ## `outputs/drivers_summary.json`
 
@@ -498,9 +500,13 @@ Rows: 278,337
 | lgb_tweedie | double |  |
 | lgb_ens_raw | double |  |
 | anchor | double | family level factor applied to LightGBM |
+| q10_lgb | double | LightGBM P10, uncalibrated |
+| q90_lgb | double | LightGBM P90, uncalibrated |
+| p_order | double | probability that the series orders in the month |
 | hybrid_lgb | double |  |
 | generative | double |  |
 | ev_plateau_switch | bool |  |
+| hybrid_ev_switch_off | double | final P50 with the EV plateau rescale off |
 | hybrid_pre_lifecycle | double | hybrid before lifecycle and dormant rules |
 | hybrid | double | final model P50 |
 | q10 | double | uncalibrated P10 |
@@ -509,6 +515,8 @@ Rows: 278,337
 | scale | double | MASE scale |
 | p10 | double | calibrated P10 |
 | p90 | double | calibrated P90 |
+| p10_lgb | double | LightGBM P10, calibrated |
+| p90_lgb | double | LightGBM P90, calibrated |
 
 ## `outputs/backtest_metrics.parquet`
 
@@ -554,7 +562,7 @@ Rows: 1,980
 
 Full scorecard (celeris.scorecard) per candidate model.
 
-Rows: 6
+Rows: 7
 
 | column | type | meaning |
 |---|---|---|
@@ -617,6 +625,7 @@ Rows: 6
 | cost_p90_r2 | double |  |
 | cost_p90_r4 | double |  |
 | cost_p90_r9 | double |  |
+| timing_source | large_string |  |
 
 ## `outputs/exception_headline.parquet`
 
@@ -664,6 +673,7 @@ Rows: 7
 | increase_year | int64 |  |
 | increase_pct | double |  |
 | announced | bool |  |
+| increase_event_id | large_string |  |
 | dec_excess | double |  |
 | jan_excess | double |  |
 | dec_p_placebo | double |  |
@@ -858,6 +868,9 @@ Rows: 58,219
 | lgb_with_shutdown_flag | double | model output had the shutdown flag been fed to it |
 | hybrid_lgb | double |  |
 | generative | double |  |
+| p50_ev_switch_off | double | P50 with the EV plateau rescale switched off |
+| p_order | double | probability that the series orders in the month |
+| expected_order_month | bool | True when p_order says an order is expected this month |
 | price_assumed | double | 2026 list price with the 2027 and 2028 January increases |
 | revenue_p50_usd | double | point_forecast x price_assumed |
 
@@ -888,6 +901,356 @@ Coherence and sanity checks of the forecast.
 ## `outputs/forecast_sanity.json`
 
 Forecast sanity checks by segment, horizon and event.
+
+## `outputs/ev_switch_sensitivity.parquet`
+
+Forecast P50 by family x region x month with the EV plateau rescale on and off.
+
+Rows: 684
+
+| column | type | meaning |
+|---|---|---|
+| Date | large_string |  |
+| Family_Code | large_string |  |
+| Region | large_string |  |
+| p50_switch_on | double | P50 with the rescale (as submitted) |
+| p50_switch_off | double | P50 without it |
+| difference | double | on minus off |
+
+## `outputs/ev_switch_thresholds.parquet`
+
+Does the EV plateau switch fire, by backtest origin, look-back window and threshold.
+
+Rows: 54
+
+| column | type | meaning |
+|---|---|---|
+| origin | large_string |  |
+| window_months | int64 | look-back window in months |
+| growth | double | EV growth over the window |
+| threshold | double | growth below this fires the switch |
+| switch_fires | bool | True if it fires |
+
+## `outputs/ev_switch.json`
+
+EV units with the switch on and off, change vs the prior window, growth by window, and whether it fires.
+
+## `outputs/order_timing.parquet`
+
+Order-month accuracy of each candidate, by subset.
+
+Rows: 24
+
+| column | type | meaning |
+|---|---|---|
+| candidate | large_string |  |
+| column | large_string |  |
+| subset | large_string |  |
+| balanced_accuracy | double | mean of hit rates on order and no-order months |
+| order_month_share_predicted | double | share of months predicted as order months |
+| order_month_share_actual | double | share of months with an actual order |
+
+## `outputs/quantile_choice.parquet`
+
+P10/P90 source options scored on the backtest: (a) blended quantiles (used), (b) sprint 2 LightGBM quantiles, (c) recalibrated blend.
+
+Rows: 6
+
+| column | type | meaning |
+|---|---|---|
+| source | large_string |  |
+| subset | large_string |  |
+| pinball_p10 | double | pinball loss of P10 |
+| pinball_p90 | double | pinball loss of P90 |
+| coverage_80 | double | share of actuals inside [P10, P90] |
+| coverage_worst_Family_Code | double |  |
+| coverage_worst_Region | double |  |
+| coverage_worst_intermittency | double |  |
+| coverage_worst_h_bucket | double |  |
+| coverage_worst_Powertrain_Application | double |  |
+| cost_p90_r2 | double | cost of planning on P90, shortage:holding 2 (share of volume) |
+| cost_p90_r4 | double | same, ratio 4 |
+| cost_p90_r9 | double | same, ratio 9 |
+
+## `outputs/dashboard/monthly_total.parquet`
+
+Monthly history and forecast by all series, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+
+Rows: 113
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string | which grain this table is |
+| Family_Code | large_string | key (empty when not in the grain) |
+| Region | large_string | key (empty when not in the grain) |
+| Sales_Channel | large_string | key (empty when not in the grain) |
+| Customer_Name | large_string | key (empty when not in the grain) |
+| Powertrain_Application | large_string | key (empty when not in the grain) |
+| Date | large_string | YYYY-MM |
+| kind | large_string | history / forecast |
+| demand | double | unconstrained history demand (history rows; empty where unknown) |
+| shipped_units | double | recorded Units_Sold (history rows) |
+| p10 | double | forecast P10 (forecast rows) |
+| p50 | double | forecast P50, sum of row P50 (forecast rows) |
+| p90 | double | forecast P90 (forecast rows) |
+
+## `outputs/dashboard/monthly_family.parquet`
+
+Monthly history and forecast by product family, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+
+Rows: 791
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string | which grain this table is |
+| Family_Code | large_string | key (empty when not in the grain) |
+| Region | large_string | key (empty when not in the grain) |
+| Sales_Channel | large_string | key (empty when not in the grain) |
+| Customer_Name | large_string | key (empty when not in the grain) |
+| Powertrain_Application | large_string | key (empty when not in the grain) |
+| Date | large_string | YYYY-MM |
+| kind | large_string | history / forecast |
+| demand | double | unconstrained history demand (history rows; empty where unknown) |
+| shipped_units | double | recorded Units_Sold (history rows) |
+| p10 | double | forecast P10 (forecast rows) |
+| p50 | double | forecast P50, sum of row P50 (forecast rows) |
+| p90 | double | forecast P90 (forecast rows) |
+
+## `outputs/dashboard/monthly_region.parquet`
+
+Monthly history and forecast by region, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+
+Rows: 642
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string | which grain this table is |
+| Family_Code | large_string | key (empty when not in the grain) |
+| Region | large_string | key (empty when not in the grain) |
+| Sales_Channel | large_string | key (empty when not in the grain) |
+| Customer_Name | large_string | key (empty when not in the grain) |
+| Powertrain_Application | large_string | key (empty when not in the grain) |
+| Date | large_string | YYYY-MM |
+| kind | large_string | history / forecast |
+| demand | double | unconstrained history demand (history rows; empty where unknown) |
+| shipped_units | double | recorded Units_Sold (history rows) |
+| p10 | double | forecast P10 (forecast rows) |
+| p50 | double | forecast P50, sum of row P50 (forecast rows) |
+| p90 | double | forecast P90 (forecast rows) |
+
+## `outputs/dashboard/monthly_channel.parquet`
+
+Monthly history and forecast by sales channel, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+
+Rows: 452
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string | which grain this table is |
+| Family_Code | large_string | key (empty when not in the grain) |
+| Region | large_string | key (empty when not in the grain) |
+| Sales_Channel | large_string | key (empty when not in the grain) |
+| Customer_Name | large_string | key (empty when not in the grain) |
+| Powertrain_Application | large_string | key (empty when not in the grain) |
+| Date | large_string | YYYY-MM |
+| kind | large_string | history / forecast |
+| demand | double | unconstrained history demand (history rows; empty where unknown) |
+| shipped_units | double | recorded Units_Sold (history rows) |
+| p10 | double | forecast P10 (forecast rows) |
+| p50 | double | forecast P50, sum of row P50 (forecast rows) |
+| p90 | double | forecast P90 (forecast rows) |
+
+## `outputs/dashboard/monthly_customer.parquet`
+
+Monthly history and forecast by customer, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+
+Rows: 1,248
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string | which grain this table is |
+| Family_Code | large_string | key (empty when not in the grain) |
+| Region | large_string | key (empty when not in the grain) |
+| Sales_Channel | large_string | key (empty when not in the grain) |
+| Customer_Name | large_string | key (empty when not in the grain) |
+| Powertrain_Application | large_string | key (empty when not in the grain) |
+| Date | large_string | YYYY-MM |
+| kind | large_string | history / forecast |
+| demand | double | unconstrained history demand (history rows; empty where unknown) |
+| shipped_units | double | recorded Units_Sold (history rows) |
+| p10 | double | forecast P10 (forecast rows) |
+| p50 | double | forecast P50, sum of row P50 (forecast rows) |
+| p90 | double | forecast P90 (forecast rows) |
+
+## `outputs/dashboard/monthly_powertrain.parquet`
+
+Monthly history and forecast by powertrain application, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Powertrain is not in forecast_hierarchy, so p10 and p90 are empty. p50_ev_switch_off is the P50 without the EV plateau rescale.
+
+Rows: 330
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string | which grain this table is |
+| Family_Code | large_string | key (empty when not in the grain) |
+| Region | large_string | key (empty when not in the grain) |
+| Sales_Channel | large_string | key (empty when not in the grain) |
+| Customer_Name | large_string | key (empty when not in the grain) |
+| Powertrain_Application | large_string | key (empty when not in the grain) |
+| Date | large_string | YYYY-MM |
+| kind | large_string | history / forecast |
+| demand | double | unconstrained history demand (history rows; empty where unknown) |
+| shipped_units | double | recorded Units_Sold (history rows) |
+| p10 | double | forecast P10 (forecast rows) |
+| p50 | double | forecast P50, sum of row P50 (forecast rows) |
+| p90 | double | forecast P90 (forecast rows) |
+| p50_ev_switch_off | double | forecast P50 with the EV plateau rescale off (forecast rows) |
+
+## `outputs/dashboard/monthly_family_region.parquet`
+
+Monthly history and forecast by family x region, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+
+Rows: 4,494
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string | which grain this table is |
+| Family_Code | large_string | key (empty when not in the grain) |
+| Region | large_string | key (empty when not in the grain) |
+| Sales_Channel | large_string | key (empty when not in the grain) |
+| Customer_Name | large_string | key (empty when not in the grain) |
+| Powertrain_Application | large_string | key (empty when not in the grain) |
+| Date | large_string | YYYY-MM |
+| kind | large_string | history / forecast |
+| demand | double | unconstrained history demand (history rows; empty where unknown) |
+| shipped_units | double | recorded Units_Sold (history rows) |
+| p10 | double | forecast P10 (forecast rows) |
+| p50 | double | forecast P50, sum of row P50 (forecast rows) |
+| p90 | double | forecast P90 (forecast rows) |
+
+## `outputs/dashboard/backtest_accuracy.parquet`
+
+WAPE and bias of the final model (hybrid) on the clean backtest, by family, region, horizon h and horizon bucket. A filtered copy of backtest_segments.parquet.
+
+Rows: 36
+
+| column | type | meaning |
+|---|---|---|
+| segment_type | large_string | Family_Code / Region / h / h_bucket |
+| segment | large_string | the family, region, horizon or bucket |
+| rows | int64 | backtest rows |
+| actual_units | double | actual demand |
+| wape | double | weighted absolute percentage error |
+| bias | double | (forecast - actual) / actual |
+
+## `outputs/dashboard/procurement_plan.parquet`
+
+Family x region x month plan: aggregate P10/P50/P90 from forecast_hierarchy, plus P90 cost guidance from quantile_choice (blended quantiles).
+
+Rows: 798
+
+| column | type | meaning |
+|---|---|---|
+| Family_Code | large_string | family |
+| Region | large_string | region |
+| Date | large_string | YYYY-MM |
+| h | int64 | months ahead |
+| p10 | double | aggregate P10 |
+| p50 | int64 | aggregate P50 |
+| p90 | double | aggregate P90 (order-up-to level) |
+| cost_p90_r2 | double | backtest cost of planning on P90, shortage 2x holding, share of volume |
+| cost_p90_r4 | double | same at 4x |
+| cost_p90_r9 | double | same at 9x |
+| coverage_80 | double | measured coverage of [P10, P90] |
+
+## `outputs/dashboard/data_health.parquet`
+
+Data quality issues, one row per check, with the number of audit log rows behind each rule.
+
+Rows: 71
+
+| column | type | meaning |
+|---|---|---|
+| file | large_string | source file |
+| issue_type | large_string | what was checked |
+| rule | large_string | rule id |
+| rows_affected | int64 | rows touched |
+| action | large_string | what was done |
+| before | large_string | value before |
+| after | large_string | value after |
+| detail | large_string | note |
+| audit_rows | int64 | rows in audit_log for this file and rule |
+
+## `outputs/dashboard/anomaly_summary.parquet`
+
+Anomaly counts by type, classification, family and year, from anomaly_register.
+
+Rows: 828
+
+| column | type | meaning |
+|---|---|---|
+| type | large_string | anomaly type |
+| classification | large_string | error / real event / ... |
+| Family_Code | large_string | family (from the SKU) |
+| Year | large_string | YYYY |
+| count | int64 | anomalies |
+
+## `outputs/dashboard/sku_profile.parquet`
+
+One row per SKU x region: demand shape and lifecycle. History columns are empty for series with no observed history (new launches).
+
+Rows: 3,093
+
+| column | type | meaning |
+|---|---|---|
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| Family_Code | large_string |  |
+| observed_months | double | months with known demand |
+| zero_months | double | months with zero demand |
+| zero_month_share | double | zero_months / observed_months |
+| cycle_k | double | latest order period (0 = no pattern) |
+| peak_month | double | calendar month (1-12) with the highest average demand |
+| peak_index | double | that month's average / overall average |
+| lifecycle_status | large_string | dormant / eol / launch / active |
+| first_month | large_string | first month with known demand |
+| last_month | large_string | last month with known demand |
+
+## `outputs/dashboard/macro_leadlag_heatmap.parquet`
+
+Correlation of family YoY growth with each indicator by lag and period (full, first_half, second_half, ex_covid).
+
+Rows: 2,912
+
+| column | type | meaning |
+|---|---|---|
+| Family_Code | large_string |  |
+| indicator | large_string |  |
+| lag | int64 |  |
+| period | large_string | history window |
+| corr | double | correlation |
+| n | int64 | months used |
+| is_best_lag | bool | largest absolute correlation for this family, indicator and period |
+| stable | bool | best lag holds in both halves |
+
+## `outputs/dashboard/whatif_support.json`
+
+Stable indicator-family pairs, with a slope fitted on the first half and checked on the second half, and the statement that a what-if is limited to them.
+
+## `outputs/dashboard/order_timing_family_region.parquet`
+
+Expected order months per family x region x forecast month.
+
+Rows: 798
+
+| column | type | meaning |
+|---|---|---|
+| Family_Code | large_string |  |
+| Region | large_string |  |
+| Date | large_string |  |
+| series | int64 | series in the group |
+| expected_orders | int64 | series with an expected order that month |
+| mean_p_order | double | mean order probability |
+| expected_order_share | double | expected_orders / series |
 
 ## `submission.csv`
 

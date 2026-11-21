@@ -162,9 +162,223 @@ def run() -> dict:
                                                                        units_at_risk=("units_at_risk", "sum")).round(0).to_dict("index")}
     out["exceptions"] = {"series": int(ex[["SKU_ID", "Region"]].drop_duplicates().shape[0]),
                          "by_reason": ex.reason.value_counts().to_dict()}
+    out.update(dashboard_sections(f, p, stock, val, drv, life, hl))
+    out["views"] = views_section(out, f)
     with open(OUT / "insights.json", "w") as fh:
         json.dump(out, fh, indent=2, default=float)
     return {"exceptions": out["exceptions"]["series"]}
+
+
+def dashboard_sections(f, p, stock, val, drv, life, hl) -> dict:
+    """Planner-ready findings for the dashboard views; every number is read or computed from outputs."""
+    o = {}
+    # EV switch (the plateau rescale): units on/off, change vs the prior window, growth by window, flags
+    ev = json.load(open(OUT / "ev_switch.json"))
+    o["ev_switch"] = {**ev, "units_off_minus_on": ev["ev_units_switch_off"] - ev["ev_units_switch_on"],
+                      "sensitivity_total_difference": float(
+                          pd.read_parquet(OUT / "ev_switch_sensitivity.parquet").difference.sum())}
+    # dormant accounts: P50 is zero, P90 holds the pre-stop level
+    d = f[f.dormant]
+    g = d.groupby(["SKU_ID", "Region", "Customer_Name"]).agg(
+        units_at_stake_p90=("p90", "sum"), monthly_p90=("p90", "max"), months=("p90", "size")).reset_index()
+    last = pd.read_parquet(OUT / "dormant_series.parquet")[["SKU_ID", "Region", "last_order"]]
+    g = g.merge(last, on=["SKU_ID", "Region"], how="left").sort_values("units_at_stake_p90", ascending=False)
+    o["dormant_accounts"] = {"count": int(len(g)), "units_at_stake_p90": float(g.units_at_stake_p90.sum()),
+                             "series": g.to_dict("records")}
+    # grouped exceptions from the headline table
+    hl = hl.copy()
+    rs = hl.assign(reason=hl.reasons.str.split("; ")).explode("reason")
+    o["exception_groups"] = {
+        "series": int(len(hl)),
+        "by_reason": {r: {"series": int(len(x)), "units_at_risk": float(x.units_at_risk.sum()),
+                          "top": x.sort_values("units_at_risk", ascending=False).head(3)[
+                              ["SKU_ID", "Region", "Customer_Name", "units_at_risk"]].to_dict("records")}
+                      for r, x in rs.groupby("reason")}}
+    # stockout and lost-sales totals
+    lost = val["lost_demand_units"]
+    byr = stock.groupby("Reason").agg(rows=("Lost_Units", "size"), lost_units=("Lost_Units", "sum"))
+    o["stockout_lost_sales"] = {
+        "listed_never_shipped_units": lost["listed_months_never_shipped"],
+        "estimated_unlisted_units": lost["estimated_unlisted_months"],
+        "total_lost_units": lost["listed_months_never_shipped"] + lost["estimated_unlisted_months"],
+        "stockout_rows": int(len(stock)), "stockout_lost_units_listed": float(stock.Lost_Units.sum()),
+        "by_reason": {k: {"rows": int(v.rows), "lost_units": float(v.lost_units)} for k, v in byr.iterrows()}}
+    # lifecycle transitions inside the forecast window
+    sm = pd.read_parquet(CLEAN / "sku_master_clean.parquet").set_index("SKU_ID")
+    tot = f.groupby("SKU_ID").point_forecast.sum()
+    def sku_rows(ids):
+        return [{"SKU_ID": i, "forecast_units": float(tot.get(i, 0.0)), "Launch_Date": sm.Launch_Date.get(i),
+                 "EOL_Date": sm.EOL_Date.get(i), "Replaces_SKU": sm.Replaces_SKU.get(i)} for i in ids]
+    zero = sorted(f[f.lifecycle_flag == "eol_zero"].SKU_ID.unique())
+    run_ = sorted(f[f.lifecycle_flag == "eol_rundown"].SKU_ID.unique())
+    new = sorted(f[f.new_launch].SKU_ID.unique())
+    o["lifecycle_transitions"] = {
+        "eol": sku_rows(zero), "eol_rundown_predecessors": sku_rows(run_), "launches": sku_rows(new),
+        "replacements": [{"new": i, "replaces": sm.Replaces_SKU.get(i)} for i in new if sm.Replaces_SKU.get(i)],
+        "rows_eol_zero": int((f.lifecycle_flag == "eol_zero").sum()),
+        "rows_eol_rundown": int((f.lifecycle_flag == "eol_rundown").sum()),
+        "overlap_share": life["overlap_share"], "launch_curve": life["launch_curve"]}
+    # macro lead-lag, text built from the stored numbers
+    top = pd.DataFrame(drv["top_indicator_by_family"])
+    nvo = top[(top.indicator == "New_Vehicle_Orders_Index") & top.Family_Code.isin(["ELA", "HYD"])]
+    o["macro_lead_lag"] = {
+        "stable_pairs": drv["stable_pairs"], "pairs": drv["pairs"],
+        "tracked": nvo[["Family_Code", "indicator", "lag_full", "corr_full", "lag_first_half", "lag_second_half"]].to_dict("records"),
+        "text": (f"{nvo.indicator.iloc[0].replace('_', ' ')} tracks " + " and ".join(nvo.Family_Code) + " at a "
+                 + "/".join(sorted({str(int(x)) for x in nvo.lag_full})) + "-month lag over the full history (correlation "
+                 + ", ".join(f"{c:.2f}" for c in nvo.corr_full) + "), but the best lag does not hold in the second half "
+                 + "(" + ", ".join(f"{a}: {int(b)} months" for a, b in zip(nvo.Family_Code, nvo.lag_second_half))
+                 + f"). Only {drv['stable_pairs']} of {drv['pairs']} family x indicator pairs keep a significant, same-sign correlation with a best lag within 2 months "
+                 + "across both halves, so use the indicators as context, not as a lead-time rule.")}
+    # order timing
+    ot = pd.read_parquet(OUT / "order_timing.parquet")
+    o["order_timing"] = {
+        "forecast_expected_order_share": float(f.expected_order_month.mean()),
+        "forecast_mean_p_order": float(f.p_order.mean()),
+        "series_months": int(len(f)), "expected_order_months": int(f.expected_order_month.sum()),
+        "backtest": ot[ot.subset == "all"].to_dict("records")}
+    # quantile source decision: (a) blended quantiles chosen, compared with (b)
+    qc = pd.read_parquet(OUT / "quantile_choice.parquet")
+    qa = qc[(qc.source.str.startswith("(a)")) & (qc.subset == "all")].iloc[0]
+    qb = qc[(qc.source.str.startswith("(b)")) & (qc.subset == "all")].iloc[0]
+    o["quantile_source"] = {
+        "chosen": qa.source, "compared_with": qb.source,
+        "pinball_p10": float(qa.pinball_p10), "pinball_p90": float(qa.pinball_p90),
+        "pinball_p10_vs_b": float(qa.pinball_p10 - qb.pinball_p10), "pinball_p90_vs_b": float(qa.pinball_p90 - qb.pinball_p90),
+        "coverage_80": float(qa.coverage_80), "coverage_80_b": float(qb.coverage_80),
+        "cost_p90_r2": float(qa.cost_p90_r2), "cost_p90_r4": float(qa.cost_p90_r4), "cost_p90_r9": float(qa.cost_p90_r9),
+        "cost_p90_r4_vs_b": float(qa.cost_p90_r4 - qb.cost_p90_r4), "cost_p90_r9_vs_b": float(qa.cost_p90_r9 - qb.cost_p90_r9)}
+    return o
+
+
+def views_section(o: dict, f: pd.DataFrame) -> dict:
+    """One entry per dashboard view: inputs, a short planner insight, and the numbers behind it."""
+    D = OUT / "dashboard"
+    pct = lambda x: f"{100 * x:.1f}%"
+    n0 = lambda x: f"{x:,.0f}"
+    v = {}
+    # executive overview
+    ba = pd.read_parquet(D / "backtest_accuracy.parquet")
+    met = pd.read_parquet(OUT / "backtest_metrics.parquet")
+    hy = met[(met.subset == "clean") & (met.origin == "all") & (met.model == "hybrid")].iloc[0]
+    n = {"forecast_total_units": o["forecast_total_units"], "forecast_revenue_usd": o["forecast_revenue_usd"],
+         "jan_oct_2026_vs_2025": o["jan_oct_2026_vs_2025"], "forecast_ev_share": o["forecast_ev_share"],
+         "wape_row": float(hy.wape), "wape_month_total": float(hy.wape_month_total),
+         "exception_series": o["exception_groups"]["series"]}
+    v["executive_overview"] = {"inputs": ["outputs/forecast_hierarchy.parquet", "outputs/forecast_full.parquet",
+                                          "outputs/backtest_metrics.parquet", "outputs/insights.json"], "numbers": n,
+        "insight": (f"The 19-month forecast totals {n0(n['forecast_total_units'])} units (about ${n['forecast_revenue_usd'] / 1e6:,.0f}M at the assumed prices); "
+                    f"January-October 2026 demand is {pct(abs(n['jan_oct_2026_vs_2025']))} {'above' if n['jan_oct_2026_vs_2025'] >= 0 else 'below'} the same months of 2025. "
+                    f"Individual series are hard to call (row WAPE {pct(n['wape_row'])}) but monthly company totals are close (WAPE {pct(n['wape_month_total'])}), "
+                    f"so plan volumes at total level and review the {n['exception_series']} flagged series one by one.")}
+    # data health
+    dh = pd.read_parquet(D / "data_health.parquet")
+    act = dh[(dh.rows_affected > 0) & ~dh.rule.isin(["T00", "T17", "T18"])]   # load / table counts, not repairs
+    top = act.sort_values("rows_affected", ascending=False).iloc[0]
+    n = {"issue_types_with_rows": int(len(act)), "issue_types_checked": int(len(dh)), "rows_affected_total": int(act.rows_affected.sum()),
+         "audit_rows": int(dh.audit_rows.sum()), "largest_issue": top.issue_type, "largest_issue_rows": int(top.rows_affected),
+         "unresolved_rows": None}
+    rep = json.load(open(OUT / "data_quality_report.json"))["summary"]
+    n.update({"unresolved_rows": rep["unresolved_rows"], "train_raw_rows": rep["train_raw_rows"], "sales_clean_rows": rep["sales_clean_rows"]})
+    v["data_health"] = {"inputs": ["outputs/data_quality_report.json", "outputs/audit_log.parquet", "outputs/dashboard/data_health.parquet"], "numbers": n,
+        "insight": (f"{n['issue_types_with_rows']} of {n['issue_types_checked']} checks found something to repair, with {n0(n['rows_affected_total'])} rows affected in total "
+                    f"(largest: {n['largest_issue']}, {n0(n['largest_issue_rows'])} rows). Of {n0(n['train_raw_rows'])} raw rows, {n0(n['sales_clean_rows'])} remain as clean series-months "
+                    f"and {n['unresolved_rows']} could not be placed in a region; every change is in the audit log.")}
+    # demand explorer
+    sp = pd.read_parquet(D / "sku_profile.parquet")
+    pm = sp.peak_month.dropna().astype(int).value_counts()
+    n = {"zero_month_share": o["zero_month_share"], "series_with_cycle_change": o["series_with_cycle_change"],
+         "volume_share_non_monthly_last12m": o["volume_share_non_monthly_last12m"], "series": int(len(sp)),
+         "most_common_peak_month": int(pm.index[0]), "peak_month_series": int(pm.iloc[0]),
+         "series_by_status": sp.lifecycle_status.value_counts().to_dict(), "covid_2020_vs_2019": o["covid_2020_vs_2019"]}
+    v["demand_explorer"] = {"inputs": ["data/clean/demand_panel.parquet", "outputs/order_cycles.parquet", "outputs/dashboard/sku_profile.parquet"], "numbers": n,
+        "insight": (f"{pct(n['zero_month_share'])} of observed series-months are zero, so many parts order in cycles, not every month; "
+                    f"{pct(n['volume_share_non_monthly_last12m'])} of last-12-month volume sits in series ordering every 2-6 months. "
+                    f"Month {n['most_common_peak_month']} is the most common seasonal peak ({n['peak_month_series']} of {n['series']} series), "
+                    f"and 2020 demand fell {pct(-n['covid_2020_vs_2019'])} against 2019.")}
+    # anomaly monitor
+    an = pd.read_parquet(D / "anomaly_summary.parquet")
+    bt = an.groupby("type")["count"].sum().sort_values(ascending=False)
+    bc = an.groupby("classification", dropna=False)["count"].sum()
+    n = {"anomalies": int(an["count"].sum()), "top_type": bt.index[0], "top_type_count": int(bt.iloc[0]),
+         "by_classification": {str(k): int(x) for k, x in bc.items()}}
+    v["anomaly_monitor"] = {"inputs": ["outputs/anomaly_register.parquet", "outputs/dashboard/anomaly_summary.parquet"], "numbers": n,
+        "insight": (f"{n0(n['anomalies'])} anomalies are registered; the most common is '{n['top_type']}' ({n0(n['top_type_count'])}). "
+                    f"Each is classified as an error (repaired) or a real event (kept), so a spike on the chart is a data fix or a business event, not both.")}
+    # forecast and accuracy
+    fam = ba[ba.segment_type == "Family_Code"].sort_values("wape")
+    reg = ba[ba.segment_type == "Region"].sort_values("wape")
+    hb = ba[ba.segment_type == "h_bucket"]
+    n = {"wape_row": float(hy.wape), "bias": float(hy.bias), "best_family": fam.segment.iloc[0], "best_family_wape": float(fam.wape.iloc[0]),
+         "worst_family": fam.segment.iloc[-1], "worst_family_wape": float(fam.wape.iloc[-1]),
+         "best_region": reg.segment.iloc[0], "best_region_wape": float(reg.wape.iloc[0]),
+         "worst_region": reg.segment.iloc[-1], "worst_region_wape": float(reg.wape.iloc[-1]),
+         "wape_by_h_bucket": {r.segment: float(r.wape) for r in hb.itertuples()}, "interval_coverage": o["interval_coverage"]}
+    v["forecast_accuracy"] = {"inputs": ["outputs/backtest_segments.parquet", "outputs/backtest_metrics.parquet", "outputs/dashboard/backtest_accuracy.parquet", "outputs/interval_calibration.json"], "numbers": n,
+        "insight": (f"On the clean backtest the final model has row WAPE {pct(n['wape_row'])} and bias {pct(n['bias'])}. It is most accurate for {n['best_family']} ({pct(n['best_family_wape'])}) "
+                    f"and least for {n['worst_family']} ({pct(n['worst_family_wape'])}); by region the range is {n['best_region']} {pct(n['best_region_wape'])} to {n['worst_region']} {pct(n['worst_region_wape'])}. "
+                    f"Treat {n['worst_family']} and {n['worst_region']} forecasts as weaker; the P10-P90 range covers {pct(n['interval_coverage'])} of actuals.")}
+    # macro lead-lag
+    ml = o["macro_lead_lag"]
+    n = {"stable_pairs": ml["stable_pairs"], "pairs": ml["pairs"]}
+    v["macro_lead_lag"] = {"inputs": ["outputs/leadlag_long.parquet", "outputs/leadlag_table.parquet", "outputs/drivers_summary.json", "outputs/dashboard/macro_leadlag_heatmap.parquet"], "numbers": n,
+        "insight": ml["text"] + " Evidence is weak for any lead-time rule."}
+    # what-if
+    w = json.load(open(D / "whatif_support.json"))
+    ok = [d for d in w["stable_pairs"] if d["validated"]]
+    n = {"stable_pairs": w["n_stable"], "pairs": w["n_pairs"], "validated_pairs": len(ok),
+         "pairs_detail": [{k: d[k] for k in ["Family_Code", "indicator", "lag_months", "slope_first_half", "slope_second_half",
+                                             "second_half_out_of_sample_r2"] if k in d} for d in w["stable_pairs"]]}
+    weak = min(w["stable_pairs"], key=lambda d: d.get("second_half_out_of_sample_r2", -1)) if w["stable_pairs"] else None
+    v["what_if"] = {"inputs": ["outputs/dashboard/whatif_support.json", "outputs/leadlag_table.parquet", "outputs/family_growth.parquet", "data/clean/macro_clean.parquet"], "numbers": n,
+        "insight": (f"Only {n['stable_pairs']} of {n['pairs']} family-indicator pairs are stable, so a what-if is limited to them; {n['validated_pairs']} have a slope fitted on the first half "
+                    f"that keeps its sign and predicts the second half better than its mean."
+                    + (f" The weakest is {weak['Family_Code']} on {weak['indicator'].replace('_', ' ')} (second-half out-of-sample R2 {weak['second_half_out_of_sample_r2']:.2f}); use it with care." if weak else ""))}
+    # procurement plan
+    pp = pd.read_parquet(D / "procurement_plan.parquet")
+    tp = pp.groupby("Date")[["p10", "p50", "p90"]].sum()
+    n = {"p50_first_12m": float(pp.sort_values("Date").groupby(["Family_Code", "Region"]).head(12).p50.sum()),
+         "p90_first_12m": float(pp.sort_values("Date").groupby(["Family_Code", "Region"]).head(12).p90.sum()),
+         "cost_p90_r4": float(pp.cost_p90_r4.iloc[0]), "cost_p90_r9": float(pp.cost_p90_r9.iloc[0]), "coverage_80": float(pp.coverage_80.iloc[0])}
+    n["p90_uplift_first_12m"] = n["p90_first_12m"] / n["p50_first_12m"] - 1
+    v["procurement_plan"] = {"inputs": ["outputs/forecast_hierarchy.parquet", "outputs/quantile_choice.parquet", "outputs/dashboard/procurement_plan.parquet"], "numbers": n,
+        "insight": (f"Ordering to P90 adds {pct(n['p90_uplift_first_12m'])} over P50 for the next 12 months at family x region level. In the backtest, planning on P90 cost {n['cost_p90_r4']:.2f} of volume "
+                    f"when a shortage costs 4x a held unit and {n['cost_p90_r9']:.2f} at 9x; choose the cover level from your own shortage-to-holding ratio. "
+                    f"Family x region P90s are not additive to a company P90.")}
+    # lifecycle
+    lt = o["lifecycle_transitions"]
+    life_pairs = json.load(open(OUT / "lifecycle_params.json"))["overlap_pairs"]
+    n = {"eol_skus": len(lt["eol"]), "eol_rundown_skus": len(lt["eol_rundown_predecessors"]), "launch_skus": len(lt["launches"]),
+         "replacement_pairs": len(lt["replacements"]), "overlap_share": lt["overlap_share"],
+         "launch_forecast_units": float(sum(x["forecast_units"] for x in lt["launches"]))}
+    n["past_replacement_pairs"] = life_pairs
+    v["lifecycle"] = {"inputs": ["outputs/lifecycle_params.json", "outputs/forecast_full.parquet", "data/clean/sku_master_clean.parquet"], "numbers": n,
+        "insight": (f"{n['eol_skus']} SKUs go to zero at end of life and {n['eol_rundown_skus']} run down while {n['launch_skus']} launches ramp up ({n['replacement_pairs']} replace an existing part). "
+                    f"Predecessors are forecast at {pct(n['overlap_share'])} of their level during the overlap. Launch forecasts rest on only {n['past_replacement_pairs']} past replacement pairs, so treat them as weak.")}
+    # stockouts
+    sl = o["stockout_lost_sales"]
+    n = {"total_lost_units": sl["total_lost_units"], "listed_never_shipped_units": sl["listed_never_shipped_units"],
+         "estimated_unlisted_units": sl["estimated_unlisted_units"], "ela_unmet_share": o["shortage"]["ela_unmet_share"],
+         "ela_unmet_revenue_usd_list_price": o["shortage"]["ela_unmet_revenue_usd_list_price"]}
+    v["stockouts_lost_sales"] = {"inputs": ["data/clean/stockouts_clean.parquet", "outputs/unconstrained_validation.json"], "numbers": n,
+        "insight": (f"About {n0(n['total_lost_units'])} units of demand were never shipped ({n0(n['listed_never_shipped_units'])} listed plus {n0(n['estimated_unlisted_units'])} estimated in months not in the stockout file). "
+                    f"In the semiconductor window, {pct(n['ela_unmet_share'])} of ELA demand went unmet, about ${n['ela_unmet_revenue_usd_list_price'] / 1e6:,.1f}M at list price. Demand history is reconstructed from these shortfalls, so the forecast is not trained on shipments alone.")}
+    # exception list
+    eg = o["exception_groups"]
+    big = max(eg["by_reason"].items(), key=lambda kv: kv[1]["units_at_risk"])
+    n = {"series": eg["series"], "reasons": len(eg["by_reason"]), "largest_reason": big[0], "largest_reason_series": big[1]["series"],
+         "largest_reason_units_at_risk": big[1]["units_at_risk"], "dormant_series": o["dormant_accounts"]["count"],
+         "dormant_units_at_stake_p90": o["dormant_accounts"]["units_at_stake_p90"]}
+    v["exception_list"] = {"inputs": ["outputs/exception_headline.parquet", "outputs/exception_list.parquet", "outputs/dormant_series.parquet"], "numbers": n,
+        "insight": (f"{n['series']} series need a planner's eye across {n['reasons']} reasons; '{n['largest_reason']}' carries the most units at risk ({n0(n['largest_reason_units_at_risk'])} over {n['largest_reason_series']} series). "
+                    f"{n['dormant_series']} lost accounts are forecast at zero with {n0(n['dormant_units_at_stake_p90'])} units at P90 if they return; confirm with sales.")}
+    # data download
+    files = sorted(x.name for x in D.glob("*.parquet"))
+    n = {"dashboard_tables": len(files), "forecast_rows": int(len(f)), "tables": files}
+    v["data_download"] = {"inputs": ["outputs/forecast_full.parquet", "submission.csv", "outputs/dashboard/"], "numbers": n,
+        "insight": (f"The row-level forecast ({n0(n['forecast_rows'])} rows, with P10/P50/P90 and flags) and {n['dashboard_tables']} pre-aggregated tables can be downloaded as filtered. "
+                    f"Aggregates from the row table should use the aggregate P10/P90 in the dashboard tables, not sums of row quantiles.")}
+    return v
 
 
 def exceptions(f: pd.DataFrame, p: pd.DataFrame, last_cycles: pd.DataFrame) -> pd.DataFrame:
