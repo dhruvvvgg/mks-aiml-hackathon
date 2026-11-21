@@ -4,7 +4,7 @@
       "Family_Code": "ELA",
       "indicator": "New_Vehicle_Orders_Index",
       "lag_full": 1,
-      "corr_full": 0.9564677938991226,
+      "corr_full": 0.9567863098685258,
       "lag_first_half": 1,
       "lag_second_half": 4,
       "stable": false
@@ -13,7 +13,7 @@
       "Family_Code": "HYD",
       "indicator": "New_Vehicle_Orders_Index",
       "lag_full": 1,
-      "corr_full": 0.942244850345758,
+      "corr_full": 0.9424936463931639,
       "lag_first_half": 1,
       "lag_second_half": 4,
       "stable": false
@@ -22,7 +22,7 @@
       "Family_Code": "PMP",
       "indicator": "New_Vehicle_Orders_Index",
       "lag_full": 1,
-      "corr_full": 0.883810785534428,
+      "corr_full": 0.8841749246195644,
       "lag_first_half": 1,
       "lag_second_half": 5,
       "stable": false
@@ -31,7 +31,7 @@
       "Family_Code": "PTC",
       "indicator": "New_Vehicle_Orders_Index",
       "lag_full": 2,
-      "corr_full": 0.8786729787835384,
+      "corr_full": 0.8793494669307503,
       "lag_first_half": 1,
       "lag_second_half": 3,
       "stable": true
@@ -40,7 +40,7 @@
       "Family_Code": "THM",
       "indicator": "New_Vehicle_Orders_Index",
       "lag_full": 0,
-      "corr_full": 0.8421992026762869,
+      "corr_full": 0.8410688409970115,
       "lag_first_half": 0,
       "lag_second_half": 4,
       "stable": false
@@ -49,7 +49,7 @@
       "Family_Code": "CSS",
       "indicator": "New_Vehicle_Orders_Index",
       "lag_full": 12,
-      "corr_full": -0.8259961809060467,
+      "corr_full": -0.8257040473947341,
       "lag_first_half": 12,
       "lag_second_half": 12,
       "stable": false
@@ -58,7 +58,7 @@
       "Family_Code": "BSS",
       "indicator": "Auto_Production_YoY_Pct",
       "lag_full": 2,
-      "corr_full": 0.7550866933423398,
+      "corr_full": 0.7557027798496668,
       "lag_first_half": 2,
       "lag_second_half": 4,
       "stable": false
@@ -79,14 +79,14 @@
         "Universal": 829912.0
       },
       "2021": {
-        "EV": 24124.1,
-        "ICE": 325855.8,
-        "Universal": 1244195.7
+        "EV": 24124.2,
+        "ICE": 325858.4,
+        "Universal": 1244228.3
       },
       "2022": {
-        "EV": 46274.4,
-        "ICE": 273126.9,
-        "Universal": 1163266.4
+        "EV": 46275.0,
+        "ICE": 273130.6,
+        "Universal": 1163320.3
       },
       "2023": {
         "EV": 90427.0,
@@ -121,14 +121,14 @@
         "Universal": 0.7772836768105137
       },
       "2021": {
-        "EV": 0.015132649125980852,
-        "ICE": 0.2044039565026588,
-        "Universal": 0.7804633943713604
+        "EV": 0.015132376776498015,
+        "ICE": 0.20440106136521835,
+        "Universal": 0.7804665618582836
       },
       "2022": {
-        "EV": 0.031210230046827082,
-        "ICE": 0.18421315848453435,
-        "Universal": 0.7845766114686386
+        "EV": 0.031209409642065335,
+        "ICE": 0.1842084231482029,
+        "Universal": 0.7845821672097318
       },
       "2023": {
         "EV": 0.05971664196826453,
@@ -162,9 +162,9 @@
       "Universal": 0.0631137817380345
     },
     "share_vs_ev_index_corr": {
-      "EV": 0.9740221990039014,
-      "ICE": -0.9976829756335206,
-      "Universal": 0.19125309834414767
+      "EV": 0.9740210348874284,
+      "ICE": -0.9976844755799943,
+      "Universal": 0.19120074101228499
     },
     "ev_index_2019": 42.69166666666666,
     "ev_index_2025": 90.55,

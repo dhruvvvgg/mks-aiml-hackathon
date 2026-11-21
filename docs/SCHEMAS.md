@@ -136,6 +136,9 @@ Rows: 245,507
 | demand_filled | double | demand with holes imputed (features only, never a target) |
 | imputed | bool | True where demand_filled is imputed |
 | spike | bool | one-off order flag |
+| level_shift | bool |  |
+| spike_ratio | double |  |
+| spike_known_t | double |  |
 | demand_train | double | training target: demand with one-off orders capped |
 
 ## `data/clean/macro_clean.parquet`
@@ -288,7 +291,7 @@ Columns: raw, canonical, score, margin
 
 One row per flagged point, series episode or event.
 
-Rows: 23,063
+Rows: 23,269
 
 | column | type | meaning |
 |---|---|---|
@@ -481,6 +484,8 @@ Rows: 278,337
 | origin | large_string | forecast origin YYYY-MM |
 | intermittency | large_string |  |
 | h_bucket | large_string |  |
+| clean | bool | target read straight from the raw file (headline subset) |
+| dormant | bool | lost account at the origin |
 | naive_ma12 | double |  |
 | naive_ma3 | double |  |
 | seasonal_naive | double |  |
@@ -488,10 +493,12 @@ Rows: 278,337
 | sba | double |  |
 | tsb | double |  |
 | cycle | double |  |
+| seasonal_naive_shipped | double | seasonal naive on recorded shipments (ablation) |
 | lgb_l1 | double |  |
 | lgb_tweedie | double |  |
 | lgb_ens_raw | double |  |
 | anchor | double | family level factor applied to LightGBM |
+| hybrid_pre_lifecycle | double | hybrid before lifecycle and dormant rules |
 | hybrid | double | final model P50 |
 | q10 | double | uncalibrated P10 |
 | q90 | double | uncalibrated P90 |
@@ -502,12 +509,13 @@ Rows: 278,337
 
 ## `outputs/backtest_metrics.parquet`
 
-Summary metrics per origin and model (origin 'all' = pooled).
+Summary metrics per subset, origin and model (origin 'all' = pooled).
 
-Rows: 66
+Rows: 156
 
 | column | type | meaning |
 |---|---|---|
+| subset | large_string | clean (headline: targets read straight from the raw file) or all |
 | origin | large_string |  |
 | model | large_string |  |
 | rows | int64 |  |
@@ -524,12 +532,13 @@ Rows: 66
 
 ## `outputs/backtest_segments.parquet`
 
-WAPE and bias per segment and model.
+WAPE and bias per subset, segment and model.
 
-Rows: 726
+Rows: 1,716
 
 | column | type | meaning |
 |---|---|---|
+| subset | large_string | clean or all |
 | segment_type | large_string | Family_Code, Region, Sales_Channel, Customer_Name, Powertrain_Application, h, h_bucket, intermittency, cyc_k |
 | segment | large_string |  |
 | model | large_string |  |
@@ -537,6 +546,90 @@ Rows: 726
 | actual_units | double |  |
 | wape | double |  |
 | bias | double |  |
+
+## `outputs/ablation.parquet`
+
+Ablation: one piece added per step, scored per subset.
+
+Rows: 16
+
+| column | type | meaning |
+|---|---|---|
+| subset | large_string |  |
+| step | large_string | description of the step |
+| column | large_string | backtest_predictions column scored |
+| row_wape | double |  |
+| bias | double |  |
+| month_total_wape | double |  |
+| sku_19m_total_wape | double |  |
+| coverage_80_before | double |  |
+| coverage_80_after | double |  |
+
+## `outputs/price_effects_overall.parquet`
+
+December / January excess around each January price increase with placebo p-values.
+
+Rows: 7
+
+| column | type | meaning |
+|---|---|---|
+| increase_year | int64 |  |
+| increase_pct | double |  |
+| announced | bool |  |
+| dec_excess | double |  |
+| jan_excess | double |  |
+| dec_p_placebo | double |  |
+| dec_p_placebo_ex_covid | double |  |
+| dec_jan_block_excess | double |  |
+| units_dec_excess | double |  |
+| units_jan_excess | double |  |
+
+## `outputs/price_effects_segments.parquet`
+
+The same by family, region, channel and customer.
+
+Rows: 200
+
+| column | type | meaning |
+|---|---|---|
+| segment_type | large_string |  |
+| segment | large_string |  |
+| increase_year | int64 |  |
+| dec_excess | double |  |
+| jan_excess | double |  |
+| outside_placebo_90 | bool | outside the placebo 90% band |
+| placebo_sd | double |  |
+| n_series | int64 |  |
+| dec_p_same_size_random | double |  |
+| same_size_random_sd | double |  |
+
+## `outputs/price_effects.json`
+
+Placebo SDs, regressions, pooled 2024-2026 estimate with CI, minimum detectable effect, conclusion.
+
+## `outputs/launch_replacement_backtest.parquet`
+
+Past successors forecast with only pre-launch information, three level choices.
+
+Rows: 558
+
+| column | type | meaning |
+|---|---|---|
+| SKU_ID | large_string |  |
+| Replaces_SKU | large_string |  |
+| Region | large_string |  |
+| Date | large_string |  |
+| age | int64 |  |
+| y | double |  |
+| reference_level | double |  |
+| predecessor_level | double |  |
+| blend | double |  |
+
+## `outputs/verify_report.json`
+
+Fresh-clone reproducibility check (make verify).
+
+(not produced yet)
 
 ## `outputs/backtest_aggregates.parquet`
 
@@ -598,9 +691,11 @@ Rows: 5,622
 | Region | large_string |  |
 | Date | large_string |  |
 | y | double |  |
+| clean | bool |  |
 | p50 | double |  |
 | p10 | double |  |
 | p90 | double |  |
+| launch_level_source | large_string |  |
 | origin | large_string |  |
 | Launch_Date | large_string |  |
 | launched_before_origin | bool |  |

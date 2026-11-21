@@ -140,7 +140,7 @@ def h_bucket(h):
 def frames_for(D: Data):
     from . import ml
     return ml.build_frames(D, "2026-09", extra=ORIGINS + [D.months()[-1]],
-                           cache_name=f"frames_{ml.data_signature()}")
+                           cache_name=f"frames_s{ml.ORIGIN_STEP}_{ml.data_signature()}")
 
 
 COMPONENT_VERSION = "v2"   # bump when features, model specs or baselines change
@@ -326,19 +326,29 @@ def run() -> dict:
             colds.append(cold)
     pred = pd.concat(preds, ignore_index=True)
     # interval calibration: leave-one-origin-out for honest coverage, then on all origins for use
+    # interval calibration per cycle group, fitted on clean rows: leave-one-origin-out for honest
+    # coverage, then on all origins for use in the forecast
     loo = []
     for org in ORIGINS:
-        tr, te = pred[pred.origin != org], pred[pred.origin == org]
-        c = hybrid.fit_calibration(tr.y, tr.hybrid, tr.q10, tr.q90)
-        lo, hi = hybrid.apply_calibration(te.hybrid, te.q10, te.q90, c)
-        loo.append({"origin": org, **c, "loo_coverage_80": float(np.mean((te.y >= lo) & (te.y <= hi))),
-                    "loo_below_p10": float(np.mean(te.y < lo)), "loo_above_p90": float(np.mean(te.y > hi))})
-    cal = hybrid.fit_calibration(pred.y, pred.hybrid, pred.q10, pred.q90)
-    pred["p10"], pred["p90"] = hybrid.apply_calibration(pred.hybrid, pred.q10, pred.q90, cal)
+        tr, te = pred[(pred.origin != org) & pred.clean], pred[(pred.origin == org) & pred.clean]
+        c = hybrid.fit_calibration_groups(tr.y, tr.hybrid, tr.q10, tr.q90, tr.cyc_k)
+        lo, hi = hybrid.apply_calibration_groups(te.hybrid, te.q10, te.q90, te.cyc_k, c)
+        loo.append({"origin": org, "loo_coverage_80": float(np.mean((te.y >= lo) & (te.y <= hi))),
+                    "loo_below_p10": float(np.mean(te.y < lo)), "loo_above_p90": float(np.mean(te.y > hi)),
+                    **{f"{g}_{k}": v for g, d in c["groups"].items() for k, v in d.items() if k.endswith("mult")}})
+    cl = pred[pred.clean]
+    cal = hybrid.fit_calibration_groups(cl.y, cl.hybrid, cl.q10, cl.q90, cl.cyc_k)
+    pred["p10"], pred["p90"] = hybrid.apply_calibration_groups(pred.hybrid, pred.q10, pred.q90, pred.cyc_k, cal)
+    g = hybrid.cycle_group(cl.cyc_k)
+    ins = (cl.y >= pred.loc[cl.index, "p10"]) & (cl.y <= pred.loc[cl.index, "p90"])
+    cal["coverage_by_group_in_sample"] = {k: float(ins[g == k].mean()) for k in np.unique(g)}
+    single = hybrid.fit_calibration(cl.y, cl.hybrid, cl.q10, cl.q90)
+    cal.update({k: single[k] for k in ["raw_below_p10", "raw_above_p90"]})
+    cal["lower_mult"], cal["upper_mult"] = single["lower_mult"], single["upper_mult"]
     cal["loo"] = loo
-    cal["coverage_80_in_sample"] = float(np.mean((pred.y >= pred.p10) & (pred.y <= pred.p90)))
-    cal["pinball_p10"] = M.pinball(pred.y, pred.p10, 0.1)
-    cal["pinball_p90"] = M.pinball(pred.y, pred.p90, 0.9)
+    cal["coverage_80_in_sample"] = float(np.mean(ins))
+    cal["pinball_p10"] = M.pinball(cl.y, pred.loc[cl.index, "p10"], 0.1)
+    cal["pinball_p90"] = M.pinball(cl.y, pred.loc[cl.index, "p90"], 0.9)
 
     sc = score(pred, POINT_MODELS)
     seg = pd.concat([segment_scores(pred, POINT_MODELS, s) for s in SEGMENTS], ignore_index=True)

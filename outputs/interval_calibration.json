@@ -1,83 +1,130 @@
 {
+  "groups": {
+    "monthly": {
+      "lower_mult": 1.16,
+      "upper_mult": 1.02,
+      "raw_below_p10": 0.14588615571667926,
+      "raw_above_p90": 0.10251619886422608,
+      "cal_below_p10": 0.10060347256201534,
+      "cal_above_p90": 0.099189933227565
+    },
+    "k2_3": {
+      "lower_mult": 1.0,
+      "upper_mult": 0.7,
+      "raw_below_p10": 0.07027439480535025,
+      "raw_above_p90": 0.06505281426733295,
+      "cal_below_p10": 0.07022951015889164,
+      "cal_above_p90": 0.09985337682156857
+    },
+    "other": {
+      "lower_mult": 1.02,
+      "upper_mult": 1.72,
+      "raw_below_p10": 0.19146183699870634,
+      "raw_above_p90": 0.18434670116429497,
+      "cal_below_p10": 0.10672703751617077,
+      "cal_above_p90": 0.09961190168175937
+    }
+  },
+  "coverage_by_group_in_sample": {
+    "k2_3": 0.8299171130195397,
+    "monthly": 0.8002065942104196,
+    "other": 0.7936610608020699
+  },
+  "raw_below_p10": 0.12747817799662373,
+  "raw_above_p90": 0.09373395440928216,
   "lower_mult": 1.1,
-  "upper_mult": 0.94,
-  "raw_below_p10": 0.1279851403155168,
-  "raw_above_p90": 0.09161196678846147,
-  "cal_below_p10": 0.10190883712909171,
-  "cal_above_p90": 0.10075555890880479,
+  "upper_mult": 0.96,
   "loo": [
     {
       "origin": "2023-04",
-      "lower_mult": 1.1,
-      "upper_mult": 0.96,
-      "raw_below_p10": 0.1264858180006406,
-      "raw_above_p90": 0.09361098259724546,
-      "cal_below_p10": 0.10034609772589771,
-      "cal_above_p90": 0.09963432862379444,
-      "loo_coverage_80": 0.8030254925763377,
-      "loo_below_p10": 0.10846951162573536,
-      "loo_above_p90": 0.08850499579792698
+      "loo_coverage_80": 0.8141598007281088,
+      "loo_below_p10": 0.09379191415980073,
+      "loo_above_p90": 0.09204828511209044,
+      "monthly_lower_mult": 1.16,
+      "monthly_upper_mult": 1.02,
+      "k2_3_lower_mult": 1.0,
+      "k2_3_upper_mult": 0.72,
+      "other_lower_mult": 1.02,
+      "other_upper_mult": 1.72
     },
     {
       "origin": "2023-10",
-      "lower_mult": 1.12,
-      "upper_mult": 0.94,
-      "raw_below_p10": 0.13058973119146117,
-      "raw_above_p90": 0.08982521176955174,
-      "cal_below_p10": 0.09914217661491073,
-      "cal_above_p90": 0.09891831873779974,
-      "loo_coverage_80": 0.8024954075044106,
-      "loo_below_p10": 0.08928538949819029,
-      "loo_above_p90": 0.10821920299739911
+      "loo_coverage_80": 0.8009417568249342,
+      "loo_below_p10": 0.0861969093932769,
+      "loo_above_p90": 0.11286133378178896,
+      "monthly_lower_mult": 1.16,
+      "monthly_upper_mult": 1.0,
+      "k2_3_lower_mult": 1.0,
+      "k2_3_upper_mult": 0.68,
+      "other_lower_mult": 1.04,
+      "other_upper_mult": 1.94
     },
     {
       "origin": "2024-04",
-      "lower_mult": 1.14,
-      "upper_mult": 0.92,
-      "raw_below_p10": 0.13562386166887774,
-      "raw_above_p90": 0.08680322892541542,
-      "cal_below_p10": 0.09912980909765476,
-      "cal_above_p90": 0.09858116160366964,
-      "loo_coverage_80": 0.807117844636604,
-      "loo_below_p10": 0.06717644536553992,
-      "loo_above_p90": 0.12570570999785607
+      "loo_coverage_80": 0.8095640822930265,
+      "loo_below_p10": 0.06284127888805133,
+      "loo_above_p90": 0.12759463881892225,
+      "monthly_lower_mult": 1.18,
+      "monthly_upper_mult": 0.98,
+      "k2_3_lower_mult": 1.0,
+      "k2_3_upper_mult": 0.66,
+      "other_lower_mult": 1.04,
+      "other_upper_mult": 1.66
     },
     {
       "origin": "2024-10",
-      "lower_mult": 1.1,
-      "upper_mult": 0.94,
-      "raw_below_p10": 0.12627360106757074,
-      "raw_above_p90": 0.09203289271996105,
-      "cal_below_p10": 0.10063477178872197,
-      "cal_above_p90": 0.10106757073557787,
-      "loo_coverage_80": 0.7935603715170279,
-      "loo_below_p10": 0.10690844758956214,
-      "loo_above_p90": 0.09953118089341
+      "loo_coverage_80": 0.8028225439315305,
+      "loo_below_p10": 0.0996631157243012,
+      "loo_above_p90": 0.09751434034416825,
+      "monthly_lower_mult": 1.16,
+      "monthly_upper_mult": 1.02,
+      "k2_3_lower_mult": 1.0,
+      "k2_3_upper_mult": 0.68,
+      "other_lower_mult": 1.04,
+      "other_upper_mult": 1.68
     },
     {
       "origin": "2025-03",
-      "lower_mult": 1.08,
-      "upper_mult": 0.98,
-      "raw_below_p10": 0.12091049347805433,
-      "raw_above_p90": 0.09579998461698556,
-      "cal_below_p10": 0.100396791284165,
-      "cal_above_p90": 0.09878157476823679,
-      "loo_coverage_80": 0.7914122203999023,
-      "loo_below_p10": 0.13085808005024951,
-      "loo_above_p90": 0.07772969954984821
+      "loo_coverage_80": 0.8008617594254938,
+      "loo_below_p10": 0.12359066427289049,
+      "loo_above_p90": 0.0755475763016158,
+      "monthly_lower_mult": 1.14,
+      "monthly_upper_mult": 1.04,
+      "k2_3_lower_mult": 1.0,
+      "k2_3_upper_mult": 0.74,
+      "other_lower_mult": 1.02,
+      "other_upper_mult": 1.74
     }
   ],
-  "coverage_80_in_sample": 0.7973356039621035,
-  "pinball_p10": 0.053298924768638845,
-  "pinball_p90": 0.07967111707174084,
+  "coverage_80_in_sample": 0.8075046266710502,
+  "pinball_p10": 0.05311622729442273,
+  "pinball_p90": 0.08163148640169521,
   "cold_start": {
     "rows": 5622,
     "series": 230,
-    "wape": 0.6489724482950294,
-    "bias": -0.07137711042828723,
-    "coverage_80_lognormal_band": 0.5853788687299893,
+    "wape": 0.6479715505077895,
+    "bias": -0.07477707077927545,
+    "coverage_80_lognormal_band": 0.5832443970117396,
     "ratio_q10": 0.0,
-    "ratio_q90": 2.307745758572996,
+    "ratio_q90": 2.3152494658602754,
     "coverage_80_ratio_band_in_sample": 0.8922091782283885
+  },
+  "replacement": {
+    "reference_level": {
+      "wape": 0.5578747423508262,
+      "bias": 0.2126952846468122
+    },
+    "predecessor_level": {
+      "wape": 0.555378807451504,
+      "bias": 0.05929864348828873
+    },
+    "blend": {
+      "wape": 0.5217317153805426,
+      "bias": 0.12003113137148014
+    },
+    "replacement_ratio_q10": 0.0,
+    "replacement_ratio_q90": 1.7775937229409506,
+    "rows": 558,
+    "pairs": 6
   }
 }

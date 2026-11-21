@@ -53,7 +53,8 @@ def combine(frame: pd.DataFrame, preds: pd.DataFrame, cal: dict | None = None, p
     q90 = preds["lgb_q90"].to_numpy() * f.anchor
     f["q10"] = np.minimum(q10, f.p50)
     f["q90"] = np.maximum(q90, f.p50)
-    f["p10"], f["p90"] = apply_calibration(f.p50, f.q10, f.q90, cal)
+    kk = frame["cyc_k"].to_numpy() if "cyc_k" in frame else np.ones(len(f), int)
+    f["p10"], f["p90"] = apply_calibration_groups(f.p50, f.q10, f.q90, kk, cal)
     f = dormant_policy(f, frame, dorm, pol["dormant"])
     for k in ["lgb_l1", "lgb_tweedie"]:
         f[k] = preds[k].to_numpy()
@@ -75,6 +76,38 @@ def dormant_policy(f: pd.DataFrame, frame: pd.DataFrame, dorm: np.ndarray, how) 
         f.loc[dorm, "p50"] = float(how) * lvl[dorm]
         f.loc[dorm, "p90"] = lvl[dorm]
     return f
+
+
+def cycle_group(k) -> np.ndarray:
+    """Calibration group by order pattern: monthly, every 2nd / 3rd month, other (no pattern, 4, 6)."""
+    k = np.asarray(k)
+    return np.where(k == 1, "monthly", np.where(np.isin(k, [2, 3]), "k2_3", "other"))
+
+
+def fit_calibration_groups(y, p50, q10, q90, k) -> dict:
+    """Separate spread multipliers per cycle group (Mondrian-style calibration). A single global pair
+    left monthly series at 0.77 coverage and bimonthly / quarterly series at 0.88."""
+    g = cycle_group(k)
+    y, p50, q10, q90 = (np.asarray(v, float) for v in (y, p50, q10, q90))
+    out = {"groups": {}}
+    for name in ["monthly", "k2_3", "other"]:
+        m = g == name
+        if m.sum() < 200:
+            m = np.ones_like(m, bool)
+        out["groups"][name] = fit_calibration(y[m], p50[m], q10[m], q90[m])
+    return out
+
+
+def apply_calibration_groups(p50, q10, q90, k, cal: dict | None):
+    if not cal or "groups" not in cal:
+        return apply_calibration(p50, q10, q90, cal)
+    g = cycle_group(k)
+    p50, q10, q90 = (np.asarray(v, float) for v in (p50, q10, q90))
+    lo, hi = np.zeros(len(p50)), np.zeros(len(p50))
+    for name, c in cal["groups"].items():
+        m = g == name
+        lo[m], hi[m] = apply_calibration(p50[m], q10[m], q90[m], c)
+    return lo, hi
 
 
 def apply_calibration(p50, q10, q90, cal: dict | None):

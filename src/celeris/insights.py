@@ -29,6 +29,8 @@ def run() -> dict:
     drv = json.load(open(OUT / "drivers_summary.json"))
     seg = pd.read_parquet(OUT / "backtest_segments.parquet")
     met = pd.read_parquet(OUT / "backtest_metrics.parquet")
+    seg = seg[seg.subset == "clean"] if "subset" in seg else seg     # headline: clean target months
+    met = met[met.subset == "clean"] if "subset" in met else met
     cyc = pd.read_parquet(OUT / "order_cycles.parquet")
     dorm = pd.read_parquet(OUT / "dormant_series.parquet")
     hier = pd.read_parquet(OUT / "forecast_hierarchy.parquet")
@@ -171,7 +173,10 @@ def exceptions(f: pd.DataFrame, p: pd.DataFrame, last_cycles: pd.DataFrame) -> p
         if x.new_launch.any():
             add("new launch, no history", v, "level from family-region launches; backtest WAPE about 0.65")
         if x.dormant.any():
-            add("lost account", 0, "no order for 6+ months; forecast zero; confirm with sales")
+            add("lost account", float(x.p90.max()), "no order for 6+ months; P50 zero, P90 = pre-stop monthly level; confirm with sales")
+        if (x.Powertrain_Application == "EV").all() and not x.new_launch.any():
+            add("EV part: growth regime uncertain", v, "EV backtest bias swung from under to over by origin as EV demand "
+                "plateaued (docs/DECISIONS.md D34); check the level against current orders")
         if (x.lifecycle_flag == "eol_rundown").any():
             add("EOL run-down", v, "predecessor at 0.58x during successor overlap, zero after EOL")
         if (x.event_adjusted != "").any():

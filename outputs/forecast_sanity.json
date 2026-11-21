@@ -2,26 +2,26 @@
   "checks": [
     {
       "check": "total 19m forecast / same months a year earlier (Nov24-May26)",
-      "value": 1.0378458289493349,
+      "value": 1.038818381927187,
       "pass": true,
       "rule": "within +-15% of the prior equivalent window"
     },
     {
       "check": "total 19m forecast / last 19 months actual",
-      "value": 1.0285547885305992,
+      "value": 1.0295186349850214,
       "pass": true,
       "rule": "within +-15%"
     },
     {
       "check": "Family_Code: forecast / prior window",
       "value": {
-        "BSS": 1.057,
-        "CSS": 1.027,
-        "ELA": 1.053,
-        "HYD": 1.038,
-        "PMP": 1.018,
-        "PTC": 1.052,
-        "THM": 1.024
+        "BSS": 1.06,
+        "CSS": 1.028,
+        "ELA": 1.054,
+        "HYD": 1.037,
+        "PMP": 1.019,
+        "PTC": 1.05,
+        "THM": 1.027
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -29,12 +29,12 @@
     {
       "check": "Region: forecast / prior window",
       "value": {
-        "Asia Pacific": 1.029,
-        "Europe": 1.031,
-        "India": 1.055,
-        "Latin America": 1.041,
-        "Middle East & Africa": 1.01,
-        "North America": 1.048
+        "Asia Pacific": 1.031,
+        "Europe": 1.032,
+        "India": 1.056,
+        "Latin America": 1.042,
+        "Middle East & Africa": 1.005,
+        "North America": 1.051
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -42,10 +42,10 @@
     {
       "check": "Sales_Channel: forecast / prior window",
       "value": {
-        "Aftermarket": 1.045,
-        "Direct OEM": 1.039,
-        "Export": 1.024,
-        "Tier-1 Distributor": 1.037
+        "Aftermarket": 1.052,
+        "Direct OEM": 1.04,
+        "Export": 1.023,
+        "Tier-1 Distributor": 1.036
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -53,18 +53,18 @@
     {
       "check": "Customer_Name: forecast / prior window",
       "value": {
-        "Apex Tier One": 1.031,
-        "Atlas Mideast Components": 1.001,
-        "Crestline Manufacturing": 1.03,
-        "Falcon Gulf Motors": 1.006,
+        "Apex Tier One": 1.037,
+        "Atlas Mideast Components": 0.997,
+        "Crestline Manufacturing": 1.029,
+        "Falcon Gulf Motors": 1.0,
         "Helios Auto Parts": 1.091,
-        "Kestrel Mobility": 1.023,
+        "Kestrel Mobility": 1.019,
         "Meridian Assembly": 1.022,
         "Nexon Motor Group": 1.058,
-        "Orion Driveline": 1.034,
+        "Orion Driveline": 1.038,
         "Quantum Drive Systems": 1.03,
-        "Solaris Automotive": 1.057,
-        "Vantara Auto": 1.013
+        "Solaris Automotive": 1.053,
+        "Vantara Auto": 1.019
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -72,9 +72,9 @@
     {
       "check": "Powertrain_Application: forecast / prior window",
       "value": {
-        "EV": 1.129,
-        "ICE": 0.955,
-        "Universal": 1.04
+        "EV": 1.12,
+        "ICE": 0.95,
+        "Universal": 1.043
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -82,35 +82,35 @@
     {
       "check": "monthly totals vs same month of the reference year",
       "value": {
-        "min": 0.9555611317498302,
-        "max": 1.1004990992587342
+        "min": 0.9526356698267368,
+        "max": 1.1039396355689437
       },
       "pass": true,
       "rule": "every month within +-25%"
     },
     {
       "check": "North America July 2027 vs Apr-May/Oct-Nov",
-      "value": 0.5413712992196342,
+      "value": 0.5664267850763027,
       "pass": true,
       "rule": "July dip present (history 0.55-0.63)"
     },
     {
       "check": "Europe August 2027 vs Apr-May/Oct-Nov",
-      "value": 0.44783124156821064,
+      "value": 0.44636882503444203,
       "pass": true,
       "rule": "August dip present (history 0.43-0.48)"
     },
     {
       "check": "Asia Pacific Feb 2027 (Lunar New Year 6-15 Feb)",
-      "value": 0.6433004140271285,
+      "value": 0.6392074020091695,
       "pass": true,
       "rule": "holiday dip present"
     },
     {
       "check": "December / surrounding months before the 2027 and 2028 increases",
       "value": {
-        "2026-12": 0.886260385261559,
-        "2027-12": 0.890349005300475
+        "2026-12": 0.8851279225921972,
+        "2027-12": 0.8878126225999097
       },
       "pass": true,
       "rule": "no large December spike (evidence: none for <=5% increases)"
@@ -118,12 +118,12 @@
     {
       "check": "Orion NA Jul-Aug 2027 relative to other NA customers",
       "value": {
-        "orion": 0.1732,
-        "others": 0.8153349999045856,
-        "relative": 0.21242802040911857
+        "orion": 0.365865094781968,
+        "others": 0.8204262301337455,
+        "relative": 0.4459451457595704
       },
       "pass": true,
-      "rule": "shutdown applied (analogue effect 0.22)"
+      "rule": "shutdown applied at the modest P50 factor (about 0.47)"
     },
     {
       "check": "rows after EOL forecast at zero",
@@ -152,7 +152,7 @@
       "value": {
         "rows": 117,
         "pre_launch_rows": 0,
-        "units": 3251.0
+        "units": 3730.0
       },
       "pass": true,
       "rule": "rule 5 and a ramp"
@@ -178,143 +178,143 @@
   ],
   "segment_ratios": {
     "Family_Code": {
-      "BSS": 1.057,
-      "CSS": 1.027,
-      "ELA": 1.053,
-      "HYD": 1.038,
-      "PMP": 1.018,
-      "PTC": 1.052,
-      "THM": 1.024
+      "BSS": 1.06,
+      "CSS": 1.028,
+      "ELA": 1.054,
+      "HYD": 1.037,
+      "PMP": 1.019,
+      "PTC": 1.05,
+      "THM": 1.027
     },
     "Region": {
-      "Asia Pacific": 1.029,
-      "Europe": 1.031,
-      "India": 1.055,
-      "Latin America": 1.041,
-      "Middle East & Africa": 1.01,
-      "North America": 1.048
+      "Asia Pacific": 1.031,
+      "Europe": 1.032,
+      "India": 1.056,
+      "Latin America": 1.042,
+      "Middle East & Africa": 1.005,
+      "North America": 1.051
     },
     "Sales_Channel": {
-      "Aftermarket": 1.045,
-      "Direct OEM": 1.039,
-      "Export": 1.024,
-      "Tier-1 Distributor": 1.037
+      "Aftermarket": 1.052,
+      "Direct OEM": 1.04,
+      "Export": 1.023,
+      "Tier-1 Distributor": 1.036
     },
     "Customer_Name": {
-      "Apex Tier One": 1.031,
-      "Atlas Mideast Components": 1.001,
-      "Crestline Manufacturing": 1.03,
-      "Falcon Gulf Motors": 1.006,
+      "Apex Tier One": 1.037,
+      "Atlas Mideast Components": 0.997,
+      "Crestline Manufacturing": 1.029,
+      "Falcon Gulf Motors": 1.0,
       "Helios Auto Parts": 1.091,
-      "Kestrel Mobility": 1.023,
+      "Kestrel Mobility": 1.019,
       "Meridian Assembly": 1.022,
       "Nexon Motor Group": 1.058,
-      "Orion Driveline": 1.034,
+      "Orion Driveline": 1.038,
       "Quantum Drive Systems": 1.03,
-      "Solaris Automotive": 1.057,
-      "Vantara Auto": 1.013
+      "Solaris Automotive": 1.053,
+      "Vantara Auto": 1.019
     },
     "Powertrain_Application": {
-      "EV": 1.129,
-      "ICE": 0.955,
-      "Universal": 1.04
+      "EV": 1.12,
+      "ICE": 0.95,
+      "Universal": 1.043
     }
   },
   "month_profile": {
     "2026-11": {
-      "forecast": 149056.0,
+      "forecast": 149522.0,
       "same_month_ref": 135444.0,
-      "ratio": 1.1004990992587342
+      "ratio": 1.1039396355689437
     },
     "2026-12": {
-      "forecast": 128363.0,
+      "forecast": 128525.0,
       "same_month_ref": 121018.0,
-      "ratio": 1.0606934505610737
+      "ratio": 1.0620320943991803
     },
     "2027-01": {
-      "forecast": 137982.0,
+      "forecast": 139599.0,
       "same_month_ref": 127797.0,
-      "ratio": 1.0796967064954577
+      "ratio": 1.0923495856710252
     },
     "2027-02": {
-      "forecast": 130707.0,
+      "forecast": 131663.0,
       "same_month_ref": 121372.0,
-      "ratio": 1.0769123026727747
+      "ratio": 1.0847889134231947
     },
     "2027-03": {
-      "forecast": 154747.0,
+      "forecast": 154430.0,
       "same_month_ref": 141490.0,
-      "ratio": 1.093695667538342
+      "ratio": 1.091455226517775
     },
     "2027-04": {
-      "forecast": 156807.0,
+      "forecast": 156531.0,
       "same_month_ref": 148534.0,
-      "ratio": 1.055697685378432
+      "ratio": 1.0538395249572488
     },
     "2027-05": {
-      "forecast": 157197.0,
+      "forecast": 156913.0,
       "same_month_ref": 152986.0,
-      "ratio": 1.0275253944805407
+      "ratio": 1.0256690154654675
     },
     "2027-06": {
-      "forecast": 143627.0,
+      "forecast": 143807.0,
       "same_month_ref": 145371.0,
-      "ratio": 0.9880031092858961
+      "ratio": 0.9892413204834527
     },
     "2027-07": {
-      "forecast": 144476.0,
+      "forecast": 145278.0,
       "same_month_ref": 149092.0,
-      "ratio": 0.9690392509323102
+      "ratio": 0.9744184798647815
     },
     "2027-08": {
-      "forecast": 131503.0,
+      "forecast": 132377.0,
       "same_month_ref": 136643.0,
-      "ratio": 0.9623837298654158
+      "ratio": 0.9687799594563936
     },
     "2027-09": {
-      "forecast": 156817.0,
+      "forecast": 156933.0,
       "same_month_ref": 160941.0,
-      "ratio": 0.974375702897335
+      "ratio": 0.9750964639215614
     },
     "2027-10": {
-      "forecast": 156132.0,
+      "forecast": 155654.0,
       "same_month_ref": 163393.0,
-      "ratio": 0.9555611317498302
+      "ratio": 0.9526356698267368
     },
     "2027-11": {
-      "forecast": 147428.0,
+      "forecast": 147476.0,
       "same_month_ref": 135444.0,
-      "ratio": 1.088479371548389
+      "ratio": 1.0888337615545909
     },
     "2027-12": {
-      "forecast": 129341.0,
+      "forecast": 128990.0,
       "same_month_ref": 121018.0,
-      "ratio": 1.0687748929911254
+      "ratio": 1.0658744980085606
     },
     "2028-01": {
-      "forecast": 137287.0,
+      "forecast": 138109.0,
       "same_month_ref": 127797.0,
-      "ratio": 1.0742583941720072
+      "ratio": 1.0806904700423328
     },
     "2028-02": {
-      "forecast": 133161.0,
+      "forecast": 133834.0,
       "same_month_ref": 121372.0,
-      "ratio": 1.097131134034209
+      "ratio": 1.1026760702633227
     },
     "2028-03": {
-      "forecast": 155221.0,
+      "forecast": 154559.0,
       "same_month_ref": 141490.0,
-      "ratio": 1.0970457276132588
+      "ratio": 1.0923669517280372
     },
     "2028-04": {
-      "forecast": 156474.0,
+      "forecast": 155684.0,
       "same_month_ref": 148534.0,
-      "ratio": 1.0534557744354829
+      "ratio": 1.048137126853111
     },
     "2028-05": {
-      "forecast": 157555.0,
+      "forecast": 156587.0,
       "same_month_ref": 152986.0,
-      "ratio": 1.0298654778868654
+      "ratio": 1.0235381015256297
     }
   },
   "launch_ramp": {
@@ -322,35 +322,35 @@
       "2027-03": 0.0,
       "2027-04": 0.0,
       "2027-05": 0.0,
-      "2027-06": 27.0,
-      "2027-07": 54.0,
-      "2027-08": 77.0,
-      "2027-09": 95.0,
-      "2027-10": 109.0,
-      "2027-11": 127.0,
-      "2027-12": 131.0,
-      "2028-01": 142.0,
-      "2028-02": 152.0,
-      "2028-03": 149.0,
-      "2028-04": 161.0,
-      "2028-05": 163.0
+      "2027-06": 30.0,
+      "2027-07": 60.0,
+      "2027-08": 85.0,
+      "2027-09": 106.0,
+      "2027-10": 121.0,
+      "2027-11": 141.0,
+      "2027-12": 146.0,
+      "2028-01": 158.0,
+      "2028-02": 170.0,
+      "2028-03": 167.0,
+      "2028-04": 180.0,
+      "2028-05": 182.0
     },
     "PTC-029": {
-      "2027-03": 16.0,
-      "2027-04": 32.0,
-      "2027-05": 46.0,
-      "2027-06": 57.0,
-      "2027-07": 65.0,
-      "2027-08": 76.0,
-      "2027-09": 78.0,
-      "2027-10": 84.0,
-      "2027-11": 91.0,
-      "2027-12": 90.0,
-      "2028-01": 97.0,
-      "2028-02": 97.0,
-      "2028-03": 100.0,
-      "2028-04": 100.0,
-      "2028-05": 100.0
+      "2027-03": 20.0,
+      "2027-04": 39.0,
+      "2027-05": 57.0,
+      "2027-06": 70.0,
+      "2027-07": 80.0,
+      "2027-08": 94.0,
+      "2027-09": 97.0,
+      "2027-10": 105.0,
+      "2027-11": 113.0,
+      "2027-12": 111.0,
+      "2028-01": 120.0,
+      "2028-02": 121.0,
+      "2028-03": 124.0,
+      "2028-04": 124.0,
+      "2028-05": 124.0
     },
     "THM-012": {
       "2027-03": 0.0,
@@ -360,14 +360,14 @@
       "2027-07": 0.0,
       "2027-08": 0.0,
       "2027-09": 0.0,
-      "2027-10": 26.0,
-      "2027-11": 51.0,
-      "2027-12": 74.0,
-      "2028-01": 92.0,
-      "2028-02": 105.0,
-      "2028-03": 122.0,
-      "2028-04": 128.0,
-      "2028-05": 137.0
+      "2027-10": 28.0,
+      "2027-11": 55.0,
+      "2027-12": 80.0,
+      "2028-01": 99.0,
+      "2028-02": 111.0,
+      "2028-03": 131.0,
+      "2028-04": 135.0,
+      "2028-05": 146.0
     }
   },
   "passed": 18,

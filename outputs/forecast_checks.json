@@ -25,7 +25,8 @@
     "2027-01": 4.5,
     "2028-01": 4.0
   },
-  "shutdown_effect": 0.2220705908121938,
+  "shutdown_effect_analogue": 0.2220705908121938,
+  "shutdown_effect_p50": 0.4712436639491228,
   "rows": 58219,
-  "units_total_p50": 2763881.0
+  "units_total_p50": 2766471.0
 }

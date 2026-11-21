@@ -78,7 +78,7 @@ def run() -> dict:
     new = tk[tk.sid < 0]
 
     frames = ml.build_frames(D, "2026-09", extra=["2023-04", "2023-10", "2024-04", "2024-10", "2025-03", per_str(D.t0 + O)],
-                             cache_name=f"frames_{ml.data_signature()}")
+                             cache_name=f"frames_s{ml.ORIGIN_STEP}_{ml.data_signature()}")
     models = ml.train_all(frames, O)
     fr = origin_frame(D, cal, O, HORIZON, with_target=False, sids=hist.sid.to_numpy())
     preds = ml.predict_all(models, fr)
