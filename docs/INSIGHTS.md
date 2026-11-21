@@ -84,6 +84,11 @@ not shipments, unless stated.
 - EV demand has stopped growing: same-store EV demand fell 3.7% in the 12 months to October 2026.
   The forecast therefore holds existing EV parts at their current level; EV is +4.6% against the
   same months a year earlier (new EV parts still ramping up), ICE -1.3% and Universal +4.6%.
+- That hold is a judgement, not a backtested rule (no backtest window had an EV plateau). Without it
+  EV would be +8.1% instead of +4.6%: 9,265 more EV units over 19 months (`outputs/ev_switch.json`;
+  both series are in `forecast_full`). The call depends on how growth is measured: over 12 months EV
+  fell 3.7%, but the last 3 months were 21.7% above the same months a year earlier. If EV same-store
+  growth stays above +10% for the next 6 months, switch the hold off.
 - Two of the three planned launches are EV parts replacing ICE parts (PMP-020 for PMP-003, PTC-029
   for PTC-005).
 - What it means: capacity and procurement for ICE-only parts should be planned down, and EV parts are

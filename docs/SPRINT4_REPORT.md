@@ -1,0 +1,141 @@
+# Sprint 4 report: closing the gaps from the sprint 3 review
+
+Scope: five gaps from an outside review of sprint 3, then a dashboard-ready backend. No dashboard,
+app or chart work. The final P50 model is unchanged: row WAPE 0.2757, bias -0.2%, forecast
+2,764,140 units. Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
+outputs named next to it.
+
+## 1. EV switch: the judgement and its cost (D54)
+
+The switch holds EV parts at the flat cycle level when 12-month EV same-store growth is below +10%.
+No backtest origin had a plateau, so it cannot be validated by a backtest; this sprint shows its
+cost and fragility instead (`outputs/ev_switch.json`, `outputs/ev_switch_thresholds.parquet`,
+`outputs/ev_switch_sensitivity.parquet`, section "EV plateau switch" in
+`docs/generated/SCORECARD.md`).
+
+| | Switch on (forecast) | Switch off |
+|---|---|---|
+| EV units, 19 months | 275,009 | 284,274 |
+| Change against the same 19 months a year earlier | +4.6% | +8.1% |
+
+- The switch-off series is stored as `p50_ev_switch_off` in `forecast_full` and
+  `hybrid_ev_switch_off` in `backtest_predictions`.
+- Threshold: at the forecast origin the 12-month growth is -3.7%, so the switch fires at +5%, +10%
+  and +20%. Threshold choice does not flip the decision.
+- Window: it does flip. Growth over the last 6 months against a year earlier is +10.8% (fires only
+  at +20%); over the last 3 months +21.7% (never fires). The 12-month window is kept because it
+  compares whole seasonal years, but the latest months point the other way.
+- Before every backtest origin growth was +41% or more on any window, so the switch never fired.
+- What a planner should watch: monthly EV same-store growth against a year earlier. If it stays
+  above +10% for 6 months, switch the hold off.
+- Correction: sprint 3 quoted +12.0% for the switch-off case. That figure had no stored source and
+  could not be reproduced; the stored value is +8.1%.
+
+## 2. Order timing in the blended P50 (D55)
+
+| Timing source (clean backtest) | Balanced order-timing accuracy |
+|---|---|
+| Generative model order probability >= 0.5 | 0.990 |
+| Seasonal naive | 0.983 |
+| LightGBM hybrid | 0.961 |
+| Blended P50 (final) | 0.912 |
+
+- `forecast_full` gained `p_order` (the generative model's probability that an order falls in the
+  month) and `expected_order_month` (p_order >= 0.5). Launches, which have no fitted cycle, follow
+  the launch curve's monthly orders.
+- Cheap fix tested: the blend moved onto the generative model's order months, each series' total
+  kept. Timing rose to 0.986 but row WAPE went from 0.2757 to 0.2786, late-window WAPE from 0.2779
+  to 0.2814 and customer monthly WAPE from 0.0622 to 0.0626. Rejected; P50 stays the blend.
+- `docs/METHODS.md` section 6c explains why an expected-value P50 shows small values in months
+  without an order.
+
+## 3. Quantiles for procurement (D56)
+
+Each source was calibrated leave-one-origin-out per group, so none is scored on an origin it was
+fitted on (`outputs/quantile_choice.parquet`, all origins):
+
+| Source | Pinball P10 | Pinball P90 | Coverage | P90 cost at 2x / 4x / 9x |
+|---|---|---|---|---|
+| (a) blended quantiles | 0.0518 | 0.0790 | 0.809 | 0.534 / 0.607 / 0.790 |
+| (b) sprint 2 LightGBM hybrid quantiles | 0.0532 | 0.0819 | 0.806 | 0.543 / 0.621 / 0.819 |
+| (c) blend recalibrated by cycle group x horizon | 0.0519 | 0.0796 | 0.808 | 0.534 / 0.609 / 0.796 |
+
+- The blended quantiles stay the procurement source; P10 <= P50 <= P90 and aggregate ranges still
+  come from `forecast_hierarchy`.
+- Correction: sprint 3 reported that P90 planning got costlier at 9x. The sprint 2 column had been
+  scored with the blend's quantiles. Scored with its own, sprint 2 is worse on every measure. The
+  scorecard now uses `p10_lgb` / `p90_lgb` for that row, and the sprint 3 report is corrected.
+
+## 4. Every quoted number traceable
+
+- `outputs/experiments/` holds one tidy table per experiment (experiment, approach, variant,
+  origin, metric, value, source): two-part model, temporal aggregation and intermittent classics,
+  segment ensembles, reconciliation, level models, EV variants, feature additions, generative
+  variants and grid, launch leave-one-pair-out, and the discovery statistics.
+- The scripts are in `experiments/`; `make experiments` reruns them all (about 1.5 hours, not part
+  of `make all`). Every row was rerun in this sprint. The feature retrains reproduce the stored
+  sprint 3 forecasts exactly.
+- `docs/generated/EXPERIMENTS.md` is generated from those tables by the report stage.
+- Of 47 previously unsourced figures, 43 reproduced. Four did not, and the docs were corrected:
+  - the EV switch-off change (+12.0% -> +8.1%, section 1);
+  - distributors and aftermarket before the 2023 increase: "about a third more" -> +42% and +44%;
+  - level models (D43): "every growth term was worse on test" holds only at family x region;
+  - temporal aggregation (D49): the aggregation level changes WAPE by 0.006-0.013, not 0.005-0.01.
+- The launch leave-one-pair-out selection rule was not stored in sprint 3. It is reconstructed
+  (pick the level choice with the lowest WAPE on the other five pairs) and gives the quoted 0.522,
+  +12% and six of six folds.
+
+## 5. One source for the price-rise effect (D53)
+
+- Why the two values differed: `drivers.py` reported a plain ratio over all non-electrical series
+  with its own reference months and "typical" level (Dec +19.7%, Jan -11.1%); `price_effects.py`
+  reported a log excess on matched series with a placebo test (Dec +17.5, Jan -13.8 log points).
+  Same data; different definitions, and mostly different units.
+- Decision: the `price_effects.py` estimate is the only one, and it is reported as a percent
+  change. December 2022 +19.1% (placebo p 0.027), January 2023 -12.9%, the two months together
+  +1.6%. `price_pullforward.parquet`, `insights.json`, D21, D32, `SPRINT2_REPORT.md`,
+  `INSIGHTS.md`, `METHODS.md` and `DISCOVERY.md` read or quote this value.
+- `tests/test_price_single_source.py` fails if two outputs report different values for the effect.
+
+## 6. Backend ready for the dashboard
+
+- `outputs/dashboard/`:
+  - monthly history and forecast per grain (total, family, region, channel, customer, powertrain,
+    family x region), with aggregate P10/P90 from `forecast_hierarchy`;
+  - backtest accuracy by family, region and horizon;
+  - a P90 procurement plan;
+  - data health;
+  - an anomaly summary;
+  - a SKU profile (zero months, cycle, seasonal peak, lifecycle status);
+  - the macro lead-lag heatmap;
+  - expected orders per family x region x month;
+  - `whatif_support.json`.
+- What-if: only 4 of 56 family-indicator pairs are stable. Slopes fitted on the first half keep
+  their sign and beat the mean on the second half for all four, one of them weakly. A what-if is
+  limited to those pairs; no elasticity is invented.
+- `insights.json` gained planner-ready sections:
+  - EV switch, dormant accounts, grouped exceptions;
+  - stockout and lost-sales totals, lifecycle transitions;
+  - the corrected macro lead-lag result, order timing and the quantile source;
+  - a `views` entry for each of the 12 dashboard views in the problem statement, with its input
+    files, the numbers used and a computed insight sentence.
+- `docs/SCHEMAS.md` documents every new table and column. No existing column was removed or renamed.
+
+## 7. Left open
+
+- The EV hold rests on judgement, and the latest three months argue against it. It is the
+  largest single call in the forecast that no backtest supports.
+- Order timing: the P50 stays soft month by month; planners scheduling by month should use
+  `expected_order_month`.
+- The what-if covers only four indicator-family pairs. The validation windows overlap, so the
+  effective sample is small.
+- Launches still rest on six past replacements.
+
+## 8. Verification
+
+Results are recorded in `docs/PROGRESS.md`:
+- the number audit;
+- `make verify`;
+- tests and sanity checks;
+- submission validation;
+- the commit-history check.
