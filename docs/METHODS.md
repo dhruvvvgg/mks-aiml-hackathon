@@ -134,7 +134,7 @@ docs/generated/BACKTEST.md; they differ by at most 0.0004 WAPE and the ranking i
 | Croston / SBA / TSB | 0.501-0.503 | -5.5% to -10.2% | 0.086-0.115 | 0.143-0.163 | 0.172-0.178 |
 | order-cycle model | 0.334 | -0.2% | 0.058 | 0.113 | 0.167 |
 | LightGBM L1 + tweedie (raw) | 0.288 | -1.3% | 0.083 | 0.104 | 0.152 |
-| **final: LightGBM shape x family cycle level** | **0.282** | **-0.2%** | **0.054** | **0.087** | **0.138** |
+| **final: LightGBM shape x family cycle level** | **0.282** | **-0.2%** | **0.053** | **0.087** | **0.138** |
 
 The ablation (`docs/generated/ABLATION.md`) adds one piece at a time on the clean subset: seasonal
 naive on shipments 0.373 -> stockout correction 0.364 -> order-cycle model 0.334 -> global ML model
@@ -255,7 +255,7 @@ the late windows get worse (D55).
   the lower and upper spreads multiplied by factors fitted on the clean backtest, separately for
   three order-pattern groups (monthly; every 2nd or 3rd month; other), aiming at 10% of
   actuals below P10 and 10% above P90 in each group. Calibrated coverage: 0.809 pooled;
-  leave-one-origin-out 0.80-0.82 by origin; by family, region and horizon 0.78-0.83. The
+  leave-one-origin-out 0.80-0.82 by origin; by family, region and horizon 0.79-0.83. The
   bimonthly / quarterly group stays at about 0.84 (only 6% below P10) because off-slot zero months
   sit inside every interval (`outputs/interval_calibration.json`).
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate

@@ -65,7 +65,8 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
   twice as much per order (example BSS-008 India, monthly until 2023-06, bimonthly from 2023-07).
 - 125 ordering-cycle changes (in 90 series) and 234 phase shifts (in 210 series) are dated in the
   anomaly register.
-- Seasonal naive beat moving averages by ~14 WAPE points in the first backtests precisely
+- Seasonal naive beats the 12-month moving average by about 14 WAPE points (0.364 against 0.500,
+  `docs/generated/BACKTEST.md`) precisely
   because it copies last year's order slots. An explicit cycle model does better still
   (see docs/METHODS.md).
 
@@ -153,8 +154,7 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 - The Month column, not Date, is wrong in the 246 off-by-one rows (load month = Date + 1 in all
   of them), and Date's year is wrong in the 30 '2062' rows (Year column and load month say 2026).
 - The 491 negative units are not returns: they sit on the customer's
-  normal order slots with normal size (in bimonthly or quarterly series nearly all fall on an
-  expected order month of the detected pattern; exploratory check, figures not stored).
+  normal order slots with normal size (exploratory check, not stored).
   They are sign errors and are flipped.
 - The 'x0.1' ratio group is revenue x10, not units x0.1.
 - The LatAm ERP gap is blank values, not missing rows.
