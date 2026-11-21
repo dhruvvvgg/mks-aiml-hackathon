@@ -255,7 +255,7 @@ the late windows get worse (D55).
   the lower and upper spreads multiplied by factors fitted on the clean backtest, separately for
   three order-pattern groups (monthly; every 2nd or 3rd month; other), aiming at 10% of
   actuals below P10 and 10% above P90 in each group. Calibrated coverage: 0.809 pooled;
-  leave-one-origin-out 0.80-0.82 by origin; by family, region and horizon 0.79-0.83. The
+  leave-one-origin-out 0.80-0.82 by origin; by family, region and horizon bucket 0.79-0.83 (from `outputs/backtest_predictions.parquet`). The
   bimonthly / quarterly group stays at about 0.84 (only 6% below P10) because off-slot zero months
   sit inside every interval (`outputs/interval_calibration.json`).
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate

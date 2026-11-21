@@ -16,7 +16,7 @@ non-launch forecast row identical between two independent runs).
 
 | Stage | Output | Highlights |
 |---|---|---|
-| Cleaning (`clean.py`) | `data/clean/sales_clean.parquet` (244,578 rows, one per Date-SKU-Region), `outputs/data_quality_report.json`, `outputs/audit_log.parquet`, `docs/DATA_QUALITY.md` | 30+ rules, every changed cell audited; numeric error mechanisms repaired, not deleted; India 2021 units x0.1 found by cross-checking the stockout file |
+| Cleaning (`clean.py`) | `data/clean/sales_clean.parquet` (244,578 rows, one per Date-SKU-Region), `outputs/data_quality_report.json`, `outputs/audit_log.parquet`, `docs/DATA_QUALITY.md` | 30+ rules, every changed cell audited; numeric error mechanisms repaired, not deleted; India 2021 units x0.1 (385 rows, rule T13) found by cross-checking the stockout file |
 | Anomalies (`anomalies.py`, `cycles.py`) | `outputs/anomaly_register.parquet` (23,269 rows, 34 types), `order_cycles`, `dormant_series`, `event_effects`, `data/clean/demand_panel.parquet` | unconstrained demand with a validated stockout correction; ordering cycles and changes; 16 lost accounts; measured effect of every calendar event |
 | Drivers (`drivers.py`, `level_test.py`) | `leadlag_long`, `leadlag_table`, `ev_shift`, `price_pullforward`, `level_model_test` | lead-lag by family with sub-period stability; EV shift; pull-forward only for the announced 9% rise; macro does not help the 19-month level out of sample |
 | Backtest (`backtest.py`, `features.py`, `ml.py`, `hybrid.py`) | `backtest_predictions`, `backtest_metrics`, `backtest_segments`, `backtest_aggregate_scores`, `interval_calibration.json`, `docs/generated/BACKTEST.md` | 5 rolling origins x 19 months, baselines and models, segments, intervals, cold starts |
@@ -60,7 +60,7 @@ is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
 - **Two origins where the hybrid loses on rows**: 2023-04 (raw LightGBM 0.283 vs hybrid 0.286) and
   2024-04 (0.268 vs 0.269).
 - **Middle East & Africa** (WAPE 0.365), **Latin America** (0.308), **EV SKUs** (0.372, bias +9.5%).
-- **Lumpy and erratic series** (0.374 and 0.384) and series with no ordering pattern (0.86, 0.3% of volume).
+- **Lumpy and erratic series** (0.374 and 0.384) and series with no ordering pattern (0.87, 0.3% of volume).
 - **New launches**: 230 cold-start series, WAPE 0.648, bias -7.5%. The P10 of a launch row is 0
   because many early months have no order.
 - **One-off orders** (about 5x normal; 451 flagged in the current pipeline, median 5.28x the trailing

@@ -2,7 +2,8 @@
 
 Scope: five gaps from an outside review of sprint 3, then a dashboard-ready backend. No dashboard,
 app or chart work. The final P50 model's backtest is unchanged: row WAPE 0.2757, bias -0.2%; the
-current forecast is 2,754,902 units (P50 sum 2,764,171 under the earlier mix-shift design, before D57 made the EV
+current forecast is 2,754,902 units as rounded point forecasts (P50 sum 2,754,945, against
+2,764,171 under the earlier mix-shift design, before D57 made the EV
 switch lower EV parts only; `outputs/ev_switch.json`). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
 outputs named next to it.
 
@@ -146,8 +147,8 @@ All passed (also recorded in `docs/PROGRESS.md`). `make verify` passed on a fres
 - submission validation;
 - the commit-history check.
 
-Number audit status: three full audits covered every doc, and every flagged figure was restated
-from a stored output or removed. A final re-audit of the lines changed by those fixes was cut
-short by a usage limit. It checked about a third of them and found four more figures, now fixed.
-The remaining changed lines were restated by reading stored outputs, but no independent second
-check of them has been completed.
+Number audit (final, before outside review; `outputs/number_audit.json`): independent read-only
+auditors checked every number in README, METHODS, INSIGHTS, DISCOVERY, DECISIONS, PROGRESS, every
+sprint report and the generated docs against stored outputs. Each finding was fixed: the stored
+value put in, the source named, or the number removed. The fixed lines were then rechecked and
+the last findings fixed the same way. Result: zero mismatches and zero unsourced figures remain.

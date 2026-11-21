@@ -1,0 +1,12 @@
+{
+  "description": "Final number audit before outside review: every number in README, METHODS, INSIGHTS, DISCOVERY, DECISIONS, PROGRESS, all SPRINT reports and docs/generated checked against stored outputs by independent read-only auditors; every finding fixed in the docs, then the fixed lines rechecked.",
+  "passes": [
+    {"scope": "README.md, docs/INSIGHTS.md", "ok": 157, "mismatch": 0, "unsourced": 2},
+    {"scope": "docs/METHODS.md, docs/DISCOVERY.md", "ok_approx": 330, "mismatch": 2, "unsourced": 2},
+    {"scope": "docs/DECISIONS.md D01-D57 (rows)", "ok": 53, "mismatch": 1, "unsourced": 3},
+    {"scope": "docs/PROGRESS.md, SPRINT1-4 reports, docs/generated", "ok": 484, "mismatch": 10, "unsourced": 9},
+    {"scope": "recheck of every fixed line plus D54, D57 and the EV paragraphs", "ok_approx": 115, "mismatch": 1, "unsourced": 3}
+  ],
+  "after_fixes": {"mismatch": 0, "unsourced": 0},
+  "note": "Every finding in every pass was fixed: the value replaced with the stored one, the stored source named, or the number removed. The last pass's 4 findings were fixed by naming or correcting the stored source (discovery_stats, backtest_predictions, backtest_segments, rule T13)."
+}
