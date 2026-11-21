@@ -784,6 +784,7 @@
       "mix-shift design (rejected)": 2764171.3690536628
     },
     "max_abs_family_change_mix_shift": 16.165326950896997,
+    "units_note": "ev_units_* are sums of rounded point forecasts; ev_switch_versions.parquet sums unrounded P50.",
     "explanation": "The switch holds EV parts at their flat cycle level. EV units fall and the family and company totals fall by the same amount; ICE and Universal parts are unchanged. An earlier design also moved ICE and Universal parts to their flat level, which kept every family total fixed and only shifted volume from EV to ICE and Universal parts; it was rejected because that rescaling makes non-EV parts worse at every backtest origin (D57).",
     "units_off_minus_on": 9265.0,
     "sensitivity_total_difference": -9253.488622317554,

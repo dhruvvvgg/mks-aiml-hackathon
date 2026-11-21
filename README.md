@@ -8,7 +8,7 @@ region for November 2026 to May 2028.
 
 ```bash
 make setup      # pip install -r requirements.txt (Python 3.13)
-make pipeline   # raw CSVs -> data/clean, outputs, submission.csv (about 35 minutes on 4 cores)
+make pipeline   # raw CSVs -> data/clean, outputs, submission.csv
 make test       # unit, leakage, output and submission tests
 make all        # pipeline + test
 ```

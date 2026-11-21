@@ -64,7 +64,7 @@ not shipments, unless stated.
 - Customer events: the Nexon Motor Group strike in Europe (October-November 2023) cut that
   customer's demand to 0.22 of normal; only part of the lost volume came back in the following
   months. Helios Auto Parts' second Indian
-  line (September 2025) lifted its India demand by 18% in the first year.
+  line (September 2025) lifted its India demand by 18% over the event window (effect ratio 1.18).
 - Events with no visible effect on demand: the Red Sea export disruption (0.97), the catalogue
   rebrand, the trade fair and the CRM upgrade. The month a new APAC sales director started shows
   +15%, a single month that is not planned forward.

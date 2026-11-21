@@ -100,6 +100,7 @@ def run() -> dict:
            "backtest_min_growth": float(bt.growth.min()),
            "company_units_by_version": {n: float(f[c].sum()) for n, c in vers.items()},
            "max_abs_family_change_mix_shift": float(vt[vt.dimension == "Family_Code"].mix_shift_minus_off.abs().max()),
+           "units_note": "ev_units_* are sums of rounded point forecasts; ev_switch_versions.parquet sums unrounded P50.",
            "explanation": ("The switch holds EV parts at their flat cycle level. EV units fall and the family and "
                            "company totals fall by the same amount; ICE and Universal parts are unchanged. An "
                            "earlier design also moved ICE and Universal parts to their flat level, which kept every "
