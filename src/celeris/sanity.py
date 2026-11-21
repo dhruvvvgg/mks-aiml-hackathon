@@ -85,7 +85,7 @@ def run() -> dict:
     ro = _ratio(share(o, ["2027-07", "2027-08"]) / 2, share(o, ["2027-05", "2027-06", "2027-09", "2027-10"]) / 4)
     rn = _ratio(share(others, ["2027-07", "2027-08"]) / 2, share(others, ["2027-05", "2027-06", "2027-09", "2027-10"]) / 4)
     add("Orion NA Jul-Aug 2027 relative to other NA customers", {"orion": ro, "others": rn, "relative": _ratio(ro, rn)},
-        _ratio(ro, rn) < 0.4, "shutdown applied (analogue effect 0.22)")
+        0.3 < _ratio(ro, rn) < 0.65, "shutdown applied at the modest P50 factor (about 0.47)")
 
     # EOL and launches
     eol = f[f.lifecycle_flag == "eol_zero"]

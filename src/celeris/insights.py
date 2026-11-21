@@ -133,7 +133,8 @@ def run() -> dict:
     out["forecast_by_year"] = {k: float(v) for k, v in f.groupby(f.Date.str[:4]).point_forecast.sum().items()}
     orion = f[f.event_adjusted != ""]
     out["orion_shutdown"] = {"rows": int(len(orion)), "units_forecast": float(orion.point_forecast.sum()),
-                             "units_without_shutdown": float((orion.p50 / eff.at["EV-038", "effect_ratio"]).sum()),
+                             "units_without_shutdown": float((orion.p50 / np.sqrt(eff.at["EV-038", "effect_ratio"])).sum()),
+                             "p50_factor": float(np.sqrt(eff.at["EV-038", "effect_ratio"])),
                              "effect": float(eff.at["EV-038", "effect_ratio"])}
     out["orion_shutdown"]["units_lost"] = out["orion_shutdown"]["units_without_shutdown"] - float(orion.p50.sum())
     eol = f[f.lifecycle_flag.isin(["eol_zero", "eol_rundown"])]

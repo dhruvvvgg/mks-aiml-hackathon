@@ -17,28 +17,63 @@ import pandas as pd
 ANCHOR_KEYS = ["origin_c", "Family_Code"]
 
 
-def combine(frame: pd.DataFrame, preds: pd.DataFrame, cal: dict | None = None) -> pd.DataFrame:
+DEFAULT_POLICY = {"anchor_keys": ["Family_Code"], "weights": (0.5, 0.5), "dormant": "zero"}
+
+
+def combine(frame: pd.DataFrame, preds: pd.DataFrame, cal: dict | None = None, policy: dict | None = None,
+            keys: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Combine model outputs into P10/P50/P90.
+
+    policy: anchor_keys - columns defining the rescaling groups (any series attribute in `keys`);
+            weights     - (w_l1, w_tweedie) for the point model;
+            dormant     - how lost-account series are treated (see dormant_policy).
+    """
+    pol = dict(DEFAULT_POLICY)
+    pol.update(policy or {})
     f = frame[["origin_c", "Family_Code", "sid", "h", "c", "scale", "cyc_f"]].copy()
     f["Family_Code"] = f["Family_Code"].astype(str)
+    if keys is not None:
+        for col in pol["anchor_keys"]:
+            if col not in f.columns:
+                f[col] = keys[col].astype(str).to_numpy()[f.sid.to_numpy()]
     f["cycle"] = f.cyc_f * f.scale
-    f["point_raw"] = (preds["lgb_l1"] + preds["lgb_tweedie"]) / 2
-    # lost accounts: no series in history resumed after >= 6 zero months (docs/DECISIONS.md D15).
-    # Zeroed before anchoring so family totals still match the cycle level (cycle is 0 there too).
+    w1, w2 = pol["weights"]
+    f["point_raw"] = w1 * preds["lgb_l1"].to_numpy() + w2 * preds["lgb_tweedie"].to_numpy()
+    # lost accounts: excluded from the rescaling; treated by dormant_policy afterwards
     dorm = frame["dormant"].to_numpy() > 0
-    f.loc[dorm, "point_raw"] = 0.0
-    g = f.groupby(ANCHOR_KEYS)
-    anchor = g.cycle.transform("sum") / g.point_raw.transform("sum").replace(0, np.nan)
-    f["anchor"] = anchor.fillna(1.0)
+    live_raw = f.point_raw.where(~dorm, 0.0)
+    live_cyc = f.cycle.where(~dorm, 0.0)
+    g = ["origin_c"] + list(pol["anchor_keys"])
+    anchor = (live_cyc.groupby([f[c] for c in g]).transform("sum")
+              / live_raw.groupby([f[c] for c in g]).transform("sum").replace(0, np.nan))
+    f["anchor"] = anchor.fillna(1.0).to_numpy()
     f["p50"] = f.point_raw * f.anchor
-    q10 = preds["lgb_q10"] * f.anchor
-    q90 = preds["lgb_q90"] * f.anchor
+    f["p50_pre_rules"] = f.p50.copy()
+    q10 = preds["lgb_q10"].to_numpy() * f.anchor
+    q90 = preds["lgb_q90"].to_numpy() * f.anchor
     f["q10"] = np.minimum(q10, f.p50)
     f["q90"] = np.maximum(q90, f.p50)
     f["p10"], f["p90"] = apply_calibration(f.p50, f.q10, f.q90, cal)
-    for c in ["p50", "q10", "q90", "p10", "p90"]:
-        f.loc[dorm, c] = 0.0
+    f = dormant_policy(f, frame, dorm, pol["dormant"])
     for k in ["lgb_l1", "lgb_tweedie"]:
-        f[k] = preds[k]
+        f[k] = preds[k].to_numpy()
+    return f
+
+
+def dormant_policy(f: pd.DataFrame, frame: pd.DataFrame, dorm: np.ndarray, how) -> pd.DataFrame:
+    """Lost accounts (>= 6 trailing zero months). 'zero': P50 0 with a non-zero P90 equal to the
+    series' recent order level times the resumption probability band (set in forecast.py);
+    in the backtest the P50 is what is scored."""
+    if how == "zero":
+        for c in ["p50", "q10", "q90", "p10", "p90"]:
+            f.loc[dorm, c] = 0.0
+    elif isinstance(how, (int, float)):
+        # probability-weighted level: P(resume) x pre-dormancy level from the cycle model's size
+        lvl = (frame["cyc_size"] * frame["scale"]).to_numpy() if "cyc_size" in frame else f.cycle.to_numpy()
+        for c in ["p50", "q10", "q90", "p10", "p90"]:
+            f.loc[dorm, c] = 0.0
+        f.loc[dorm, "p50"] = float(how) * lvl[dorm]
+        f.loc[dorm, "p90"] = lvl[dorm]
     return f
 
 

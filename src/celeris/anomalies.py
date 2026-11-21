@@ -20,7 +20,8 @@ from .paths import CLEAN, OUT
 SHORTAGE = ("2021-03", "2022-09")
 SHORTAGE_FAMILY = "ELA"
 SERIES_PRIOR = 50.0      # pseudo-units shrinking the per-series fill factor to 1 (validated)
-SPIKE_RATIO = 4.0        # one-off order: units > 4 x rolling median of positive orders
+SPIKE_RATIO = 4.0        # one-off order: units > 4 x median of the previous 12 months' orders
+LEVEL_SHIFT_RATIO = 2.5  # ...unless the next order is also > 2.5 x that median (level shift)
 KEY = ["SKU_ID", "Region"]
 
 
@@ -125,6 +126,9 @@ def unconstrained_demand(panel: pd.DataFrame, stock: pd.DataFrame) -> tuple[pd.D
     q = p[un].join(ser, on=KEY)
     q[["ser_req", "ser_est"]] = q[["ser_req", "ser_est"]].fillna(0.0)
     est = estimate_unlisted(q.Units_Sold, q.Date.map(fr), q.ser_req, q.ser_est)
+    # demand can never be below what was shipped (the series factor can push it under at the
+    # window edges, where the month fill rate is close to 1)
+    est = np.maximum(est, q.Units_Sold)
     p.loc[un, "demand"] = est.round(1).to_numpy()
     p.loc[un, "demand_flag"] = "stockout_estimated"
     p["shortage_fill_rate"] = np.where(sem, p.Date.map(fr), np.nan)
@@ -189,27 +193,32 @@ def attach_cycle(p: pd.DataFrame, cyc: pd.DataFrame) -> pd.DataFrame:
 
 def fill_missing(p: pd.DataFrame) -> pd.DataFrame:
     """demand_filled: demand with holes (lost rows, ERP gap, unrecoverable values) imputed for
-    use in lag features only. Phase-aware: an off-phase month in a k>1 regime is 0; an in-phase
-    month takes the mean of the series' last and next in-phase orders. Never used as a target."""
+    use in lag features only, never as a target.
+
+    Causal: a hole at month t uses only months before t, so a feature built at any origin never
+    sees later data. First choice is the same month one and two years earlier (every ordering
+    period k in 1, 2, 3, 4, 6 divides 12, so this keeps the order phase); otherwise the mean of
+    the last three known months; otherwise 0.
+    """
     p = p.sort_values(KEY + ["t"]).copy()
     p["demand_filled"] = p["demand"]
     miss = p["demand"].isna()
     p["imputed"] = miss
     for (sku, reg), g in p[p.SKU_ID.isin(p.loc[miss, "SKU_ID"])].groupby(KEY):
-        gm = g["demand"].isna()
-        if not gm.any():
+        if not g["demand"].isna().any():
             continue
-        for i in g.index[gm]:
-            k = int(g.at[i, "cycle_k"]) or 1
-            if not g.at[i, "in_phase"]:
-                p.at[i, "demand_filled"] = 0.0
-                continue
-            same = g[g["in_phase"] & g["demand"].notna()]
-            before = same[same.t < g.at[i, "t"]].tail(3)["demand"]
-            after = same[same.t > g.at[i, "t"]].head(3)["demand"]
-            vals = pd.concat([before, after])
-            vals = vals[vals > 0] if (vals > 0).any() else vals
-            p.at[i, "demand_filled"] = float(vals.mean()) if len(vals) else 0.0
+        val = dict(zip(g.t, g.demand_filled))
+        for i in g.index[g["demand"].isna()]:
+            t = int(g.at[i, "t"])
+            same = [val.get(t - 12), val.get(t - 24)]
+            same = [v for v in same if v is not None and v == v]
+            if same:
+                v = float(np.mean(same))
+            else:
+                prev = [val[u] for u in sorted(val) if u < t and val[u] == val[u]][-3:]
+                v = float(np.mean(prev)) if prev else 0.0
+            val[t] = v
+            p.at[i, "demand_filled"] = v
     return p
 
 
@@ -286,17 +295,38 @@ def register_spikes(p: pd.DataFrame, rows) -> pd.DataFrame:
     """One-off orders: units > SPIKE_RATIO x rolling median of the series' positive orders."""
     p = p.sort_values(KEY + ["t"])
     pos = p["demand"].where(p["demand"] > 0)
-    med = pos.groupby([p.SKU_ID, p.Region]).transform(lambda s: s.rolling(13, center=True, min_periods=4).median())
+    # trailing window (previous 12 months, at least 4 orders): causal, so the capped training
+    # target and the features built from it never use later months
+    med = pos.groupby([p.SKU_ID, p.Region]).transform(
+        lambda s: s.shift(1).rolling(12, min_periods=4).median())
     ratio = p["demand"] / med
-    spike = (ratio > SPIKE_RATIO) & (p["demand"] - med > 20)
+    cand = (ratio > SPIKE_RATIO) & (p["demand"] - med > 20)
+    # the next positive order decides between a one-off (next order back to normal) and a level
+    # shift (next order also high: new region ramp, launch growth, longer order cycle). The
+    # decision is only known in the month of that next order (spike_known_t); features and
+    # training labels use the cap only from then on, so nothing sees later data.
+    nxt_v = pos.groupby([p.SKU_ID, p.Region]).transform(lambda s: s[::-1].shift(1).ffill()[::-1])
+    tpos = p["t"].where(p["demand"] > 0)
+    nxt_t = tpos.groupby([p.SKU_ID, p.Region]).transform(lambda s: s[::-1].shift(1).ffill()[::-1])
+    shift = cand & (nxt_v > LEVEL_SHIFT_RATIO * med)
+    spike = cand & ~shift & nxt_v.notna()
     p["spike"] = spike
+    p["level_shift"] = shift
     p["spike_cap"] = np.where(spike, med * 1.5, np.nan)
+    p["spike_ratio"] = ratio
+    p["spike_known_t"] = np.where(spike, nxt_t, np.nan)
     for r in p[spike].itertuples(index=False):
         _reg(rows, Date=r.Date, SKU_ID=r.SKU_ID, Region=r.Region, scope="row", type="one-off order",
-             detector=f"units > {SPIKE_RATIO:g} x rolling median positive order",
-             magnitude=float(ratio[r.Index]) if hasattr(r, "Index") else None, magnitude_unit="x local median",
+             detector=f"units > {SPIKE_RATIO:g} x median of the previous 12 months' orders",
+             magnitude=float(r.spike_ratio), magnitude_unit="x trailing median order",
              classification="real event", reason="isolated large order; neighbouring months unchanged",
-             action="kept in history; capped at 1.5 x local median in the training target", confidence=0.8)
+             action="kept in history; capped at 1.5 x trailing median order in the training target", confidence=0.8)
+    for r in p[p.level_shift].itertuples(index=False):
+        _reg(rows, Date=r.Date, SKU_ID=r.SKU_ID, Region=r.Region, scope="row", type="level shift",
+             detector=f"units > {SPIKE_RATIO:g} x trailing median and the next order > {LEVEL_SHIFT_RATIO:g} x",
+             magnitude=float(r.spike_ratio), magnitude_unit="x trailing median order",
+             classification="real event", reason="large order followed by another large order (growth or longer cycle)",
+             action="kept as demand (not capped)", confidence=0.8)
     return p
 
 

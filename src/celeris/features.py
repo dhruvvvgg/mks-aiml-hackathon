@@ -169,6 +169,7 @@ def origin_frame(D: Data, cal: Calendar, o: int, H: int = HORIZON, with_target: 
         if with_target:
             df["y"] = D.Y[sids, c] if c < D.T else np.nan
             df["yt"] = D.Yt[sids, c] if c < D.T else np.nan
+            df["kt"] = D.KT[sids, c] if (c < D.T and D.KT is not None) else np.inf
             df["valid"] = D.active[sids, c] & ~np.isnan(df["y"].to_numpy()) if c < D.T else False
         rows.append(df)
     out = pd.concat(rows, ignore_index=True)

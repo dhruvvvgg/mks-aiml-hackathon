@@ -81,7 +81,17 @@ def learn(panel: pd.DataFrame | None = None, master: pd.DataFrame | None = None,
         k = pre.index.intersection(ov.index)
         if len(k):
             shares.append(float(ov[k].sum() / pre[k].sum()))
-    return {"launch_curve": curve, "level_family_region": {f"{a}|{b}": float(v) for (a, b), v in lvl.items()},
+    # predecessor level for successors: mean monthly demand of the predecessor per region over the
+    # 12 months before the successor's launch (or before `upto` if the launch is later), averaged
+    end_o = p.o.max()
+    pred_lvl = {}
+    for sku, row in mm[mm.Replaces_SKU.notna()].iterrows():
+        q = p[p.SKU_ID == row.Replaces_SKU]
+        stop = min(_o(row.Launch_Date), end_o + 1)
+        w = q[(q.o >= stop - 12) & (q.o < stop)]
+        if len(w):
+            pred_lvl[sku] = float(w.groupby("Region").demand.mean().mean())
+    return {"launch_curve": curve, "predecessor_level": pred_lvl, "level_family_region": {f"{a}|{b}": float(v) for (a, b), v in lvl.items()},
             "level_family": {k: float(v) for k, v in fam.items()}, "launch_log_sd": log_sd,
             "overlap_share": float(np.mean(shares)) if shares else 1.0, "overlap_pairs": len(shares),
             "overlap_shares": shares, "n_launch_series": int(len(ss)), "n_level_series": int(len(s))}
@@ -89,29 +99,78 @@ def learn(panel: pd.DataFrame | None = None, master: pd.DataFrame | None = None,
 
 def launch_forecast(keys: pd.DataFrame, months: list[str], params: dict) -> pd.DataFrame:
     """P50/P10/P90 for series with no history: level x launch curve(age), 0 before launch.
-    Interval = P50 x empirical actual/forecast quantiles of backtest cold starts when available
-    (params['launch_ratio_q10'/'q90']), else a log-normal band from the level dispersion."""
+
+    Level: family x region reference level; for a successor of an existing SKU, the geometric
+    mean of that reference and the predecessor's average regional level (equal weights; on the
+    six past replacements this beat either level alone, docs/DECISIONS.md D33).
+    Interval: P50 x empirical actual/forecast quantiles (replacement backtest for successors,
+    cold-start backtest otherwise), else a log-normal band from the level dispersion."""
     rows = []
     z10, z90 = -1.2816, 1.2816
     sd = params["launch_log_sd"]
     rq10, rq90 = params.get("launch_ratio_q10"), params.get("launch_ratio_q90")
+    sq10, sq90 = params.get("replacement_ratio_q10"), params.get("replacement_ratio_q90")
+    pred = params.get("predecessor_level", {})
+    curve = {int(k): v for k, v in params["launch_curve"].items()}
     for r in keys.itertuples(index=False):
         lvl = params["level_family_region"].get(f"{r.Family_Code}|{r.Region}",
                                                 params["level_family"].get(r.Family_Code, 0.0))
+        succ = r.SKU_ID in pred and pred[r.SKU_ID] > 0 and lvl > 0
+        if succ:
+            lvl = float(np.sqrt(lvl * pred[r.SKU_ID]))
+        q10, q90 = (sq10, sq90) if (succ and sq10 is not None) else (rq10, rq90)
         L = _o(r.Launch_Date)
         for mth in months:
             age = _o(mth) - L
             if age < 0:
                 f = lo = hi = 0.0
             else:
-                c = params["launch_curve"].get(int(age), 1.0) if age < RAMP_MONTHS else 1.0
+                c = curve.get(int(age), 1.0) if age < RAMP_MONTHS else 1.0
                 f = lvl * c
-                if rq10 is not None:
-                    lo, hi = f * rq10, f * rq90
+                if q10 is not None:
+                    lo, hi = f * q10, f * q90
                 else:
                     lo, hi = f * np.exp(z10 * sd), f * np.exp(z90 * sd)
-            rows.append({"SKU_ID": r.SKU_ID, "Region": r.Region, "Date": mth, "p50": f, "p10": lo, "p90": hi})
+            rows.append({"SKU_ID": r.SKU_ID, "Region": r.Region, "Date": mth, "p50": f, "p10": lo, "p90": hi,
+                         "launch_level_source": "blend with predecessor" if succ else "family-region reference"})
     return pd.DataFrame(rows)
+
+
+def replacement_backtest(panel: pd.DataFrame | None = None, master: pd.DataFrame | None = None) -> tuple[pd.DataFrame, dict]:
+    """Forecast each past successor (first 19 months after launch) with only what was known the
+    month before its launch, under three level choices. Returns rows and the ratio quantiles of the
+    chosen (blended) level used for successor intervals."""
+    p = panel if panel is not None else pd.read_parquet(CLEAN / "demand_panel.parquet")
+    m = master if master is not None else pd.read_parquet(CLEAN / "sku_master_clean.parquet")
+    mm = m.set_index("SKU_ID")
+    p = p[p.demand.notna()].copy()
+    p["o"] = pd.PeriodIndex(p.Date, freq="M").astype("int64")
+    rows = []
+    for sku, row in mm[mm.Replaces_SKU.notna() & (mm.Lifecycle_Status == "Active")].iterrows():
+        Ls = pd.Period(row.Launch_Date, "M")
+        if sku not in set(p.SKU_ID):
+            continue
+        lp = learn(p.drop(columns="o"), m, upto=str(Ls - 1))
+        curve = {int(k): v for k, v in lp["launch_curve"].items()}
+        pred = lp["predecessor_level"].get(sku, np.nan)
+        s = p[(p.SKU_ID == sku) & (p.o >= Ls.ordinal) & (p.o < Ls.ordinal + 19)]
+        for r in s.itertuples(index=False):
+            ref = lp["level_family_region"].get(f"{sku[:3]}|{r.Region}", lp["level_family"][sku[:3]])
+            age = r.o - Ls.ordinal
+            c = curve.get(int(age), 1.0) if age < RAMP_MONTHS else 1.0
+            rows.append({"SKU_ID": sku, "Replaces_SKU": row.Replaces_SKU, "Region": r.Region, "Date": r.Date,
+                         "age": int(age), "y": r.demand, "reference_level": ref * c, "predecessor_level": pred * c,
+                         "blend": float(np.sqrt(ref * pred)) * c})
+    R = pd.DataFrame(rows)
+    out = {}
+    for col in ["reference_level", "predecessor_level", "blend"]:
+        out[col] = {"wape": float(np.abs(R.y - R[col]).sum() / R.y.sum()), "bias": float(R[col].sum() / R.y.sum() - 1)}
+    ratio = (R.y / R.blend.replace(0, np.nan)).dropna()
+    out["replacement_ratio_q10"] = float(ratio.quantile(0.10))
+    out["replacement_ratio_q90"] = float(ratio.quantile(0.90))
+    out["rows"] = int(len(R))
+    out["pairs"] = int(R.SKU_ID.nunique())
+    return R, out
 
 
 def save(params: dict):

@@ -1,7 +1,7 @@
 PY ?= python3
 export PYTHONPATH := src
 
-.PHONY: setup pipeline clean-data anomalies features backtest forecast test all clean
+.PHONY: setup pipeline clean-data anomalies features backtest forecast test all clean report verify
 
 setup:
 	$(PY) -m pip install -r requirements.txt
@@ -34,3 +34,6 @@ clean:
 
 report:
 	$(PY) -m celeris.run report
+
+verify:
+	$(PY) -m celeris.verify

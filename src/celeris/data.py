@@ -28,6 +28,8 @@ class Data:
     Yf: np.ndarray              # demand with holes imputed (features only); NaN outside window
     U: np.ndarray               # shipped units as recorded (constrained), NaN where missing
     active: np.ndarray          # bool: a panel row exists (inside the series' observed window)
+    clean: np.ndarray | None = None  # bool: target read straight from the raw file, no reconstruction
+    KT: np.ndarray | None = None     # column index from which a one-off cap is known (inf: never)
 
     @property
     def T(self) -> int:
@@ -64,5 +66,10 @@ def load(path=None) -> Data:
 
     act = np.zeros((n, T), bool)
     act[p.sid.to_numpy(), (p.o - t0).to_numpy()] = True
+    cl = np.zeros((n, T), bool)
+    ok = (p.demand_flag == "observed") & (p.units_flag.fillna("") == "")
+    cl[p.sid.to_numpy()[ok], (p.o - t0).to_numpy()[ok]] = True
+    kt = mat("spike_known_t") - t0 if "spike_known_t" in p else np.full((n, T), np.nan)
+    kt = np.where(np.isnan(kt), np.inf, kt)
     return Data(keys=keys, t0=t0, Y=mat("demand"), Yt=mat("demand_train"), Yf=mat("demand_filled"),
-                U=mat("Units_Sold"), active=act)
+                U=mat("Units_Sold"), active=act, clean=cl, KT=kt)

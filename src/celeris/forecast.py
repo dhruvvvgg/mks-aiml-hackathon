@@ -25,6 +25,23 @@ SHUTDOWN_EVENT = "EV-062"     # Orion Driveline North America planned retooling 
 SHUTDOWN_ANALOGUE = "EV-038"  # Nexon Motor Group Europe strike: measured effect used for EV-062
 
 
+def _dormant_levels(D) -> dict:
+    """sid -> mean monthly demand over the 12 observed months up to the last order."""
+    out = {}
+    for i in range(D.Y.shape[0]):
+        row = D.Y[i]
+        ok = ~np.isnan(row)
+        if not ok.any():
+            continue
+        pos = np.flatnonzero(ok & (np.nan_to_num(row) > 0))
+        if not len(pos):
+            continue
+        vals = row[: pos[-1] + 1]
+        vals = vals[~np.isnan(vals)][-12:]
+        out[i] = float(vals.mean())
+    return out
+
+
 def price_table(master: pd.DataFrame, months: list[str]) -> pd.DataFrame:
     """Price assumption: 2026 list price, +4.5% from 2027-01 (EV-059), a further +4.0% from 2028-01
     (EV-065). New SKUs without a price take their predecessor's price."""
@@ -85,17 +102,32 @@ def run() -> dict:
     out["lgb_with_shutdown_flag"] = ((preds.lgb_l1 + preds.lgb_tweedie) / 2 * comb.anchor).to_numpy()
 
     # planned customer shutdown (EV-062) with the measured effect of the analogue event
+    # The only analogue is a strike (EV-038: 0.22 of normal, ~15% caught up later); a planned
+    # retooling has no direct precedent and Orion's normal July already sits at the NA-wide July
+    # dip. P50 takes the geometric midpoint between no effect and the analogue (sqrt(0.22) ~ 0.47),
+    # P10 the full analogue effect, P90 no effect: a deliberately modest centre with a wide band.
     eff = float(events.set_index("Event_ID").at[SHUTDOWN_ANALOGUE, "effect_ratio"])
+    mid = float(np.sqrt(eff))
     sd = out.cust_shutdown > 0
-    for c in ["p10", "p50", "p90"]:
-        out.loc[sd, c] = out.loc[sd, c] * eff
-    out["event_adjusted"] = np.where(sd, f"{SHUTDOWN_EVENT} x{eff:.2f} ({SHUTDOWN_ANALOGUE} analogue)", "")
+    out.loc[sd, "p50"] = out.loc[sd, "p50"] * mid
+    out.loc[sd, "p10"] = out.loc[sd, "p10"] * eff
+    out["event_adjusted"] = np.where(
+        sd, f"{SHUTDOWN_EVENT} P50 x{mid:.2f}, P10 x{eff:.2f}, P90 unadjusted ({SHUTDOWN_ANALOGUE} analogue)", "")
+
+    # lost accounts: P50 0 (none of 16 resumed in 155 origin-series cases), P90 = the series'
+    # monthly level in the 12 months before it stopped: an explicit 'account returns' scenario
+    dormant_lvl = _dormant_levels(D)
+    dm = out.dormant.to_numpy()
+    out.loc[dm, "p90"] = [dormant_lvl.get(s_, 0.0) for s_ in out.loc[dm, "sid"]]
 
     # new launches without history
     lp = lifecycle.learn()
     cs = calib.get("cold_start", {})
     if "ratio_q10" in cs:
         lp["launch_ratio_q10"], lp["launch_ratio_q90"] = cs["ratio_q10"], cs["ratio_q90"]
+    rp = calib.get("replacement", {})
+    if "replacement_ratio_q10" in rp:
+        lp["replacement_ratio_q10"], lp["replacement_ratio_q90"] = rp["replacement_ratio_q10"], rp["replacement_ratio_q90"]
     lifecycle.save(lp)
     nk = new.merge(master[["SKU_ID", "Family_Code", "Launch_Date"]], on="SKU_ID")
     lf = lifecycle.launch_forecast(nk, months, lp)
@@ -144,7 +176,7 @@ def run() -> dict:
 
     hier, checks = hierarchy(full)
     hier.to_parquet(OUT / "forecast_hierarchy.parquet", index=False)
-    checks.update({"price_increases_assumed": incs, "shutdown_effect": eff,
+    checks.update({"price_increases_assumed": incs, "shutdown_effect_analogue": eff, "shutdown_effect_p50": mid,
                    "rows": int(len(sub)), "units_total_p50": float(full.point_forecast.sum())})
     with open(OUT / "forecast_checks.json", "w") as fh:
         json.dump(checks, fh, indent=2, default=float)

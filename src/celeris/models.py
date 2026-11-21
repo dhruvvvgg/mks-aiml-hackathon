@@ -9,9 +9,12 @@ from .data import Data
 
 
 def history(D: Data, o: int) -> np.ndarray:
-    """Training input up to column o: capped demand, holes filled for features."""
-    Z = np.where(np.isnan(D.Yt), D.Yf, D.Yt)[:, : o + 1]
-    return Z
+    """Model input up to column o as known at the end of month o: demand with one-off orders
+    capped only where the cap was already confirmed by month o (D.KT), holes filled causally."""
+    Yt = D.Yt[:, : o + 1]
+    if D.KT is not None:
+        Yt = np.where(D.KT[:, : o + 1] <= o, Yt, D.Y[:, : o + 1])
+    return np.where(np.isnan(Yt), D.Yf[:, : o + 1], Yt)
 
 
 # ------------------------------------------------------------- baselines ----

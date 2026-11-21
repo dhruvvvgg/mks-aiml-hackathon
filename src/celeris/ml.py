@@ -65,7 +65,11 @@ def train(frames: pd.DataFrame, O: int, params=None, rounds=ROUNDS, features=FEA
           objective=None, alpha=None):
     import lightgbm as lgb
     tr = frames[(frames.origin_c < O) & (frames.c <= O) & frames.valid.astype(bool)]
-    y = (tr[target] / tr.scale).to_numpy()
+    lab = tr[target].to_numpy()
+    if target == "yt" and "kt" in tr:
+        # a one-off cap is used as a label only if it was confirmed by the training origin O
+        lab = np.where(tr["kt"].to_numpy() <= O, lab, tr["y"].to_numpy())
+    y = lab / tr.scale.to_numpy()
     w = tr.scale.to_numpy()
     p = dict(PARAMS if params is None else params)
     if objective:

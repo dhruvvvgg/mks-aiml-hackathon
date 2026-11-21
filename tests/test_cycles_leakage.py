@@ -46,5 +46,8 @@ def test_origin_features_do_not_see_the_future():
     for m in (D.Y, D.Yt, D.Yf, D.U):
         m[:, o + 1:] = rng.integers(0, 1000, size=m[:, o + 1:].shape)
     D.active[:, o + 1:] = rng.random(D.active[:, o + 1:].shape) > 0.5
+    if D.KT is not None:   # caps confirmed after the origin: their timing is future information
+        late = D.KT > o
+        D.KT[late] = o + 1 + rng.integers(0, 30, size=int(late.sum()))
     b = origin_frame(D, cal, o, 19, with_target=False, sids=sids)
     pd.testing.assert_frame_equal(a[FEATURES], b[FEATURES])

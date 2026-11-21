@@ -41,7 +41,8 @@ def eval_frame(D: Data, o: int, H: int = HORIZON) -> pd.DataFrame:
         df[col] = k[col].to_numpy()[df.sid]
     df["Date"] = [per_str(D.t0 + c) for c in df.c]
     # MASE scale: in-sample mean absolute month-to-month change up to the origin
-    Z = np.where(np.isnan(D.Yt), D.Yf, D.Yt)[:, : o + 1]
+    from .models import history
+    Z = history(D, o)
     d = np.abs(np.diff(Z, axis=1))
     scale = np.nanmean(d[:, -36:], axis=1)
     df["scale"] = scale[df.sid]
@@ -51,7 +52,8 @@ def eval_frame(D: Data, o: int, H: int = HORIZON) -> pd.DataFrame:
 def intermittency_class(D: Data, o: int) -> np.ndarray:
     """Syntetos-Boylan class on the last 36 observed months: smooth, erratic, intermittent, lumpy
     (ADI cut 1.32, CV2 cut 0.49)."""
-    Z = np.where(np.isnan(D.Yt), D.Yf, D.Yt)[:, : o + 1]
+    from .models import history
+    Z = history(D, o)
     out = []
     for row in Z:
         x = row[~np.isnan(row)][-36:]
@@ -81,22 +83,32 @@ def run_models(D: Data, models: dict[str, Callable], origins=ORIGINS, H: int = H
     return pd.concat(frames, ignore_index=True)
 
 
+SUBSETS = {"all": None, "clean": "clean"}
+
+
 def score(pred: pd.DataFrame, models: list[str]) -> pd.DataFrame:
+    """Summary metrics per origin and pooled ('all'), for every row ('all' subset) and for target
+    months read straight from the raw file with no reconstruction ('clean' subset)."""
     rows = []
-    for (org,), g in pred.groupby(["origin"]):
+    for sub, col in SUBSETS.items():
+        P = pred if col is None else pred[pred[col]]
+        for (org,), g in P.groupby(["origin"]):
+            for m in models:
+                rows.append({"subset": sub, "origin": org, "model": m, **M.summary(g, f=m)})
         for m in models:
-            rows.append({"origin": org, "model": m, **M.summary(g, f=m)})
-    for m in models:
-        rows.append({"origin": "all", "model": m, **M.summary(pred.assign(sid=pred.sid.astype(str) + pred.origin), f=m)})
+            rows.append({"subset": sub, "origin": "all", "model": m,
+                         **M.summary(P.assign(sid=P.sid.astype(str) + P.origin), f=m)})
     return pd.DataFrame(rows)
 
 
 def segment_scores(pred: pd.DataFrame, models: list[str], seg: str) -> pd.DataFrame:
     rows = []
-    for key, g in pred.groupby(seg):
-        for m in models:
-            rows.append({"segment_type": seg, "segment": str(key), "model": m, "rows": len(g),
-                         "actual_units": float(g.y.sum()), "wape": M.wape(g.y, g[m]), "bias": M.bias(g.y, g[m])})
+    for sub, col in SUBSETS.items():
+        P = pred if col is None else pred[pred[col]]
+        for key, g in P.groupby(seg):
+            for m in models:
+                rows.append({"subset": sub, "segment_type": seg, "segment": str(key), "model": m, "rows": len(g),
+                             "actual_units": float(g.y.sum()), "wape": M.wape(g.y, g[m]), "bias": M.bias(g.y, g[m])})
     return pd.DataFrame(rows)
 
 
@@ -113,8 +125,8 @@ def baseline_models() -> dict[str, Callable]:
     }
 
 
-POINT_MODELS = ["naive_ma12", "naive_ma3", "seasonal_naive", "croston", "sba", "tsb", "cycle",
-                "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid"]
+POINT_MODELS = ["seasonal_naive_shipped", "naive_ma12", "naive_ma3", "seasonal_naive", "croston", "sba", "tsb",
+                "cycle", "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid_pre_lifecycle", "hybrid"]
 SEGMENTS = ["Family_Code", "Region", "Sales_Channel", "Customer_Name", "Powertrain_Application", "h",
             "h_bucket", "intermittency", "cyc_k"]
 AGG_LEVELS = {"total": [], "family": ["Family_Code"], "region": ["Region"], "channel": ["Sales_Channel"],
@@ -131,52 +143,111 @@ def frames_for(D: Data):
                            cache_name=f"frames_{ml.data_signature()}")
 
 
-def run_origin(D: Data, frames: pd.DataFrame, org: str, master: pd.DataFrame):
-    from . import hybrid, lifecycle, ml
+COMPONENT_VERSION = "v2"   # bump when features, model specs or baselines change
+
+
+def components(D: Data, frames: pd.DataFrame, org: str, use_cache: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Expensive part of one origin: the four LightGBM models and every baseline, for every
+    evaluation row. Cached under outputs/cache keyed by data signature and component version, so
+    post-processing experiments (combination, rescaling, lifecycle, dormant policy, intervals)
+    reuse identical model outputs."""
+    from . import ml
+    cache = ml.CACHE / f"bt_{COMPONENT_VERSION}_{ml.data_signature()}_{org}.parquet"
+    icache = cache.with_name(cache.stem + "_imp.parquet")
+    if use_cache and cache.exists() and icache.exists():
+        return pd.read_parquet(cache), pd.read_parquet(icache)
     O = D.col(org)
     te = frames[(frames.origin_c == O) & frames.valid.astype(bool)].copy()
     models = ml.train_all(frames, O)
     preds = ml.predict_all(models, te)
-    comb = hybrid.combine(te, preds)
-    out = te[["sid", "h", "c", "y", "cyc_k"]].copy()
+    out = te[["sid", "h", "c", "y", "cyc_k", "cyc_f", "cyc_size", "m12", "pos_med12", "scale", "dormant", "origin_c"]].rename(columns={"scale": "fscale"})
+    out["Family_Code"] = te["Family_Code"].astype(str).to_numpy()
+    for k in preds.columns:
+        out[k] = preds[k].to_numpy()
+    for name, fn in baseline_models().items():
+        F = fn(D, O, HORIZON)
+        out[name] = np.clip(F[out.sid.to_numpy(), out.h.to_numpy() - 1], 0, None)
+    # seasonal naive on recorded shipments instead of unconstrained demand (ablation input)
+    out["seasonal_naive_shipped"] = seasonal_naive_matrix(D.U, D, O)[out.sid.to_numpy(), out.h.to_numpy() - 1]
+    imp = pd.DataFrame({m: ml.importance(models[m]) for m in ["lgb_l1", "lgb_tweedie"]}).reset_index(names="feature")
+    imp["origin"] = org
+    ml.CACHE.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(cache, index=False)
+    imp.to_parquet(icache, index=False)
+    return out, imp
+
+
+def seasonal_naive_matrix(M_: np.ndarray, D: Data, o: int, H: int = HORIZON) -> np.ndarray:
+    """Seasonal naive on an arbitrary history matrix (same rules as models.seasonal_naive)."""
+    Z = M_[:, : o + 1]
+    lv = [r[~np.isnan(r)][-12:] for r in Z]
+    ma = np.array([v.mean() if len(v) else 0.0 for v in lv])
+    f = np.empty((Z.shape[0], H))
+    for h in range(1, H + 1):
+        c = o + h - 12 * int(np.ceil(h / 12))
+        v = Z[:, c] if c >= 0 else np.full(Z.shape[0], np.nan)
+        f[:, h - 1] = np.where(np.isnan(v), ma, v)
+    return np.clip(f, 0, None)
+
+
+def assemble(comp: pd.DataFrame, D: Data, org: str, master: pd.DataFrame, policy: dict | None = None) -> pd.DataFrame:
+    """Cheap part: combination, family rescaling, lifecycle and dormant rules, metadata."""
+    from . import hybrid, lifecycle
+    policy = policy or {}
+    O = D.col(org)
+    frame = comp.rename(columns={"fscale": "scale"})
+    comb = hybrid.combine(frame, comp[["lgb_l1", "lgb_tweedie", "lgb_q10", "lgb_q90"]],
+                          policy=policy, keys=D.keys)
+    out = comp[["sid", "h", "c", "y", "cyc_k"]].copy()
     k = D.keys
     for col in ["SKU_ID", "Region", "Family_Code", "Sales_Channel", "Customer_Name", "Powertrain_Application"]:
         out[col] = k[col].to_numpy()[out.sid]
     out["Date"] = [per_str(D.t0 + c) for c in out.c]
     out["origin"] = org
-    cls = intermittency_class(D, O)
-    out["intermittency"] = cls[out.sid]
+    out["intermittency"] = intermittency_class(D, O)[out.sid]
     out["h_bucket"] = h_bucket(out.h.to_numpy())
-    for name, fn in baseline_models().items():
-        F = fn(D, O, HORIZON)
-        out[name] = np.clip(F[out.sid.to_numpy(), out.h.to_numpy() - 1], 0, None)
-    out["lgb_l1"] = comb.lgb_l1.to_numpy()
-    out["lgb_tweedie"] = comb.lgb_tweedie.to_numpy()
+    out["clean"] = D.clean[out.sid.to_numpy(), out.c.to_numpy()]
+    out["dormant"] = comp.dormant.to_numpy() > 0
+    for name in list(baseline_models()) + ["seasonal_naive_shipped"]:
+        out[name] = comp[name].to_numpy()
+    out["lgb_l1"] = comp.lgb_l1.to_numpy()
+    out["lgb_tweedie"] = comp.lgb_tweedie.to_numpy()
     out["lgb_ens_raw"] = comb.point_raw.to_numpy()
     out["anchor"] = comb.anchor.to_numpy()
+    out["hybrid_pre_lifecycle"] = comb.p50_pre_rules.to_numpy()
     out["hybrid"], out["q10"], out["q90"] = comb.p50.to_numpy(), comb.q10.to_numpy(), comb.q90.to_numpy()
     lp = lifecycle.learn(upto=org)
     out = hybrid.apply_lifecycle(out, master, lp, cols=("hybrid", "q10", "q90"))
-    Z = np.where(np.isnan(D.Yt), D.Yf, D.Yt)[:, : O + 1]
+    from .models import history
+    Z = history(D, O)
     out["scale"] = np.nanmean(np.abs(np.diff(Z, axis=1))[:, -36:], axis=1)[out.sid]
-    imp = pd.DataFrame({m: ml.importance(models[m]) for m in ["lgb_l1", "lgb_tweedie"]})
-    imp["origin"] = org
-    # cold starts: series whose first month is after the origin, inside the window
+    return out
+
+
+def cold_starts(D: Data, org: str, lp: dict | None = None) -> pd.DataFrame | None:
+    from . import lifecycle
+    O = D.col(org)
+    lp = lp or lifecycle.learn(upto=org)
     first = D.keys["first"].to_numpy() - D.t0
     cs = np.flatnonzero((first > O) & (first <= O + HORIZON))
-    cold = None
-    if len(cs):
-        kk = D.keys.iloc[cs].copy()
-        months = [per_str(D.t0 + c) for c in range(O + 1, min(O + HORIZON, D.T - 1) + 1)]
-        lf = lifecycle.launch_forecast(kk, months, lp)
-        act = pd.DataFrame([(D.keys.SKU_ID[i], D.keys.Region[i], per_str(D.t0 + c), D.Y[i, c])
-                            for i in cs for c in range(O + 1, min(O + HORIZON, D.T - 1) + 1)
-                            if D.active[i, c] and not np.isnan(D.Y[i, c])],
-                           columns=["SKU_ID", "Region", "Date", "y"])
-        cold = act.merge(lf, on=["SKU_ID", "Region", "Date"], how="left").assign(origin=org)
-        cold = cold.merge(kk[["SKU_ID", "Region", "Launch_Date"]], on=["SKU_ID", "Region"])
-        cold["launched_before_origin"] = cold.Launch_Date <= org
-    return out, imp, cold
+    if not len(cs):
+        return None
+    kk = D.keys.iloc[cs].copy()
+    months = [per_str(D.t0 + c) for c in range(O + 1, min(O + HORIZON, D.T - 1) + 1)]
+    lf = lifecycle.launch_forecast(kk, months, lp)
+    act = pd.DataFrame([(D.keys.SKU_ID[i], D.keys.Region[i], per_str(D.t0 + c), D.Y[i, c], bool(D.clean[i, c]))
+                        for i in cs for c in range(O + 1, min(O + HORIZON, D.T - 1) + 1)
+                        if D.active[i, c] and not np.isnan(D.Y[i, c])],
+                       columns=["SKU_ID", "Region", "Date", "y", "clean"])
+    cold = act.merge(lf, on=["SKU_ID", "Region", "Date"], how="left").assign(origin=org)
+    cold = cold.merge(kk[["SKU_ID", "Region", "Launch_Date"]], on=["SKU_ID", "Region"])
+    cold["launched_before_origin"] = cold.Launch_Date <= org
+    return cold
+
+
+def run_origin(D: Data, frames: pd.DataFrame, org: str, master: pd.DataFrame, policy: dict | None = None):
+    comp, imp = components(D, frames, org)
+    return assemble(comp, D, org, master, policy), imp, cold_starts(D, org)
 
 
 def aggregate_errors(pred: pd.DataFrame, f="hybrid") -> pd.DataFrame:
@@ -277,7 +348,7 @@ def run() -> dict:
     aggc = aggregate_coverage_loo(agg, level_err)
     agg_scores = (agg.groupby(["level"]).apply(lambda g: pd.Series({
         "wape": M.wape(g.y, g.f), "bias": M.bias(g.y, g.f), "n": len(g)})).reset_index())
-    imp = pd.concat(imps).reset_index(names="feature")
+    imp = pd.concat(imps, ignore_index=True)
     pred.to_parquet(OUT / "backtest_predictions.parquet", index=False)
     sc.to_parquet(OUT / "backtest_metrics.parquet", index=False)
     seg.to_parquet(OUT / "backtest_segments.parquet", index=False)
@@ -296,9 +367,13 @@ def run() -> dict:
                              "coverage_80_lognormal_band": float(np.mean((cold.y >= cold.p10) & (cold.y <= cold.p90))),
                              "ratio_q10": q10, "ratio_q90": q90,
                              "coverage_80_ratio_band_in_sample": float(np.mean((cold.y >= lo) & (cold.y <= hi)))}
+    from . import lifecycle
+    rep, rep_sum = lifecycle.replacement_backtest()
+    rep.to_parquet(OUT / "launch_replacement_backtest.parquet", index=False)
+    cal["replacement"] = rep_sum
     with open(OUT / "interval_calibration.json", "w") as fh:
         json.dump(cal, fh, indent=2)
-    allrow = sc[(sc.origin == "all")].set_index("model")
+    allrow = sc[(sc.origin == "all") & (sc.subset == "clean")].set_index("model")
     return {"rows": len(pred), "wape_hybrid": round(allrow.at["hybrid", "wape"], 4),
             "wape_seasonal_naive": round(allrow.at["seasonal_naive", "wape"], 4),
             "coverage_80": round(cal["coverage_80_in_sample"], 3)}
