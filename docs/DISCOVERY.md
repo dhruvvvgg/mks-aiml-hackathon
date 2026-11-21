@@ -162,3 +162,23 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 - Successor launches do not conserve the predecessor's volume (successor mean in months 6-17 after
   launch / predecessor mean in the 12 months before, summed over regions, ranged 0.51-1.69 across
   the six past replacements), and customers mostly do not carry over. Launch shapes are learned, but the level transfer is uncertain.
+
+## 10. Generator rules (sprint 3)
+
+A study of the data as a generator (`src/celeris/generative.py` docstring; scratch evidence in the
+sprint 3 experiment notes) found these regularities, now modelled explicitly:
+
+- **Order slots are deterministic.** Expected slots from the (period, mask) pattern carry an order
+  about 97% of the time; other months almost never do.
+- **Closure months.** 724 of 2,297 monthly series have the same calendar month at zero in at least
+  80% of years (independent check). The month depends on region: Europe August, North America July,
+  and a few fixed months in the other regions. The following month carries a catch-up of about 1.3x.
+  This is what the regional "holiday effects" in section 7 measure: not every customer dips, a third
+  close completely.
+- **Order size scales with the months an order covers.** Monthly-equivalent volume is the same for
+  monthly, bimonthly and quarterly customers.
+- **Noise is multiplicative and close to independent month to month**, with more relative noise at
+  low volumes.
+- **Levels are near-stationary around a common path**, so a 24-month level window beats 12 months.
+- **EV and ICE.** EV demand grew with launches and then plateaued from 2024 (EV same-store growth over
+  the 12 months to 2026-10: -3.7%); ICE declines a few percent a year.

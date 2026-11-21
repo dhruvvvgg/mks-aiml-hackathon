@@ -196,6 +196,40 @@ Where the final model is weak (generated tables, clean subset):
   2024-04 (0.267 vs 0.269).
 - Level: the final model inherits the cycle model's level error, -4.2% to +5.3% by origin.
 
+## 6b. Sprint 3: the final model is an ensemble
+
+The final forecast is the equal-weight average of two different models, each rescaled so its
+19-month family totals equal the cycle model's flat level:
+
+1. the LightGBM hybrid above (global shape model, sections 5-6);
+2. a customer-level generative model (`generative.py`) that encodes the rules found in the data
+   (docs/DISCOVERY.md section 10): the current order pattern and slots, a habitual closure month per
+   series with next-month catch-up, order size proportional to the months an order covers, a level
+   from a 24-month window of normalised orders, one seasonal shape per region, a damped powertrain
+   trend and multiplicative noise; 300 simulated paths per series, mean used for P50. Its free
+   parameters were chosen on the three early origins only.
+
+Lifecycle and lost-account rules apply on top; P10 / P90 are the average of the two models' quantiles,
+calibrated per order-pattern group. Scorecard (docs/generated/SCORECARD.md), clean subset:
+
+| | LightGBM hybrid (sprint 2) | generative | ensemble (final) |
+|---|---|---|---|
+| row WAPE | 0.282 | 0.280 | 0.276 |
+| bias | -0.2% | -0.2% | -0.2% |
+| SKU 19-month WAPE | 0.138 | 0.133 | 0.130 |
+| monthly company-total WAPE | 0.054 | 0.055 | 0.054 |
+| per-origin WAPE spread | 0.024 | 0.018 | 0.017 |
+| late-window WAPE (2024-10, 2025-03) | 0.287 | 0.278 | 0.278 |
+| order-timing balanced accuracy | 0.961 | 0.920 | 0.912 |
+
+The ensemble is better at all five origins. Alternatives tested and rejected in sprint 3 (two-part
+model, temporal aggregation, TSB / IMAPA, segment-weighted ensembles, extra features, reconciliation,
+level models) are in docs/DECISIONS.md D43-D52.
+
+EV regime switch (D46): when EV same-store growth over the 12 months before the origin is below +10%,
+the forecast is rescaled per family x (EV / other) to the flat cycle level. It never fires in the
+backtest (EV grew 63% or more before every origin) and fires at the forecast origin (-3.7%).
+
 ## 7. Intervals
 
 - Row level: LightGBM quantile models at 0.10 and 0.90, rescaled by the same family anchor, then

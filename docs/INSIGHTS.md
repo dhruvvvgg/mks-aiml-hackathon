@@ -80,17 +80,17 @@ not shipments, unless stated.
 - EV-only SKUs went from nothing in 2019 to 9.9% of demand in 2025; ICE-only SKUs fell 6.2% a year
   (from 24.1% of demand in 2019 to 13.0%); Universal SKUs grew 4.2% a year and hold 77%.
 - On the same series, 2023 to 2025: EV +80%, ICE -7.3%, Universal +6.3%.
-- The forecast continues this: EV +12.0%, ICE -5.0% and Universal +4.3% against the same months a
-  year earlier, with EV at 10.6% of forecast units.
+- EV demand has stopped growing: same-store EV demand fell 3.7% in the 12 months to October 2026.
+  The forecast therefore holds existing EV parts at their current level; EV is +4.6% against the
+  same months a year earlier (new EV parts still ramping up), ICE -1.3% and Universal +4.6%.
 - Two of the three planned launches are EV parts replacing ICE parts (PMP-020 for PMP-003, PTC-029
   for PTC-005).
 - What it means: capacity and procurement for ICE-only parts should be planned down, and EV parts are
-  where the forecast is least certain (backtest WAPE 0.372 with a +9.4% bias, against 0.27 for ICE
-  and Universal). The EV error changed sign over time: EV was under-forecast by 9-15% in 2023 while it
-  was growing and over-forecast by 23-41% in the 2024-25 windows once EV demand flattened. The
-  model still expects EV growth (+12.0%), while EV demand has been flat since 2024 and the EV
-  adoption index flattens in the window. Planners should treat the EV forecast as an upper case and
-  check it against current orders; all EV parts are on the exception list.
+  where the forecast is least certain (backtest WAPE 0.340 with a +3.1% bias, against 0.27 for ICE
+  and Universal). The EV error changed sign over time: the model under-forecast EV by 15-17% in 2023 while it
+  was growing and over-forecast it by 15-32% in the 2024-25 windows once EV demand flattened. Because
+  EV demand has been flat since 2024, the forecast now holds existing EV parts at their recent level
+  instead of extending the old growth. EV parts stay on the exception list.
 
 ## 6. Accounts lost and products ending
 
@@ -113,14 +113,14 @@ not shipments, unless stated.
 ## 7. Where the forecast can be trusted
 
 - Backtested over five rolling 19-month windows, the final forecast's row-level error (WAPE) is
-  0.282 against 0.364 for repeating last year and 0.500 for a 12-month average. Its overall bias is
+  0.276 against 0.364 for repeating last year and 0.500 for a 12-month average. Its overall bias is
   -0.2%.
-- Monthly company totals are within 5.4% on average (WAPE), family-region-month totals within 8.7%,
-  and each SKU-region's 19-month total within 13.8%, which is the figure that matters for buying.
+- Monthly company totals are within 5.3% on average (WAPE), family-region-month totals within 8.5%,
+  and each SKU-region's 19-month total within 13.0%, which is the figure that matters for buying.
   These numbers count only months whose actuals came straight from the raw data.
-- Best: North America (0.252), Europe (0.257), Asia Pacific (0.267). Weakest: Middle East & Africa
-  (0.365), Latin America (0.307), EV parts (0.372), new launches.
-- The 80% ranges contain 80.8% of actual outcomes in the backtest, and between 80% and 81% in every
+- Best: North America (0.247), Europe (0.249), Asia Pacific (0.261). Weakest: Middle East & Africa
+  (0.352), Latin America (0.303), EV parts (0.340), new launches.
+- The 80% ranges contain 80.9% of actual outcomes in the backtest, and between 80% and 82% in every
   backtest window.
 
 ## 8. Series that need a human
@@ -135,7 +135,7 @@ launches and 2 with very wide ranges (a series can appear under more than one re
 - The forecast is 2.77M units over 19 months (about $2.48B at the assumed prices: 2026 list prices
   plus 4.5% from January 2027 and a further 4.0% from January 2028).
 - Level risk: the backtest level error of the anchor ranged from -4.2% to +5.3% by origin, and the
-  80% range for the first 12 months of the company total is 1.57M to 1.95M units.
+  80% range for the first 12 months of the company total is 1.57M to 1.94M units.
 - Orion Driveline's North American shutdown (July-August 2027) is planned at about half its normal
   volume for those two months (about 3,100 units fewer); the range runs from the 2023 Nexon strike
   outcome (a fifth of normal) to no effect at all. Orion's normal July dip is the same as every
