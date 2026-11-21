@@ -12,7 +12,7 @@ come from those tables and from `outputs/*.json`. Decisions are logged in `docs/
 |---|---|---|
 | clean | `clean.py` | `data/clean/*.parquet`, `outputs/audit_log.parquet`, `outputs/data_quality_report.json` |
 | anomalies | `anomalies.py`, `cycles.py` | unconstrained demand panel, order cycles, event effects, anomaly register |
-| drivers | `drivers.py`, `price_effects.py` | macro lead-lag tables, EV shift, price pull-forward with placebo tests |
+| drivers | `drivers.py`, `price_effects.py` | macro lead-lag tables, EV shift (`drivers.py`); price-rise effect with placebo tests (`price_effects.py`, the only source; `price_pullforward.parquet` is a view of it) |
 | level | `level_test.py` | out-of-sample test of family level models, window level errors |
 | backtest | `backtest.py`, `features.py`, `ml.py`, `hybrid.py`, `lifecycle.py` | rolling-origin predictions (all and clean subsets), segments, interval calibration, launch backtests |
 | ablation | `ablation.py` | `outputs/ablation.parquet`, one piece added per step |
@@ -288,8 +288,8 @@ and the total (0) and between the rows and the total (0).
 - Price increases (+4.5% in 2027, +4.0% in 2028): no early-buying adjustment. `price_effects.py`
   measures December and January excess for every increase against placebo months: the six
   unannounced 2-5% increases are all inside the noise (pooled 2024-2026 December excess -1.3%,
-  95% CI -4.8% to +2.3%); only the announced 9% increase of 2023 moved demand (+19.7% in December,
-  -11.1% in January, concentrated in distributors and aftermarket, a timing shift with no net
+  95% CI -4.8% to +2.3%); only the announced 9% increase of 2023 moved demand (+19.1% in December,
+  -12.9% in January, both as percent change = exp(log excess) - 1, concentrated in distributors and aftermarket, a timing shift with no net
   gain). An uplift proportional to the increase is ruled out by the data.
 - Lost accounts (16 series): P50 zero. Across 155 origin-series cases none resumed within 19
   months; a decayed or probability-weighted level would only have added error. P90 shows the

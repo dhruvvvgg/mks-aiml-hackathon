@@ -51,8 +51,8 @@ not shipments, unless stated.
   0.43-0.48 of normal, with a 8-21% pre-build in July. Lunar New Year cuts Asia Pacific demand to
   0.59-0.92 of normal depending on how much of the holiday falls inside the month.
 - Price increases: early buying happened once, and only as a timing shift. Before the announced 9%
-  increase of January 2023, December 2022 demand was 19.7% above a typical December and January 2023
-  11.1% below, with no net gain over the two months (`outputs/insights.json` price_pullforward). It came almost
+  increase of January 2023, December 2022 demand was 19.1% above a normal December (percent change) and January 2023
+  12.9% below, with no net gain over the two months (`outputs/price_effects*.parquet`, same values in `outputs/insights.json` price_pullforward). It came almost
   entirely from Tier-1 distributors and the aftermarket; direct OEM and export customers did not
   move. The six unannounced 2-5% increases left no trace beyond normal month-to-month noise: the
   2024-2026 Decembers together were -1.3% against typical (95% range -4.8% to +2.3%). The coming

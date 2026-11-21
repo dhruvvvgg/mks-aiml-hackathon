@@ -60,13 +60,38 @@ def _increases(events: pd.DataFrame):
     pc["year"] = pc.Start_Month.astype(str).str[:4].astype(int)
     pc = pc[pc.year.isin(YEARS)].drop_duplicates("year").set_index("year")
     inc = {int(y): float(p) for y, p in pc.Pct.items()}
+    ids = {int(y): str(i) for y, i in pc.Event_ID.items()}
     ann = ev[ev.Event_Type == "Announcement"].copy()
     ann = ann[ann.Description.str.contains("price increase")]
     announced = set()
     for r in ann.itertuples():
         y = int(str(r.Start_Month)[:4]) + (1 if int(str(r.Start_Month)[5:7]) >= 7 else 0)
         announced.add(y)
-    return inc, announced
+    return inc, announced, ids
+
+
+def pullforward_view(ov: pd.DataFrame) -> pd.DataFrame:
+    """Compact per-increase view of the canonical December / January excess.
+
+    Kept for the dashboard and insights with the column names of the earlier
+    drivers.py table. Every value is taken from price_effects_overall; nothing is
+    estimated separately. The excess is the log ratio against the same calendar
+    month's normal level (median over years), so *_ratio = exp(excess) is the
+    month relative to its normal level and *_pct = exp(excess) - 1 is the percent change
+    (the number to quote).
+    """
+    return pd.DataFrame({
+        "Event_ID": ov.increase_event_id.values,
+        "increase_year": ov.increase_year.values,
+        "increase_pct": ov.increase_pct.values,
+        "announced_early": ov.announced.values.astype(bool),
+        "dec_ratio": np.exp(ov.dec_excess.values),
+        "jan_ratio": np.exp(ov.jan_excess.values),
+        "dec_excess_vs_typical": ov.dec_excess.values,
+        "jan_excess_vs_typical": ov.jan_excess.values,
+        "dec_excess_pct": np.expm1(ov.dec_excess.values),
+        "jan_excess_pct": np.expm1(ov.jan_excess.values),
+    })
 
 
 class _Panel:
@@ -172,7 +197,7 @@ def run() -> dict:
     d = pd.read_parquet(CLEAN / "demand_panel.parquet",
                         columns=KEY + ["Date", "Family_Code", "demand"])
     events = pd.read_parquet(CLEAN / "events_clean.parquet")
-    INC, announced = _increases(events)
+    INC, announced, EVID = _increases(events)
     P = _Panel(d)
     S, N, T, mo = P.S, P.N, P.T, P.mo
     A1 = P.build([0], [-3, -2, 2, 3])
@@ -223,6 +248,7 @@ def run() -> dict:
         c = cells[("Overall", "All", y)]
         ov_rows.append(dict(
             increase_year=y, increase_pct=INC[y], announced=y in announced,
+            increase_event_id=EVID[y],
             dec_excess=c["dec"], jan_excess=c["jan"],
             dec_p_placebo=_p_up(c["dec"], type_plac["Overall"]["all"]),
             dec_p_placebo_ex_covid=_p_up(c["dec"], type_plac["Overall"]["nocovid"]),
@@ -315,16 +341,18 @@ def run() -> dict:
     j23 = float(ov.loc[ov.increase_year == 2023, "jan_excess"].iloc[0])
     b23 = float(ov.loc[ov.increase_year == 2023, "dec_jan_block_excess"].iloc[0])
     e24 = float(ov.loc[ov.increase_year == 2024, "dec_excess"].iloc[0])
+    pc = np.expm1  # human-facing numbers are percent changes = exp(log excess) - 1
     conclusion = (
-        f"The announced {INC[2023]:.1f}% increase of 2023 produced a December excess of "
-        f"{obs:+.1%} (placebo p={p23:.3f}) followed by a January excess of {j23:+.1%}; the "
-        f"Dec+Jan block excess is {b23:+.1%}, so the volume was shifted in time rather than created. "
+        f"The announced {INC[2023]:.1f}% increase of 2023 produced a December percent change of "
+        f"{pc(obs):+.1%} against the normal December (placebo p={p23:.3f}) followed by a January change of "
+        f"{pc(j23):+.1%}; the Dec+Jan block change is {pc(b23):+.1%}, so the volume was shifted in time "
+        f"rather than created. "
         f"It is an outlier against the other six years (t={t23:.1f}); the data cannot separate "
         f"'announced' from 'large'. For the unannounced {min(INC[y] for y in rec):.1f}-"
-        f"{max(INC[y] for y in rec):.1f}% increases of {rec[0]}-{rec[-1]}, December excess pooled is "
-        f"{m3:+.1%} (95% CI [{pooled['ci95'][0]:+.1%}, {pooled['ci95'][1]:+.1%}]; {rec[0]} alone "
-        f"{e24:+.1%}), so an uplift above about {pooled['ci95'][1]:+.1%} is ruled out and the best "
-        f"estimate is none. Single-year effects below {mde:.1%} cannot be detected."
+        f"{max(INC[y] for y in rec):.1f}% increases of {rec[0]}-{rec[-1]}, the December change pooled is "
+        f"{pooled['mean_dec_excess_pct']:+.1%} (95% CI [{pooled['ci95_pct'][0]:+.1%}, {pooled['ci95_pct'][1]:+.1%}]; "
+        f"{rec[0]} alone {pc(e24):+.1%}), so an uplift above about {pooled['ci95_pct'][1]:+.1%} is ruled out "
+        f"and the best estimate is none. Single-year effects below {pc(mde):.1%} cannot be detected."
     )
 
     result = {
@@ -336,10 +364,14 @@ def run() -> dict:
         "increase_pct": {str(k): v for k, v in INC.items()},
         "announced_years": sorted(announced),
         "conclusion": conclusion,
+        "year_2023": {"dec_excess": obs, "jan_excess": j23, "block_excess": b23,
+                      "dec_excess_pct": float(pc(obs)), "jan_excess_pct": float(pc(j23)),
+                      "block_excess_pct": float(pc(b23))},
     }
 
     OUT.mkdir(parents=True, exist_ok=True)
     ov.to_parquet(OUT / "price_effects_overall.parquet", index=False)
+    pullforward_view(ov).to_parquet(OUT / "price_pullforward.parquet", index=False)
     seg.to_parquet(OUT / "price_effects_segments.parquet", index=False)
     with open(OUT / "price_effects.json", "w") as f:
         json.dump(result, f, indent=2, default=float)

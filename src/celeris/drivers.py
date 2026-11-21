@@ -1,11 +1,12 @@
-"""Demand drivers: macro lead-lag, stability of the lag structure, EV shift, price pull-forward.
+"""Demand drivers: macro lead-lag, stability of the lag structure, EV shift.
 
 Outputs
 - outputs/leadlag_long.parquet  : family x indicator x lag x period correlation (heatmap input)
 - outputs/leadlag_table.parquet : best lag per family and indicator, full period and two halves
 - outputs/ev_shift.parquet      : yearly demand by powertrain application and family
-- outputs/price_pullforward.parquet : December / January effect per price increase
 - outputs/drivers_summary.json
+
+The January price-increase effect is NOT computed here; see price_effects.py (single source).
 """
 from __future__ import annotations
 
@@ -125,54 +126,24 @@ def ev_shift(p: pd.DataFrame, m: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return fam, summary
 
 
-def price_pullforward(p: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
-    """December and January demand vs the surrounding months (Oct-Nov, Feb-Mar), per year.
-
-    ratio_dec = Dec / mean(Oct, Nov, Feb, Mar); likewise for Jan. Compared with the size of the
-    January price increase to test early buying.
-    """
-    tot = p[p.demand.notna() & (p.Family_Code != "ELA")].groupby("Date").demand.sum()
-    pc = events[(events.Event_Type == "Price Change") & (events.Start_Month.str[5:] == "01")]
-    rows = []
-    for e in pc.itertuples(index=False):
-        y = int(e.Start_Month[:4])
-        ref = [f"{y - 1}-10", f"{y - 1}-11", f"{y}-02", f"{y}-03"]
-        if not all(r in tot.index for r in ref) or f"{y - 1}-12" not in tot.index:
-            continue
-        base = tot[ref].mean()
-        rows.append({"Event_ID": e.Event_ID, "increase_year": y, "increase_pct": e.Pct,
-                     "announced_early": bool(((events.Event_Type == "Announcement") &
-                                              (events.Start_Month.str[:4] == str(y - 1))).any()),
-                     "dec_ratio": float(tot[f"{y - 1}-12"] / base), "jan_ratio": float(tot[f"{y}-01"] / base)})
-    r = pd.DataFrame(rows)
-    # typical Dec/Jan ratio (seasonal) estimated from the years with small increases
-    small = r[r.increase_pct <= 5]
-    r["dec_excess_vs_typical"] = r.dec_ratio / small.dec_ratio.median() - 1
-    r["jan_excess_vs_typical"] = r.jan_ratio / small.jan_ratio.median() - 1
-    return r
-
-
 def run() -> dict:
     p = pd.read_parquet(CLEAN / "demand_panel.parquet")
     m = pd.read_parquet(CLEAN / "macro_clean.parquet")
-    events = pd.read_parquet(CLEAN / "events_clean.parquet")
     g = family_growth(p)
     ind = indicator_changes(m)
     ll = lead_lag(g, ind)
     bt = best_lags(ll)
     fam_ev, ev_sum = ev_shift(p, m)
-    pf = price_pullforward(p, events)
     ll.to_parquet(OUT / "leadlag_long.parquet", index=False)
     bt.to_parquet(OUT / "leadlag_table.parquet", index=False)
     fam_ev.to_parquet(OUT / "ev_shift.parquet", index=False)
-    pf.to_parquet(OUT / "price_pullforward.parquet", index=False)
     g.reset_index(names="Date").to_parquet(OUT / "family_growth.parquet", index=False)
     top = (bt.assign(a=bt.corr_full.abs()).sort_values("a", ascending=False)
            .groupby("Family_Code").head(1)[["Family_Code", "indicator", "lag_full", "corr_full",
                                             "lag_first_half", "lag_second_half", "stable"]])
     summary = {"top_indicator_by_family": top.to_dict(orient="records"),
                "stable_pairs": int(bt.stable.sum()), "pairs": int(len(bt)),
-               "ev": ev_sum, "price_pullforward": pf.to_dict(orient="records")}
+               "ev": ev_sum}
     with open(OUT / "drivers_summary.json", "w") as fh:
         json.dump(summary, fh, indent=2, default=float)
     return {"leadlag_rows": len(ll), "stable_pairs": int(bt.stable.sum()), "pairs": len(bt)}

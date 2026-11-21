@@ -125,9 +125,9 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 - No visible effect: Red Sea export disruption (0.97), catalogue rebrand, trade fair, CRM
   upgrade, dealer conference. The month a new APAC sales director was appointed (EV-035) shows
   +15%; it is kept as recorded and not modelled, since one month gives no basis for a lasting effect.
-- Price increases: December demand is +19.7% above the typical December only before the
-  announced 9% increase of 2023 (with January -11.1%). Before the 2.0-5.0% increases the
-  December excess is within -5% to +3%. The forecast window has +4.5% (2027) and +4.0% (2028):
+- Price increases: December demand is +19.1% (percent change) above the normal December only before the
+  announced 9% increase of 2023 (with January -12.9%). Before the 2.0-5.0% increases the
+  December excess is within -6.6% to +2.7%. The forecast window has +4.5% (2027) and +4.0% (2028):
   no early-buying uplift is expected from the evidence.
 
 ## 8. Macro indicators and the EV shift

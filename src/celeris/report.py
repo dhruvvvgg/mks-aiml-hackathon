@@ -129,7 +129,7 @@ SCHEMA_NOTES = {
     "outputs/leadlag_table.parquet": ("Best lag per family x indicator for full, first_half, second_half, ex_covid; stability flag.", {}),
     "outputs/family_growth.parquet": ("Family same-store YoY log growth by month.", {}),
     "outputs/ev_shift.parquet": ("Yearly demand by family and powertrain application, with share in family.", {}),
-    "outputs/price_pullforward.parquet": ("December / January ratios around each January price increase.", {}),
+    "outputs/price_pullforward.parquet": ("December / January excess (log, and percent change *_pct) per January price increase; a view of price_effects_overall (same values, written by price_effects.py).", {}),
     "outputs/drivers_summary.json": ("Top indicator per family, EV-shift numbers, pull-forward table.", {}),
     "outputs/backtest_predictions.parquet": (
         "Every backtest row: origin, series, month, actual and the forecast of every model.",

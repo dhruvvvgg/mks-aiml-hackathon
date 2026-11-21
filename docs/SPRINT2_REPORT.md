@@ -115,8 +115,9 @@ they are business rule 5 and because the lost-account rule has its own backtest 
    - December and January excess was measured for every increase 2020-2026, overall and by
      family, region, channel and customer, against placebo months and same-size random groups.
    - The six unannounced 2-5% increases are all inside the noise. Pooled 2024-2026 December excess
-     is -1.3% (95% CI -4.8% to +2.3%); the minimum detectable single-year effect is 5.3%.
-   - The announced 9% increase of 2023 gave +17.5% in December (p 0.027) and -13.8% in January.
+     is -1.3% (95% CI -4.8% to +2.3%); the minimum detectable single-year effect is 5.4%.
+   - The announced 9% increase of 2023 gave a +19.1% percent change in December (p 0.027) and -12.9% in January.
+     This is the only estimate of the effect: `drivers.py` no longer computes its own (D53).
      This was a timing shift with no net gain, concentrated in Tier-1 distributors and the
      aftermarket.
    - Zero kept for +4.5% and +4.0% (D32).

@@ -25,7 +25,8 @@ def run() -> dict:
     stock = pd.read_parquet(CLEAN / "stockouts_clean.parquet")
     val = json.load(open(OUT / "unconstrained_validation.json"))
     eff = pd.read_parquet(OUT / "event_effects.parquet").set_index("Event_ID")
-    pf = pd.read_parquet(OUT / "price_pullforward.parquet")
+    pe_ov = pd.read_parquet(OUT / "price_effects_overall.parquet")
+    pe = json.load(open(OUT / "price_effects.json"))
     drv = json.load(open(OUT / "drivers_summary.json"))
     seg = pd.read_parquet(OUT / "backtest_segments.parquet")
     met = pd.read_parquet(OUT / "backtest_metrics.parquet")
@@ -94,8 +95,12 @@ def run() -> dict:
                      "eu_august_range": [float(eu.effect_ratio.min()), float(eu.effect_ratio.max())],
                      "eu_july_prebuild_range": [float(eu.month_before_ratio.min()), float(eu.month_before_ratio.max())],
                      "lny_range": [float(lny.effect_ratio.min()), float(lny.effect_ratio.max())]}
-    out["price_pullforward"] = pf[["increase_year", "increase_pct", "announced_early", "dec_excess_vs_typical",
-                                   "jan_excess_vs_typical"]].to_dict(orient="records")
+    # price-rise effect: single source is price_effects.py (never the generic event table EV-031)
+    from .price_effects import pullforward_view
+    out["price_pullforward"] = pullforward_view(pe_ov)[
+        ["increase_year", "increase_pct", "announced_early", "dec_excess_vs_typical",
+         "jan_excess_vs_typical", "dec_excess_pct", "jan_excess_pct"]].to_dict(orient="records")
+    out["price_effect_conclusion"] = pe["conclusion"]
 
     # 5. EV
     out["ev"] = drv["ev"]
