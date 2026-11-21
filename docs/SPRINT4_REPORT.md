@@ -144,3 +144,9 @@ All passed (also recorded in `docs/PROGRESS.md`). `make verify` passed on a fres
 - tests and sanity checks;
 - submission validation;
 - the commit-history check.
+
+Number audit status: three full audits covered every doc, and every flagged figure was restated
+from a stored output or removed. A final re-audit of the lines changed by those fixes was cut
+short by a usage limit. It checked about a third of them and found four more figures, now fixed.
+The remaining changed lines were restated by reading stored outputs, but no independent second
+check of them has been completed.

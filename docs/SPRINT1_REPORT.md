@@ -87,12 +87,14 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 
 ## 4. The forecast
 
-- 2.76M units over Nov 2026-May 2028 (2026: 277,084; 2027: 1,747,694; 2028 Jan-May: 739,362),
+- 2.76M units over Nov 2026-May 2028 (rounded point forecasts: 2026: 277,084; 2027: 1,747,694; 2028 Jan-May: 739,362),
   about $2.48B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
-- 3.8% above the same 19 calendar months one year earlier; EV +4.6%, ICE -1.3% (current pipeline).
+- 3.8% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +4.6%,
+  ICE -1.3% (`outputs/insights.json`; current pipeline).
 - Rule 5: 156 rows after EOL are zero; launches are zero before their launch month.
-- North America July 2027 and Europe August 2027 dips present (0.57 and 0.44 of surrounding months);
-  Orion NA at 0.45 of other NA customers during its shutdown (current pipeline).
+- North America July 2027 and Europe August 2027 dips present (about 45% and 58% below the
+  neighbouring months, `outputs/forecast_full.parquet`; current pipeline); the Orion shutdown is
+  applied on top.
 - 441 series on the planner exception list (`outputs/exception_list.parquet`).
 
 ## 5. Open risks
