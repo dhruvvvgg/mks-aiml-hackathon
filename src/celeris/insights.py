@@ -149,6 +149,12 @@ def run() -> dict:
     # exception list
     ex = exceptions(f, p, last)
     ex.to_parquet(OUT / "exception_list.parquet", index=False)
+    hl = exception_headline(ex)
+    hl.to_parquet(OUT / "exception_headline.parquet", index=False)
+    out["exception_headline"] = {"series": int(len(hl)), "units_at_risk": float(hl.units_at_risk.sum()),
+                                 "units_at_risk_all": float(ex.groupby(["SKU_ID", "Region"]).units_at_risk.max().sum()),
+                                 "by_reason": ex.groupby("reason").agg(series=("SKU_ID", "size"),
+                                                                       units_at_risk=("units_at_risk", "sum")).round(0).to_dict("index")}
     out["exceptions"] = {"series": int(ex[["SKU_ID", "Region"]].drop_duplicates().shape[0]),
                          "by_reason": ex.reason.value_counts().to_dict()}
     with open(OUT / "insights.json", "w") as fh:
@@ -164,12 +170,14 @@ def exceptions(f: pd.DataFrame, p: pd.DataFrame, last_cycles: pd.DataFrame) -> p
     width = (g.p90.sum() - g.p10.sum()) / tot.replace(0, np.nan)
     obs = p[p.demand.notna()]
     prev = obs[(obs.Date >= "2025-04")].groupby(["SKU_ID", "Region"]).demand.sum()
+    run_rate = obs[(obs.Date >= "2025-11")].groupby(["SKU_ID", "Region"]).demand.mean()   # last 12 months
     for (sku, reg), v in tot.items():
         x = g.get_group((sku, reg))
         def add(reason, value, detail):
             rows.append({"SKU_ID": sku, "Region": reg, "Family_Code": sku[:3], "Customer_Name": x.Customer_Name.iloc[0],
                          "reason": reason, "value": float(value) if value == value else None, "detail": detail,
-                         "forecast_19m_units": float(v)})
+                         "forecast_19m_units": float(v), "p90_minus_p50_units": float(x.p90.sum() - x.p50.sum()),
+                         "change_vs_run_rate_units": float(v - run_rate.get((sku, reg), 0.0) * len(x))})
         if x.new_launch.any():
             add("new launch, no history", v, "level from family-region launches; backtest WAPE about 0.65")
         if x.dormant.any():
@@ -193,4 +201,24 @@ def exceptions(f: pd.DataFrame, p: pd.DataFrame, last_cycles: pd.DataFrame) -> p
             ratio = v / pv
             if ratio > 1.5 or ratio < 0.6:
                 add("forecast far from last 19 months", ratio, "forecast / actual of Apr-2025..Oct-2026")
-    return pd.DataFrame(rows)
+    ex = pd.DataFrame(rows)
+    # units at risk: the larger of the upside range and the gap to the recent run rate
+    ex["units_at_risk"] = np.maximum(ex.p90_minus_p50_units.abs(), ex.change_vs_run_rate_units.abs())
+    ex["rank"] = ex.groupby(["SKU_ID", "Region"]).units_at_risk.transform("max").rank(ascending=False, method="dense").astype(int)
+    return ex.sort_values(["rank", "reason"]).reset_index(drop=True)
+
+
+HEADLINE_SERIES = 50   # what one planner can review in a week (about 10 a day)
+
+
+def exception_headline(ex: pd.DataFrame) -> pd.DataFrame:
+    """One row per series (reasons joined), the top HEADLINE_SERIES by units at risk, with at least the
+    top 3 of every reason so no category disappears behind the large EV group."""
+    per = (ex.groupby(["SKU_ID", "Region", "Family_Code", "Customer_Name"])
+           .agg(reasons=("reason", lambda r: "; ".join(sorted(set(r)))), units_at_risk=("units_at_risk", "max"),
+                forecast_19m_units=("forecast_19m_units", "first"), rank=("rank", "first")).reset_index()
+           .sort_values("units_at_risk", ascending=False))
+    must = ex.sort_values("units_at_risk", ascending=False).groupby("reason").head(3)[["SKU_ID", "Region"]]
+    top = per.head(HEADLINE_SERIES)
+    extra = per.merge(must.drop_duplicates(), on=["SKU_ID", "Region"])
+    return pd.concat([top, extra]).drop_duplicates(["SKU_ID", "Region"]).sort_values("units_at_risk", ascending=False)

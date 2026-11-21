@@ -693,6 +693,45 @@
     "THM-012": 785.0
   },
   "launch_curve_month6": 0.7872781404430136,
+  "exception_headline": {
+    "series": 56,
+    "units_at_risk": 50665.73993888764,
+    "units_at_risk_all": 175299.25637977614,
+    "by_reason": {
+      "EOL run-down": {
+        "series": 18,
+        "units_at_risk": 11250.0
+      },
+      "EV part: growth regime uncertain": {
+        "series": 334,
+        "units_at_risk": 116798.0
+      },
+      "forecast far from last 19 months": {
+        "series": 10,
+        "units_at_risk": 4532.0
+      },
+      "lost account": {
+        "series": 16,
+        "units_at_risk": 19361.0
+      },
+      "new launch, no history": {
+        "series": 10,
+        "units_at_risk": 3730.0
+      },
+      "no clear ordering pattern": {
+        "series": 15,
+        "units_at_risk": 17472.0
+      },
+      "planned customer shutdown": {
+        "series": 62,
+        "units_at_risk": 25409.0
+      },
+      "wide forecast range": {
+        "series": 2,
+        "units_at_risk": 1321.0
+      }
+    }
+  },
   "exceptions": {
     "series": 439,
     "by_reason": {
