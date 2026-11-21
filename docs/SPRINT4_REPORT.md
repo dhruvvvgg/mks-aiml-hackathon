@@ -28,8 +28,8 @@ cost and fragility instead (`outputs/ev_switch.json`, `outputs/ev_switch_thresho
 - Before every backtest origin growth was +41% or more on any window, so the switch never fired.
 - What a planner should watch: monthly EV same-store growth against a year earlier. If it stays
   above +10% for 6 months, switch the hold off.
-- Correction: sprint 3 quoted +12.0% for the switch-off case. That figure had no stored source and
-  could not be reproduced; the stored value is +8.1%.
+- Correction: sprint 3 quoted an earlier figure for the switch-off case. It had no stored source and
+  could not be reproduced; that figure is withdrawn and the stored value is +8.1%.
 
 ## 2. Order timing in the blended P50 (D55)
 
@@ -57,13 +57,13 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 | Source | Pinball P10 | Pinball P90 | Coverage | P90 cost at 2x / 4x / 9x |
 |---|---|---|---|---|
 | (a) blended quantiles | 0.0518 | 0.0790 | 0.809 | 0.534 / 0.607 / 0.790 |
-| (b) sprint 2 LightGBM hybrid quantiles | 0.0532 | 0.0819 | 0.806 | 0.543 / 0.621 / 0.819 |
+| (b) sprint 2 LightGBM hybrid quantiles | 0.0532 | 0.0819 | 0.806 | 0.542 / 0.621 / 0.819 |
 | (c) blend recalibrated by cycle group x horizon | 0.0519 | 0.0796 | 0.808 | 0.534 / 0.609 / 0.796 |
 
 - The blended quantiles stay the procurement source; P10 <= P50 <= P90 and aggregate ranges still
   come from `forecast_hierarchy`.
 - Correction: sprint 3 reported that P90 planning got costlier at 9x. The sprint 2 column had been
-  scored with the blend's quantiles. Scored with its own, sprint 2 is worse on every measure. The
+  scored with the blend's quantiles. Scored with its own, sprint 2 is worse on pinball and cost at every ratio. The
   scorecard now uses `p10_lgb` / `p90_lgb` for that row, and the sprint 3 report is corrected.
 
 ## 4. Every quoted number traceable
@@ -72,15 +72,19 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
   origin, metric, value, source): two-part model, temporal aggregation and intermittent classics,
   segment ensembles, reconciliation, level models, EV variants, feature additions, generative
   variants and grid, launch leave-one-pair-out, and the discovery statistics.
-- The scripts are in `experiments/`; `make experiments` reruns them all (about 1.5 hours, not part
+- The scripts are in `experiments/`; `make experiments` reruns them all (a long run, not part
   of `make all`). Every row was rerun in this sprint. The feature retrains reproduce the stored
   sprint 3 forecasts exactly.
 - `docs/generated/EXPERIMENTS.md` is generated from those tables by the report stage.
-- Of 47 previously unsourced figures, 43 reproduced. Four did not, and the docs were corrected:
-  - the EV switch-off change (+12.0% -> +8.1%, section 1);
-  - distributors and aftermarket before the 2023 increase: "about a third more" -> +42% and +44%;
+- Every figure that earlier reports quoted without a stored source was rerun and compared with its
+  table (see `docs/generated/EXPERIMENTS.md`). Most reproduced. The ones that did not were corrected
+  in the docs:
+  - the EV switch-off change (the earlier unsourced figure is withdrawn; the stored value is +8.1%,
+    section 1);
+  - distributors and aftermarket before the 2023 increase: the earlier approximate figure is
+    replaced by +42% and +44%;
   - level models (D43): "every growth term was worse on test" holds only at family x region;
-  - temporal aggregation (D49): the aggregation level changes WAPE by 0.006-0.013, not 0.005-0.01.
+  - temporal aggregation (D49): the aggregation level changes WAPE by 0.006 (SES) to 0.013 (mean).
 - The launch leave-one-pair-out selection rule was not stored in sprint 3. It is reconstructed
   (pick the level choice with the lowest WAPE on the other five pairs) and gives the quoted 0.522,
   +12% and six of six folds.
@@ -88,9 +92,9 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 ## 5. One source for the price-rise effect (D53)
 
 - Why the two values differed: `drivers.py` reported a plain ratio over all non-electrical series
-  with its own reference months and "typical" level (Dec +19.7%, Jan -11.1%); `price_effects.py`
-  reported a log excess on matched series with a placebo test (Dec +17.5, Jan -13.8 log points).
-  Same data; different definitions, and mostly different units.
+  with its own reference months and "typical" level; `price_effects.py` reported a log excess on
+  matched series with a placebo test (Dec +17.5, Jan -13.8 log points). Same data; different
+  series, baselines and definitions, and different units (a plain ratio against log points).
 - Decision: the `price_effects.py` estimate is the only one, and it is reported as a percent
   change. December 2022 +19.1% (placebo p 0.027), January 2023 -12.9%, the two months together
   +1.6%. `price_pullforward.parquet`, `insights.json`, D21, D32, `SPRINT2_REPORT.md`,

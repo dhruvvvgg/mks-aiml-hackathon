@@ -76,14 +76,15 @@ EV bias by origin (clean backtest):
 The cause is a regime change: EV grew with launches until 2024 and then plateaued. Things that did
 not work for EV:
 - an EV-only model without trend features (worse);
-- always rescaling EV to its own flat level (costs 0.006 row WAPE over all windows);
+- always rescaling EV to its own flat level (row WAPE rises over all windows: +0.0018 inside the
+  ensemble, 0.2775 against 0.2757, and +0.0060 for the LightGBM hybrid alone);
 - an EV level tied to the adoption index (no stable relation).
 
 What changed is a causal regime switch (D46). If EV same-store growth over the 12 months before the
 origin is below +10%, EV parts are held at the flat cycle level.
 - Before every backtest origin EV grew 63% or more, so the switch never fires there.
 - Before the forecast origin EV fell 3.7%, so it fires: the forecast's EV change against the same
-  months a year earlier goes from +8.1% to +4.6% (corrected in sprint 4; the +12.0% first quoted here had no stored source). The rest is new EV parts ramping up.
+  months a year earlier goes from +8.1% to +4.6% (corrected in sprint 4; the switch-off figure first quoted here had no stored source and is withdrawn). The rest is new EV parts ramping up.
 - This is justified by the regime evidence. It cannot be validated by a backtest, because no
   backtest window had a plateau.
 
@@ -122,10 +123,11 @@ Interval calibration brings coverage from 0.814 to 0.809 (target 0.80).
 - **Level.** Error of -4.2% to +5.3% by window; nothing beat the flat level out of sample.
 - **Order timing.** The ensemble is softer on timing than either model alone. A planner scheduling
   by month should look at P10/P90, not only P50.
-- **Few windows.** Five backtest origins, two of them late. Differences below about 0.002 WAPE
-  are within origin-to-origin noise.
-- **Unchanged from sprint 2.** Launches (WAPE about 0.52-0.65), lost accounts (P50 zero), and the
-  Orion shutdown (one analogue).
+- **Few windows.** Five backtest origins, two of them late. Row WAPE differs by 0.016 between the
+  best and worst origin for the final ensemble, so small differences between candidates are within
+  origin-to-origin noise.
+- **Unchanged from sprint 2.** Launches (leave-one-pair-out WAPE 0.522 for replacements, 0.648 across all
+  cold starts), lost accounts (P50 zero), and the Orion shutdown (one analogue).
 
 ## 7. What the dashboard sprint needs
 
@@ -144,7 +146,7 @@ Interval calibration brings coverage from 0.814 to 0.809 (target 0.80).
 
 ## 8. Verification
 
-Results (also in docs/PROGRESS.md): all passed. `make verify` passed at commit 012dc89 with byte-identical outputs; sanity 18/18; the audit found 9 quoted-number mismatches, all fixed. Checks run:
+Results (also in docs/PROGRESS.md): all passed. `make verify` passed at commit 012dc89 with byte-identical outputs; sanity 18/18; the number audit found mismatches, all fixed. Checks run:
 - `make verify` (fresh clone, byte comparison);
 - the full test suite;
 - forecast sanity checks;

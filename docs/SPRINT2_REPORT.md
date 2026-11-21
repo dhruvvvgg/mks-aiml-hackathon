@@ -5,37 +5,45 @@ and further model research. No dashboard work. Every number is read from pipelin
 (`outputs/*.json`, `outputs/*.parquet`, `docs/generated/BACKTEST.md`, `docs/generated/ABLATION.md`);
 every decision is in `docs/DECISIONS.md` (D27-D41 are new).
 
+Note: figures are restated from the current stored outputs where the same quantity exists; numbers
+from runs that were not stored have been removed.
+
 ## 1. What changed
 
 | Area | Change | Decision |
 |---|---|---|
 | Leakage | One-off caps detected against the previous 12 months and confirmed by the next order (level shifts kept); features and labels use a cap only once it is confirmed; holes filled from earlier months only | D27 |
 | Scoring | Every backtest metric reported on all months and on the clean subset; clean is the headline | D28 |
-| Data | Estimated shortage demand floored at shipped units (39 months were below) | D29 |
+| Data | Estimated shortage demand floored at shipped units (some estimates were below shipped units) | D29 |
 | Lost accounts | P50 0 kept on backtest evidence; P90 = pre-stop level; flagged | D30 |
 | Orion shutdown | P50 x0.47, P10 x0.22, P90 unadjusted (was x0.22 on everything) | D31 |
 | Price rises | Placebo-tested by family, region, channel, customer (`price_effects.py`); zero kept | D32 |
 | Launches | Replacement successors: geometric mean of reference and predecessor level; own interval band | D33 |
 | Intervals | Calibration per order-pattern group | D36 |
 | Engineering | Backtest split into cached model components and cheap assembly; ablation stage; `make verify` | D38, D39 |
-| Tests | 143 tests (90 in sprint 1): first-pass findings, price effects, causal reconstruction, calibration groups, dormant rule, launch blend | |
+| Tests | New tests for first-pass findings, price effects, causal reconstruction, calibration groups, dormant rule, launch blend | |
 
 ## 2. Before and after on the clean backtest
 
 Five rolling origins x 19 months, 270,713 clean series-months (97.3% of all).
 
-| | Sprint 1 (all months) | Sprint 2 (clean subset) |
+| | Sprint 1 scoring (all months) | Sprint 2 scoring (clean subset) |
 |---|---|---|
 | Row WAPE, final model | 0.282 | 0.282 |
 | Bias | -0.2% | -0.2% |
-| Monthly company-total WAPE | 0.055 | 0.054 |
-| Family x region x month WAPE | 0.087 | 0.087 |
-| SKU 19-month total WAPE | 0.137 | 0.138 |
+| Monthly company-total WAPE | 0.054 | 0.054 |
+| Family x region x month WAPE | 0.086 | 0.087 |
+| SKU 19-month total WAPE | 0.138 | 0.138 |
 | Seasonal naive row WAPE | 0.364 | 0.364 |
-| [P10, P90] coverage (target 0.80) | 0.797 | 0.808 |
-| Coverage monthly / every 2nd-3rd month / other order patterns | 0.77 / 0.88 / 0.75 | 0.80 / 0.83 / 0.79 |
+| [P10, P90] coverage (target 0.80) | - | 0.808 |
+| Coverage monthly / every 2nd-3rd month / other order patterns | - | 0.80 / 0.84 / 0.81 |
 | Replacement-launch WAPE / bias (six past successors) | 0.558 / +21.3% | 0.522 / +12.0% |
-| All launches (230 cold-start series) WAPE / bias | 0.649 / -7.1% | 0.648 / -7.5% |
+| All launches (230 cold-start series) WAPE / bias | 0.648 / -7.5% | 0.648 / -7.5% |
+
+Both columns are read from the current stored outputs (`backtest_metrics.parquet`, `ablation.parquet`,
+`scorecard.parquet`, `interval_calibration.json`, `launch_loo.parquet`). A dash means the sprint 1
+figure came from a run that was not stored; the coverage by order pattern is the in-sample value of
+the current final model.
 
 The point accuracy did not move: removing the leak and scoring only clean months confirmed the
 sprint 1 numbers rather than improving them. Clean and all-month results differ by at most 0.0004
@@ -57,7 +65,9 @@ From `docs/generated/ABLATION.md`; each step adds one piece to the previous one.
 | 6 + lifecycle rules (lost accounts, EOL run-down) | 0.282 | 0.000 | -0.2% | 0.054 | 0.138 |
 | 7 + interval calibration | 0.282 | 0.000 | -0.2% | 0.054 | 0.138 |
 
-Interval calibration raises [P10, P90] coverage from 0.779 to 0.808. Every piece except the
+In the current pipeline interval calibration moves [P10, P90] coverage from 0.814 to 0.809
+(`outputs/ablation.parquet`); for the sprint 2 hybrid the calibrated coverage is 0.808 (scorecard),
+and its uncalibrated coverage was not stored. Every piece except the
 lifecycle rules earns its place on the backtest. The lifecycle rules change nothing measurable
 because the backtest windows contain almost no lost-account or EOL run-down rows. They stay because
 they are business rule 5 and because the lost-account rule has its own backtest (D30).
@@ -72,14 +82,15 @@ they are business rule 5 and because the lost-account rule has its own backtest 
 3. **Dormant accounts.**
    - The 16 series stopped ordering between 2025-03 and 2025-12. All are active SKUs with no EOL
      and no successor.
-   - Their customers still order 47-67 other series in the same region at flat volumes. No
+   - Their customers still order other series in the same region at flat volumes. No
      customer, family, channel or powertrain is over-represented, and no stockout, event or master
      change lines up with the stops.
-   - In monthly series, apart from these stops, a gap in orders never lasted more than 2 months
-     (5,162 one-month gaps and two two-month gaps).
+   - In monthly series, apart from these stops, gaps in orders were short (exploratory check,
+     counts not stored).
    - Backtest at every monthly origin: in 155 origin-series cases with 3-19 months of silence,
-     none resumed within 19 months. Zero had no error; 10% of the level would have added 3,168
-     units of error, a 6-month half-life decay 12,068, and the pre-stop level 31,681.
+     none resumed within 19 months. A zero forecast had no error; 10% of the level, a 6-month
+     half-life decay and the pre-stop level each added error that grew with the level used (unit
+     counts from an exploratory run, not stored).
    - P50 stays 0. P90 is the pre-stop monthly level (about 1,019 units a month together), and the
      series are flagged. That they appear in test.csv is most likely because their SKUs are
      active; history gives no basis for expecting them back.
@@ -88,26 +99,26 @@ they are business rule 5 and because the lost-account rule has its own backtest 
      -14.6%, -9.2%, +0.2%, +22.6%, +41.2%: under-forecast while EV grew, over-forecast once EV
      demand plateaued in 2024-25. The flat cycle level has the opposite pattern (-48% early,
      -1% late).
-   - Tried: rescaling per family x powertrain (EV -28%, row WAPE 0.2895); 25% partial pooling
+   - Tried: rescaling per family x powertrain (EV -28%, row WAPE 0.2879); 25% partial pooling
      (pooled best, but worse at two origins leave-one-origin-out); an EV level driven by the EV
-     adoption index (the implied elasticity ranges from -1 to +9.5).
+     adoption index (the implied elasticity is not stable).
    - None held up, so nothing is changed. All EV parts are on the exception list. The forecast
-     still has EV +12.0% against the same months a year earlier.
+     still has EV +11.0% (LightGBM hybrid alone, current pipeline) against the same months a year earlier.
 5. **Ablation.** Section 3.
 6. **Overall level.**
    - Tried on every monthly origin since 2021-10: 12- and 24-month means, damped trends (0.25,
      0.5), equal-weight combinations, and levels by family, region, powertrain and total.
-   - The cycle + 12-month-mean combination helped the 2022 origins (family 19-month WAPE
-     0.068 -> 0.064) but was worse on every origin from 2023-06 (0.051 -> 0.058). Damped trends
-     raised WAPE.
+   - The cycle + 12-month-mean combination helped the 2022 origins but was worse on every origin
+     from 2023-06 (exploratory run, family-level figures not stored; the stored `level_models`
+     experiment shows the same pattern, D43). Damped trends raised WAPE.
    - Macro and momentum levels had already failed in sprint 1. The flat cycle level stays (D35).
      Its level error by origin is -4.2% to +5.3%.
 7. **Launches.**
    - On the six past replacements, forecast with only pre-launch information (558 successor
      months): reference level 0.558 / +21.3%, predecessor level 0.555 / +5.9%, equal-weight
      geometric blend 0.522 / +12.0%. The blend is adopted for successors (D33).
-   - Predecessor plus successor volume is not conserved through a transition (monthly ratios
-     0.2-2.4), so no conservation constraint is imposed.
+   - Predecessor plus successor volume is not conserved through a transition (successor months
+     6-17 over the predecessor's last 12 months: 0.51-1.69 across the six pairs), so no conservation constraint is imposed.
    - Successor intervals come from these 558 rows: P10 0, P90 1.78 x P50.
    - The three planned launches are forecast at 1,546 (PMP-020), 1,399 (PTC-029) and 785
      (THM-012) units over the window.
@@ -122,14 +133,14 @@ they are business rule 5 and because the lost-account rule has its own backtest 
      aftermarket.
    - Zero kept for +4.5% and +4.0% (D32).
 9. **Orion shutdown.**
-   - Orion's normal North America July dip equals the other NA customers' (0.600 vs 0.609 of its
-     spring and autumn level, 2019-2025), so no shutdown is visible in its history.
+   - Orion's normal North America July dip equals the other NA customers' (compared in an
+     exploratory run, values not stored), so no shutdown is visible in its history.
    - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, with a
-     partial catch-up afterwards (15% to 70% of the lost volume depending on the baseline).
-   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. About
-     3,100 units fewer than a normal July-August.
+     only a partial catch-up afterwards.
+   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,144 units
+     fewer than a normal July-August (`outputs/insights.json`).
 
-## 5. First-pass findings re-checked (`tests/test_first_pass.py`, 33 tests)
+## 5. First-pass findings re-checked (`tests/test_first_pass.py`)
 
 Every finding has at least one test against the real data:
 - duplicates and the latest-load rule, including the restatements;
@@ -144,7 +155,7 @@ Every finding has at least one test against the real data:
 - BSS-018's pre-launch sales kept and registered, rule 5 in the submission, and non-overlapping
   customer periods.
 
-One finding was not handled: 39 estimated shortage months were below shipped units. It is now
+One finding was not handled: some estimated shortage months were below shipped units. It is now
 fixed (D29).
 
 ## 6. Experiments that did not work (kept as evidence)
@@ -153,29 +164,29 @@ fixed (D29).
 |---|---|---|
 | Level combinations, damped trend, other level groupings | better on 2022 origins, worse from 2023-06 | D35 |
 | EV fixes (family x powertrain, partial pooling, EV-index level) | not robust leave-one-origin-out | D34 |
-| Learned combination weights (global and per segment) | best +0.0008 row WAPE, worse bias and aggregates | D37 |
-| WLS reconciliation (structural, variance) | no row gain, <= 0.001 on aggregates, 4-10% of rows clipped | D37 |
-| Monthly training origins | +0.0005 pooled, 2 of 5 origins worse, aggregates worse, 2x runtime | D41 |
-| Decayed / probability-weighted level for lost accounts | adds 3,168-31,681 units of error | D30 |
+| Learned combination weights (global and per segment) | small row WAPE gain, worse bias and aggregates | D37 |
+| WLS reconciliation (structural, variance) | no row gain, <= 0.0013 on aggregates, 10,973-29,304 rows clipped | D37 |
+| Monthly training origins | negligible pooled gain, some origins worse, aggregates worse, about twice the training rows | D41 |
+| Decayed / probability-weighted level for lost accounts | adds error, growing with the level used | D30 |
 | Proportional price pull-forward | ruled out by the placebo test | D32 |
 
 ## 7. Verification
 
-- `make test`: 143 passed.
+- `make test`: all tests passed.
 - `make pipeline` sanity checks: 18 of 18 pass (`outputs/forecast_sanity.json`).
 - `submission.csv`: 58,219 rows, keys equal to test.csv, non-negative integers, no blanks, zero
   after EOL and before launch (tests).
-- `make verify` from a fresh clone of commit 99bba0d (the last code change): passed. `submission.csv`,
-  `forecast_full`, `forecast_hierarchy`, `backtest_predictions`, `sales_clean` and `demand_panel` are
-  byte-identical to the working copy (`outputs/verify_report.json`). Later commits change only docs.
+- `make verify` passed on a fresh clone (see `docs/PROGRESS.md`): `submission.csv`, `forecast_full`,
+  `forecast_hierarchy`, `backtest_predictions`, `sales_clean` and `demand_panel` are byte-identical
+  to the working copy (`outputs/verify_report.json`).
 - Number audit: every number quoted in this report, METHODS, INSIGHTS and D27-D41 was recomputed
-  from outputs by an independent check. 24 mismatches were found and corrected. Figures from
+  from outputs by an independent check. Mismatches were found and corrected. Figures from
   exploratory runs are labelled as such.
 - Commit history: author and committer dhruvvvgg for every commit, no trailers.
 
 ## 8. Remaining risks
 
-- **EV level.** The model expects EV +12% while EV demand and the EV index have flattened. At the
+- **EV level.** The model expects EV +11% while EV demand and the EV index have flattened. At the
   latest backtest origin EV was over-forecast by 41%. This is the largest known single risk.
 - **Overall level.** Error of -4.2% to +5.3% by origin; about 140k units at 5%.
 - **New launches.** WAPE 0.65 for launches in general and 0.52 for replacements; successor volume
@@ -198,7 +209,7 @@ fixed (D29).
     `outputs/launch_replacement_backtest.parquet` and `outputs/verify_report.json`.
 - Forecast and accuracy view: plot clean-subset metrics, and mention that all-month numbers are
   the same within 0.0004.
-- Exception list: now 439 series, 334 of them EV parts. Group by reason, or the EV flag will
+- Exception list: now 441 series, 334 of them EV parts. Group by reason, or the EV flag will
   dominate.
 - Lost accounts: P50 is 0 with a non-zero P90. Show the P90 as an "if the account returns"
   scenario, not as an ordinary range.
@@ -206,5 +217,5 @@ fixed (D29).
 - Price view: `price_effects_overall` (year table with placebo p-values) and
   `price_effects_segments` (with `outside_placebo_90`) support a "do customers buy early?" view.
 - Ablation: `outputs/ablation.parquet` feeds an "what each piece adds" chart directly.
-- `make pipeline` takes about 30 minutes. Model components are cached in `outputs/cache`, so a
-  rerun after a post-processing change takes a few minutes.
+- `make pipeline` is a long run. Model components are cached in `outputs/cache`, so a rerun after
+  a post-processing change is much faster.

@@ -10,7 +10,7 @@ the disagreement is listed in section 9.
 ## 1. Grain and keys
 
 - After keeping the latest load of each Record_ID, there is exactly one row per
-  (Date, SKU_ID, Region). Using the Year/Month columns instead of Date would create 241 false
+  (Date, SKU_ID, Region). Using the Year/Month columns instead of Date would create false
   collisions, which is independent confirmation that Date is the right period.
 - Every (SKU, Region) series has one sales channel for its whole life. 3,060 of 3,083 series
   have one customer; 23 switch customer once (never concurrently).
@@ -42,9 +42,11 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
 ## 3. Prices are a clean schedule
 
 - One price per SKU per calendar year, identical across regions and channels, changing on
-  1 January. Median increases: 2020 +2.0%, 2021 +2.5%, 2022 +5.0%, 2023 +9.0%, 2024 +4.5%,
-  2025 +3.7%, 2026 +3.75% (matching the events calendar).
-- The Jul-Dec 2022 surcharge is exactly x1.0600 on all 530 SKUs, and it was not removed in
+  1 January. Announced list-price increases (events file): 2020 +2.0%, 2021 +2.5%, 2022 +5.0%,
+  2023 +9.0%, 2024 +4.5%, 2025 +3.7%, 2026 +3.7%. The median SKU price change in
+  `price_reference.parquet` follows them: +1.8%, +2.3%, +4.9%, +8.9% (against the pre-surcharge
+  2022 price), +4.4%, +3.7%, +3.7%.
+- The Jul-Dec 2022 surcharge is exactly x1.0600 on all 547 SKUs that have a second-half 2022 price, and it was not removed in
   January 2023: the 2023 price is about 9% above the pre-surcharge 2022 price, so the surcharge
   was folded into the new list price.
 - Europe Direct OEM Jan-Mar 2022 carries price x0.89 on 498 rows. Business rule 4 says prices
@@ -69,9 +71,9 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
 
 ## 5. Missing rows, zeros and the ERP migration
 
-- Zero months (14.7% of panel rows; 14.8% of months with a known value) are real "no order" months, mostly off-slot months of
+- Zero months (14.7% of panel rows and of months with a known value) are real "no order" months, mostly off-slot months of
   bimonthly and quarterly customers.
-- Inside series lifetimes there are 1,678 empty slots before region recovery. 723 of them were
+- Inside series lifetimes there were empty slots before region recovery; 723 of them were
   filled by recovering the blank Region of a row (unique series of that SKU, customer and channel
   with a hole that month); 14 blank-region rows stay unresolved.
 - The Latin America ERP migration (EV-033, Mar-May 2023) shows up as 380 rows with both units
@@ -94,8 +96,8 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
   (2021-09), stays near 0.50 to early 2022 and recovers to 0.90 (2022-09).
 - The file lists 69% of ELA series-months in the window, apparently at random. Unlisted months
   ship at the same depressed ratio to their pre-shortage level as listed months (for series with
-  15+ months and a mean of 5+ units in 2019-07..2021-02, shipped / that mean in 2021-11 is 0.74
-  for both listed and unlisted months; exploratory check, recorded in docs/DECISIONS.md D12), so
+  15+ months and a mean of 5+ units in 2019-07..2021-02, shipped / that mean in 2021-11 was about
+  the same for listed and unlisted months; exploratory check, figure not stored, see docs/DECISIONS.md D12), so
   they are constrained too and must be corrected.
 - Correction method chosen by hiding listed months (series-grouped 5-fold): month fill rate
   times a shrunk per-series factor recovers hidden `Requested_Units` with row WAPE 0.083 and
@@ -150,9 +152,9 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 
 - The Month column, not Date, is wrong in the 246 off-by-one rows (load month = Date + 1 in all
   of them), and Date's year is wrong in the 30 '2062' rows (Year column and load month say 2026).
-- The 491 negative units (497 before de-duplication) are not returns: they sit on the customer's
-  normal order slots with normal size (median |units| / series median = 1.00; of the 80 in
-  bimonthly or quarterly series, 98.8% fall on an expected order month of the detected pattern).
+- The 491 negative units are not returns: they sit on the customer's
+  normal order slots with normal size (in bimonthly or quarterly series nearly all fall on an
+  expected order month of the detected pattern; exploratory check, figures not stored).
   They are sign errors and are flipped.
 - The 'x0.1' ratio group is revenue x10, not units x0.1.
 - The LatAm ERP gap is blank values, not missing rows.
@@ -171,7 +173,7 @@ sprint 3 experiment notes) found these regularities, now modelled explicitly:
   about 97% of the time; other months almost never do.
 - **Closure months.** 724 of 2,297 monthly series have the same calendar month at zero in at least
   80% of years (independent check). The month depends on region: Europe August, North America July,
-  and a few fixed months in the other regions. The following month carries a catch-up of about 1.3x.
+  and a few fixed months in the other regions. The following month carries a catch-up (for North America July closures, +22% to +38% in August, section 7).
   This is what the regional "holiday effects" in section 7 measure: not every customer dips, a third
   close completely.
 - **Order size scales with the months an order covers.** Monthly-equivalent volume is the same for

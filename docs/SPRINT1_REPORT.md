@@ -5,60 +5,66 @@ backtest harness, models, intervals / hierarchy / lifecycle, submission). No das
 Every number below is read from pipeline outputs (`outputs/*.json`, `outputs/*.parquet`,
 `docs/generated/BACKTEST.md`).
 
+Note: figures are restated from the current stored outputs where the same quantity exists; numbers
+from runs that were not stored have been removed.
+
 ## 1. What was built
 
-`make all` runs the whole chain from the raw CSVs to `submission.csv` and the tests in about 27
-minutes on 4 cores; a fresh clone reproduces it exactly (every backtest prediction and every
+`make all` runs the whole chain from the raw CSVs to `submission.csv` and the tests in one run;
+a fresh clone reproduces it exactly (every backtest prediction and every
 non-launch forecast row identical between two independent runs).
 
 | Stage | Output | Highlights |
 |---|---|---|
 | Cleaning (`clean.py`) | `data/clean/sales_clean.parquet` (244,578 rows, one per Date-SKU-Region), `outputs/data_quality_report.json`, `outputs/audit_log.parquet`, `docs/DATA_QUALITY.md` | 30+ rules, every changed cell audited; five numeric error mechanisms repaired, not deleted; India 2021 units x0.1 found by cross-checking the stockout file |
-| Anomalies (`anomalies.py`, `cycles.py`) | `outputs/anomaly_register.parquet` (23,063 rows, 33 types), `order_cycles`, `dormant_series`, `event_effects`, `data/clean/demand_panel.parquet` | unconstrained demand with a validated stockout correction; ordering cycles and changes; 16 lost accounts; measured effect of every calendar event |
+| Anomalies (`anomalies.py`, `cycles.py`) | `outputs/anomaly_register.parquet` (23,269 rows, 34 types), `order_cycles`, `dormant_series`, `event_effects`, `data/clean/demand_panel.parquet` | unconstrained demand with a validated stockout correction; ordering cycles and changes; 16 lost accounts; measured effect of every calendar event |
 | Drivers (`drivers.py`, `level_test.py`) | `leadlag_long`, `leadlag_table`, `ev_shift`, `price_pullforward`, `level_model_test` | lead-lag by family with sub-period stability; EV shift; pull-forward only for the announced 9% rise; macro does not help the 19-month level out of sample |
-| Backtest (`backtest.py`, `features.py`, `ml.py`, `hybrid.py`) | `backtest_predictions`, `backtest_metrics`, `backtest_segments`, `backtest_aggregate_scores`, `interval_calibration.json`, `docs/generated/BACKTEST.md` | 5 rolling origins x 19 months, 11 models, segments, intervals, cold starts |
+| Backtest (`backtest.py`, `features.py`, `ml.py`, `hybrid.py`) | `backtest_predictions`, `backtest_metrics`, `backtest_segments`, `backtest_aggregate_scores`, `interval_calibration.json`, `docs/generated/BACKTEST.md` | 5 rolling origins x 19 months, baselines and models, segments, intervals, cold starts |
 | Forecast (`forecast.py`, `lifecycle.py`, `sanity.py`, `insights.py`) | `submission.csv`, `outputs/forecast_full.parquet`, `forecast_hierarchy`, `forecast_checks.json`, `forecast_sanity.json`, `insights.json`, `exception_list.parquet` | P10/P50/P90 per row, coherent hierarchy with aggregate ranges, lifecycle and event handling, 18/18 sanity checks |
-| Tests (`tests/`) | 90 tests | every cleaning rule, normalisers, cycles, a leakage test, submission format, lifecycle rules, hierarchy coherence, loader smoke test |
+| Tests (`tests/`) | test suite | every cleaning rule, normalisers, cycles, a leakage test, submission format, lifecycle rules, hierarchy coherence, loader smoke test |
 | Docs | DECISIONS (26 entries), DISCOVERY, DATA_QUALITY, METHODS, INSIGHTS (draft), SCHEMAS, PROGRESS | |
 
 ## 2. Backtest results against baselines
 
 Five origins (2023-04, 2023-10, 2024-04, 2024-10 which mimics the task's October origin, 2025-03),
-19 months each, 278,337 series-months, scored on unconstrained demand.
+19 months each, 278,337 series-months, scored on unconstrained demand. The table is recomputed
+with the current pipeline from `outputs/backtest_metrics.parquet` (all target months); "final hybrid"
+is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
 
 | Model | Row WAPE | Bias | Month-total WAPE | Family x region x month WAPE | SKU 19-month total WAPE | MASE |
 |---|---|---|---|---|---|---|
-| 12-month moving average | 0.500 | -4.0% | 0.081 | 0.136 | 0.157 | 0.889 |
-| seasonal naive | 0.364 | -4.3% | 0.078 | 0.105 | 0.161 | 0.902 |
-| Croston | 0.502 | -5.5% | 0.086 | 0.143 | 0.169 | 0.910 |
-| SBA | 0.502 | -10.2% | 0.115 | 0.162 | 0.176 | 0.918 |
-| TSB | 0.501 | -5.5% | 0.086 | 0.142 | 0.170 | 0.900 |
-| order-cycle model | 0.334 | -0.2% | 0.059 | 0.113 | 0.166 | 0.824 |
-| LightGBM L1 + tweedie (raw) | 0.288 | -1.4% | 0.085 | 0.105 | 0.151 | 0.709 |
-| **final hybrid** | **0.282** | **-0.2%** | **0.055** | **0.087** | **0.137** | **0.691** |
+| 12-month moving average | 0.500 | -4.0% | 0.081 | 0.136 | 0.158 | 0.895 |
+| seasonal naive | 0.364 | -4.3% | 0.078 | 0.106 | 0.162 | 0.908 |
+| Croston | 0.503 | -5.5% | 0.086 | 0.143 | 0.170 | 0.918 |
+| SBA | 0.503 | -10.2% | 0.115 | 0.162 | 0.177 | 0.926 |
+| TSB | 0.501 | -5.5% | 0.086 | 0.143 | 0.171 | 0.908 |
+| order-cycle model | 0.334 | -0.2% | 0.059 | 0.113 | 0.167 | 0.830 |
+| LightGBM L1 + tweedie (raw) | 0.288 | -1.3% | 0.083 | 0.104 | 0.151 | 0.713 |
+| **final hybrid** | **0.282** | **-0.2%** | **0.054** | **0.086** | **0.138** | **0.695** |
 
 - Against seasonal naive (the best simple baseline) the final model is 8.2 WAPE points better per
   row and better in every family, region, channel, customer, powertrain, intermittency class,
   cycle type and horizon in the segment tables.
-- Intervals: calibrated row P10-P90 coverage 0.797 (leave-one-origin-out 0.791-0.807). Aggregate
-  intervals cover 0.81-0.86 leave-one-origin-out at every level.
+- Intervals: calibrated row P10-P90 coverage 0.809 in the current pipeline (leave-one-origin-out 0.80-0.82
+  by origin). Aggregate intervals cover 0.81-0.85 leave-one-origin-out at every level.
 - Hierarchy: bottom-up, coherent by construction; checked to zero difference at every level.
 
 ### Where the models are weak
 
 - **Level.** The final model's level is the order-cycle model's flat level; by origin its bias was
-  +0.8%, -3.8%, -4.2%, +1.0% and +5.4%. Nothing tried predicted the level better (macro path,
+  +0.5%, -3.8%, -4.2%, +1.1% and +5.3%. Nothing tried predicted the level better (macro path,
   momentum: all worse out of sample).
-- **Raw global model drift.** Without anchoring, LightGBM's bias swung from -11.7% to +8.7% by
+- **Raw global model drift.** Without anchoring, LightGBM's bias swung from -11.8% to +8.9% by
   origin; this is why the hybrid exists. At short horizons (1-4 months) the raw model is slightly
-  better than the anchored one (h = 1-3: 0.261 vs 0.266).
-- **Two origins where the hybrid loses on rows**: 2023-04 (raw LightGBM 0.282 vs hybrid 0.286) and
+  better than the anchored one (h = 1-3: 0.262 vs 0.266).
+- **Two origins where the hybrid loses on rows**: 2023-04 (raw LightGBM 0.283 vs hybrid 0.286) and
   2024-04 (0.268 vs 0.269).
-- **Middle East & Africa** (WAPE 0.364), **Latin America** (0.307), **EV SKUs** (0.371, bias +9.4%).
-- **Lumpy and erratic series** (0.38-0.39) and series with no ordering pattern (0.86, 0.3% of volume).
-- **New launches**: 230 cold-start series, WAPE 0.649, bias -7.1%. The P10 of a launch row is 0
+- **Middle East & Africa** (WAPE 0.365), **Latin America** (0.308), **EV SKUs** (0.372, bias +9.5%).
+- **Lumpy and erratic series** (0.375 and 0.384) and series with no ordering pattern (0.86, 0.3% of volume).
+- **New launches**: 230 cold-start series, WAPE 0.648, bias -7.5%. The P10 of a launch row is 0
   because many early months have no order.
-- **One-off orders** (about 5x normal, 359 in history) are not forecast; they appear in actuals as
+- **One-off orders** (about 5x normal; 451 flagged in the current pipeline, median 5.28x the trailing
+  median order) are not forecast; they appear in actuals as
   under-forecasts.
 
 ## 3. Main decisions (full list with evidence in docs/DECISIONS.md)
@@ -81,18 +87,18 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 
 ## 4. The forecast
 
-- 2.76M units over Nov 2026-May 2028 (2026: 277,419; 2027: 1,746,764; 2028 Jan-May: 739,698),
+- 2.76M units over Nov 2026-May 2028 (2026: 277,084; 2027: 1,747,694; 2028 Jan-May: 739,362),
   about $2.48B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
-- 3.8% above the same 19 calendar months one year earlier; EV +12.9%, ICE -4.5%.
+- 3.8% above the same 19 calendar months one year earlier; EV +4.6%, ICE -1.3% (current pipeline).
 - Rule 5: 156 rows after EOL are zero; launches are zero before their launch month.
-- North America July 2027 and Europe August 2027 dips present (0.54 and 0.45 of surrounding months);
-  Orion NA at 0.21 of other NA customers during its shutdown.
-- 118 series on the planner exception list (`outputs/exception_list.parquet`).
+- North America July 2027 and Europe August 2027 dips present (0.57 and 0.44 of surrounding months);
+  Orion NA at 0.45 of other NA customers during its shutdown (current pipeline).
+- 441 series on the planner exception list (`outputs/exception_list.parquet`).
 
 ## 5. Open risks
 
 - **Level risk**: a 5% level error on 2.76M units is about 140k units; the anchor's backtest level
-  error ranged from -4.2% to +5.4%.
+  error ranged from -4.2% to +5.3%.
 - **Lost accounts**: 16 series set to zero on the evidence that none ever resumed; if some are only
   paused, the forecast misses about 1,019 units a month.
 - **New launches and the EV transition**: the least certain part of the portfolio; successors replace
@@ -100,16 +106,15 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 - **Orion shutdown** is based on one analogue (a strike, not a planned retooling); a planned shutdown
   could come with a pre-build the forecast does not include.
 - **Price increases**: no early buying is assumed for +4.5% / +4.0%; if a large increase is announced
-  early, history suggests about +20% in December and -11% in January.
-- **Minor leakage in target reconstruction** (full-history one-off caps and hole imputation, about
-  1,700 values) makes backtest scores very slightly optimistic.
+  early, history suggests about +19% in December and -13% in January.
+- **Minor leakage in target reconstruction** (full-history one-off caps and hole imputation) makes backtest scores very slightly optimistic.
 - **Customer master**: test.csv carries one customer per series; customer switches inside the window
   (23 happened in history) are not anticipated.
 
 ## 6. What the dashboard sprint needs to know
 
 - Read only `data/clean/` and `outputs/`; column definitions are in `docs/SCHEMAS.md`. All months are
-  `YYYY-MM` strings. Regenerate everything with `make pipeline` (about 27 minutes) or individual
+  `YYYY-MM` strings. Regenerate everything with `make pipeline` or individual
   stages; the generated data is committed so the dashboard can start without running it.
 - History views: `data/clean/demand_panel.parquet` (one row per series-month inside each series' life,
   with `Units_Sold` shipped, `demand` unconstrained, `demand_flag`, `month_status`, `cycle_k`,
