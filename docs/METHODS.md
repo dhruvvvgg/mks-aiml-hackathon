@@ -226,8 +226,14 @@ model, temporal aggregation, TSB / IMAPA, segment-weighted ensembles, extra feat
 level models) are in docs/DECISIONS.md D43-D52.
 
 EV regime switch (D46): when EV same-store growth over the 12 months before the origin is below +10%,
-the forecast is rescaled per family x (EV / other) to the flat cycle level. It never fires in the
-backtest (EV grew 63% or more before every origin) and fires at the forecast origin (-3.7%).
+EV parts are rescaled per family to their flat cycle level; ICE and Universal parts are left as
+they are, so family totals fall by the EV reduction (D57). It never fires in the backtest (EV grew
+63% or more before every origin) and fires at the forecast origin (-3.7% over 12 months; it would
+not fire on a 3-month window, +21.7%, and only at a +20% threshold on a 6-month window, +10.8%).
+An earlier version also rescaled ICE and Universal parts to their flat level, which kept every
+family total fixed and only moved units from EV to ICE and Universal parts; on the backtest that
+rescaling made ICE and Universal parts worse at every origin (WAPE 0.2691 -> 0.2733,
+`outputs/ev_switch_family_test.parquet`), so it was dropped.
 
 ## 6c. Why P50 shows small values in months without an order
 

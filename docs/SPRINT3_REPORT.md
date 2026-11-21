@@ -98,7 +98,7 @@ powertrain and total level. The best method on early windows lost on later ones 
   folds: WAPE 0.522, bias +12%. Per pair the bias runs from -17% to +58%. The range is the
   message; nothing was tuned further (D44).
 - **Exception list.** It is ranked by units at risk. The headline is 56 series: the top 50 plus the
-  top 3 of every reason. They cover 30% of all units at risk. The full list of 441 series is kept
+  top 3 of every reason. They cover 30% of all units at risk. The full list of 440 series is kept
   (`outputs/exception_headline.parquet`, `outputs/exception_list.parquet`; D47).
 
 ## 5. Ablation (clean subset, from docs/generated/ABLATION.md)

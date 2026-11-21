@@ -137,7 +137,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
      exploratory run, values not stored), so no shutdown is visible in its history.
    - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, with a
      only a partial catch-up afterwards.
-   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,144 units
+   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,136 units
      fewer than a normal July-August (`outputs/insights.json`).
 
 ## 5. First-pass findings re-checked (`tests/test_first_pass.py`)
@@ -209,7 +209,7 @@ fixed (D29).
     `outputs/launch_replacement_backtest.parquet` and `outputs/verify_report.json`.
 - Forecast and accuracy view: plot clean-subset metrics, and mention that all-month numbers are
   the same within 0.0004.
-- Exception list: now 441 series, 334 of them EV parts. Group by reason, or the EV flag will
+- Exception list: now 440 series, 334 of them EV parts. Group by reason, or the EV flag will
   dominate.
 - Lost accounts: P50 is 0 with a non-zero P90. Show the P90 as an "if the account returns"
   scenario, not as an ordinary range.

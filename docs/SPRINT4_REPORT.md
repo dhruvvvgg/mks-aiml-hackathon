@@ -1,8 +1,9 @@
 # Sprint 4 report: closing the gaps from the sprint 3 review
 
 Scope: five gaps from an outside review of sprint 3, then a dashboard-ready backend. No dashboard,
-app or chart work. The final P50 model is unchanged: row WAPE 0.2757, bias -0.2%, forecast
-2,764,140 units. Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
+app or chart work. The final P50 model's backtest is unchanged: row WAPE 0.2757, bias -0.2%; the
+current forecast is 2,754,902 units (it was 2,764,140 before D57 made the EV switch lower EV parts
+only). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
 outputs named next to it.
 
 ## 1. EV switch: the judgement and its cost (D54)

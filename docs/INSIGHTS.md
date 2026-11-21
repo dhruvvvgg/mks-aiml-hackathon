@@ -84,10 +84,15 @@ not shipments, unless stated.
 - On the same series, 2023 to 2025: EV +80%, ICE -7.3%, Universal +6.3%.
 - EV demand has stopped growing: same-store EV demand fell 3.7% in the 12 months to October 2026.
   The forecast therefore holds existing EV parts at their current level; EV is +4.6% against the
-  same months a year earlier (new EV parts still ramping up), ICE -1.3% and Universal +4.6%.
+  same months a year earlier (new EV parts still ramping up), ICE -1.9% and Universal +4.2%.
+- What the hold does: it lowers EV parts only. EV parts get 275,002 units over 19 months instead of
+  284,255; ICE and Universal parts are unchanged, so the family and company totals fall by the same
+  9,253 units (`outputs/ev_switch_versions.parquet`). An earlier version kept family totals fixed
+  and moved those units onto ICE and Universal parts; it was dropped because pushing ICE and
+  Universal parts to their flat level made them less accurate at every backtest origin (D57).
 - That hold is a judgement, not a backtested rule (no backtest window had an EV plateau). Without it
-  EV would be +8.1% instead of +4.6%: 9,265 more EV units over 19 months (`outputs/ev_switch.json`;
-  both series are in `forecast_full`). The call depends on how growth is measured: over 12 months EV
+  EV would be +8.1% instead of +4.6% against the same months a year earlier (`outputs/ev_switch.json`;
+  both versions are in `forecast_full` and in every `outputs/dashboard/monthly_*` table). The call depends on how growth is measured: over 12 months EV
   fell 3.7%, but the last 3 months were 21.7% above the same months a year earlier. If EV same-store
   growth stays above +10% for the next 6 months, switch the hold off.
 - Two of the three planned launches are EV parts replacing ICE parts (PMP-020 for PMP-003, PTC-029
@@ -132,14 +137,14 @@ not shipments, unless stated.
 
 ## 8. Series that need a human
 
-`outputs/exception_list.parquet` lists 441 series (468 series-reason rows) with the reason and the number behind it: 334 EV
+`outputs/exception_list.parquet` lists 440 series (467 series-reason rows) with the reason and the number behind it: 334 EV
 parts (uncertain growth regime), 62 affected by the Orion shutdown, 18 in EOL run-down, 16 lost
-accounts, 15 with no clear ordering pattern, 11 whose forecast is far from the last 19 months, 10 new
+accounts, 15 with no clear ordering pattern, 10 whose forecast is far from the last 19 months, 10 new
 launches and 2 with very wide ranges (a series can appear under more than one reason).
 
 ## 9. Risk in the forecast window (November 2026 - May 2028)
 
-- The forecast is 2.76M units over 19 months (about $2.48B at the assumed prices: 2026 list prices
+- The forecast is 2.75M units over 19 months (about $2.47B at the assumed prices: 2026 list prices
   plus 4.5% from January 2027 and a further 4.0% from January 2028).
 - Level risk: the backtest level error of the anchor ranged from -4.2% to +5.3% by origin, and the
   80% range for the first 12 months of the company total is 1.57M to 1.94M units.
@@ -147,5 +152,5 @@ launches and 2 with very wide ranges (a series can appear under more than one re
   volume for those two months (about 3,100 units fewer); the range runs from the 2023 Nexon strike
   outcome (a fifth of normal) to no effect at all. Orion's normal July dip is the same as every
   other North American customer's, so nothing in its history shows a shutdown yet.
-- Summer shutdowns in 2027 will cut North American demand in July by about 45% and European demand
-  in August by about 58% against the neighbouring months (`outputs/forecast_full.parquet`); capacity and inbound material should be phased accordingly.
+- Summer shutdowns in 2027 will cut North American demand in July to 0.57 and European demand in
+  August to 0.44 of their April-May / October-November level (`outputs/forecast_sanity.json`); capacity and inbound material should be phased accordingly.
