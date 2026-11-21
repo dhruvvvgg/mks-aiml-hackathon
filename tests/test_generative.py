@@ -22,7 +22,8 @@ def real(D):
 
 def test_output_covers_all_series_and_horizons(D, real):
     _, f = real
-    assert list(f.columns) == ["sid", "h", "mean", "median", "p10", "p90"]
+    assert list(f.columns) == ["sid", "h", "mean", "median", "p10", "p90", "p_order"]
+    assert f.p_order.between(0, 1).all()
     assert len(f) == len(D.keys) * H
     assert set(f.sid) == set(D.keys.sid)
     assert (f.groupby("sid").h.apply(lambda s: s.tolist() == list(range(1, H + 1)))).all()

@@ -217,15 +217,22 @@ def assemble(comp: pd.DataFrame, D: Data, org: str, master: pd.DataFrame, policy
     from . import generative
     gen = generative.generate(D, O, HORIZON, sids=np.unique(comp.sid.to_numpy()))
     dorm = comp.dormant.to_numpy() > 0
+    out["q10_lgb"], out["q90_lgb"] = comb.q10.to_numpy(), comb.q90.to_numpy()   # sprint 2 quantiles
     comb = hybrid.ensemble_with_generative(comb, gen, dorm)
+    out["p_order"] = np.where(dorm, 0.0, comb[["sid", "h"]].merge(gen[["sid", "h", "p_order"]], on=["sid", "h"],
+                                                                  how="left").p_order.fillna(0.0).to_numpy())
+    ev_off = comb.p50.to_numpy()
     comb, ev_switch = hybrid.ev_plateau_rescale(comb, D.keys, hybrid.ev_same_store_growth(D, O), dorm)
     out["hybrid_lgb"] = comb.hybrid_lgb.to_numpy()
     out["generative"] = comb.generative.to_numpy()
     out["ev_plateau_switch"] = ev_switch
+    out["hybrid_ev_switch_off"] = ev_off
     out["hybrid_pre_lifecycle"] = comb.p50.to_numpy()
     out["hybrid"], out["q10"], out["q90"] = comb.p50.to_numpy(), comb.q10.to_numpy(), comb.q90.to_numpy()
     lp = lifecycle.learn(upto=org)
-    out = hybrid.apply_lifecycle(out, master, lp, cols=("hybrid", "q10", "q90"))
+    out = hybrid.apply_lifecycle(out, master, lp, cols=("hybrid", "q10", "q90", "q10_lgb", "q90_lgb",
+                                                         "hybrid_ev_switch_off"))
+    out.loc[out.lifecycle_flag.isin(["eol_zero", "pre_launch_zero"]), "p_order"] = 0.0
     from .models import history
     Z = history(D, O)
     out["scale"] = np.nanmean(np.abs(np.diff(Z, axis=1))[:, -36:], axis=1)[out.sid]
@@ -347,6 +354,10 @@ def run() -> dict:
     cl = pred[pred.clean]
     cal = hybrid.fit_calibration_groups(cl.y, cl.hybrid, cl.q10, cl.q90, cl.cyc_k)
     pred["p10"], pred["p90"] = hybrid.apply_calibration_groups(pred.hybrid, pred.q10, pred.q90, pred.cyc_k, cal)
+    # sprint 2 quantiles (LightGBM hybrid alone), calibrated the same way, for the scorecard
+    cal_lgb = hybrid.fit_calibration_groups(cl.y, cl.hybrid_lgb, cl.q10_lgb, cl.q90_lgb, cl.cyc_k)
+    pred["p10_lgb"], pred["p90_lgb"] = hybrid.apply_calibration_groups(pred.hybrid_lgb, pred.q10_lgb, pred.q90_lgb,
+                                                                       pred.cyc_k, cal_lgb)
     g = hybrid.cycle_group(cl.cyc_k)
     ins = (cl.y >= pred.loc[cl.index, "p10"]) & (cl.y <= pred.loc[cl.index, "p90"])
     cal["coverage_by_group_in_sample"] = {k: float(ins[g == k].mean()) for k in np.unique(g)}

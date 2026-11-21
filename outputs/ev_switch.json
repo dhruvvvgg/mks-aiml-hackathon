@@ -1,0 +1,19 @@
+{
+  "threshold_used": 0.1,
+  "window_used_months": 12,
+  "ev_units_switch_on": 275009.0,
+  "ev_units_switch_off": 284274.0,
+  "ev_units_difference": -9265.0,
+  "ev_prior_window_units": 262878.0,
+  "ev_change_vs_prior_window_switch_on": 0.04614688182350757,
+  "ev_change_vs_prior_window_switch_off": 0.0813913678588547,
+  "forecast_origin_growth_by_window": {
+    "3": 0.21729671623454738,
+    "6": 0.1083172736808724,
+    "12": -0.03729349639574475
+  },
+  "forecast_origin_fires_all_choices": false,
+  "forecast_origin_fires_any_choice": true,
+  "backtest_origins_fire_any_choice": false,
+  "backtest_min_growth": 0.408363374188897
+}

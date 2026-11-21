@@ -85,12 +85,20 @@ def run() -> dict:
                      **_scores(P, "hybrid"), "coverage_80_before": cal_raw, "coverage_80_after": cal})
     a = pd.DataFrame(rows)
     a.to_parquet(OUT / "ablation.parquet", index=False)
+    from . import planning
     from . import scorecard as SC
+    pl = planning.run(pred)
+    t = pl["timing"]
+    early = t[(t.subset == "early") & (t.column != "hybrid")].sort_values("balanced_accuracy", ascending=False)
+    best = early.column.iloc[0]
+    pred["hybrid_reshaped"] = planning.reshape(pred, "hybrid", pred[best].to_numpy() >= 0.5)
     sc = SC.table(pred, {"seasonal naive": ("seasonal_naive", None, None), "order-cycle model": ("cycle", None, None),
                          "LightGBM raw": ("lgb_ens_raw", None, None),
-                         "sprint 2 final (LightGBM hybrid)": ("hybrid_lgb", "q10", "q90"),
+                         "sprint 2 final (LightGBM hybrid)": ("hybrid_lgb", "p10_lgb", "p90_lgb"),
                          "generative model": ("generative", None, None),
-                         "sprint 3 final (ensemble)": ("hybrid", "p10", "p90")})
+                         "sprint 3 final (ensemble)": ("hybrid", "p10", "p90"),
+                         f"ensemble reshaped onto {best} order months": ("hybrid_reshaped", None, None)})
+    sc["timing_source"] = best
     sc.to_parquet(OUT / "scorecard.parquet", index=False)
     c = a[a.subset == "clean"].set_index("step")
     return {"clean_row_wape_first": round(c.row_wape.iloc[0], 4), "clean_row_wape_last": round(c.row_wape.iloc[-1], 4)}

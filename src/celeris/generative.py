@@ -328,6 +328,7 @@ class _Sim:
         rng = np.random.default_rng(seed + o)
         N = n_draws
         mean = np.zeros((n, H)); p10 = np.zeros((n, H)); p50 = np.zeros((n, H)); p90 = np.zeros((n, H))
+        pord = np.zeros((n, H))
         sel = np.ones(n, bool) if sids is None else np.isin(D.keys.sid.to_numpy(), np.asarray(list(sids)))
         for i0 in range(0, n, 400):
             idx = np.arange(i0, min(n, i0 + 400)); m = len(idx)
@@ -344,6 +345,7 @@ class _Sim:
             pz = pz_cell[idx][:, cal_h]
             pocc = np.where(K[idx][:, None] > 0, E * (1 - pz), hit[idx][:, None] * (1 - pz))
             sz = Mx[:, None] * G * S_h[idx] * rp_h[idx] * trend_f[idx] * cu
+            pord[idx] = pocc * live[:, None]
             occ = rng.random((m, N, H)) < pocc[:, None, :]
             z = pool[rng.integers(0, len(pool), (m, N, H))]
             sgi = sig_f[idx][:, None, None]
@@ -358,7 +360,7 @@ class _Sim:
             mean[idx] = draws.mean(1)
             q = np.quantile(draws, [0.1, 0.5, 0.9], axis=1)
             p10[idx], p50[idx], p90[idx] = q[0], q[1], q[2]
-        return mean, p10, p50, p90, sel
+        return mean, p10, p50, p90, sel, pord
 
 
 def D_fam(D: Data) -> np.ndarray:
@@ -369,16 +371,18 @@ def D_fam(D: Data) -> np.ndarray:
 
 def generate(D: Data, o: int, H: int = HORIZON, sids=None, n_draws: int = 300, seed: int = 7,
              params: Params | None = None, **overrides) -> pd.DataFrame:
-    """Simulated forecast for months o+1 .. o+H. Columns: sid, h, mean, median, p10, p90 (units, unrescaled).
+    """Simulated forecast for months o+1 .. o+H. Columns: sid, h, mean, median, p10, p90 (units, unrescaled) and p_order, the
+    model's probability that an order falls in the month (slot probability x not-closed probability).
 
     o is the column index of the origin (D.col('2024-04')); only data with column <= o is used.
     Draws are generated for all series (pooled statistics need them) and `sids` only filters the output, so a
     series' forecast does not depend on which other sids are requested. Parameter overrides, e.g.
     trend_damp=0.25, replace fields of `params` (default DEFAULT)."""
     p = replace(params or DEFAULT, **overrides)
-    mean, p10, p50, p90, sel = _Sim(D, p, H).run(o, n_draws, seed, sids)
+    mean, p10, p50, p90, sel, pord = _Sim(D, p, H).run(o, n_draws, seed, sids)
     ids = D.keys.sid.to_numpy()[sel]
     n = len(ids)
     return pd.DataFrame({"sid": np.repeat(ids, H), "h": np.tile(np.arange(1, H + 1), n),
                          "mean": mean[sel].ravel(), "median": p50[sel].ravel(),
-                         "p10": p10[sel].ravel(), "p90": p90[sel].ravel()})
+                         "p10": p10[sel].ravel(), "p90": p90[sel].ravel(),
+                         "p_order": pord[sel].ravel()})
