@@ -12,12 +12,22 @@ come from those tables and from `outputs/*.json`. Decisions are logged in `docs/
 |---|---|---|
 | clean | `clean.py` | `data/clean/*.parquet`, `outputs/audit_log.parquet`, `outputs/data_quality_report.json` |
 | anomalies | `anomalies.py`, `cycles.py` | unconstrained demand panel, order cycles, event effects, anomaly register |
-| drivers | `drivers.py` | macro lead-lag tables, EV shift, price pull-forward |
+| drivers | `drivers.py`, `price_effects.py` | macro lead-lag tables, EV shift, price pull-forward with placebo tests |
 | level | `level_test.py` | out-of-sample test of family level models, window level errors |
-| backtest | `backtest.py`, `features.py`, `ml.py`, `hybrid.py`, `lifecycle.py` | rolling-origin predictions, metrics, segments, interval calibration |
+| backtest | `backtest.py`, `features.py`, `ml.py`, `hybrid.py`, `lifecycle.py` | rolling-origin predictions (all and clean subsets), segments, interval calibration, launch backtests |
+| ablation | `ablation.py` | `outputs/ablation.parquet`, one piece added per step |
 | forecast | `forecast.py` | `outputs/forecast_full.parquet`, hierarchy, `submission.csv` |
 | sanity | `sanity.py` | `outputs/forecast_sanity.json` |
-| report | `report.py` | `docs/DATA_QUALITY.md`, `docs/SCHEMAS.md`, `docs/generated/BACKTEST.md` |
+| insights | `insights.py` | `outputs/insights.json`, `outputs/exception_list.parquet` |
+| report | `report.py` | `docs/DATA_QUALITY.md`, `docs/SCHEMAS.md`, `docs/generated/BACKTEST.md`, `docs/generated/ABLATION.md` |
+
+`make verify` (`verify.py`) clones the committed state, deletes every generated file, runs
+`make all` and compares the submission, forecast, hierarchy, backtest predictions and clean data
+byte for byte with the working copy (`outputs/verify_report.json`).
+
+The backtest is split into an expensive part (the four LightGBM models and every baseline per
+origin, cached under `outputs/cache`) and a cheap assembly (combination, rescaling, lifecycle and
+dormant rules, calibration), so every post-processing experiment reuses identical model outputs.
 
 Everything is deterministic: fixed seeds, `deterministic=True` in LightGBM, pinned packages, no
 network access.
@@ -32,7 +42,8 @@ Rules T00-T19 (train), M01-M02 (master), M09-M13 (macro), E01 (events), S01-S03 
 - Use the strongest independent evidence available: Load_Timestamp for dates, the SKU-period
   list price for prices, revenue / list price for units, the stockout file for shipped units.
 - A missing row is never a zero. Holes are `lost_row` or `erp_gap`, excluded from training
-  targets and imputed only for lag features (phase-aware).
+  targets and imputed only for lag features, using earlier months only (same month one and two
+  years before, which keeps the order phase because every order period divides 12).
 - Labels that cannot be resolved go to a separate bucket (14 rows) instead of being guessed.
 
 ## 3. Target: unconstrained demand
@@ -48,16 +59,24 @@ Business rule 7 asks for demand, not shipments. The target `demand` is:
    shrunk towards 1 with a 50-unit prior;
 4. units elsewhere.
 
+An estimated month is never below the units actually shipped (39 edge months were, before a test
+caught it).
+
 Validation of step 3: listed shortage months were hidden by series fold (5 folds, 4,314 rows) and
 re-estimated from shipped units. Row WAPE against the hidden `Requested_Units` was 0.083 (bias
 +0.06%) against 0.338 with no correction and 0.112 with the month fill rate alone
 (`outputs/unconstrained_validation.json`). The shrinkage prior was chosen on the same folds in an exploratory run
 (0.0848 at prior 0, 0.0827 at 50, 0.0831 at 200).
 
-The training target `demand_train` additionally caps one-off orders (more than 4x the series'
-rolling median order and 20 units above it) at 1.5x the local median: 359 such orders were
-additive spikes with normal neighbouring months, so they cannot be forecast and would only pull
-the model upwards.
+The training target `demand_train` additionally caps one-off orders at 1.5x the median of the
+previous 12 months' orders. A candidate is an order more than 4x that median and 20 units above
+it; it is a one-off only if the next order is back below 2.5x the median, otherwise it is a level
+shift (new region ramp, launch growth, longer order cycle) and is kept. This gives 451 one-offs
+and 114 level shifts. The decision is known only in the month of that next order, so features at
+an origin and training labels for an origin use a cap only if the confirming order is at or
+before that origin. With these causal rules nothing a model sees was informed by later data; the
+leakage test scrambles all future values and all not-yet-known cap times and checks that every
+feature is unchanged.
 
 ## 4. Order timing
 
@@ -104,15 +123,25 @@ not at 2025-03.
 All on the same rows: rolling origins 2023-04, 2023-10, 2024-04, 2024-10 (the task's own
 calendar: October origin, November to May of the year after next) and 2025-03, 19 months each,
 278,337 series-months of series known at the origin, scored against unconstrained demand.
+Headline numbers use the **clean subset** (97.3% of rows): target months whose units were read
+straight from the raw file and needed no reconstruction. All-month numbers are in
+docs/generated/BACKTEST.md; they differ by at most 0.0004 WAPE and the ranking is the same.
 
-| Model | Row WAPE | Bias | Month-total WAPE | Family x region x month WAPE | SKU 19-month total WAPE |
+| Model (clean subset) | Row WAPE | Bias | Month-total WAPE | Family x region x month WAPE | SKU 19-month total WAPE |
 |---|---|---|---|---|---|
-| 12-month moving average | 0.500 | -4.0% | 0.081 | 0.136 | 0.157 |
-| seasonal naive | 0.364 | -4.3% | 0.078 | 0.105 | 0.161 |
-| Croston / SBA / TSB | 0.501-0.502 | -5.5% to -10.2% | 0.086-0.115 | 0.142-0.162 | 0.169-0.176 |
-| order-cycle model | 0.334 | -0.2% | 0.059 | 0.113 | 0.166 |
-| LightGBM L1 + tweedie (raw) | 0.288 | -1.4% | 0.085 | 0.105 | 0.151 |
-| **final: LightGBM shape x family cycle level** | **0.282** | **-0.2%** | **0.055** | **0.087** | **0.137** |
+| seasonal naive on recorded shipments | 0.373 | -4.0% | 0.079 | 0.108 | 0.167 |
+| 12-month moving average | 0.500 | -4.1% | 0.082 | 0.137 | 0.159 |
+| seasonal naive | 0.364 | -4.3% | 0.078 | 0.106 | 0.162 |
+| Croston / SBA / TSB | 0.501-0.503 | -5.5% to -10.2% | 0.086-0.115 | 0.143-0.163 | 0.172-0.178 |
+| order-cycle model | 0.334 | -0.2% | 0.058 | 0.113 | 0.167 |
+| LightGBM L1 + tweedie (raw) | 0.288 | -1.3% | 0.083 | 0.104 | 0.152 |
+| **final: LightGBM shape x family cycle level** | **0.282** | **-0.2%** | **0.054** | **0.087** | **0.138** |
+
+The ablation (`docs/generated/ABLATION.md`) adds one piece at a time on the clean subset: seasonal
+naive on shipments 0.373 -> stockout correction 0.364 -> order-cycle model 0.334 -> global ML model
+without event features 0.290 -> with event features 0.288 -> hybrid rescaling 0.282 (month-total
+WAPE 0.087 -> 0.054) -> lifecycle rules 0.282 (no measurable change: the backtest windows contain
+almost no lost-account or run-down rows) -> interval calibration (coverage 0.779 -> 0.808).
 
 What the measures reward:
 
@@ -123,12 +152,12 @@ What the measures reward:
   between series cancel.
 - SKU 19-month total WAPE: the procurement view (how much of each part to buy over the window).
 - MASE (in the generated tables): every series counts equally, so sparse series are not drowned
-  out by big ones. Final model 0.691 against 0.902 for seasonal naive.
+  out by big ones. Final model 0.695 against 0.908 for seasonal naive.
 - Zero hit rate: share of true zero months forecast as zero. Seasonal naive copies zeros
-  (0.968) but misses volume; the final model gets 0.922.
+  (0.968) but misses volume; the final model gets 0.923.
 
 Why the final model is a hybrid. The global model is best per row but learned a level drift from
-its training years: its bias moves from -12% (2023-10 origin) to +9% (2024-10), and the drift is
+its training years: its bias moves from -11.8% (2023-10 origin) to +8.8% (2024-10), and the drift is
 the same in every region, channel and customer. The order-cycle model's flat level is almost
 unbiased. Rescaling the global model so each family's 19-month total equals the cycle model's
 keeps the row accuracy and removes the drift. In an exploratory run on three origins (not
@@ -141,34 +170,53 @@ level 0.065 WAPE, PMI path 0.177, PMI + orders 0.160, auto production 0.118, all
 0.381, momentum 0.148, macro as of the origin 0.149. The macro relationships are real in
 sample (section 7) but do not transfer to 19-month level forecasts with this history.
 
-Where the final model is weak (generated tables, by segment):
+Other level and combination work in sprint 2 (all rejected on the clean backtest, details in
+docs/DECISIONS.md D35, D37, D41): 12- and 24-month means, damped trends and equal-weight
+combinations of level estimates (helped 2022 origins, hurt every origin from 2023-06);
+levels by region, powertrain or total; learned blends of the hybrid, cycle model and seasonal
+naive per segment (best gain 0.0008 row WAPE with worse bias and aggregates); WLS structural and
+variance-scaled reconciliation (no row gain, at most 0.001 on aggregates, 4-10% of rows clipped);
+monthly instead of every-second-month training origins (+0.0005, mixed by origin, worse
+aggregates); and sprint 1 hyperparameter variants (within 0.002).
 
-- Middle East & Africa: row WAPE 0.364 against 0.25-0.31 elsewhere; short history and lower
+Where the final model is weak (generated tables, clean subset):
+
+- Middle East & Africa: row WAPE 0.365 against 0.25-0.31 elsewhere; short history and lower
   volumes per row.
-- EV SKUs: WAPE 0.371 and bias +9.4%; growing, young series.
-- Erratic and lumpy series: WAPE 0.38-0.39 (still well below seasonal naive at 0.54).
-- Series with no clear ordering pattern (cycle k = 0): WAPE 0.86; these are mostly series in
-  transition or with very little demand (0.3% of volume).
+- EV SKUs: WAPE 0.372 and pooled bias +9.4%. By origin the EV bias runs -14.6%, -9.2%, +0.2%,
+  +22.6%, +41.2%: the shape model learned EV growth from the 2021-23 ramp and kept it after EV
+  demand plateaued in 2024-25. Rescaling per family x powertrain, partial pooling and an
+  EV-adoption-index level were tested and none held up leave-one-origin-out (D34); EV parts are on
+  the exception list.
+- Erratic and lumpy series: WAPE 0.37-0.38 (still well below seasonal naive).
+- Series with no clear ordering pattern (cycle k = 0): WAPE 0.86, 0.3% of volume.
 - Short horizons: at h = 1-4 the raw global model is slightly better than the anchored one
-  (h = 1-3: 0.261 vs 0.266) because the anchor works on the 19-month total; from h = 5 on the
-  hybrid is better.
-- At two origins the raw global model beat the hybrid on rows: 2023-04 (0.282 vs 0.286) and
-  2024-04 (0.268 vs 0.269).
-- Level: the final model inherits the cycle model's level error, -4.2% to +5.4% by origin.
+  because the anchor works on the 19-month total; from h = 5 on the hybrid is better.
+- At two origins the raw global model beat the hybrid on rows: 2023-04 (0.283 vs 0.286) and
+  2024-04 (0.267 vs 0.269).
+- Level: the final model inherits the cycle model's level error, -4.2% to +5.3% by origin.
 
 ## 7. Intervals
 
 - Row level: LightGBM quantile models at 0.10 and 0.90, rescaled by the same family anchor, then
-  the lower and upper spreads multiplied by factors fitted on the backtest so that 10% of actuals
-  fall below P10 and 10% above P90. Raw quantiles had 12.8% below P10 and 9.2% above P90.
-  Calibrated coverage of [P10, P90]: 0.797 pooled; leave-one-origin-out 0.791-0.807.
+  the lower and upper spreads multiplied by factors fitted on the clean backtest, separately for
+  three order-pattern groups (monthly; every 2nd or 3rd month; other), so that about 10% of
+  actuals fall below P10 and 10% above P90 in each group. A single global pair left monthly series
+  at 0.77 coverage and bimonthly / quarterly series at 0.88. Calibrated coverage: 0.808 pooled;
+  leave-one-origin-out 0.80-0.81 for every origin; by family, region and horizon 0.78-0.81. The
+  bimonthly / quarterly group stays at about 0.83 because off-slot zero months sit inside every
+  interval.
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate
   intervals are P50_aggregate x exp(+-1.2816 sigma), with sigma^2 = window level variance + month
   noise. The level part is the robust spread of log(actual / forecast) of 19-month totals over
   every monthly origin since 2022-06 (`outputs/level_error_by_aggregate.parquet`); the month part
   comes from the backtest. Using only the five backtest origins' ratio quantiles covered 58-75%
   out of sample; the decomposed version covers 81-86% at every level (leave-one-origin-out).
-- New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts.
+- New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts; replacement
+  successors use the quantiles of the six past replacements instead.
+- Lost accounts: P50 0, P90 = the series' monthly level in the 12 months before it stopped (an
+  explicit "account returns" scenario, not a calibrated quantile).
+- Orion shutdown months: P10 at the full analogue effect, P90 unadjusted (see section 9).
 
 ## 8. Hierarchy
 
@@ -186,26 +234,39 @@ and the total (0) and between the rows and the total (0).
 - Launches with no history (PMP-020, PTC-029, THM-012, 10 series): level = family x region median of
   the last-12-month mean of established series (age 24 months or more), shaped by the launch curve
   pooled over the 636 series launched since 2019-06 (16% of the eventual level in the launch month,
-  46% in month 2, 79% in month 6, 97% by month 10). Backtest on the 230 series that started
-  after an origin: see "New launches" in docs/generated/BACKTEST.md (WAPE about 0.65, bias about -7%).
-  This is the weakest part of the forecast and every launch series is on the exception list.
-- Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): the measured effect of the only
-  analogue, the Nexon Europe strike (0.22, no rebound), is applied explicitly to the model's normal
-  forecast for those months. Recurring holidays (North America July, Europe August, Lunar New
-  Year, Ramadan) are learned by the model from the calendar features.
-- Price increases (+4.5% in 2027, +4.0% in 2028): no early-buying adjustment. The only December
-  pull-forward in history (+19.7%) followed the announced 9% increase of 2023; for increases of
-  2-5% the December excess was -5% to +3%.
-- Lost accounts (16 series): zero.
+  46% in month 2, 79% in month 6, 97% by month 10). All three are replacements, so their level is the
+  geometric mean of that reference and the predecessor's average regional level: on the six past
+  replacements (558 successor months, forecast with only pre-launch information) this gave WAPE
+  0.522 / bias +12.0% against 0.558 / +21.3% for the reference alone and 0.555 / +5.9% for the
+  predecessor level alone (`outputs/launch_replacement_backtest.parquet`). Predecessor plus
+  successor volume is not conserved through a replacement (monthly ratios 0.2-2.4), so no
+  conservation constraint is imposed. All launches: backtest on 230 series that started after an
+  origin, WAPE 0.648, bias -7.5%. The weakest part of the forecast; every launch is on the
+  exception list.
+- Orion Driveline North America shutdown (EV-062, Jul-Aug 2027): Orion's normal July dip equals
+  other North America customers' (0.600 vs 0.609 of its spring and autumn level, 2019-2025), so a
+  shutdown is not already in its history. The only single-customer analogue is the Nexon Europe
+  strike (0.22 of normal, about 15% caught up later). A planned retooling is a different event, so
+  the P50 takes the geometric midpoint between no effect and the analogue (x0.47), P10 the full
+  analogue effect and P90 no effect. Recurring holidays (North America July, Europe August, Lunar
+  New Year, Ramadan) are learned by the model from the calendar features.
+- Price increases (+4.5% in 2027, +4.0% in 2028): no early-buying adjustment. `price_effects.py`
+  measures December and January excess for every increase against placebo months: the six
+  unannounced 2-5% increases are all inside the noise (pooled 2024-2026 December excess -1.3%,
+  95% CI -4.8% to +2.3%); only the announced 9% increase of 2023 moved demand (+17.5% in December,
+  -13.8% in January, concentrated in distributors and aftermarket, a timing shift with no net
+  gain). An uplift proportional to the increase is ruled out by the data.
+- Lost accounts (16 series): P50 zero. Across 155 origin-series cases none resumed within 19
+  months; a decayed or probability-weighted level would only have added error. P90 shows the
+  "account returns" scenario.
 
 ## 10. Known limitations
 
-- Target reconstruction (one-off caps with a centred window, hole imputation, stockout series
-  factors) uses the full history, so about 1,700 reconstructed values seen by lag features in the
-  backtest were informed by later data. The effect on the scores is small but not zero.
-- The backtest scores against reconstructed unconstrained demand; in the 2021-22 shortage this
-  includes estimates (validated at 0.083 row WAPE), but no backtest window falls inside it.
+- The backtest scores against reconstructed unconstrained demand where needed; the clean subset
+  removes every reconstructed target month and gives the same ranking and numbers within 0.0004.
 - Five origins give a good view of row-level error but a thin one of level error; the level part of
   the aggregate intervals therefore uses 34+ monthly origins instead.
-- New-launch levels are uncertain (see above) and replacement volumes are not conserved in history.
-- One historical analogue for a customer shutdown.
+- EV level: a regime change (growth to plateau) the model does not anticipate; documented, flagged.
+- New-launch levels are uncertain and replacement volumes are not conserved in history.
+- One historical analogue for a customer shutdown; the adjustment is deliberately modest.
+- The resume probability of the 16 lost accounts cannot be estimated from history (0 of 16).

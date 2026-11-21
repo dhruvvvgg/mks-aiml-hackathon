@@ -1,4 +1,4 @@
-# Insights for planners and managers (first draft)
+# Insights for planners and managers
 
 Every number here is computed by the pipeline: `outputs/insights.json` (built by
 `src/celeris/insights.py`), `outputs/event_effects.parquet`, `outputs/drivers_summary.json`,
@@ -50,12 +50,15 @@ not shipments, unless stated.
   normal every year and is followed by a 22-38% catch-up in August. European August runs at
   0.43-0.48 of normal, with a 8-21% pre-build in July. Lunar New Year cuts Asia Pacific demand to
   0.59-0.92 of normal depending on how much of the holiday falls inside the month.
-- Price increases: early buying happened once. Before the announced 9% increase of January 2023,
-  December 2022 demand was 19.7% above a typical December and January 2023 was 11.1% below.
-  Before the 2.0-5.0% increases of the other years, December was within -5.3% to +2.7% of typical.
-  The coming increases are +4.5% (January 2027) and +4.0% (January 2028), so no pull-forward is
-  planned for; if a large increase is announced early, expect about a fifth of a month's demand to
-  move into December.
+- Price increases: early buying happened once, and only as a timing shift. Before the announced 9%
+  increase of January 2023, December 2022 demand was 17.5% above a typical December and January 2023
+  13.8% below, with no net gain over the two months (`outputs/price_effects.json`). It came almost
+  entirely from Tier-1 distributors and the aftermarket; direct OEM and export customers did not
+  move. The six unannounced 2-5% increases left no trace beyond normal month-to-month noise: the
+  2024-2026 Decembers together were -1.3% against typical (95% range -4.8% to +2.3%). The coming
+  increases are +4.5% (January 2027) and +4.0% (January 2028), so no pull-forward is planned for;
+  if a large increase is announced early again, expect distributors and the aftermarket to order
+  about a third more than usual in December and correspondingly less in January.
 - Customer events: the Nexon Motor Group strike in Europe (October-November 2023) cut that
   customer's demand to 0.22 of normal, with no catch-up afterwards. Helios Auto Parts' second Indian
   line (September 2025) lifted its India demand by 18% in the first year.
@@ -76,52 +79,65 @@ not shipments, unless stated.
 - EV-only SKUs went from nothing in 2019 to 9.9% of demand in 2025; ICE-only SKUs fell 6.2% a year
   (from 24.1% of demand in 2019 to 13.0%); Universal SKUs grew 4.2% a year and hold 77%.
 - On the same series, 2023 to 2025: EV +80%, ICE -7.3%, Universal +6.3%.
-- The forecast continues this: EV +12.9%, ICE -4.5% and Universal +4.0% against the same months a
-  year earlier, with EV at 10.7% of forecast units.
+- The forecast continues this: EV +12.0%, ICE -5.0% and Universal +4.3% against the same months a
+  year earlier, with EV at 10.6% of forecast units.
 - Two of the three planned launches are EV parts replacing ICE parts (PMP-020 for PMP-003, PTC-029
   for PTC-005).
 - What it means: capacity and procurement for ICE-only parts should be planned down, and EV parts are
-  where the forecast is least certain (backtest WAPE 0.371 with a +9.4% bias, against 0.273 for ICE
-  and Universal).
+  where the forecast is least certain (backtest WAPE 0.372 with a +9.4% bias, against 0.27 for ICE
+  and Universal). The EV error changed sign over time: EV was under-forecast by 15% in 2023 while it
+  was growing and over-forecast by 23-41% in the 2024-25 windows once EV demand flattened. The
+  model still expects EV growth (+12.0%), while EV demand has been flat since 2024 and the EV
+  adoption index flattens in the window. Planners should treat the EV forecast as an upper case and
+  check it against current orders; all EV parts are on the exception list.
 
 ## 6. Accounts lost and products ending
 
 - 16 series stopped ordering in 2025 and show only zero months since (10-19 months), although
-  rows are still loaded. In their last 12 months of ordering they took about 1,019 units a month together. No series in
-  the history ever came back after six empty months, so they are forecast at zero. Sales should
-  confirm whether these accounts are lost.
+  rows are still loaded. In their last 12 months of ordering they took about 1,019 units a month
+  together (about 19,400 units over the window). Nothing in the data explains the stops: the same
+  customers keep ordering 50-69 other parts at flat volumes, no successor part took the volume, and
+  no event, stockout or master-data change lines up. No series in the history ever came back after
+  six empty months (0 of 16 across 155 checks at different points in time), so the median forecast
+  is zero; the upper (P90) forecast shows the volume if an account returns. Sales should confirm
+  whether these accounts are lost.
 - Products at end of life (PMP-003, PTC-005, THM-001): history shows the predecessor selling at
   about 0.58 of its normal level once its successor launches, then nothing after EOL. 156 test rows
   after EOL are zero.
 - New products ramp slowly: 16% of their eventual level in the launch month and 79% by month 6.
-  The planned launches are forecast at 1,387 (PMP-020), 1,129 (PTC-029) and 735 (THM-012) units in
-  the window.
+  Replacements never kept the old part's volume: the successor ended at 0.51-1.69 times the
+  predecessor. The planned launches are forecast at 1,546 (PMP-020), 1,399 (PTC-029) and 785
+  (THM-012) units in the window, with an upper case about 1.8 times that.
 
 ## 7. Where the forecast can be trusted
 
 - Backtested over five rolling 19-month windows, the final forecast's row-level error (WAPE) is
   0.282 against 0.364 for repeating last year and 0.500 for a 12-month average. Its overall bias is
   -0.2%.
-- Monthly company totals are within 5.5% on average (WAPE), family-region-month totals within 8.7%,
-  and each SKU-region's 19-month total within 13.7%, which is the figure that matters for buying.
+- Monthly company totals are within 5.4% on average (WAPE), family-region-month totals within 8.7%,
+  and each SKU-region's 19-month total within 13.8%, which is the figure that matters for buying.
+  These numbers count only months whose actuals came straight from the raw data.
 - Best: North America (0.252), Europe (0.257), Asia Pacific (0.267). Weakest: Middle East & Africa
-  (0.364), Latin America (0.307), EV parts (0.371), new launches.
-- The 80% ranges contain 79.7% of actual outcomes in the backtest.
+  (0.365), Latin America (0.307), EV parts (0.372), new launches.
+- The 80% ranges contain 80.8% of actual outcomes in the backtest, and between 80% and 81% in every
+  backtest window.
 
 ## 8. Series that need a human
 
-`outputs/exception_list.parquet` lists 118 series with the reason and the number behind it: 62
-affected by the Orion shutdown, 18 in EOL run-down, 16 lost accounts, 15 with no clear ordering
-pattern, 13 with very wide ranges, 11 whose forecast is far from the last 19 months and 10 new
-launches (a series can appear under more than one reason).
+`outputs/exception_list.parquet` lists 439 series with the reason and the number behind it: 334 EV
+parts (uncertain growth regime), 62 affected by the Orion shutdown, 18 in EOL run-down, 16 lost
+accounts, 15 with no clear ordering pattern, 10 whose forecast is far from the last 19 months, 10 new
+launches and 2 with very wide ranges (a series can appear under more than one reason).
 
 ## 9. Risk in the forecast window (November 2026 - May 2028)
 
-- The forecast is 2.76M units over 19 months (about $2.48B at the assumed prices: 2026 list prices
+- The forecast is 2.77M units over 19 months (about $2.48B at the assumed prices: 2026 list prices
   plus 4.5% from January 2027 and a further 4.0% from January 2028).
-- Level risk: the backtest level error of the anchor ranged from -4.2% to +5.4% by origin, and the
-  80% range for the first 12 months of the company total is 1.56M to 1.95M units.
-- Orion Driveline's North American shutdown (July-August 2027) removes about 4,500 units against a
-  normal July-August.
+- Level risk: the backtest level error of the anchor ranged from -4.2% to +5.3% by origin, and the
+  80% range for the first 12 months of the company total is 1.57M to 1.95M units.
+- Orion Driveline's North American shutdown (July-August 2027) is planned at about half its normal
+  volume for those two months (about 3,100 units fewer); the range runs from the 2023 Nexon strike
+  outcome (a fifth of normal) to no effect at all. Orion's normal July dip is the same as every
+  other North American customer's, so nothing in its history shows a shutdown yet.
 - Summer shutdowns in July and August 2027 will cut North American and European demand by roughly
   40-55% in those months; capacity and inbound material should be phased accordingly.

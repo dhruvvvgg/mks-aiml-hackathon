@@ -11,7 +11,8 @@
 | 7. Models and ensemble | done | cycle model, Croston/SBA/TSB, LightGBM L1 + tweedie, family-anchored hybrid; level-model test (`level_test.py`) |
 | 8. Intervals, hierarchy, lifecycle, submission | done | calibrated P10/P90, decomposed aggregate intervals, bottom-up hierarchy, launches / EOL / Orion shutdown, `submission.csv`, sanity checks |
 | Sprint 1 report | done | `docs/SPRINT1_REPORT.md` |
+| Sprint 2: hardening | done | causal reconstruction, clean-subset scoring, `make verify`, ablation, dormant / EV / level / launch / price / Orion work, per-group interval calibration, first-pass tests; `docs/SPRINT2_REPORT.md` |
 | 9. Dashboard | not started (sprint 2) | inputs and schemas ready: `docs/SCHEMAS.md` |
 | 10. Walkthrough, architecture, screenshots | not started (sprint 2) | |
-| 11. Final verification | partly done | clean-clone `make all`, number check of docs, git history check done for sprint 1 |
+| 11. Final verification | partly done | `make verify` (fresh clone, byte compare), number audit of docs and git history check done for sprint 2 |
 | 12. Final report | not started | |
