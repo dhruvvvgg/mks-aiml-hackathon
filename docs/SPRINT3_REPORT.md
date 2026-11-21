@@ -17,7 +17,7 @@ outputs (`outputs/scorecard.parquet` -> `docs/generated/SCORECARD.md`, `docs/gen
 | SKU 19-month total WAPE | 0.138 | 0.130 |
 | Pinball P10 / P50 / P90 | 0.0518 / 0.1410 / 0.0771 | 0.0517 / 0.1378 / 0.0787 |
 | [P10, P90] coverage (target 0.80) | 0.814 | 0.809 |
-| Per-origin WAPE spread (max - min) | 0.024 | 0.017 |
+| Per-origin WAPE spread (max - min) | 0.024 | 0.016 |
 | Late windows (2024-10, 2025-03) WAPE / bias | 0.287 / +3.2% | 0.278 / +3.2% |
 | EV bias, all / late windows | +9.4% / +31.9% | +3.1% / +23.3% |
 | MEA WAPE / lumpy-erratic WAPE | 0.365 / 0.379 | 0.352 / 0.367 |
@@ -94,7 +94,7 @@ powertrain and total level. The best method on early windows lost on later ones 
   folds: WAPE 0.522, bias +12%. Per pair the bias runs from -17% to +58%. The range is the
   message; nothing was tuned further (D44).
 - **Exception list.** It is ranked by units at risk. The headline is 56 series: the top 50 plus the
-  top 3 of every reason. They cover 29% of all units at risk. The full list of 441 series is kept
+  top 3 of every reason. They cover 30% of all units at risk. The full list of 441 series is kept
   (`outputs/exception_headline.parquet`, `outputs/exception_list.parquet`; D47).
 
 ## 5. Ablation (clean subset, from docs/generated/ABLATION.md)

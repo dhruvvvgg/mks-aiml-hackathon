@@ -218,7 +218,7 @@ calibrated per order-pattern group. Scorecard (docs/generated/SCORECARD.md), cle
 | bias | -0.2% | -0.2% | -0.2% |
 | SKU 19-month WAPE | 0.138 | 0.133 | 0.130 |
 | monthly company-total WAPE | 0.054 | 0.055 | 0.054 |
-| per-origin WAPE spread | 0.024 | 0.018 | 0.017 |
+| per-origin WAPE spread | 0.024 | 0.018 | 0.016 |
 | late-window WAPE (2024-10, 2025-03) | 0.287 | 0.278 | 0.278 |
 | order-timing balanced accuracy | 0.961 | 0.920 | 0.912 |
 
@@ -288,8 +288,8 @@ and the total (0) and between the rows and the total (0).
 - Price increases (+4.5% in 2027, +4.0% in 2028): no early-buying adjustment. `price_effects.py`
   measures December and January excess for every increase against placebo months: the six
   unannounced 2-5% increases are all inside the noise (pooled 2024-2026 December excess -1.3%,
-  95% CI -4.8% to +2.3%); only the announced 9% increase of 2023 moved demand (+17.5% in December,
-  -13.8% in January, concentrated in distributors and aftermarket, a timing shift with no net
+  95% CI -4.8% to +2.3%); only the announced 9% increase of 2023 moved demand (+19.7% in December,
+  -11.1% in January, concentrated in distributors and aftermarket, a timing shift with no net
   gain). An uplift proportional to the increase is ruled out by the data.
 - Lost accounts (16 series): P50 zero. Across 155 origin-series cases none resumed within 19
   months; a decayed or probability-weighted level would only have added error. P90 shows the

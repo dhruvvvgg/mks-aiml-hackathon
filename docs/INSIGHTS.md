@@ -51,8 +51,8 @@ not shipments, unless stated.
   0.43-0.48 of normal, with a 8-21% pre-build in July. Lunar New Year cuts Asia Pacific demand to
   0.59-0.92 of normal depending on how much of the holiday falls inside the month.
 - Price increases: early buying happened once, and only as a timing shift. Before the announced 9%
-  increase of January 2023, December 2022 demand was 17.5% above a typical December and January 2023
-  13.8% below, with no net gain over the two months (`outputs/price_effects.json`). It came almost
+  increase of January 2023, December 2022 demand was 19.7% above a typical December and January 2023
+  11.1% below, with no net gain over the two months (`outputs/insights.json` price_pullforward). It came almost
   entirely from Tier-1 distributors and the aftermarket; direct OEM and export customers did not
   move. The six unannounced 2-5% increases left no trace beyond normal month-to-month noise: the
   2024-2026 Decembers together were -1.3% against typical (95% range -4.8% to +2.3%). The coming
@@ -68,10 +68,10 @@ not shipments, unless stated.
   +15%, a single month that is not planned forward.
 - COVID-19 hit India hardest (0.46 of normal during lockdown) and Asia Pacific (0.57); Latin
   America showed no visible drop.
-- Macro indicators: same-store growth follows the ISM PMI with a 2-3 month lag for Electrical
-  Assemblies and Hydraulic Systems (correlation about 0.9 in both halves of history) and global
-  auto production with a 2-month lag for Brake & Safety, Chassis & Structural and Thermal
-  Management. Only 4 of 56 family-indicator relationships are stable across 2020-23 and 2023-26,
+- Macro indicators: same-store growth tracks the New Vehicle Orders Index most closely for
+  Electrical Assemblies (lag 1, r 0.96), Hydraulic Systems (lag 1, r 0.94) and Thermal Management
+  (lag 0, r 0.84), and auto production for Brake & Safety (lag 2, r 0.76); none of these best lags
+  holds in the second half of history. Only 4 of 56 family-indicator relationships are stable across 2020-23 and 2023-26,
   and using the projected macro path to adjust the 19-month level made the forecast worse when
   tested. Macro indicators explain the past; they are not reliable for setting next year's level.
 
@@ -125,14 +125,14 @@ not shipments, unless stated.
 
 ## 8. Series that need a human
 
-`outputs/exception_list.parquet` lists 439 series with the reason and the number behind it: 334 EV
+`outputs/exception_list.parquet` lists 441 series (468 series-reason rows) with the reason and the number behind it: 334 EV
 parts (uncertain growth regime), 62 affected by the Orion shutdown, 18 in EOL run-down, 16 lost
-accounts, 15 with no clear ordering pattern, 10 whose forecast is far from the last 19 months, 10 new
+accounts, 15 with no clear ordering pattern, 11 whose forecast is far from the last 19 months, 10 new
 launches and 2 with very wide ranges (a series can appear under more than one reason).
 
 ## 9. Risk in the forecast window (November 2026 - May 2028)
 
-- The forecast is 2.77M units over 19 months (about $2.48B at the assumed prices: 2026 list prices
+- The forecast is 2.76M units over 19 months (about $2.48B at the assumed prices: 2026 list prices
   plus 4.5% from January 2027 and a further 4.0% from January 2028).
 - Level risk: the backtest level error of the anchor ranged from -4.2% to +5.3% by origin, and the
   80% range for the first 12 months of the company total is 1.57M to 1.94M units.

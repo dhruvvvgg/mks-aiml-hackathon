@@ -119,7 +119,7 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 - Middle East & Africa Ramadan: 0.72-0.94, noisy (short MEA history).
 - Nexon Motor Group Europe strike (EV-038): 0.22 during Oct-Nov 2023, no rebound (0.92 after).
   This is the only historical analogue for the planned Orion Driveline shutdown in 2027.
-- Helios Auto Parts India second line (EV-052): +18% in the first year, a permanent step.
+- Helios Auto Parts India second line (EV-052): +18% in the event month (ratio 1.18), a permanent step.
 - COVID-19: India 0.46, Asia Pacific 0.57, Europe 0.79, North America 0.79, Latin America 1.01
   (no visible effect).
 - No visible effect: Red Sea export disruption (0.97), catalogue rebrand, trade fair, CRM
@@ -137,10 +137,9 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
   fraction (x100), five single blanks interpolated. The file already contains projected values
   for the forecast window.
 - Same-store year-over-year demand growth tracks the indicators strongly. The leading indicator
-  differs by family: ISM PMI leads Electrical Assemblies and Hydraulic Systems by 2-3 months
-  (r about 0.86-0.96 in both halves of history, the most stable relationships found);
-  Auto production leads Brake & Safety, Chassis & Structural and Thermal by about 2 months
-  (r about 0.76-0.78). Best-lag choices at 10-12 months are base effects of the 2020-21
+  differs by family: the New Vehicle Orders Index leads Electrical Assemblies and Hydraulic
+  Systems by 1 month (r 0.96 / 0.94) and Thermal Management at lag 0 (r 0.84); auto production
+  leads Brake & Safety by 2 months (r 0.76). These best lags shift in the second half of history. Best-lag choices at 10-12 months are base effects of the 2020-21
   collapse and rebound, not real leads. Only 4 of 56 family-indicator pairs keep a significant,
   same-sign correlation with a lag shift of at most 2 months between 2020-23 and 2023-26.
 - EV shift: EV-only SKUs grew from 36 units (2019) to about 166,500 (2025), 10% of demand;
