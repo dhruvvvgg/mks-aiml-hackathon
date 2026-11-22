@@ -31,7 +31,7 @@ Five rolling origins x 19 months, 270,713 clean series-months (97.3% of all).
 |---|---|---|
 | Row WAPE, final model | 0.282 | 0.282 |
 | Bias | -0.2% | -0.2% |
-| Monthly company-total WAPE | 0.054 | 0.054 |
+| Monthly company-total WAPE (per-origin, as in the scorecard) | 0.054 | 0.054 |
 | Family x region x month WAPE | 0.086 | 0.087 |
 | SKU 19-month total WAPE | 0.138 | 0.138 |
 | Seasonal naive row WAPE | 0.364 | 0.364 |
@@ -142,7 +142,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
 
 Every finding has at least one test against the real data:
 - duplicates and the latest-load rule, including the restatements;
-- the seven date layouts, the 2062 years and the Month+1 rows;
+- the date layouts, the 2062 years and the Month+1 rows;
 - blanks, '-', separators, the 491 negatives and the x100 / x10 / x0.1 unit repairs;
 - one price per SKU and price period, the exact 1.06 surcharge, and no zero prices left;
 - 12 customers, 4 channels, 6 regions, the 14 unresolved rows;

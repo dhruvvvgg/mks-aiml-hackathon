@@ -53,7 +53,7 @@ Level and bias are unchanged by design: both models are rescaled to the same fam
 **The generative model** came from studying the data as a generator (docs/DISCOVERY.md
 section 10):
 - deterministic order slots;
-- a habitual closure month in 724 monthly series, with next-month catch-up;
+- a habitual closure month in 724 monthly series (zero in at least 80% of years, at least 4 years observed; `outputs/experiments/discovery_stats.parquet`), with next-month catch-up;
 - order size proportional to the months an order covers;
 - near-stationary levels around a common path.
 
