@@ -178,6 +178,8 @@ The table below stops at the sprint 2 hybrid. The final system is the ensemble o
 | LightGBM L1 + tweedie (raw) | 0.288 | -1.3% | 0.083 | 0.104 | 0.152 |
 | **sprint 2 hybrid: LightGBM shape x family cycle level** | **0.282** | **-0.2%** | **0.053** | **0.087** | **0.138** |
 
+This table is `docs/generated/BACKTEST.md` (`outputs/backtest_metrics.parquet`), where month-total WAPE pools all origin-months; the scorecard and ablation compute it per origin first, which gives 0.054 for the sprint 2 hybrid.
+
 The ablation (`docs/generated/ABLATION.md`) is a retrospective contribution analysis: each piece was added in the order it was built, after earlier results were known, so it shows what each piece contributes on these five origins and is not an out-of-sample test. Every step is scored on the same clean rows against the same target. It adds one piece at a time on the clean subset: seasonal
 naive on shipments 0.373 -> stockout correction 0.364 -> order-cycle model 0.334 -> global ML model
 without event features 0.290 -> with event features 0.288 -> hybrid rescaling 0.282 (month-total
