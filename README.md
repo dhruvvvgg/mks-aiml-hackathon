@@ -8,7 +8,7 @@ Read next:
 
 - [docs/CASE_STUDY.md](docs/CASE_STUDY.md): one series followed from raw shipments to a planner action
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md): the ten-minute walkthrough, generated from stored outputs
-- [docs/CRITIQUE_RESPONSE.md](docs/CRITIQUE_RESPONSE.md): how each review point was handled (to be written)
+- [docs/CRITIQUE_RESPONSE.md](docs/CRITIQUE_RESPONSE.md): how each review point was handled
 - [docs/generated/DATA_EVIDENCE.md](docs/generated/DATA_EVIDENCE.md): data checks, target taxonomy, repairs and what was ruled out
 - [docs/generated/VALIDATION.md](docs/generated/VALIDATION.md): validation evidence (selection against confirmation, segments, interval width, robustness)
 - [docs/generated/PLANNING.md](docs/generated/PLANNING.md): scenarios, planner actions and value at risk
