@@ -324,7 +324,7 @@ def render() -> str:
     w("")
     f = r["funnel"]
     fun = pd.DataFrame([
-        {"step": "series in the demand panel", "series": f["series_in_panel"]},
+        {"step": "series with panel rows in the last 36 months", "series": f["series_in_panel"]},
         {"step": "history up to the last month", "series": f["history_to_last_month"]},
         {"step": f"order cycle {c['cycle_ks'][0]} or {c['cycle_ks'][1]}", "series": f["cycle_2_or_3"]},
         {"step": "a stockout month in the window", "series": f["with_stockout_in_window"]},
@@ -562,7 +562,7 @@ def render_walkthrough() -> str:
     w("## The ten minutes")
     w("")
     tl = pd.DataFrame([{"#": i + 1, "section": n, "minutes": f"{m:g}"} for i, (n, m) in enumerate(WALK_PLAN)] + [{"#": "", "section": "total", "minutes": f"{mins:g}"}])
-    w("Order and minutes follow the walkthrough plan in the critique evaluation, item 8.5.")
+    w("Order and minutes are a presentation choice taken from the walkthrough plan in the critique evaluation (item 8.5), not a result.")
     w("")
     w(_md_table(tl))
     w("")
@@ -603,7 +603,7 @@ def render_walkthrough() -> str:
         "*(outputs/data_quality_report.json, summary)*",
         f"Errors are fixed, real events are modelled. Fixed: {neg['repaired_sign_fixed_in_panel']:,} negative units (the revenue was negative too, so they are sign errors, not returns), "
         f"{rep['repaired_rows_in_panel']['scale_fixed']:,} units off by a factor of 10, 100 or 0.1, {rep['repaired_rows_in_panel']['recovered_from_revenue']:,} missing units recovered from revenue and price, "
-        f"{rs['groups_with_changed_content']:,} restated duplicate records (latest load kept), {cu['spellings']:,} customer spellings mapped to {cu['canonical']} customers. "
+        f"{rs['groups_with_changed_content']:,} restated duplicate groups (latest load kept), {cu['spellings']:,} customer spellings mapped to {cu['canonical']} customers. "
         "*(outputs/review/data_summary.json: negatives, unit_repairs, restated, customers)*",
         "The target is one of several situations, each with its own treatment (table below). A stockout month is a real event, not an error, so it is reconstructed, not dropped. "
         "*(outputs/review/data_taxonomy.parquet)*"])
@@ -665,7 +665,7 @@ def render_walkthrough() -> str:
     worst = rg.iloc[-1]
     sec(4, [
         f"Bias and baseline: see the three numbers above. Dropping any one origin in turn leaves the row WAPE between {loo.wape.min():.3f} and {loo.wape.max():.3f}, always {loo.gain_vs_snaive.min():.3f} to {loo.gain_vs_snaive.max():.3f} below seasonal naive. *(outputs/review/val_loo_origin.parquet)*",
-        f"Horizon: the final row WAPE moves from {hb.iloc[0]['final row WAPE']} in months {hb.iloc[0]['months ahead']} to {hb.iloc[-1]['final row WAPE']} in months {hb.iloc[-1]['months ahead']}, " + ("and stays below seasonal naive in every bucket" if below else "and is not below seasonal naive in every bucket") + f" (table below). Company totals: monthly total WAPE {ag.loc['total', 'wape']:.3f}, by family {ag.loc['family', 'wape']:.3f}, by family and region {ag.loc['family_region', 'wape']:.3f}. *(outputs/review/val_segments.parquet; outputs/backtest_aggregate_scores.parquet)*",
+        f"Horizon: the final row WAPE moves from {hb.iloc[0]['final row WAPE']} in months {hb.iloc[0]['months ahead']} to {hb.iloc[-1]['final row WAPE']} in months {hb.iloc[-1]['months ahead']}, " + ("and stays below seasonal naive in every bucket" if below else "and is not below seasonal naive in every bucket") + f" (table below). Company totals: monthly total WAPE {ag.loc['total', 'wape']:.3f}, by family {ag.loc['family', 'wape']:.3f}, by family and region {ag.loc['family_region', 'wape']:.3f} (per origin-month aggregates; `outputs/insights.json` pools them and gives a slightly lower family-region figure). *(outputs/review/val_segments.parquet; outputs/backtest_aggregate_scores.parquet)*",
         f"Ranges: **P10, P50 and P90** are the low, middle and high cases (demand should fall below P10 about one month in ten and above P90 about one month in ten). **Coverage** is the share of actuals that fall inside [P10, P90]: {fi.coverage_80:.1%} against the {cs['constants']['nominal_coverage']:.0%} aimed for. "
         f"The width is {fi.units_weighted_width:.2f} of the P50 (units-weighted) against {nv.units_weighted_width:.2f} for a naive interval; **pinball loss** (a score for a quantile forecast that penalises misses on the wrong side more) is {fi.pinball_p10:.4f} at P10 and {fi.pinball_p90:.4f} at P90 against {nv.pinball_p10:.4f} and {nv.pinball_p90:.4f}. *(outputs/review/val_interval_width.parquet)*",
         f"Where it loses: the final model is worse than seasonal naive on {sv.share_worse_unweighted:.1%} of series ({sv.share_worse_units_weighted:.1%} weighted by units). By **ABC class** (A is the high-volume series, then B, then C) the error rises as volume falls (second table); the weakest region is {worst.segment} at row WAPE {worst.wape:.3f}. "

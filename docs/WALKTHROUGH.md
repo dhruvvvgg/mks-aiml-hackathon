@@ -19,7 +19,7 @@ Do not lead with the architecture, anomaly counts or rejected models. Never quot
 
 ## The ten minutes
 
-Order and minutes follow the walkthrough plan in the critique evaluation, item 8.5.
+Order and minutes are a presentation choice taken from the walkthrough plan in the critique evaluation (item 8.5), not a result.
 
 | # | section | minutes |
 |---|---|---|
@@ -42,7 +42,7 @@ Order and minutes follow the walkthrough plan in the critique evaluation, item 8
 ### 2. Data fixes and the target taxonomy (1.5 min)
 
 - The raw file has 248,248 rows; after the fixes there are 244,578 clean rows, one per date, SKU and region, plus 14 rows whose region could not be recovered and are held out. *(outputs/data_quality_report.json, summary)*
-- Errors are fixed, real events are modelled. Fixed: 490 negative units (the revenue was negative too, so they are sign errors, not returns), 717 units off by a factor of 10, 100 or 0.1, 3,164 missing units recovered from revenue and price, 732 restated duplicate records (latest load kept), 220 customer spellings mapped to 12 customers. *(outputs/review/data_summary.json: negatives, unit_repairs, restated, customers)*
+- Errors are fixed, real events are modelled. Fixed: 490 negative units (the revenue was negative too, so they are sign errors, not returns), 717 units off by a factor of 10, 100 or 0.1, 3,164 missing units recovered from revenue and price, 732 restated duplicate groups (latest load kept), 220 customer spellings mapped to 12 customers. *(outputs/review/data_summary.json: negatives, unit_repairs, restated, customers)*
 - The target is one of several situations, each with its own treatment (table below). A stockout month is a real event, not an error, so it is reconstructed, not dropped. *(outputs/review/data_taxonomy.parquet)*
 
 | situation | role | rows | units shipped | units of demand |
@@ -89,7 +89,7 @@ Order and minutes follow the walkthrough plan in the critique evaluation, item 8
 ### 5. Validation: baseline, horizon, bias, ranges (1.5 min)
 
 - Bias and baseline: see the three numbers above. Dropping any one origin in turn leaves the row WAPE between 0.274 and 0.278, always 0.086 to 0.091 below seasonal naive. *(outputs/review/val_loo_origin.parquet)*
-- Horizon: the final row WAPE moves from 0.264 in months 01-03 to 0.280 in months 13-19, and stays below seasonal naive in every bucket (table below). Company totals: monthly total WAPE 0.054, by family 0.076, by family and region 0.088. *(outputs/review/val_segments.parquet; outputs/backtest_aggregate_scores.parquet)*
+- Horizon: the final row WAPE moves from 0.264 in months 01-03 to 0.280 in months 13-19, and stays below seasonal naive in every bucket (table below). Company totals: monthly total WAPE 0.054, by family 0.076, by family and region 0.088 (per origin-month aggregates; `outputs/insights.json` pools them and gives a slightly lower family-region figure). *(outputs/review/val_segments.parquet; outputs/backtest_aggregate_scores.parquet)*
 - Ranges: **P10, P50 and P90** are the low, middle and high cases (demand should fall below P10 about one month in ten and above P90 about one month in ten). **Coverage** is the share of actuals that fall inside [P10, P90]: 80.9% against the 80% aimed for. The width is 0.82 of the P50 (units-weighted) against 1.48 for a naive interval; **pinball loss** (a score for a quantile forecast that penalises misses on the wrong side more) is 0.0517 at P10 and 0.0787 at P90 against 0.0622 and 0.1381. *(outputs/review/val_interval_width.parquet)*
 - Where it loses: the final model is worse than seasonal naive on 11.6% of series (11.4% weighted by units). By **ABC class** (A is the high-volume series, then B, then C) the error rises as volume falls (second table); the weakest region is Middle East & Africa at row WAPE 0.352. *(outputs/review/val_series_vs_snaive.parquet; outputs/review/val_segments.parquet; outputs/backtest_segments.parquet)*
 

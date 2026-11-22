@@ -10,7 +10,7 @@ The series is picked by a fixed rule, not by how well or badly any model did on 
 
 | step | series |
 |---|---|
-| series in the demand panel | 3,067 |
+| series with panel rows in the last 36 months | 3,067 |
 | history up to the last month | 3,037 |
 | order cycle 2 or 3 | 757 |
 | a stockout month in the window | 134 |
