@@ -132,3 +132,8 @@ The interactive app is not built; it is the next sprint (`docs/PROGRESS.md`, row
 | Croston-style low rate for dormant accounts | Not adopted | No historical case resumed, so the expected value is near zero; the P90 already carries the reactivation risk. | `docs/DECISIONS.md` D61; `docs/generated/PLANNING.md` 4.6; `outputs/review/plan_dormant.parquet` |
 | Building only four screens | Not adopted | It fails the Expert tier. The clutter concern is handled by grouping views and a decision-first landing page (item 7.1). | `docs/WALKTHROUGH.md` "Expert tier: each item and its evidence" |
 | Held-out-customer test for the generative model | Not adopted | It does not apply to a per-series model. The robustness tests are used instead (item 4.2). | `docs/generated/VALIDATION.md` 4.2; `docs/METHODS.md` section 6d |
+
+## Final checks
+
+- Number audit: every number in the jury-facing docs checked against stored outputs; all findings fixed; zero mismatches and zero unsourced figures remain (`outputs/number_audit.json`, critique_round).
+- `make verify` passed on a fresh clone with byte-identical outputs (`outputs/verify_report.json`); all tests and the 18 sanity checks pass; `submission.csv` is valid (see `docs/PROGRESS.md`).
