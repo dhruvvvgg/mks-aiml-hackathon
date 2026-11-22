@@ -66,5 +66,24 @@
       "unsourced": 0
     },
     "note": "Each finding fixed by correcting the value or label, naming the stored source, or removing the number."
+  },
+  "fix_pass": {
+    "description": "Fix pass (second case study, walkthrough, top-decile intervals D62, aggregate EV P90 D63): every changed doc line plus CASE_STUDY and WALKTHROUGH in full checked against stored outputs; key case numbers recomputed independently from the parquet files.",
+    "passes": [
+      {
+        "scope": "CASE_STUDY, WALKTHROUGH",
+        "mismatch": 3,
+        "unsourced": 2
+      },
+      {
+        "scope": "all other doc lines changed in the pass, D62, D63, VALIDATION and PLANNING additions",
+        "mismatch": 1,
+        "unsourced": 3
+      }
+    ],
+    "after_fixes": {
+      "mismatch": 0,
+      "unsourced": 0
+    }
   }
 }
