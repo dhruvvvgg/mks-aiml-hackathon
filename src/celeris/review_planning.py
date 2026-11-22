@@ -266,7 +266,7 @@ def price_scenarios(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
             for ch, b in base.items():
                 raw = float(chan.at[ch, col]) if ch in chan.index else 0.0
                 incl = bool(chan.at[ch, "outside_placebo_90"]) if ch in chan.index else False
-                eff = raw if incl else 0.0
+                eff = float(np.expm1(raw)) if incl else 0.0   # log excess -> percent change
                 scale = pct / BASE_RISE_PCT
                 rows.append({"Date": month, "channel": ch, "month_role": role, "rise_month": ym, "rise_pct": float(pct), "scale": scale,
                              "effect_2023": eff, "effect_2023_measured": raw, "effect_outside_placebo_90": incl,
@@ -285,7 +285,7 @@ def price_scenarios(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     net["delta"] = net.scenario - net.base
     sig = chan[chan.outside_placebo_90]
     return sc, eff, {
-        "method": "scenario = base P50 x (1 + 2023 channel effect x rise_size/9%), applied to the December before and the January of each rise",
+        "method": "scenario = base P50 x (1 + 2023 channel effect as a percent change, exp(log excess) - 1, x rise_size/9%), applied to the December before and the January of each rise",
         "rises_assumed_pct": {k: float(v) for k, v in rises.items()},
         "channel_effects_2023": chan[["dec_excess", "jan_excess", "outside_placebo_90", "n_series"]].reset_index().to_dict("records"),
         "channels_with_effect_outside_placebo": list(sig.index),

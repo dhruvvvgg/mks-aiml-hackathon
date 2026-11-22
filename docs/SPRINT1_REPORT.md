@@ -77,8 +77,14 @@ is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
    flag is the single most important feature of the global model.
 3. **Hybrid: global model shape, cycle-model family level** (D18). Keeps the global model's row
    accuracy and removes its learned level drift.
-4. **No macro in the forecast level** (D19). Macro relationships are strong in sample but made
-   19-month family totals 2-6x worse out of sample; only 4 of 56 lead-lag pairs are stable.
+4. **No macro in the forecast level** (D19). Macro relationships are strong in sample but did not
+   hold out of sample: only 4 of 56 lead-lag pairs are stable. The comparison behind this
+   (`outputs/level_model_test.parquet`): WAPE (sum of absolute errors divided by sum of actuals) of
+   19-month family totals over 210 family-windows, against the flat order-cycle level (WAPE 0.064).
+   The four macro-path variants and the "macro as of the origin" variant have a WAPE 1.82x to 5.91x
+   the flat level (PMI 2.74x, PMI + orders 2.47x, auto production 1.82x, all five indicators 5.91x,
+   macro as of the origin 2.33x). The earlier wording "2-6x" overstated the low end (1.82x).
+   Only the 19-month horizon was tested, so nothing here says how macro behaves at other horizons.
 5. **Repair, never delete; never guess** (D03-D11). Each error mechanism has an exact signature;
    ambiguous labels go to an unresolved bucket (14 rows).
 

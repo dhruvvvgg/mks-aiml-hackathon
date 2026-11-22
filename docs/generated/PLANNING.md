@@ -160,26 +160,26 @@ The 2023 pull-forward by channel and customer (December excess against a normal 
 
 Customers without a measurable 2023 signal: Atlas Mideast Components, Crestline Manufacturing, Falcon Gulf Motors, Kestrel Mobility.
 
-scenario = base P50 x (1 + 2023 channel effect x rise_size/9%), applied to the December before and the January of each rise (channels included: Aftermarket, Tier-1 Distributor; excluded as noise: Direct OEM, Export). Rise sizes from forecast_checks.json: {'2027-01': 4.5, '2028-01': 4.0}.
+scenario = base P50 x (1 + 2023 channel effect as a percent change, exp(log excess) - 1, x rise_size/9%), applied to the December before and the January of each rise (channels included: Aftermarket, Tier-1 Distributor; excluded as noise: Direct OEM, Export). Rise sizes from forecast_checks.json: {'2027-01': 4.5, '2028-01': 4.0}.
 
 | Date | channel | month_role | rise_pct | effect_2023 | base | scenario | delta |
 |---|---|---|---|---|---|---|---|
-| 2026-12 | Aftermarket | december before | 4.500 | 0.365 | 19,632 | 23,217 | 3,585 |
+| 2026-12 | Aftermarket | december before | 4.500 | 0.441 | 19,632 | 23,959 | 4,327 |
 | 2026-12 | Direct OEM | december before | 4.500 | 0 | 52,943 | 52,943 | 0 |
 | 2026-12 | Export | december before | 4.500 | 0 | 14,403 | 14,403 | 0 |
-| 2026-12 | Tier-1 Distributor | december before | 4.500 | 0.350 | 42,915 | 50,432 | 7,518 |
-| 2027-01 | Aftermarket | january of rise | 4.500 | -0.303 | 21,976 | 18,652 | -3,324 |
+| 2026-12 | Tier-1 Distributor | december before | 4.500 | 0.420 | 42,915 | 51,918 | 9,003 |
+| 2027-01 | Aftermarket | january of rise | 4.500 | -0.261 | 21,976 | 19,107 | -2,868 |
 | 2027-01 | Direct OEM | january of rise | 4.500 | 0 | 58,366 | 58,366 | 0 |
 | 2027-01 | Export | january of rise | 4.500 | 0 | 15,226 | 15,226 | 0 |
-| 2027-01 | Tier-1 Distributor | january of rise | 4.500 | -0.255 | 42,445 | 37,034 | -5,412 |
-| 2027-12 | Aftermarket | december before | 4.000 | 0.365 | 19,762 | 22,970 | 3,208 |
+| 2027-01 | Tier-1 Distributor | january of rise | 4.500 | -0.225 | 42,445 | 37,668 | -4,777 |
+| 2027-12 | Aftermarket | december before | 4.000 | 0.441 | 19,762 | 23,634 | 3,872 |
 | 2027-12 | Direct OEM | december before | 4.000 | 0 | 52,741 | 52,741 | 0 |
 | 2027-12 | Export | december before | 4.000 | 0 | 14,460 | 14,460 | 0 |
-| 2027-12 | Tier-1 Distributor | december before | 4.000 | 0.350 | 42,885 | 49,563 | 6,678 |
-| 2028-01 | Aftermarket | january of rise | 4.000 | -0.303 | 21,683 | 18,768 | -2,915 |
+| 2027-12 | Tier-1 Distributor | december before | 4.000 | 0.420 | 42,885 | 50,883 | 7,997 |
+| 2028-01 | Aftermarket | january of rise | 4.000 | -0.261 | 21,683 | 19,168 | -2,516 |
 | 2028-01 | Direct OEM | january of rise | 4.000 | 0 | 56,557 | 56,557 | 0 |
 | 2028-01 | Export | january of rise | 4.000 | 0 | 14,825 | 14,825 | 0 |
-| 2028-01 | Tier-1 Distributor | january of rise | 4.000 | -0.255 | 41,232 | 36,559 | -4,673 |
+| 2028-01 | Tier-1 Distributor | january of rise | 4.000 | -0.225 | 41,232 | 37,107 | -4,125 |
 
 
 ## 4.5 Orion shutdown depth (customer-side, demand)
@@ -305,7 +305,7 @@ P90 demand exposure: the high-case demand by family, region and month. It is not
 - **Reactivation risk**: 16 series, 19,361 P90 units (section 4.6).
 - **Launches without good analogues**: 0 of 10 launch series have no usable predecessor (12+ months of the replaced SKU in the same region); the weak spot is method error, not a missing analogue: launch backtest WAPE by method {'blend with predecessor': 0.35437680538061767, 'family-region reference': 0.6621797469212997}. Launch P50 3,727, P90 6,626.
 - **P90 exposure by family** (hierarchy P90 minus P50, months summed): BSS 80,422, CSS 64,143, ELA 42,230, HYD 51,059, PMP 65,645, PTC 56,479, THM 63,670.
-- **Price rises that may pull demand forward** (scenario total over the four months, by channel): Aftermarket +554, Direct OEM +0, Export +0, Tier-1 Distributor +4,111.
+- **Price rises that may pull demand forward** (scenario total over the four months, by channel): Aftermarket +2,816, Direct OEM +0, Export +0, Tier-1 Distributor +8,098.
 - **Master data still unreliable**: 14 rows with unresolved region (609 units), 723 rows with a recovered region over 630 series, 506 SKUs with 1,792 price-anomaly rows (zero price on a blank or zero line counted as benign).
 
 ## Filter context and the three series

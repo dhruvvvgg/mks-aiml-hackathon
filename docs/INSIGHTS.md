@@ -1,156 +1,183 @@
 # Insights for planners and managers
 
-Every number here is computed by the pipeline: `outputs/insights.json` (built by
-`src/celeris/insights.py`), `outputs/event_effects.parquet`, `outputs/drivers_summary.json`,
-`docs/generated/BACKTEST.md`. Demand means unconstrained demand (what customers asked for),
-not shipments, unless stated.
+Each finding below says what happened, how big it is (number and source file), how confident we are, what to do, and who owns it. Figures come from stored outputs: `outputs/review/plan_*.parquet` and `plan_summary.json` (readable in `docs/generated/PLANNING.md`), `outputs/insights.json` (built by `src/celeris/insights.py`), `outputs/event_effects.parquet`, `outputs/drivers_summary.json`, `docs/generated/BACKTEST.md` and `docs/generated/VALIDATION.md`. Method is in `docs/METHODS.md`; diagnostics are at the end of this file.
 
-## 1. What changed over time
+Terms used here:
 
-- Demand was 1.33M units in 2019, fell 19.8% in 2020 (COVID), recovered to 1.59M in 2021 and
-  reached 1.71M in 2024 and 1.68M in 2025: +26.1% over 2019. January-October 2026 is 1.7% above
-  the same months of 2025, so the business is flat to slightly up going into the forecast window.
-- Revenue grew faster than units (from $817M in 2019 to $1,375M in 2025) because list prices rose
-  every January, by 9.0% in 2023 alone.
-- Middle East & Africa opened in January 2022 and was 9.3% of 2025 demand.
-- What it means: growth now comes from price and from the EV mix, not from volume.
+- Demand means unconstrained demand: what customers asked for, not what was shipped (`docs/METHODS.md`, "Target: what we forecast"). Every figure is on that basis unless it says "shipped".
+- P10, P50, P90 are the low, middle and high cases. Demand should fall below P10 about one time in ten and above P90 about one time in ten. Quantiles do not add up across rows or months; totals use their own range from `outputs/forecast_hierarchy.parquet`.
+- WAPE (weighted absolute percentage error) is the sum of absolute forecast errors divided by the sum of actual demand; lower is better. Bias is the forecast total minus the actual total, divided by the actual total.
+- Seasonal naive is the forecast "same month as last year". The final model's row WAPE is 0.2757 against 0.3641 for seasonal naive on the same 270,713 backtest rows (`outputs/scorecard.parquet`). Both figures are past accuracy from a retrospective backtest (five origins, no untouched holdout), not a promise about the forecast window.
+- MEA is Middle East & Africa, one of our six sales regions.
+- Confidence is high, medium or low. For the series rows it follows the rule in `outputs/review/plan_actions.parquet`: the worst backtest WAPE of the series' family, intermittency class and, where it applies, EV or launch group (below 0.25 high, below 0.4 medium, otherwise low). For group findings we say what the rating rests on.
 
-## 2. Customers order on a timetable, and the timetable matters more than the trend
+## Top 5 decisions for tomorrow
 
-- 2,297 series are ordered monthly, 296 every second month, and 472 on a three-month pattern
-  (242 once a quarter, 230 "two months on, one off"). Non-monthly patterns carry 25.4% of the last
-  twelve months' volume. 14.8% of all series-months are zero, and most of those are simply
-  off-cycle months, not lost demand.
-- 90 series changed their ordering pattern during 2019-2026 (for example BSS-008 India moved from
-  monthly to every second month in mid-2023 and ordered correspondingly more each time). The pipeline dates every
-  change in the anomaly register.
-- What it means: a forecast that spreads demand evenly over months is wrong in most months for a
-  quarter of the volume. The forecast places orders in the months the customer actually orders.
-  Planners should treat a change in a customer's ordering rhythm as a planning event and check it
-  with sales.
+Series-level actions, ranked by value at risk (units at risk times the assumed price). Source: `outputs/review/plan_summary.json` (`top5_decisions_for_tomorrow`), `outputs/review/plan_actions.parquet`.
 
-## 3. The semiconductor shortage cost a third of Electrical Assemblies demand
+| Rank | Series | Risk | Units at risk | Value at risk (USD) | Owner | Confidence | Action |
+|---|---|---|---|---|---|---|---|
+| 1 | PTC-005 / North America | end of life | 1,235 | 3,095,176 | product management | medium | Confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together |
+| 2 | PTC-005 / India | end of life | 1,018 | 2,550,847 | product management | medium | Same as above |
+| 3 | PMP-019 / Europe | EV growth regime | 1,300 | 2,100,565 | demand planner | medium | Plan on the base; keep the EV decline and recovery scenarios open; review EV order intake monthly |
+| 4 | PTC-002 / North America | lost account, reactivation risk | 2,104 | 2,056,190 | sales | medium | Confirm with the customer whether the account is lost; keep P50 at zero and do not buy cover for the P90 case unless sales confirms a restart |
+| 5 | PTC-003 / Europe | lost account, reactivation risk | 2,171 | 1,965,299 | sales | medium | Same as above |
 
-- From March 2021 to September 2022, Electrical Assemblies customers asked for about 234,300
-  units and received about 155,900. About 78,400 units (33.5% of demand) were never shipped,
-  worth about $88M at list price.
-- The fill rate fell from 0.90 in March 2021 to 0.48 in September 2021 and only returned to 0.90
-  in September 2022. Nothing was backordered: the shortfall was lost, not delayed.
-- The stockout file does not list every constrained month: 5,830 are listed and 1,925 more
-  shortage-window months were constrained but unlisted (`outputs/unconstrained_validation.json`). The unlisted months were
-  shipping at the same depressed rate; 23,284 units of unmet demand in those months were estimated
-  with a method that recovered hidden known months to within 8.3% (row WAPE).
-- Other stockouts (logistics, supplier quality, capacity, tooling; 1,516 listed months across all
-  families) lost 26,690 units.
-- What it means: shipment history understates true ELA demand by a third in the shortage window.
-  Any plan built on raw shipments would under-buy Electrical Assemblies.
+Portfolio decisions overlap the rows above and are not part of the ranking (do not add them to the series rows):
 
-## 4. What drives demand
+| Group | Risk | Units at risk | Value at risk (USD) | Owner | Confidence |
+|---|---|---|---|---|---|
+| All EV parts (341 series) | EV growth regime (recovery minus decline scenario) | 32,720 | 38,579,596 | demand planner | medium |
+| All lost or dormant accounts (16 series) | reactivation risk (P90 units, P50 = 0) | 19,361 | 16,388,515 | sales | low |
+| All new launches (10 series) | launch without history (P90 minus P50) | 2,898 | 4,726,281 | product management | low |
 
-- Summer shutdowns are the biggest calendar effect. North American July demand runs at 0.55-0.63 of
-  normal every year and is followed by a 22-38% catch-up in August. European August runs at
-  0.43-0.48 of normal, with a 8-21% pre-build in July. Lunar New Year cuts Asia Pacific demand to
-  0.59-0.92 of normal depending on how much of the holiday falls inside the month.
-- Price increases: early buying happened once, and only as a timing shift. Before the announced 9%
-  increase of January 2023, December 2022 demand was 19.1% above a normal December (percent change) and January 2023
-  12.9% below, with no net gain over the two months (`outputs/price_effects*.parquet`, same values in `outputs/insights.json` price_pullforward). It came almost
-  entirely from Tier-1 distributors and the aftermarket; direct OEM and export customers did not
-  move. The six unannounced 2-5% increases left no trace beyond normal month-to-month noise: the
-  2024-2026 Decembers together were -1.3% against typical (95% range -4.8% to +2.3%). The coming
-  increases are +4.5% (January 2027) and +4.0% (January 2028), so no pull-forward is planned for;
-  if a large increase is announced early again, expect distributors and the aftermarket to order
-  about 40% more than usual in December (2023: Tier-1 distributors +42%, aftermarket +44%) and
-  23-26% less in January (`outputs/price_effects_segments.parquet`, percent change).
-- Customer events: the Nexon Motor Group strike in Europe (October-November 2023) cut that
-  customer's demand to 0.22 of normal; only part of the lost volume came back in the following
-  months. Helios Auto Parts' second Indian
-  line (September 2025) lifted its India demand by 18% over the event window (effect ratio 1.18).
-- Events with no visible effect on demand: the Red Sea export disruption (0.97), the catalogue
-  rebrand, the trade fair and the CRM upgrade. The month a new APAC sales director started shows
-  +15%, a single month that is not planned forward.
-- COVID-19 hit India hardest (0.46 of normal during lockdown) and Asia Pacific (0.57); Latin
-  America showed no visible drop.
-- Macro indicators: same-store growth tracks the New Vehicle Orders Index most closely for
-  Electrical Assemblies (lag 1, r 0.96), Hydraulic Systems (lag 1, r 0.94) and Thermal Management
-  (lag 0, r 0.84), and auto production for Brake & Safety (lag 2, r 0.76); none of these best lags
-  holds in the second half of history. Only 4 of 56 family-indicator relationships are stable across 2020-23 and 2023-26,
-  and using the projected macro path to adjust the 19-month level made the forecast worse when
-  tested. Macro indicators explain the past; they are not reliable for setting next year's level.
+The action table has 56 series rows with $49,233,565 of value at risk. By owner: demand planner $11,793,828, procurement $360,921, product management $15,375,850, sales $21,702,966. Confidence: medium 53 series, low 3 (`plan_actions.parquet`; `docs/generated/PLANNING.md` section 5.1 lists the first 20).
 
-## 5. The EV shift
+## Planner findings
 
-- EV-only SKUs went from nothing in 2019 to 9.9% of demand in 2025; ICE-only SKUs fell 6.2% a year
-  (from 24.1% of demand in 2019 to 13.0%); Universal SKUs grew 4.2% a year and hold 77%.
-- On the same series, 2023 to 2025: EV +80%, ICE -7.3%, Universal +6.3%.
-- EV demand has stopped growing: same-store EV demand fell 3.7% in the 12 months to October 2026.
-  The forecast therefore holds existing EV parts at their current level; EV is +4.6% against the
-  same months a year earlier (new EV parts still ramping up), ICE -1.9% and Universal +4.2%.
-- What the hold does: it lowers EV parts only. EV parts get 275,002 units over 19 months instead of
-  284,255; ICE and Universal parts are unchanged, so the family and company totals fall by the same
-  9,253 units (`outputs/ev_switch_versions.parquet`). An earlier version kept family totals fixed
-  and moved those units onto ICE and Universal parts; it was dropped because pushing ICE and
-  Universal parts to their flat level made them less accurate at every backtest origin (D57).
-- That hold is a judgement, not a backtested rule (no backtest window had an EV plateau). Without it
-  EV would be +8.1% instead of +4.6% against the same months a year earlier (`outputs/ev_switch.json`;
-  both versions are in `forecast_full` and in every `outputs/dashboard/monthly_*` table). The call depends on how growth is measured: over 12 months EV
-  fell 3.7%, but the last 3 months were 21.7% above the same months a year earlier. If EV same-store
-  growth stays above +10% for the next 6 months, switch the hold off.
-- Two of the three planned launches are EV parts replacing ICE parts (PMP-020 for PMP-003, PTC-029
-  for PTC-005).
-- What it means: capacity and procurement for ICE-only parts should be planned down, and EV parts are
-  where the forecast is least certain (backtest WAPE 0.340 with a +3.1% bias, against 0.27 for ICE
-  and Universal). The EV error changed sign over time: the model under-forecast EV by 15-17% in 2023 while it
-  was growing and over-forecast it by 15-32% in the 2024-10 and 2025-03 windows once EV demand flattened. Because
-  EV demand has been flat since 2024, the forecast now holds existing EV parts at their recent level
-  instead of extending the old growth. EV parts stay on the exception list.
+### 1. EV demand has stopped growing, so EV is held flat in the base forecast; treat that as a scenario, not a fact
 
-## 6. Accounts lost and products ending
+- What happened: same-store EV demand (the same series, active in both years) fell 3.7% in the 12 months to October 2026 (`outputs/ev_switch.json`). Over the last 12 months against the 12 before, EV demand fell by 4,830 units across 66 SKUs, 41 of them down; the five largest falls add up to 3,502 units (73% of the net fall) and 9 of 12 customers fell, so the decline is broad but concentrated in a few SKUs (`outputs/review/plan_ev_decline_drivers.parquet`). The call depends on the window: over 6 months EV is +10.8% and over 3 months +21.7%. Earlier history was a ramp: EV-only SKUs went from nothing in 2019 to 9.9% of demand in 2025; on the same series, 2023 to 2025: EV +80%, ICE -7.3%, Universal +6.3%.
+- Size: the base forecast holds existing EV parts at their flat level: 275,002 units over 19 months against 284,255 without the hold, so family and company totals fall by 9,253 units (`outputs/ev_switch_versions.parquet`). Three scenarios (`outputs/review/plan_ev_scenarios.parquet`):
 
-- 16 series stopped ordering in 2025 and show only zero months since (10-19 months), although
-  rows are still loaded. In their last 12 months of ordering they took about 1,019 units a month
-  together (about 19,400 units over the window). Nothing in the data explains the stops: the same
-  customers keep ordering dozens of other parts at flat volumes, no successor part took the volume, and
-  no event, stockout or master-data change lines up. No series in the history ever came back after
-  six empty months (0 of 107 checks at different points in time; `outputs/experiments/discovery_stats.parquet`), so the median forecast
-  is zero; the upper (P90) forecast shows the volume if an account returns. Sales should confirm
-  whether these accounts are lost.
-- Products at end of life (PMP-003, PTC-005, THM-001): history shows the predecessor selling at
-  about 0.58 of its normal level once its successor launches, then nothing after EOL. 156 test rows
-  after EOL are zero.
-- New products ramp slowly: 16% of their eventual level in the launch month and 79% by month 6.
-  Replacements never kept the old part's volume: the successor ended at 0.51-1.69 times the
-  predecessor. The planned launches are forecast at 1,546 (PMP-020), 1,399 (PTC-029) and 785
-  (THM-012) units in the window, with an upper case about 1.8 times that.
+| Scenario | EV units, 19 months | Against base | Share of company P50 |
+|---|---|---|---|
+| Decline (12-month rate continues) | 263,436 | -11,566 | 9.6% |
+| Flat (the base) | 275,002 | 0 | 10.0% |
+| Recovery (6-month rate) | 296,156 | +21,155 | 10.7% |
 
-## 7. Where the forecast can be trusted
+  The EV row P90 sum, 383,313 units, is above the recovery total in all 19 months (a ceiling, because row P90s do not add); an aggregate-style P90 proxy of 305,688 also covers it. The units behind the decline scenario are led by THM-011 (-1,204 against base), ELA-017 (-960) and BSS-071 (-660).
+- Confidence: medium. EV is where the model is least certain: backtest WAPE 0.340 and bias +3.1% for EV parts (seasonal naive on EV parts: 0.4448), and the EV error changed sign over time (under-forecast by 15-17% in 2023 while EV was growing, over-forecast by 15-32% at the 2024-10 and 2025-03 origins once it flattened). No backtest window contained an EV plateau, so the hold is a judgement.
+- Action: plan on the base, keep the decline and recovery totals open as the working range for EV capacity, and review EV order intake monthly. If EV same-store growth stays above +10% for the next 6 months, switch the hold off. Capacity for ICE-only parts should be planned down: ICE-only SKUs fell 6.2% a year (24.1% of demand in 2019, 13.0% now).
+- Owner: demand planner.
 
-- Backtested over five rolling 19-month windows, the final forecast's row-level error (WAPE) is
-  0.276 against 0.364 for repeating last year and 0.500 for a 12-month average. Its overall bias is
-  -0.2%.
-- Monthly company totals are within 5.3% on average (WAPE), family-region-month totals within 8.5%,
-  and each SKU-region's 19-month total within 13.0%, which is the figure that matters for buying.
-  These numbers count only months whose actuals came straight from the raw data.
-- Best: North America (0.247), Europe (0.249), Asia Pacific (0.261). Weakest: Middle East & Africa
-  (0.352), Latin America (0.303), EV parts (0.340), new launches.
-- The 80% ranges contain 80.9% of actual outcomes in the backtest, and between 80% and 82% in every
-  backtest window.
+### 2. Sixteen accounts have stopped ordering; the forecast carries zero for them
 
-## 8. Series that need a human
+- What happened: 16 series (11 lost, 5 dormant; the terms are defined below) stopped ordering in 2025 and show only zero months since (10 to 19 months), although rows are still loaded. Nothing in the data explains the stops: the same customers keep ordering dozens of other parts at flat volumes, no successor part took the volume, and no event, stockout or master-data change lines up.
+- Size: P50 is 0 on 304 forecast rows; P90 adds up to 19,361 units, $16,388,515 at the assumed prices (`outputs/review/plan_dormant.parquet`). In their last 12 months of ordering they took about 1,019 units a month together (`outputs/insights.json`). The two largest: PTC-003 / Europe (P90 2,171 units, $1,965,299) and PTC-002 / North America (2,104 units, $2,056,190).
+- Definitions: dormant means no order for 6 or more months after a history of orders; lost means silent for 12 or more months, longer than any ordering cycle in the data (the longest is 6 months). The model treats both the same; the line at 12 is a communication choice.
+- Confidence: low for the group. No series ever came back after six empty months: 0 of 155 backtest cases (0 of 107 in an earlier count, `outputs/experiments/discovery_stats.parquet`), so the upper 95% bound on the chance that an account resumes is 1 - 0.05^(1/155) = 0.0191, about 2%. The P90 is an "account returns" case, not a probability-weighted forecast.
+- Action: sales confirms with each customer whether the account is lost; keep P50 at zero and do not buy cover for the P90 case unless sales confirms a restart.
+- Owner: sales.
 
-`outputs/exception_list.parquet` lists 440 series (467 series-reason rows) with the reason and the number behind it: 334 EV
-parts (uncertain growth regime), 62 affected by the Orion shutdown, 18 in EOL run-down, 16 lost
-accounts, 15 with no clear ordering pattern, 10 whose forecast is far from the last 19 months, 10 new
-launches and 2 with very wide ranges (a series can appear under more than one reason).
+### 3. Three products reach end of life in 2027; their successors ramp slowly
 
-## 9. Risk in the forecast window (November 2026 - May 2028)
+- What happened: PTC-005 ends in 2027-05, PMP-003 in 2027-08 and THM-001 in 2027-12; their successors PTC-029 (launch 2027-03), PMP-020 (2027-06) and THM-012 (2027-10) are replacements (`outputs/review/plan_summary.json`, SKU master). History shows a predecessor selling at about 0.58 of its normal level once its successor launches (range 0.35 to 0.90 over six past replacements), and nothing after end of life: 156 test rows are zero, 54 more are in run-down.
+- Size: the four largest series-level decisions in this group are PTC-005 in North America (1,235 units, $3,095,176), India (1,018, $2,550,847), Asia Pacific (774, $1,938,452) and MEA (671, $1,680,590) (`plan_actions.parquet`). Replacements never kept the old part's volume: successor / predecessor ranged from 0.51 to 1.69 across the six pairs.
+- Confidence: medium for the run-down rows (worst backtest WAPE of their groups 0.273 to 0.274); the 0.58 is an average of six cases.
+- Action: confirm the last-buy and end-of-life date with the supplier and customer, then plan run-down quantities and the successor ramp together rather than separately.
+- Owner: product management.
 
-- The forecast is 2.75M units over 19 months (about $2.47B at the assumed prices: 2026 list prices
-  plus 4.5% from January 2027 and a further 4.0% from January 2028).
-- Level risk: the backtest level error of the anchor ranged from -4.2% to +5.3% by origin, and the
-  80% range for the first 12 months of the company total is 1.57M to 1.94M units.
-- Orion Driveline's North American shutdown (July-August 2027) is planned at about half its normal
-  volume for those two months (about 3,100 units fewer); the range runs from the 2023 Nexon strike
-  outcome (a fifth of normal) to no effect at all. Orion's normal July dip is the same as every
-  other North American customer's, so nothing in its history shows a shutdown yet.
-- Summer shutdowns in 2027 will cut North American demand in July to 0.57 and European demand in
-  August to 0.44 of their April-May / October-November level (`outputs/forecast_sanity.json`); capacity and inbound material should be phased accordingly.
+### 4. New launches are the weakest part of the forecast
+
+- What happened: ten new series have no history of their own. The planned launches are forecast at 1,546 (PMP-020), 1,399 (PTC-029) and 785 (THM-012) units in the window (rounded point forecasts), with an upper case about 1.8 times that (`outputs/insights.json`). New products ramp slowly: 16% of their eventual level in the launch month, 46% in month 2, 79% by month 6 and 97% by month 10.
+- Size: for all ten launch series the P50 is 3,727 units and the P90 6,626; P90 minus P50 is 2,898 units, $4,726,281 (`plan_actions.parquet`). Launch error is high. On the six past replacements the blended level gave WAPE 0.522 and bias +12.0%; across the six pairs WAPE ranges from 0.312 to 1.089 (`outputs/review/val_launch_pairs.parquet`). For 230 launches that started after a backtest origin, WAPE was 0.648 and bias -7.5%, with a range of 0.605 to 0.754 by origin (`outputs/review/val_launch_headline.parquet`). Seasonal naive has nothing to repeat for a new series, so it cannot be compared here.
+- Confidence: low.
+- Action: confirm each launch date and first-order timing; plan on the launch-curve band rather than the P50, and compare monthly against the first real orders.
+- Owner: product management.
+
+### 5. Orion Driveline's North American shutdown in July and August 2027 is a customer-side demand drop of uncertain depth
+
+- What happened: the events file lists a planned retooling shutdown at Orion's North American plants (EV-062). Orion is the customer, so its orders fall; this is a demand effect, not a supply constraint at Celeris. Orion's normal July dip is the same as every other North American customer's, so nothing in its history shows a shutdown yet. The only single-customer analogue is the 2023 Nexon strike in Europe (0.22 of normal).
+- Size: 62 Orion North American series. For July plus August 2027 the base P50 is 2,795 units, 0.471 of normal. The what-if range (`outputs/review/plan_orion_whatif.parquet`): no effect 5,930 units (+3,136 against base), three quarters of normal 4,448, base 2,795, the Nexon analogue 1,317 (-1,478), no orders 0. The stored P10 and P90 for the two months together are 837 and 7,982.
+- Confidence: low. One historical analogue, and a planned retooling is a different event from a strike.
+- Action: ask Orion's buyers for the dates and depth of the shutdown, then set the depth in the what-if; until then plan capacity and inbound material between the analogue and no-effect cases.
+- Owner: sales.
+
+### 6. A price-rise announcement could pull December orders forward, but the base forecast assumes none
+
+- What happened: price rises of +4.5% (January 2027) and +4.0% (January 2028) are planned. Early buying has happened once: before the announced 9% increase of January 2023, December 2022 demand was 19.1% above a normal December (percent change) and January 2023 12.9% below, with no net gain over the two months. The six unannounced 2-5% increases left no trace beyond normal month-to-month noise: the 2024-2026 Decembers together were -1.3% against typical (95% range -4.8% to +2.3%). The 2023 effect came from Tier-1 distributors (December +42%, January -23%) and the aftermarket (+44%, -26%); direct OEM and export customers did not move (`outputs/price_effects_segments.parquet`, percent change).
+- Size of the scenario (`outputs/review/plan_price_scenario.parquet`): the 2023 channel effects scaled to the size of each rise (4.5/9 and 4.0/9), applied to the December before and the January of each rise, for the two channels where the 2023 effect lay outside the no-effect band. Net change over the four months: aftermarket +2,816 units, Tier-1 distributors +8,098, direct OEM and export 0. The movement is mostly timing: for the 2027 rise, aftermarket December 2026 +4,327 and January 2027 -2,868; Tier-1 distributors +9,003 and -4,777. The scenario is not in the P50 or the ranges.
+- Confidence: low. One announced rise in history, and only the aftermarket and Tier-1 channels moved.
+- Action: if a large increase is announced early, expect those two channels to order earlier and less after; otherwise plan on the base. Show the scenario next to the base in the what-if view.
+- Owner: demand planner.
+
+### 7. Summer shutdowns reshape the year, and they repeat every year
+
+- What happened: North American July demand runs at 0.55 to 0.63 of normal every year (2019 to 2026) and is followed by a 22% to 38% catch-up in August. European August runs at 0.43 to 0.48 of normal, with an 8% to 21% pre-build in July. Lunar New Year cuts Asia Pacific demand to 0.59 to 0.92 of normal, depending on how much of the holiday falls inside the month (`outputs/insights.json`, `summer`).
+- Size: the 2027 forecast cuts North American demand in July to 0.57 and European demand in August to 0.44 of their April-May / October-November level (`outputs/forecast_sanity.json`).
+- Confidence: high; the pattern is the same in every year of history.
+- Action: phase capacity and inbound material for the shutdown months and the catch-up month after them.
+- Owner: demand planner.
+
+### 8. Customers order on a timetable, and some changed it
+
+- What happened: 2,297 series are ordered monthly, 296 every second month, and 472 on a three-month pattern (242 once a quarter, 230 "two months on, one off"). Non-monthly patterns carry 25.4% of the last twelve months' volume. 14.8% of all series-months are zero, and most of those are off-cycle months, not lost demand. In the last 24 months (2024-11 to 2026-10) 25 series changed their cycle; the most affected customers are Vantara Auto (5), Helios Auto Parts (5), Quantum Drive Systems (4), Crestline Manufacturing (3) and Falcon Gulf Motors (2); their forecast P50 is 12,135 units (`outputs/review/plan_insights_detail.parquet`). Over 2019-2026, 90 series changed pattern (for example BSS-008 India moved from monthly to every second month in mid-2023 and ordered correspondingly more each time).
+- Size: a forecast that spreads demand evenly over months is wrong in most months for a quarter of the volume. The forecast places orders in the months the customer actually orders; read `expected_order_month` and `p_order` in `forecast_full` when scheduling by month.
+- Confidence: medium. Timing is the weakest part of the blended forecast: order-timing balanced accuracy is 0.912 for the final P50 (0.961 for the LightGBM hybrid, 0.920 for the generative model), because averaging two models spreads small values into months without an order (`docs/METHODS.md` section 6c).
+- Action: treat a change in a customer's ordering rhythm as a planning event and check it with sales.
+- Owner: sales, with the demand planner.
+
+### 9. Shipment history understates Electrical Assemblies demand in the 2021-22 semiconductor shortage
+
+- What happened: from March 2021 to September 2022, Electrical Assemblies (ELA) customers asked for about 234,300 units and received about 155,900. About 78,400 units (33.5% of demand) were never shipped, worth about $88M at list price. The fill rate (shipped divided by requested) fell from 0.90 in March 2021 to 0.48 in September 2021 and only returned to 0.90 in September 2022. Nothing was backordered: the shortfall was lost, not delayed. Other stockouts (logistics, supplier quality, capacity, tooling; 1,516 listed months across all families) lost 26,690 units.
+- Size: the stockout file lists 5,830 constrained months and 1,925 more shortage-window months were constrained but unlisted (`outputs/unconstrained_validation.json`). The unlisted months were shipping at the same depressed rate; 23,284 units of unmet demand in those months were estimated with a method that recovered hidden known months to within 8.3% (row WAPE). Reconstructed demand still affects the forecast window slightly: in the last 24 months 409 series have 875 reconstructed months, adding 8,565 units net, 0.25% of demand in the window.
+- Confidence: high where the stockout file gives requested units; medium for the estimated months (checked only on hidden semiconductor months of ELA, not on other stockout reasons).
+- Action: do not plan from raw shipments for ELA in 2021-22; any plan built on them would under-buy by a third.
+- Owner: demand planner.
+
+### 10. Master data is still unreliable in places
+
+- What happened: after repairs, 14 rows keep an unresolved region (609 units), 723 rows have a recovered region over 630 series, and 506 SKUs have 1,792 price-anomaly rows (zero price on a blank or zero line is counted as benign). `outputs/review/plan_insights_detail.parquet`, `docs/generated/PLANNING.md` section 5.5.
+- Size: small in units, but the repairs are inferences, not source fixes.
+- Confidence: medium; every repair has an audit row and a sensitivity check (treating repaired units as missing moves the 19-month total by -3,709 units, -0.136%, `docs/generated/DATA_EVIDENCE.md` section 2.2).
+- Action: fix the master data at source so the repair rules are not needed.
+- Owner: ERP data owner.
+
+### 11. Demand is flat to slightly up, and growth now comes from price and EV mix
+
+- What happened: demand was 1.33M units in 2019, fell 19.8% in 2020 (COVID), recovered to 1.59M in 2021 and reached 1.71M in 2024 and 1.68M in 2025: +26.1% over 2019. January-October 2026 is 1.7% above the same months of 2025. Revenue grew faster than units (from $817M in 2019 to $1,375M in 2025) because list prices rose every January, by 9.0% in 2023 alone. MEA opened in January 2022 and was 9.3% of 2025 demand.
+- Size: the forecast is 2,754,902 units over 19 months, 1,742,967 in the first 12 months, which is +2.3% against the last 12 months of demand (1,704,081; those were -0.6% against the 12 before) (`outputs/review/plan_summary.json`). Revenue at the assumed prices (2026 list prices plus 4.5% from January 2027 and a further 4.0% from January 2028) is $2,468,521,482. The 80% range for the first 12 months is 1,568,297 to 1,937,207 units, but that is the sum of the monthly low and high cases; monthly errors partly offset, so a true 12-month range is narrower. The level error of the anchor ranged from -4.2% to +5.3% by origin in the backtest.
+- Confidence: medium. Level is the weak spot of a model built for row-level accuracy (`docs/METHODS.md` section 10).
+- Action: plan volume as flat to slightly up; read the range as a monthly range, not a 12-month one.
+- Owner: demand planner.
+
+## P90 demand exposure (this replaces the earlier "procurement plan")
+
+P90 demand exposure is the high-case demand by family, region and month: where demand could land if the high case happens. It is not a procurement plan, and no purchase quantity should be taken from it. Written to `outputs/dashboard/p90_demand_exposure.parquet` (same content as `procurement_plan.parquet`, plus a note column; the old file is kept).
+
+A real plan needs: on-hand and in-transit inventory by SKU and site; supplier lead times by SKU; minimum order quantities and pack sizes; open purchase orders and customer orders; a safety-stock or service-level policy by family; and the unit holding and shortage cost (only the 2:4:9 ratios are assumed here, not read from data).
+
+What the data can say about the choice of P50 against P90 (`outputs/review/plan_money.parquet`, backtest, clean rows, per actual unit): planning on P50 left 0.137 units over and 0.139 under; planning on P90 left 0.457 over and 0.037 under. With shortage costing r times holding, the cost is lower on P50 at r = 2 (0.415 against 0.534) and lower on P90 at r = 4 (0.693 against 0.607) and r = 9 (1.388 against 0.790); the break-even from these ratios is about r = 3.1. So buying to P90 only pays off if a shortage costs more than about three times holding a unit. The cost units have no currency in the data.
+
+Revenue P90 minus P50 for the whole forecast is $275,312,567 (months summed, which overstates a 19-month range); on the 56 exception series it is $49,233,565 of value at risk. Hierarchy P90 minus P50 by family, months summed (units): BSS 80,422, CSS 64,143, ELA 42,230, HYD 51,059, PMP 65,645, PTC 56,479, THM 63,670 (`plan_insights_detail.parquet`).
+
+## How far to trust the forecast
+
+- Backtested over five rolling 19-month windows (clean rows), the final forecast's row-level error is 0.2757 WAPE against 0.3641 for seasonal naive and 0.500 for a 12-month average. Its overall bias is -0.2%; on the two late origins it is +3.2%.
+- The final model beats seasonal naive, the order-cycle model and the sprint 2 model at all five origins. It does not beat every candidate: against the generative model alone it loses at 2025-03 (0.2823 against 0.2809), and the raw LightGBM model is ahead by 0.0001 at 2023-04 (`outputs/scorecard.parquet`).
+- It beats seasonal naive in every volume class and history length. It is worse than seasonal naive for 11.6% of series-origins (`outputs/review/val_series_vs_snaive.parquet`). Largest volume class A (76.9% of units): WAPE 0.2622 against 0.3429; smallest class C (7.1%): 0.3695 against 0.5194.
+- Monthly company totals are within 5.3% on average (WAPE), family-region-month totals within 8.5%, and each SKU-region's 19-month total within 13.0% (`outputs/insights.json`, `backtest_pooled`). These numbers count only months whose actuals came straight from the raw data (97.3% of rows).
+- Best regions: North America (0.247), Europe (0.249), Asia Pacific (0.261). Weakest: MEA (0.352), Latin America (0.303), EV parts (0.340), new launches.
+- The 80% ranges contain 80.9% of actual outcomes in the backtest, and between 80% and 82% in every backtest window. Their width is 0.82 of actual units against 1.48 for a naive range from seasonal naive, but they are too narrow for the largest rows: the top decile by P50 covers 75.3% (`docs/METHODS.md` section 6e). Treat the P90 of a large SKU-region-month as a likely ceiling, not a safe one.
+
+## Series that need a human
+
+`outputs/exception_list.parquet` lists 440 series (467 series-reason rows) with the reason and the number behind it: 334 EV parts (uncertain growth regime), 62 affected by the Orion shutdown, 18 in EOL run-down, 16 lost accounts, 15 with no clear ordering pattern, 10 whose forecast is far from the last 19 months, 10 new launches and 2 with very wide ranges (a series can appear under more than one reason). The 56 series with the largest value at risk are in the action table above.
+
+## Appendix: diagnostics
+
+These explain how the findings were reached. They are not decisions.
+
+### A1. Macro indicators explain the past but not next year's level
+
+- Same-store growth tracks the New Vehicle Orders Index most closely for Electrical Assemblies (lag 1, r 0.96), Hydraulic Systems (lag 1, r 0.94) and Thermal Management (lag 0, r 0.84), and auto production for Brake & Safety (lag 2, r 0.76); none of these best lags holds in the second half of history (ELA and HYD move to a 4-month lag). Only 4 of 56 family-indicator relationships are stable across 2020-23 and 2023-26.
+- Using the projected macro path to adjust the 19-month level made the forecast worse when tested: the macro variants have a WAPE of 19-month family totals 1.82x to 5.91x the flat cycle level over 210 windows (`outputs/level_model_test.parquet`; only the 19-month horizon was tested). Using macro to widen the intervals was also rejected: the fitted strength was zero for both indicators (`outputs/review/plan_macro_interval_test.parquet`). The lead-lag result stays a correlational monitoring signal.
+- Data fix: the PMI value for 2023-05 was stored as 4.79, a factor of 10 too small; it was repaired to 47.9 (rule M11, `docs/DATA_QUALITY.md`).
+
+### A2. Zero months and the calendar
+
+- 14.8% of all series-months are zero. Same-month zeros peak where plants close: Europe in August 1,457 series-months, North America in July 1,289, Latin America in December 935, Asia Pacific in February 809, India in November 744 and MEA in June 454 (`outputs/review/val_zero_calendar.parquet`; `docs/METHODS.md` section 6d). Europe and North America peak at more than three times a normal month; the other four peaks are weaker (1.5x to 2.1x).
+
+### A3. Events with no visible effect, and other customer events
+
+- Customer events: the Nexon Motor Group strike in Europe (October-November 2023) cut that customer's demand to 0.22 of normal; only part of the lost volume came back in the following months. Helios Auto Parts' second Indian line (September 2025) lifted its India demand by 18% over the event window (effect ratio 1.18).
+- Events with no visible effect on demand: the Red Sea export disruption (0.97), the catalogue rebrand, the trade fair and the CRM upgrade. The month a new APAC sales director started shows +15%, a single month that is not planned forward.
+- COVID-19 hit India hardest (0.46 of normal during lockdown) and Asia Pacific (0.57); Latin America showed no visible drop.
+
+### A4. Models and rules tried and rejected
+
+- A macro level (A1) and macro interval widening (A1).
+- Rescaling ICE and Universal parts to their flat level when the EV hold is applied: it kept every family total fixed and only moved 9,253 units from EV parts onto ICE and Universal parts, and it made ICE and Universal parts less accurate at every backtest origin (D57).
+- Moving P50 onto the generative model's predicted order months while keeping each series' total: timing improves but row WAPE and the late windows get worse (D55).
+- Two-part model, temporal aggregation, TSB / IMAPA, segment-weighted ensembles, extra features, reconciliation and level models (D43-D52); other sprint 2 level and combination work (D35, D37, D41). Details: `docs/DECISIONS.md`.

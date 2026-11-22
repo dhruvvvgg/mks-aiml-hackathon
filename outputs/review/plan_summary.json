@@ -490,7 +490,7 @@
     "kept_any": false
   },
   "price_pull_forward": {
-    "method": "scenario = base P50 x (1 + 2023 channel effect x rise_size/9%), applied to the December before and the January of each rise",
+    "method": "scenario = base P50 x (1 + 2023 channel effect as a percent change, exp(log excess) - 1, x rise_size/9%), applied to the December before and the January of each rise",
     "rises_assumed_pct": {
       "2027-01": 4.5,
       "2028-01": 4.0
@@ -559,43 +559,43 @@
         "rise_month": "2027-01",
         "month_role": "december before",
         "base": 129891.78846514021,
-        "scenario": 140994.65075155796,
-        "delta": 11102.862286417745
+        "scenario": 143222.1478856266,
+        "delta": 13330.359420486377
       },
       {
         "rise_month": "2027-01",
         "month_role": "january of rise",
         "base": 138012.841848714,
-        "scenario": 129277.02169076267,
-        "delta": -8735.820157951312
+        "scenario": 130367.63051157576,
+        "delta": -7645.211337138229
       },
       {
         "rise_month": "2028-01",
         "month_role": "december before",
         "base": 129848.7854727463,
-        "scenario": 139734.6285129263,
-        "delta": 9885.843040180014
+        "scenario": 141718.11241290785,
+        "delta": 11869.326940161554
       },
       {
         "rise_month": "2028-01",
         "month_role": "january of rise",
         "base": 134297.92508518038,
-        "scenario": 126709.59577907139,
-        "delta": -7588.3293061089935
+        "scenario": 127657.50146850891,
+        "delta": -6640.423616671469
       }
     ],
     "net_by_rise": [
       {
         "rise_month": "2027-01",
         "base": 267904.6303138542,
-        "scenario": 270271.6724423206,
-        "delta": 2367.042128466419
+        "scenario": 273589.7783972024,
+        "delta": 5685.148083348176
       },
       {
         "rise_month": "2028-01",
         "base": 264146.7105579267,
-        "scenario": 266444.2242919977,
-        "delta": 2297.51373407105
+        "scenario": 269375.61388141674,
+        "delta": 5228.903323490056
       }
     ],
     "base_assumption": "The base forecast assumes no pull-forward: the placebo test found no effect in the 2020-22 and 2024-26 rises (D32); only the announced 2023 rise of 9% moved December and January, mainly in distributors and aftermarket. The scenario is a what-if, not a forecast."
@@ -803,8 +803,8 @@
       {
         "channel": "Aftermarket",
         "base": 83052.64143929596,
-        "scenario": 83606.45159879293,
-        "delta": 553.8101594969776
+        "scenario": 85868.21897482053,
+        "delta": 2815.5775355245714
       },
       {
         "channel": "Direct OEM",
@@ -821,8 +821,8 @@
       {
         "channel": "Tier-1 Distributor",
         "base": 169477.11163121386,
-        "scenario": 173587.85733425434,
-        "delta": 4110.745703040477
+        "scenario": 177575.5855025275,
+        "delta": 8098.473871313647
       }
     ]
   },
