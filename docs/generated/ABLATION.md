@@ -5,7 +5,13 @@ to the previous step; scored on the rolling-origin backtest (5 origins x 19 mont
 Columns: row WAPE, bias, WAPE of monthly company totals, WAPE of each SKU-region's
 19-month total. Step 8 changes only the intervals (coverage of [P10, P90], target 0.80).
 
+Every step is scored against unconstrained demand on the same clean rows; step 0 differs from step 1 only in its input.
+
+The tables show what each piece added on the five backtest origins. They are not a test on untouched data.
+
 ## Clean subset (headline)
+
+Table: retrospective contribution analysis (the steps were chosen with these windows in view).
 
 | step | row_wape | change_in_row_wape | bias | month_total_wape | sku_19m_total_wape | coverage_80_before | coverage_80_after |
 |---|---|---|---|---|---|---|---|
@@ -20,6 +26,8 @@ Columns: row WAPE, bias, WAPE of monthly company totals, WAPE of each SKU-region
 | 8 + interval calibration | 0.276 | 0.000 | -0.002 | 0.054 | 0.130 | 0.814 | 0.809 |
 
 ## All target months
+
+Table: retrospective contribution analysis (the steps were chosen with these windows in view).
 
 | step | row_wape | change_in_row_wape | bias | month_total_wape | sku_19m_total_wape | coverage_80_before | coverage_80_after |
 |---|---|---|---|---|---|---|---|

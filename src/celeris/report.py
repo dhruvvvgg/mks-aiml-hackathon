@@ -82,6 +82,20 @@ def data_quality_md() -> str:
               "`erp_gap` = Latin America Mar-May 2023 values not migrated (EV-033). Neither is ever",
               "treated as zero: they are excluded from the training target and imputed (flagged)",
               "only for lag features.", "", _md(st), ""]
+    parts += ["## Evidence for the repairs", "",
+              "The checks behind the repairs above are in `docs/generated/DATA_EVIDENCE.md` (generated from `outputs/review/data_*.parquet`).",
+              "Its sections:", "",
+              "- 1.1 What the target is: one row per situation (observed, stockout, estimated, backorder, zero, missing).",
+              "- 1.2 What each calendar event changes.",
+              "- 2.1 Negative units: sign errors, not returns.",
+              "- 2.2 Unit repairs from revenue and price.",
+              "- 2.3 Customer matching.",
+              "- 2.4 Missing rows: the split and its rules.",
+              "- 2.5 Year 2062.",
+              "- 2.6 Restated duplicates.",
+              "- 2.7 Checked and ruled out.",
+              "- 2.8 Anomalies ranked by forecast impact.",
+              "- 3.5 Stockout reconstruction error by segment.", ""]
     return "\n".join(parts)
 
 
@@ -93,6 +107,64 @@ DASH_COLS = {"grain": "which grain this table is", "Family_Code": "key (empty wh
              "Powertrain_Application": "key (empty when not in the grain)", "Date": "YYYY-MM", "kind": "history | forecast",
              "demand": "unconstrained history demand (history rows; empty where unknown)", "shipped_units": "recorded Units_Sold (history rows)",
              "p10": "forecast P10 (forecast rows)", "p50": "forecast P50, sum of row P50 (forecast rows)", "p90": "forecast P90 (forecast rows)"}
+# One entry per file in outputs/review (written by review_data, review_validation, review_planning and case_study).
+REVIEW_SCHEMAS = {
+    "data_summary.json": ("Key numbers behind every section of docs/generated/DATA_EVIDENCE.md (taxonomy, events, negatives, unit repairs, customers, missing rows, 2062 dates, restated rows, ruled-out checks, anomaly ranking, stockout segments, sensitivity).", {}),
+    "val_summary.json": ("Key numbers behind every section of docs/generated/VALIDATION.md, with the headline row and the status label (retrospective, no untouched holdout).", {}),
+    "plan_summary.json": ("Key numbers behind docs/generated/PLANNING.md: landing numbers, top decisions, EV scenarios, price and Orion what-ifs, dormant accounts, actions, money, filter context, definitions.", {}),
+    "data_taxonomy.parquet": ("What the target is: one row per situation (observed, stockout listed, estimated, backorder, zero, missing...), with its rows, shipped and demand units and treatment.", {"situation": "kind of series-month", "role": "how it is used", "treatment": "what the pipeline does"}),
+    "data_event_effect_on.parquet": ("Each calendar event: what it changes, whether it is in the forecast window and how the history is treated.", {"Event_ID": "event key", "effect_on": "what the event changes", "measured_effect_ratio": "demand ratio during the event (1.00 = none)"}),
+    "data_anomaly_effect_on.parquet": ("Every anomaly register row with what it changes (target, features, forecast or nothing).", {"anomaly_id": "register id", "effect_on": "what the anomaly changes"}),
+    "data_negatives.parquet": ("The negative-unit rows with the checks that show they are sign errors, not returns.", {"raw_row_id": "line in train.csv", "units_raw": "units as given", "repaired_sign_fixed": "True if the sign was flipped"}),
+    "data_negatives_by_group.parquet": ("Negative-unit rows by channel, family, region and year against all rows.", {"dimension": "grouping", "share_of_negatives": "share of the negative rows"}),
+    "data_sensitivity.parquet": ("How much the forecast total moves if a data repair is undone or changed (one row per scenario).", {"scenario": "what was changed", "change_pct": "change in the mean forecast total"}),
+    "data_unit_repairs.parquet": ("Unit-scale repairs checked against the series median: size of the residual and share within tolerance.", {"repair": "kind of repair", "share_within_tolerance": "share of repaired rows that look plausible"}),
+    "data_customer_checks.parquet": ("Checks on the customer name matching (similarity floor, margin to the runner-up, one customer per series).", {"check": "what was tested", "ok": "pass or fail"}),
+    "data_missing_rules.parquet": ("The rule that separates zero, missing, lost and ERP-gap months, with row counts.", {"status": "month_status value", "rule": "how it is decided"}),
+    "data_missing_examples.parquet": ("One worked example per month status.", {"month_status": "status", "treatment": "what happens to it"}),
+    "data_year2062.parquet": ("The rows dated 2062 with their load month and the corrected month.", {"date_as_given": "date in the raw row", "corrected_date": "date after the fix"}),
+    "data_restated.parquet": ("Repeated Record_IDs whose content changed: earlier and kept values and the direction of the change.", {"Record_ID": "record", "delta_units": "kept minus earlier units", "direction": "up | down"}),
+    "data_restated_summary.parquet": ("Restated rows by size of change, up and down.", {"abs_change_band": "size band"}),
+    "data_ruled_out.parquet": ("Data problems that were tested for and ruled out, with the test and the verdict.", {"check": "hypothesis", "verdict": "result"}),
+    "data_anomaly_top.parquet": ("Anomalies ranked by their effect on the forecast, one table across types.", {"rank": "rank by impact", "impact_units": "units affected", "changes_forecast": "True if the item changes the forecast"}),
+    "data_anomaly_by_type.parquet": ("Anomaly register summed by type: items, total and maximum impact, share of register rows.", {"type": "anomaly type", "total_impact_units": "units affected"}),
+    "data_stockout_segments.parquet": ("Error of the stockout reconstruction on hidden listed months, by fill-rate band, reason and family.", {"dimension": "fill-rate band | reason | family", "wape": "error of the reconstruction", "flag_above_2x": "True if the error is above twice the overall error"}),
+    "val_blend_grid.parquet": ("Row WAPE and bias for every blend weight w (0 to 1) of LightGBM hybrid and generative, with and without the rules.", {"pipeline": "with_rules | raw_blend", "w": "generative weight", "subset": "early | late | all"}),
+    "val_interval_multipliers.parquet": ("Interval spread multipliers fitted on the early origins only, next to the ones fitted on all origins.", {"group": "cycle group", "lower_early": "lower multiplier (early origins)", "upper_early": "upper multiplier (early origins)"}),
+    "val_interval_refit.parquet": ("Coverage, width and pinball loss of the intervals after refitting on early origins and scoring on late ones.", {"intervals": "which intervals", "coverage_80": "share of actuals inside [P10, P90]"}),
+    "val_level_selection.parquet": ("Family level method chosen on early windows and scored on later ones.", {"variant": "level method", "choose_wape": "error where it was chosen", "test_wape": "error on the later windows"}),
+    "val_generative_grid.parquet": ("Generative parameter grid (early origins only): bias, coverage, pinball and WAPE per variant.", {"variant": "parameter setting", "coverage_80": "coverage of the simulation interval"}),
+    "val_loo_origin.parquet": ("Headline row WAPE and bias with each origin left out in turn, against seasonal naive.", {"dropped_origin": "origin left out", "gain_vs_snaive": "seasonal naive WAPE minus final WAPE"}),
+    "val_origin_wins.parquet": ("For each origin, the final model against every candidate: WAPE difference and who wins.", {"candidate": "model compared", "final_wins": "True if the final model has the lower WAPE"}),
+    "val_clean_filter.parquet": ("What the clean filter excludes (rows and units by reason) and how the reconstruction was validated.", {"section": "block of the table", "share_units": "share of units"}),
+    "val_segments.parquet": ("Final model against seasonal naive by volume class, history length, activity, horizon, intermittency, cycle, family, region, channel, powertrain and customer.", {"dimension": "cut", "segment": "value of the cut", "wape_gain_vs_snaive": "seasonal naive WAPE minus final WAPE"}),
+    "val_series_vs_snaive.parquet": ("Share of series where the final model is worse than seasonal naive.", {"share_worse_unweighted": "share of series", "share_worse_units_weighted": "share weighted by units"}),
+    "val_interval_width.parquet": ("Width and coverage of [P10, P90] by segment and model, against a naive interval.", {"mean_rel_width": "mean of (P90 - P10) / P50", "coverage_80": "share of actuals inside"}),
+    "val_calibration.parquet": ("Coverage and width by decile of the final P50.", {"p50_group": "decile", "below_p10": "share below P10", "above_p90": "share above P90"}),
+    "val_macro_level.parquet": ("The stored comparison behind 'macro made family totals worse': each level candidate against flat, by window.", {"candidate": "level method", "wape_ratio_vs_flat": "WAPE / flat WAPE"}),
+    "val_macro_level_by_year.parquet": ("The same comparison by year.", {"year": "window year", "wape_ratio_vs_flat": "WAPE / flat WAPE"}),
+    "val_generative_robustness.parquet": ("Generative and ensemble WAPE and bias under changed settings (robustness runs).", {"variant": "setting changed", "wape_delta_vs_baseline": "change in WAPE"}),
+    "val_generative_interval.parquet": ("Interval of the generative simulation itself, before recalibration.", {"coverage_80_raw_gen_interval": "coverage of the raw simulation interval"}),
+    "val_generative_segments.parquet": ("Generative model, hybrid, final and seasonal naive by history length and sparsity.", {"dimension": "cut", "wape_final": "final WAPE", "wape_snaive": "seasonal naive WAPE"}),
+    "val_generative_fallback.parquet": ("How many series fall back to pooled or default behaviour in the generative model, per origin.", {"origin": "backtest origin"}),
+    "val_zero_calendar.parquet": ("Same-month zero share by region and calendar month (plant shutdown pattern).", {"zero_share": "share of observed series-months at zero", "is_region_peak": "True for the region's peak zero month"}),
+    "val_launch_curve.parquet": ("Learned launch curve by age with its P10/P90 band and the realised share inside it.", {"age_months": "months since launch", "share_inside_band": "share of realised ratios inside the band"}),
+    "val_launch_headline.parquet": ("Launch backtest headline scores recomputed from stored rows and compared with the stored ones.", {"wape_recomputed": "recomputed WAPE", "wape_stored": "stored WAPE"}),
+    "val_launch_pairs.parquet": ("Past launch and replacement pairs forecast with pre-launch information only.", {"SKU_ID": "successor", "Replaces_SKU": "predecessor", "wape": "error"}),
+    "plan_actions.parquet": ("Planner actions: one row per flagged series or group with risk type, units and value at risk, suggested action, owner and confidence.", {"series": "SKU | Region or group name", "risk_type": "why it is flagged", "units_at_risk": "units", "suggested_action": "what to do", "rank": "rank by units at risk"}),
+    "plan_dormant.parquet": ("Lost-account candidates: last order, forecast sums and the reactivation evidence.", {"status": "lost or dormant", "reactivation_prob_upper95": "upper 95% bound of the reactivation probability"}),
+    "plan_ev_scenarios.parquet": ("EV rows with the decline, flat and recovery scenario P50 beside the base.", {"p50_decline": "P50 in the decline scenario", "p50_recovery": "P50 in the recovery scenario"}),
+    "plan_ev_decline_drivers.parquet": ("Which families, regions and customers drive the EV decline or recovery.", {"key": "family, region or customer", "share_of_net_fall": "share of the net fall"}),
+    "plan_macro_interval_test.parquet": ("Test of widening the intervals when a macro indicator moves: pinball loss and coverage with and without.", {"indicator": "macro indicator", "verdict": "result"}),
+    "plan_price_scenario.parquet": ("Price-rise pull-forward scenario by month and channel: base, scenario and difference.", {"rise_pct": "price rise", "delta": "scenario minus base"}),
+    "plan_price_2023_effects.parquet": ("The 2023 price-rise pull-forward by segment, against the placebo range.", {"dec_excess": "December excess", "outside_placebo_90": "True if outside the placebo band"}),
+    "plan_orion_whatif.parquet": ("Orion North America shutdown what-if: demand by month for different retained shares.", {"what_if": "assumption", "change_vs_base_p50": "change against the stored P50"}),
+    "plan_money.parquet": ("Revenue and cost views: P50 revenue, the P90 gap, exposure, unit costs, in long form.", {"section": "block", "metric": "what is measured", "value": "number", "unit": "unit"}),
+    "plan_filter_context.parquet": ("For each filter value: forecast rows, series, history length, backtest WAPE and a reliability flag.", {"dimension": "filter", "reliability_flag": "ok or thin"}),
+    "plan_insights_detail.parquet": ("Detail rows behind the added insights (launches, dormant accounts, restarts, replacements).", {"insight": "which insight", "unit": "unit of value"}),
+    "plan_three_series.parquet": ("Shipments, reconstructed demand and the forecast as three separate series, by grain and month.", {"shipments_units": "recorded shipments", "reconstructed_demand_units": "unconstrained demand", "forecast_p50_units": "forecast P50"}),
+}
+
 SCHEMA_NOTES = {
     "data/clean/sales_clean.parquet": (
         "One cleaned row per (Date, SKU_ID, Region), 2019-01..2026-10. Units_Sold is shipped units "
@@ -176,7 +248,8 @@ SCHEMA_NOTES = {
          "price_assumed": "2026 list price with the 2027 and 2028 January increases", "revenue_p50_usd": "point_forecast x price_assumed",
          "cycle": "cycle-model forecast", "anchor": "family level factor", "lgb_with_shutdown_flag": "model output had the shutdown flag been fed to it",
          "p50_ev_switch_off": "P50 with the EV plateau rescale switched off", "p_order": "probability that the series orders in the month",
-         "expected_order_month": "True when p_order says an order is expected this month"}),
+         "expected_order_month": "True when p_order says an order is expected this month",
+         "series_status": "active | new launch | pre-launch | EOL | EOL run-down | lost account (the series' state in the forecast window)"}),
     "outputs/forecast_hierarchy.parquet": (
         "Coherent bottom-up aggregates by level (total, family, region, channel, customer, family_region) and month, with aggregate P10/P90 from backtest error ratios.",
         {"p50": "sum of row point forecasts", "row_p10_sum": "sum of row P10 (too wide as an aggregate interval; for reference)"}),
@@ -223,6 +296,15 @@ SCHEMA_NOTES = {
     "outputs/dashboard/order_timing_family_region.parquet": (
         "Expected order months per family x region x forecast month.",
         {"series": "series in the group", "expected_orders": "series with an expected order that month", "mean_p_order": "mean order probability", "expected_order_share": "expected_orders / series"}),
+    "outputs/number_audit.json": ("Record of the final number audit: how many numbers in the docs were checked against stored outputs, how many mismatched or were unsourced, and that every finding was fixed.",
+                                  {"passes": "one entry per audit pass: scope, ok, mismatch, unsourced", "after_fixes": "mismatch and unsourced counts after every fix"}),
+    "outputs/dashboard/p90_demand_exposure.parquet": (
+        "Family x region x month P10/P50/P90 from forecast_hierarchy with the P90 cost guidance. It is a P90 demand exposure, not a procurement plan: a real plan also needs inventory, lead time, minimum order quantity, open orders and a safety-stock policy. Same numbers as procurement_plan.parquet plus a note.",
+        {"p90": "aggregate P90 (the high demand case)", "cost_p90_r4": "backtest cost of planning on P90, shortage 4x holding, share of volume", "note": "what the table is and is not"}),
+    **{f"outputs/review/{name}": (desc, cols) for name, (desc, cols) in REVIEW_SCHEMAS.items()},
+    "outputs/review/case_study.json": (
+        "The worked case study: the selection rule and its funnel, the chosen series, 36 months of shipments and reconstructed demand, the backtest origin with every model next to the actual, the forecast with P10/P50/P90 and the planner action. docs/CASE_STUDY.md is rendered from it.",
+        {}),
     "submission.csv": ("Date, SKU_ID, Region, Units_Sold_Forecast (integer).", {}),
 }
 
@@ -338,13 +420,16 @@ def ablation_md() -> str:
              "Generated by `python -m celeris.report` from outputs/ablation.parquet. Each step adds one piece",
              "to the previous step; scored on the rolling-origin backtest (5 origins x 19 months).",
              "Columns: row WAPE, bias, WAPE of monthly company totals, WAPE of each SKU-region's",
-             "19-month total. Step 8 changes only the intervals (coverage of [P10, P90], target 0.80).", ""]
+             "19-month total. Step 8 changes only the intervals (coverage of [P10, P90], target 0.80).", "",
+             "Every step is scored against unconstrained demand on the same clean rows; step 0 differs from step 1 only in its input.",
+             "", "The tables show what each piece added on the five backtest origins. They are not a test on untouched data.", ""]
     for sub, title in [("clean", "Clean subset (headline)"), ("all", "All target months")]:
         x = a[a.subset == sub].copy()
         x["change_in_row_wape"] = x.row_wape.diff()
         cols = ["step", "row_wape", "change_in_row_wape", "bias", "month_total_wape", "sku_19m_total_wape",
                 "coverage_80_before", "coverage_80_after"]
-        parts += [f"## {title}", "", _md(x[[c for c in cols if c in x]]), ""]
+        parts += [f"## {title}", "", "Table: retrospective contribution analysis (the steps were chosen with these windows in view).", "",
+                  _md(x[[c for c in cols if c in x]]), ""]
     return "\n".join(parts)
 
 
@@ -413,6 +498,11 @@ def run() -> dict:
         for m, name in [(review_data, "DATA_EVIDENCE"), (review_validation, "VALIDATION"), (review_planning, "PLANNING")]:
             m.render()
             written.append(f"docs/generated/{name}.md")
+        from . import case_study
+        case_study.run()
+        case_study.render()
+        case_study.render_walkthrough()
+        written += ["outputs/review/case_study.json", "docs/CASE_STUDY.md", "docs/WALKTHROUGH.md"]
     if (OUT / "experiments").exists():
         from . import experiments_report
         experiments_report.render()

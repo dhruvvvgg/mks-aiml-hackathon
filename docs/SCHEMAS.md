@@ -872,7 +872,7 @@ Rows: 58,219
 | p50_ev_switch_mix_shift | double |  |
 | p_order | double | probability that the series orders in the month |
 | expected_order_month | bool | True when p_order says an order is expected this month |
-| series_status | large_string |  |
+| series_status | large_string | active / new launch / pre-launch / EOL / EOL run-down / lost account (the series' state in the forecast window) |
 | price_assumed | double | 2026 list price with the 2027 and 2028 January increases |
 | revenue_p50_usd | double | point_forecast x price_assumed |
 
@@ -1259,6 +1259,1036 @@ Rows: 798
 | expected_orders | int64 | series with an expected order that month |
 | mean_p_order | double | mean order probability |
 | expected_order_share | double | expected_orders / series |
+
+## `outputs/number_audit.json`
+
+Record of the final number audit: how many numbers in the docs were checked against stored outputs, how many mismatched or were unsourced, and that every finding was fixed.
+
+## `outputs/dashboard/p90_demand_exposure.parquet`
+
+Family x region x month P10/P50/P90 from forecast_hierarchy with the P90 cost guidance. It is a P90 demand exposure, not a procurement plan: a real plan also needs inventory, lead time, minimum order quantity, open orders and a safety-stock policy. Same numbers as procurement_plan.parquet plus a note.
+
+Rows: 798
+
+| column | type | meaning |
+|---|---|---|
+| Family_Code | large_string |  |
+| Region | large_string |  |
+| Date | large_string |  |
+| h | int64 |  |
+| p10 | double |  |
+| p50 | int64 |  |
+| p90 | double | aggregate P90 (the high demand case) |
+| cost_p90_r2 | double |  |
+| cost_p90_r4 | double | backtest cost of planning on P90, shortage 4x holding, share of volume |
+| cost_p90_r9 | double |  |
+| coverage_80 | double |  |
+| note | large_string | what the table is and is not |
+
+## `outputs/review/data_summary.json`
+
+Key numbers behind every section of docs/generated/DATA_EVIDENCE.md (taxonomy, events, negatives, unit repairs, customers, missing rows, 2062 dates, restated rows, ruled-out checks, anomaly ranking, stockout segments, sensitivity).
+
+## `outputs/review/val_summary.json`
+
+Key numbers behind every section of docs/generated/VALIDATION.md, with the headline row and the status label (retrospective, no untouched holdout).
+
+## `outputs/review/plan_summary.json`
+
+Key numbers behind docs/generated/PLANNING.md: landing numbers, top decisions, EV scenarios, price and Orion what-ifs, dormant accounts, actions, money, filter context, definitions.
+
+## `outputs/review/data_taxonomy.parquet`
+
+What the target is: one row per situation (observed, stockout listed, estimated, backorder, zero, missing...), with its rows, shipped and demand units and treatment.
+
+Rows: 12
+
+| column | type | meaning |
+|---|---|---|
+| situation | large_string | kind of series-month |
+| role | large_string | how it is used |
+| rows | int64 |  |
+| units_shipped | double |  |
+| units_demand | double |  |
+| treatment | large_string | what the pipeline does |
+| source | large_string |  |
+| example_sku | large_string |  |
+| example_region | large_string |  |
+| example_date | large_string |  |
+| example_shipped | double |  |
+| example_demand | double |  |
+| example_treatment | large_string |  |
+| units_lost_to_stockout | double |  |
+| series | double |  |
+| event_ratio | double |  |
+
+## `outputs/review/data_event_effect_on.parquet`
+
+Each calendar event: what it changes, whether it is in the forecast window and how the history is treated.
+
+Rows: 68
+
+| column | type | meaning |
+|---|---|---|
+| Event_ID | large_string | event key |
+| Event_Type | large_string |  |
+| Scope_Type | large_string |  |
+| Scope_Value | large_string |  |
+| Start_Month | large_string |  |
+| End_Month | large_string |  |
+| Description | large_string |  |
+| effect_on | large_string | what the event changes |
+| effect_on_reason | large_string |  |
+| in_forecast_window | bool |  |
+| changes_forecast | bool |  |
+| forecast_mechanism | large_string |  |
+| measured_effect_ratio | double | demand ratio during the event (1.00 = none) |
+| history_treatment | large_string |  |
+
+## `outputs/review/data_anomaly_effect_on.parquet`
+
+Every anomaly register row with what it changes (target, features, forecast or nothing).
+
+Rows: 23,269
+
+| column | type | meaning |
+|---|---|---|
+| anomaly_id | large_string | register id |
+| Date | large_string |  |
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| scope | large_string |  |
+| type | large_string |  |
+| detector | large_string |  |
+| magnitude | double |  |
+| magnitude_unit | large_string |  |
+| classification | large_string |  |
+| reason | large_string |  |
+| action | large_string |  |
+| confidence | double |  |
+| effect_on | large_string | what the anomaly changes |
+
+## `outputs/review/data_negatives.parquet`
+
+The negative-unit rows with the checks that show they are sign errors, not returns.
+
+Rows: 497
+
+| column | type | meaning |
+|---|---|---|
+| raw_row_id | int64 | line in train.csv |
+| Record_ID | large_string |  |
+| Date | large_string |  |
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| units_raw | double | units as given |
+| price_raw | double |  |
+| revenue_raw | double |  |
+| ref_price | double |  |
+| rev_negative | bool |  |
+| agree_raw_price | bool |  |
+| agree_list_price | bool |  |
+| same_key_as_positive_row | bool |  |
+| other_record_same_key | bool |  |
+| series_median | double |  |
+| ratio_to_series_median | double |  |
+| Year_clean | int64 |  |
+| Channel_clean | large_string |  |
+| repaired_sign_fixed | bool | True if the sign was flipped |
+
+## `outputs/review/data_negatives_by_group.parquet`
+
+Negative-unit rows by channel, family, region and year against all rows.
+
+Rows: 12
+
+| column | type | meaning |
+|---|---|---|
+| dimension | large_string | grouping |
+| value | large_string |  |
+| negatives | int64 |  |
+| all_rows | int64 |  |
+| share_of_negatives | double | share of the negative rows |
+| share_of_all_rows | double |  |
+
+## `outputs/review/data_sensitivity.parquet`
+
+How much the forecast total moves if a data repair is undone or changed (one row per scenario).
+
+Rows: 3
+
+| column | type | meaning |
+|---|---|---|
+| item | large_string |  |
+| scenario | large_string | what was changed |
+| cells_changed | int64 |  |
+| baseline_total_mean_units | double |  |
+| scenario_total_mean_units | double |  |
+| change_units | double |  |
+| change_pct | double | change in the mean forecast total |
+| baseline_total_median_units | double |  |
+| scenario_total_median_units | double |  |
+| change_median_pct | double |  |
+| method | large_string |  |
+
+## `outputs/review/data_unit_repairs.parquet`
+
+Unit-scale repairs checked against the series median: size of the residual and share within tolerance.
+
+Rows: 5
+
+| column | type | meaning |
+|---|---|---|
+| repair | large_string | kind of repair |
+| rows | int64 |  |
+| rows_with_zero_units | double |  |
+| residual_rows_scored | double |  |
+| residual_median_units | double |  |
+| residual_p99_units | double |  |
+| residual_max_units | double |  |
+| share_within_tolerance | double | share of repaired rows that look plausible |
+| ratio_to_series_median_p25 | double |  |
+| ratio_to_series_median_median | double |  |
+| ratio_to_series_median_p75 | double |  |
+| ratio_min | double |  |
+| ratio_max | double |  |
+
+## `outputs/review/data_customer_checks.parquet`
+
+Checks on the customer name matching (similarity floor, margin to the runner-up, one customer per series).
+
+Rows: 9
+
+| column | type | meaning |
+|---|---|---|
+| check | large_string | what was tested |
+| value | double |  |
+| expected_or_threshold | double |  |
+| ok | bool | pass or fail |
+
+## `outputs/review/data_missing_rules.parquet`
+
+The rule that separates zero, missing, lost and ERP-gap months, with row counts.
+
+Rows: 5
+
+| column | type | meaning |
+|---|---|---|
+| status | large_string | month_status value |
+| function | large_string |  |
+| rule | large_string | how it is decided |
+| treatment | large_string |  |
+| rows | int64 |  |
+
+## `outputs/review/data_missing_examples.parquet`
+
+One worked example per month status.
+
+Rows: 4
+
+| column | type | meaning |
+|---|---|---|
+| month_status | large_string | status |
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| Date | large_string |  |
+| units_shipped | double |  |
+| demand_target | double |  |
+| demand_filled_for_lags | double |  |
+| row_status | large_string |  |
+| treatment | large_string | what happens to it |
+
+## `outputs/review/data_year2062.parquet`
+
+The rows dated 2062 with their load month and the corrected month.
+
+Rows: 30
+
+| column | type | meaning |
+|---|---|---|
+| raw_row_id | int64 |  |
+| Record_ID | large_string |  |
+| date_as_given | large_string | date in the raw row |
+| corrected_date | large_string | date after the fix |
+| Year | large_string |  |
+| Load_Timestamp | large_string |  |
+| load_month_minus_corrected | int64 |  |
+| load_is_one_month_after | bool |  |
+
+## `outputs/review/data_restated.parquet`
+
+Repeated Record_IDs whose content changed: earlier and kept values and the direction of the change.
+
+Rows: 732
+
+| column | type | meaning |
+|---|---|---|
+| Record_ID | large_string | record |
+| units_earlier | double |  |
+| units_kept | double |  |
+| revenue_earlier | double |  |
+| revenue_kept | double |  |
+| price_earlier | double |  |
+| price_kept | double |  |
+| fields_changed | large_string |  |
+| n_copies | int64 |  |
+| delta_units | double | kept minus earlier units |
+| delta_pct | double |  |
+| direction | large_string | up / down |
+
+## `outputs/review/data_restated_summary.parquet`
+
+Restated rows by size of change, up and down.
+
+Rows: 3
+
+| column | type | meaning |
+|---|---|---|
+| abs_change_band | large_string | size band |
+| down | int64 |  |
+| up | int64 |  |
+
+## `outputs/review/data_ruled_out.parquet`
+
+Data problems that were tested for and ruled out, with the test and the verdict.
+
+Rows: 13
+
+| column | type | meaning |
+|---|---|---|
+| check | large_string | hypothesis |
+| test_used | large_string |  |
+| result | large_string |  |
+| verdict | large_string | result |
+| status | large_string |  |
+
+## `outputs/review/data_anomaly_top.parquet`
+
+Anomalies ranked by their effect on the forecast, one table across types.
+
+Rows: 20
+
+| column | type | meaning |
+|---|---|---|
+| kind | large_string |  |
+| type | large_string |  |
+| id | large_string |  |
+| Date | large_string |  |
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| impact_units | double | units affected |
+| detail | large_string |  |
+| impact_rule | large_string |  |
+| rank | int64 | rank by impact |
+| changes_forecast | bool | True if the item changes the forecast |
+
+## `outputs/review/data_anomaly_by_type.parquet`
+
+Anomaly register summed by type: items, total and maximum impact, share of register rows.
+
+Rows: 25
+
+| column | type | meaning |
+|---|---|---|
+| kind | large_string |  |
+| type | large_string | anomaly type |
+| items | int64 |  |
+| total_impact_units | double | units affected |
+| max_impact_units | double |  |
+| share_of_register_rows | double |  |
+| register_rows | double |  |
+
+## `outputs/review/data_stockout_segments.parquet`
+
+Error of the stockout reconstruction on hidden listed months, by fill-rate band, reason and family.
+
+Rows: 47
+
+| column | type | meaning |
+|---|---|---|
+| population | large_string |  |
+| dimension | large_string | fill-rate band / reason / family |
+| segment | large_string |  |
+| rows | int64 |  |
+| requested_units | double |  |
+| share_of_requested | double |  |
+| unmet_units | double |  |
+| wape | double | error of the reconstruction |
+| bias | double |  |
+| overall_wape_validated | double |  |
+| threshold_2x | double |  |
+| flag_above_2x | bool | True if the error is above twice the overall error |
+| small_segment | bool |  |
+
+## `outputs/review/val_blend_grid.parquet`
+
+Row WAPE and bias for every blend weight w (0 to 1) of LightGBM hybrid and generative, with and without the rules.
+
+Rows: 176
+
+| column | type | meaning |
+|---|---|---|
+| pipeline | large_string | with_rules / raw_blend |
+| w | double | generative weight |
+| subset | large_string | early / late / all |
+| wape | double |  |
+| bias | double |  |
+
+## `outputs/review/val_interval_multipliers.parquet`
+
+Interval spread multipliers fitted on the early origins only, next to the ones fitted on all origins.
+
+Rows: 3
+
+| column | type | meaning |
+|---|---|---|
+| group | large_string | cycle group |
+| lower_early | double | lower multiplier (early origins) |
+| upper_early | double | upper multiplier (early origins) |
+| lower_all | double |  |
+| upper_all | double |  |
+
+## `outputs/review/val_interval_refit.parquet`
+
+Coverage, width and pinball loss of the intervals after refitting on early origins and scoring on late ones.
+
+Rows: 3
+
+| column | type | meaning |
+|---|---|---|
+| intervals | large_string | which intervals |
+| rows | int64 |  |
+| coverage_80 | double | share of actuals inside [P10, P90] |
+| below_p10 | double |  |
+| above_p90 | double |  |
+| pinball_p10 | double |  |
+| pinball_p90 | double |  |
+| mean_rel_width | double |  |
+| median_rel_width | double |  |
+| units_weighted_width | double |  |
+| evaluated_on | large_string |  |
+
+## `outputs/review/val_level_selection.parquet`
+
+Family level method chosen on early windows and scored on later ones.
+
+Rows: 8
+
+| column | type | meaning |
+|---|---|---|
+| approach | large_string |  |
+| role | large_string |  |
+| variant | large_string | level method |
+| choose_wape | double | error where it was chosen |
+| test_wape | double | error on the later windows |
+| late_wape | double |  |
+| test_bias | double |  |
+| late_bias | double |  |
+
+## `outputs/review/val_generative_grid.parquet`
+
+Generative parameter grid (early origins only): bias, coverage, pinball and WAPE per variant.
+
+Rows: 11
+
+| column | type | meaning |
+|---|---|---|
+| approach | large_string |  |
+| variant | large_string | parameter setting |
+| bias_mean_rs | double |  |
+| coverage_80 | double | coverage of the simulation interval |
+| ev_bias_mean_rs | double |  |
+| pinball_p10 | double |  |
+| pinball_p90 | double |  |
+| row_wape_mean_rs | double |  |
+| row_wape_median_raw | double |  |
+
+## `outputs/review/val_loo_origin.parquet`
+
+Headline row WAPE and bias with each origin left out in turn, against seasonal naive.
+
+Rows: 5
+
+| column | type | meaning |
+|---|---|---|
+| dropped_origin | large_string | origin left out |
+| rows_kept | int64 |  |
+| wape | double |  |
+| bias | double |  |
+| wape_snaive | double |  |
+| gain_vs_snaive | double | seasonal naive WAPE minus final WAPE |
+| coverage_kept_stored_intervals | double |  |
+| coverage_dropped_origin_refit | double |  |
+
+## `outputs/review/val_origin_wins.parquet`
+
+For each origin, the final model against every candidate: WAPE difference and who wins.
+
+Rows: 30
+
+| column | type | meaning |
+|---|---|---|
+| candidate | large_string | model compared |
+| origin | large_string |  |
+| final_wape | double |  |
+| candidate_wape | double |  |
+| final_minus_candidate | double |  |
+| final_wins | bool | True if the final model has the lower WAPE |
+
+## `outputs/review/val_clean_filter.parquet`
+
+What the clean filter excludes (rows and units by reason) and how the reconstruction was validated.
+
+Rows: 34
+
+| column | type | meaning |
+|---|---|---|
+| section | large_string | block of the table |
+| item | large_string |  |
+| rows | double |  |
+| units | double |  |
+| share_rows | double |  |
+| share_units | double | share of units |
+| value | double |  |
+| source | large_string |  |
+
+## `outputs/review/val_segments.parquet`
+
+Final model against seasonal naive by volume class, history length, activity, horizon, intermittency, cycle, family, region, channel, powertrain and customer.
+
+Rows: 117
+
+| column | type | meaning |
+|---|---|---|
+| dimension | large_string | cut |
+| segment | large_string | value of the cut |
+| subset | large_string |  |
+| rows | int64 |  |
+| units | double |  |
+| share_units | double |  |
+| wape_final | double |  |
+| bias_final | double |  |
+| wape_snaive | double |  |
+| bias_snaive | double |  |
+| wape_gain_vs_snaive | double | seasonal naive WAPE minus final WAPE |
+
+## `outputs/review/val_series_vs_snaive.parquet`
+
+Share of series where the final model is worse than seasonal naive.
+
+Rows: 13
+
+| column | type | meaning |
+|---|---|---|
+| group | large_string |  |
+| series | int64 |  |
+| units | double |  |
+| share_worse_unweighted | double | share of series |
+| share_worse_units_weighted | double | share weighted by units |
+| share_better_unweighted | double |  |
+| share_tied | double |  |
+
+## `outputs/review/val_interval_width.parquet`
+
+Width and coverage of [P10, P90] by segment and model, against a naive interval.
+
+Rows: 183
+
+| column | type | meaning |
+|---|---|---|
+| dimension | large_string |  |
+| segment | large_string |  |
+| model | large_string |  |
+| rows | int64 |  |
+| units | double |  |
+| mean_rel_width | double | mean of (P90 - P10) / P50 |
+| median_rel_width | double |  |
+| units_weighted_width | double |  |
+| coverage_80 | double | share of actuals inside |
+| below_p10 | double |  |
+| above_p90 | double |  |
+| pinball_p10 | double |  |
+| pinball_p90 | double |  |
+| rows_p50_positive | int64 |  |
+
+## `outputs/review/val_calibration.parquet`
+
+Coverage and width by decile of the final P50.
+
+Rows: 11
+
+| column | type | meaning |
+|---|---|---|
+| p50_group | large_string | decile |
+| rows | int64 |  |
+| units | double |  |
+| p50_min | double |  |
+| p50_max | double |  |
+| below_p10 | double | share below P10 |
+| above_p90 | double | share above P90 |
+| coverage_80 | double |  |
+| mean_rel_width | double |  |
+| median_rel_width | double |  |
+
+## `outputs/review/val_macro_level.parquet`
+
+The stored comparison behind 'macro made family totals worse': each level candidate against flat, by window.
+
+Rows: 7
+
+| column | type | meaning |
+|---|---|---|
+| candidate | large_string | level method |
+| is_macro_path_or_level | bool |  |
+| metric_family_window_total | large_string |  |
+| horizon_months | int64 |  |
+| windows | int64 |  |
+| wape | double |  |
+| wape_ratio_vs_flat | double | WAPE / flat WAPE |
+| bias | double |  |
+| abs_bias_ratio_vs_flat | double |  |
+| mean_abs_log_error | double |  |
+| mae_log_ratio_vs_flat | double |  |
+| recomputed_wape | double |  |
+| recompute_matches | bool |  |
+
+## `outputs/review/val_macro_level_by_year.parquet`
+
+The same comparison by year.
+
+Rows: 28
+
+| column | type | meaning |
+|---|---|---|
+| candidate | large_string |  |
+| year | large_string | window year |
+| windows | double |  |
+| wape | double |  |
+| bias | double |  |
+| wape_ratio_vs_flat | double | WAPE / flat WAPE |
+
+## `outputs/review/val_generative_robustness.parquet`
+
+Generative and ensemble WAPE and bias under changed settings (robustness runs).
+
+Rows: 288
+
+| column | type | meaning |
+|---|---|---|
+| variant | large_string | setting changed |
+| group | large_string |  |
+| model | large_string |  |
+| subset | large_string |  |
+| wape | double |  |
+| bias | double |  |
+| wape_delta_vs_baseline | double | change in WAPE |
+| bias_delta_vs_baseline | double |  |
+
+## `outputs/review/val_generative_interval.parquet`
+
+Interval of the generative simulation itself, before recalibration.
+
+Rows: 24
+
+| column | type | meaning |
+|---|---|---|
+| variant | large_string |  |
+| group | large_string |  |
+| subset | large_string |  |
+| coverage_80_raw_gen_interval | double | coverage of the raw simulation interval |
+| below_p10 | double |  |
+| above_p90 | double |  |
+| units_weighted_width | double |  |
+| pinball_p10 | double |  |
+| pinball_p90 | double |  |
+
+## `outputs/review/val_generative_segments.parquet`
+
+Generative model, hybrid, final and seasonal naive by history length and sparsity.
+
+Rows: 16
+
+| column | type | meaning |
+|---|---|---|
+| dimension | large_string | cut |
+| segment | large_string |  |
+| rows | int64 |  |
+| units | double |  |
+| series_origins | int64 |  |
+| wape_generative | double |  |
+| bias_generative | double |  |
+| wape_hybrid_lgb | double |  |
+| bias_hybrid_lgb | double |  |
+| wape_final | double | final WAPE |
+| bias_final | double |  |
+| wape_snaive | double | seasonal naive WAPE |
+| bias_snaive | double |  |
+
+## `outputs/review/val_generative_fallback.parquet`
+
+How many series fall back to pooled or default behaviour in the generative model, per origin.
+
+Rows: 5
+
+| column | type | meaning |
+|---|---|---|
+| origin | large_string | backtest origin |
+| series_forecast | int64 |  |
+| lost_account_all_zero | int64 |  |
+| no_normalised_orders_in_window_zero | int64 |  |
+| live_series | int64 |  |
+| no_order_pattern_k0_own_hit_rate | int64 |  |
+| fewer_than_6_orders_noise_fully_pooled | int64 |  |
+| fewer_than_10_orders_outside_residual_pool | int64 |  |
+| noise_prior_dominated_own_weight_below_half | int64 |  |
+| closure_evidence_in_fewer_than_6_of_12_months | int64 |  |
+| younger_than_24_months_age_ramp | int64 |  |
+| catch_up_factor | double |  |
+| catch_up_series_used | int64 |  |
+
+## `outputs/review/val_zero_calendar.parquet`
+
+Same-month zero share by region and calendar month (plant shutdown pattern).
+
+Rows: 72
+
+| column | type | meaning |
+|---|---|---|
+| region | large_string |  |
+| month | int64 |  |
+| zero_series_months | int64 |  |
+| zero_distinct_series | int64 |  |
+| observed_series_months | int64 |  |
+| zero_share | double | share of observed series-months at zero |
+| peak_vs_other_months_median | double |  |
+| is_region_peak | bool | True for the region's peak zero month |
+
+## `outputs/review/val_launch_curve.parquet`
+
+Learned launch curve by age with its P10/P90 band and the realised share inside it.
+
+Rows: 12
+
+| column | type | meaning |
+|---|---|---|
+| age_months | int64 | months since launch |
+| curve | double |  |
+| band_p10 | double |  |
+| band_p90 | double |  |
+| rows_in_backtest | int64 |  |
+| realised_mean_ratio_to_level | double |  |
+| realised_p10 | double |  |
+| realised_p90 | double |  |
+| share_inside_band | double | share of realised ratios inside the band |
+
+## `outputs/review/val_launch_headline.parquet`
+
+Launch backtest headline scores recomputed from stored rows and compared with the stored ones.
+
+Rows: 7
+
+| column | type | meaning |
+|---|---|---|
+| headline | large_string |  |
+| rows | int64 |  |
+| series_or_pairs | int64 |  |
+| wape_recomputed | double | recomputed WAPE |
+| bias_recomputed | double |  |
+| wape_stored | double | stored WAPE |
+| bias_stored | double |  |
+| source | large_string |  |
+| interval_coverage_in_sample | double |  |
+
+## `outputs/review/val_launch_pairs.parquet`
+
+Past launch and replacement pairs forecast with pre-launch information only.
+
+Rows: 18
+
+| column | type | meaning |
+|---|---|---|
+| SKU_ID | large_string | successor |
+| Replaces_SKU | large_string | predecessor |
+| level | large_string |  |
+| rows | int64 |  |
+| units | double |  |
+| regions | int64 |  |
+| wape | double | error |
+| bias | double |  |
+| stored_loo_wape | double |  |
+| stored_loo_bias | double |  |
+| matches_stored | bool |  |
+
+## `outputs/review/plan_actions.parquet`
+
+Planner actions: one row per flagged series or group with risk type, units and value at risk, suggested action, owner and confidence.
+
+Rows: 59
+
+| column | type | meaning |
+|---|---|---|
+| series | large_string | SKU / Region or group name |
+| row_type | large_string |  |
+| customer | large_string |  |
+| Family_Code | large_string |  |
+| expected_demand_p50_19m | double |  |
+| p90_19m_row_sum | double |  |
+| risk_type | large_string | why it is flagged |
+| reasons_all | large_string |  |
+| units_at_risk | double | units |
+| value_at_risk_usd | double |  |
+| suggested_action | large_string | what to do |
+| owner | large_string |  |
+| confidence | large_string |  |
+| confidence_basis | large_string |  |
+| rank | int64 | rank by units at risk |
+
+## `outputs/review/plan_dormant.parquet`
+
+Lost-account candidates: last order, forecast sums and the reactivation evidence.
+
+Rows: 16
+
+| column | type | meaning |
+|---|---|---|
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| last_order | large_string |  |
+| zero_months_at_origin | int64 |  |
+| orders_before | int64 |  |
+| mean_order_before | double |  |
+| forecast_rows | int64 |  |
+| p50_sum | double |  |
+| p90_sum | double |  |
+| Family_Code | large_string |  |
+| p90_revenue_usd | double |  |
+| Customer_Name | large_string |  |
+| status | large_string | lost or dormant |
+| reactivation_prob_upper95 | double | upper 95% bound of the reactivation probability |
+| resumed_cases | int64 |  |
+| cases_n | int64 |  |
+
+## `outputs/review/plan_ev_scenarios.parquet`
+
+EV rows with the decline, flat and recovery scenario P50 beside the base.
+
+Rows: 6,439
+
+| column | type | meaning |
+|---|---|---|
+| Date | large_string |  |
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| Family_Code | large_string |  |
+| customer | large_string |  |
+| h | int64 |  |
+| level12 | double |  |
+| scenario_applies | bool |  |
+| p10_row | double |  |
+| p50_decline | double | P50 in the decline scenario |
+| p50_flat | double |  |
+| p50_recovery | double | P50 in the recovery scenario |
+| p90_row | double |  |
+| price_assumed | double |  |
+
+## `outputs/review/plan_ev_decline_drivers.parquet`
+
+Which families, regions and customers drive the EV decline or recovery.
+
+Rows: 98
+
+| column | type | meaning |
+|---|---|---|
+| view | large_string |  |
+| scenario | large_string |  |
+| key_type | large_string |  |
+| key | large_string | family, region or customer |
+| rank | int64 |  |
+| units_last12 | double |  |
+| units_prior12 | double |  |
+| change | double |  |
+| share_of_net_fall | double | share of the net fall |
+| base_units | double |  |
+| scenario_units | double |  |
+| diff_vs_base | double |  |
+
+## `outputs/review/plan_macro_interval_test.parquet`
+
+Test of widening the intervals when a macro indicator moves: pinball loss and coverage with and without.
+
+Rows: 14
+
+| column | type | meaning |
+|---|---|---|
+| indicator | large_string | macro indicator |
+| row_type | large_string |  |
+| origin | large_string |  |
+| subset | large_string |  |
+| signal_abs_change | double |  |
+| widening_factor | double |  |
+| verdict | large_string | result |
+| k_fitted_on_early | double |  |
+| signal_scale | double |  |
+| pinball_p10_current | double |  |
+| pinball_p90_current | double |  |
+| pinball_p10_widened | double |  |
+| pinball_p90_widened | double |  |
+| coverage_80_current | double |  |
+| coverage_80_widened | double |  |
+
+## `outputs/review/plan_price_scenario.parquet`
+
+Price-rise pull-forward scenario by month and channel: base, scenario and difference.
+
+Rows: 16
+
+| column | type | meaning |
+|---|---|---|
+| Date | large_string |  |
+| channel | large_string |  |
+| month_role | large_string |  |
+| rise_month | large_string |  |
+| rise_pct | double | price rise |
+| scale | double |  |
+| effect_2023 | double |  |
+| effect_2023_measured | double |  |
+| effect_outside_placebo_90 | bool |  |
+| included_in_scenario | bool |  |
+| inclusion_reason | large_string |  |
+| base | double |  |
+| scenario | double |  |
+| delta | double | scenario minus base |
+
+## `outputs/review/plan_price_2023_effects.parquet`
+
+The 2023 price-rise pull-forward by segment, against the placebo range.
+
+Rows: 28
+
+| column | type | meaning |
+|---|---|---|
+| segment_type | large_string |  |
+| segment | large_string |  |
+| n_series | int64 |  |
+| dec_excess | double | December excess |
+| jan_excess | double |  |
+| outside_placebo_90 | bool | True if outside the placebo band |
+| placebo_sd | double |  |
+| dec_p_same_size_random | double |  |
+
+## `outputs/review/plan_orion_whatif.parquet`
+
+Orion North America shutdown what-if: demand by month for different retained shares.
+
+Rows: 15
+
+| column | type | meaning |
+|---|---|---|
+| what_if | large_string | assumption |
+| retained_share_of_normal | double |  |
+| depth | double |  |
+| Date | large_string |  |
+| orion_na_units_p50 | double |  |
+| unadjusted_units | double |  |
+| stored_base_p50_units | double |  |
+| stored_p10_units | double |  |
+| stored_p90_units | double |  |
+| series | int64 |  |
+| effect_side | large_string |  |
+| change_vs_base_p50 | double | change against the stored P50 |
+
+## `outputs/review/plan_money.parquet`
+
+Revenue and cost views: P50 revenue, the P90 gap, exposure, unit costs, in long form.
+
+Rows: 70
+
+| column | type | meaning |
+|---|---|---|
+| section | large_string | block |
+| key | large_string |  |
+| metric | large_string | what is measured |
+| value | double | number |
+| unit | large_string | unit |
+| note | large_string |  |
+
+## `outputs/review/plan_filter_context.parquet`
+
+For each filter value: forecast rows, series, history length, backtest WAPE and a reliability flag.
+
+Rows: 32
+
+| column | type | meaning |
+|---|---|---|
+| dimension | large_string | filter |
+| key | large_string |  |
+| forecast_rows | int64 |  |
+| series | int64 |  |
+| history_rows | int64 |  |
+| history_months | int64 |  |
+| history_first | large_string |  |
+| history_last | large_string |  |
+| active_series_last12 | int64 |  |
+| backtest_wape_clean | double |  |
+| reliability | large_string |  |
+| reliability_flag | large_string | ok or thin |
+| interval_available | bool |  |
+
+## `outputs/review/plan_insights_detail.parquet`
+
+Detail rows behind the added insights (launches, dormant accounts, restarts, replacements).
+
+Rows: 1,617
+
+| column | type | meaning |
+|---|---|---|
+| SKU_ID | large_string |  |
+| Region | large_string |  |
+| value | double |  |
+| units | double |  |
+| units_added_gross | double |  |
+| demand_last24 | double |  |
+| forecast_p50_19m | double |  |
+| added_share_of_last24 | double |  |
+| Customer_Name | large_string |  |
+| unit | large_string | unit of value |
+| insight | large_string | which insight |
+| Date | large_string |  |
+| magnitude_unit | large_string |  |
+| detail | large_string |  |
+| status | large_string |  |
+| last_order | large_string |  |
+| p90 | double |  |
+| first_month | large_string |  |
+| Replaces_SKU | large_string |  |
+| analogue | large_string |  |
+| backtest_wape_of_method | double |  |
+| Family_Code | large_string |  |
+| p50 | double |  |
+| Record_ID | large_string |  |
+
+## `outputs/review/plan_three_series.parquet`
+
+Shipments, reconstructed demand and the forecast as three separate series, by grain and month.
+
+Rows: 904
+
+| column | type | meaning |
+|---|---|---|
+| grain | large_string |  |
+| Family_Code | large_string |  |
+| Date | large_string |  |
+| kind | large_string |  |
+| shipments_units | double | recorded shipments |
+| reconstructed_demand_units | double | unconstrained demand |
+| forecast_p50_units | double | forecast P50 |
+| forecast_p10_units | double |  |
+| forecast_p90_units | double |  |
+| series_kind | large_string |  |
+
+## `outputs/review/case_study.json`
+
+The worked case study: the selection rule and its funnel, the chosen series, 36 months of shipments and reconstructed demand, the backtest origin with every model next to the actual, the forecast with P10/P50/P90 and the planner action. docs/CASE_STUDY.md is rendered from it.
 
 ## `submission.csv`
 

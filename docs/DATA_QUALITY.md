@@ -150,3 +150,20 @@ only for lag features.
 | zero | 36008 |
 | lost_row | 925 |
 | erp_gap | 383 |
+
+## Evidence for the repairs
+
+The checks behind the repairs above are in `docs/generated/DATA_EVIDENCE.md` (generated from `outputs/review/data_*.parquet`).
+Its sections:
+
+- 1.1 What the target is: one row per situation (observed, stockout, estimated, backorder, zero, missing).
+- 1.2 What each calendar event changes.
+- 2.1 Negative units: sign errors, not returns.
+- 2.2 Unit repairs from revenue and price.
+- 2.3 Customer matching.
+- 2.4 Missing rows: the split and its rules.
+- 2.5 Year 2062.
+- 2.6 Restated duplicates.
+- 2.7 Checked and ruled out.
+- 2.8 Anomalies ranked by forecast impact.
+- 3.5 Stockout reconstruction error by segment.
