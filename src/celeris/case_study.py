@@ -865,8 +865,9 @@ def render_walkthrough() -> str:
         f"All three are measured on past forecasts from {k['backtest_origins']} origins, against what customers asked for, not what we shipped. "
         "I will use two series: one for the data, one for the model.",
         f"One more point before the series. We quote demand, never shipments. The last 12 months of demand were {land['history_last12_demand_units']:,.0f} units; shipments were {land['history_last12_shipments_units']:,.0f}. "
-        f"The first 12 forecast months are {land['forecast_p50_first12m_units']:,.0f} units, {land['change_vs_last12_demand']:+.1%} against that demand."],
-        "outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing)")
+        f"The first 12 forecast months are {land['forecast_p50_first12m_units']:,.0f} units, {land['change_vs_last12_demand']:+.1%} against that demand. "
+        f"The forecast is not flat: November to January is {plan['forecast_yoy_nov_jan']['total']['yoy']:+.1%} on the same three months a year earlier."],
+        "outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing, forecast_yoy_nov_jan)")
     sec(1, [
         f"The raw file has {sm['train_raw_rows']:,} rows. After the fixes there are {sm['sales_clean_rows']:,} clean rows, one per date, SKU and region. "
         f"We fix errors: {neg['repaired_sign_fixed_in_panel']:,} negative rows, which were sign errors because the revenue was negative too; "

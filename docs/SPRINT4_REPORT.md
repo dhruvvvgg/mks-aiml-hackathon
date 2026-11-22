@@ -2,34 +2,38 @@
 
 Scope: five gaps from an outside review of sprint 3, then a dashboard-ready backend. No dashboard,
 app or chart work. The final P50 model's backtest is unchanged: row WAPE 0.2757, bias -0.2%; the
-current forecast is 2,754,902 units as rounded point forecasts (P50 sum 2,754,945, against
-2,764,171 under the earlier mix-shift design, before D57 made the EV
-switch lower EV parts only; `outputs/ev_switch.json`). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
+current forecast is 2,764,167 units as rounded point forecasts (`outputs/forecast_checks.json`; P50 sum
+2,764,198, against 2,764,171 under the earlier mix-shift design and 2,754,945 with the EV hold applied;
+`outputs/ev_switch.json`). The forecast no longer holds EV (D64, which supersedes the hold described
+in section 1). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
 outputs named next to it.
 
 ## 1. EV switch: the judgement and its cost (D54)
 
-The switch holds EV parts at the flat cycle level when 12-month EV same-store growth is below +10%.
-No backtest origin had a plateau, so it cannot be validated by a backtest; this sprint shows its
-cost and fragility instead (`outputs/ev_switch.json`, `outputs/ev_switch_thresholds.parquet`,
+As built in this sprint, the switch held EV parts at the flat cycle level when 12-month EV same-store
+growth was below +10%. Superseded by D64: the hold now fires only when 3, 6 and 12-month growth are all
+below +10%, which they are not at the forecast origin, so the forecast does not hold EV and the hold is a
+scenario. No backtest origin had a plateau, so the rule cannot be validated by a backtest; this sprint
+showed its cost and fragility instead (`outputs/ev_switch.json`, `outputs/ev_switch_thresholds.parquet`,
 `outputs/ev_switch_sensitivity.parquet`, section "EV plateau switch" in
 `docs/generated/SCORECARD.md`).
 
-| | Switch on (forecast) | Switch off |
+| | Hold (scenario) | No hold (the forecast) |
 |---|---|---|
 | EV units, 19 months | 275,009 | 284,274 |
 | Change against the same 19 months a year earlier | +4.6% | +8.1% |
 
 - The switch-off series is stored as `p50_ev_switch_off` in `forecast_full` and
   `hybrid_ev_switch_off` in `backtest_predictions`.
-- Threshold: at the forecast origin the 12-month growth is -3.7%, so the switch fires at +5%, +10%
-  and +20%. Threshold choice does not flip the decision.
+- Threshold: at the forecast origin the 12-month growth is -3.7%, so a 12-month-only rule would fire at
+  +5%, +10% and +20%. Threshold choice does not flip that decision.
 - Window: it does flip. Growth over the last 6 months against a year earlier is +10.8% (fires only
-  at +20%); over the last 3 months +21.7% (never fires). The 12-month window is kept because it
-  compares whole seasonal years, but the latest months point the other way.
+  at +20%); over the last 3 months +21.7% (never fires). This sprint kept the 12-month window because it
+  compares whole seasonal years, but the latest months point the other way; D64 resolved this by
+  requiring all three windows to agree, which they do not.
 - Before every backtest origin growth was +41% or more on any window, so the switch never fired.
-- What a planner should watch: monthly EV same-store growth against a year earlier. If it stays
-  above +10% for 6 months, switch the hold off.
+- What a planner should watch: monthly EV same-store growth against a year earlier. The hold would
+  apply only if the 3, 6 and 12-month rates all fell below +10%.
 - Correction: sprint 3 quoted an earlier figure for the switch-off case. It had no stored source and
   could not be reproduced; that figure is withdrawn and the stored value is +8.1%.
 
@@ -130,8 +134,9 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 
 ## 7. Left open
 
-- The EV hold rests on judgement, and the latest three months argue against it. It is the
-  largest single call in the forecast that no backtest supports.
+- The EV hold rested on judgement, and the latest three months argue against it. Since D64 the
+  forecast does not apply it; it is the largest single call that no backtest supports, now shown as a
+  scenario (hold 275,009 EV units, forecast 284,274, rounded point forecasts).
 - Order timing: the P50 stays soft month by month; planners scheduling by month should use
   `expected_order_month`.
 - The what-if covers only four indicator-family pairs. The validation windows overlap, so the

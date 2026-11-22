@@ -135,7 +135,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
    - Orion's history shows no shutdown of its own (exploratory check, not stored).
    - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, with a
      no rebound afterwards (0.92 of normal in the following months).
-   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,136 units
+   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,150 units
      fewer than a normal July-August (`outputs/insights.json`).
 
 ## 5. First-pass findings re-checked (`tests/test_first_pass.py`)

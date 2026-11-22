@@ -4,7 +4,7 @@
 
 ## Spoken part
 
-> The sections below are the spoken part: 1,396 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
+> The sections below are the spoken part: 1,414 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
 
 ### 1. The business problem, with the case study's raw-shipment failure (1 min)
 
@@ -12,9 +12,9 @@ We forecast 58,219 SKU-region-month rows for the next 19 months, 2026-11 to 2028
 
 First, bias: total forecast minus total actual, as a share of the actual. It is -0.23% for us and -4.27% for the baseline. Second, row WAPE: the absolute error on every series and month, added up, divided by the actual units. It is 0.276 against 0.364. Third, planning cost: a surplus unit costs 1 and a missing unit costs 4. It is 0.693 against 0.974. All three are measured on past forecasts from 5 origins, against what customers asked for, not what we shipped. I will use two series: one for the data, one for the model.
 
-One more point before the series. We quote demand, never shipments. The last 12 months of demand were 1,704,081 units; shipments were 1,700,170. The first 12 forecast months are 1,748,798 units, +2.6% against that demand.
+One more point before the series. We quote demand, never shipments. The last 12 months of demand were 1,704,081 units; shipments were 1,700,170. The first 12 forecast months are 1,748,798 units, +2.6% against that demand. The forecast is not flat: November to January is +8.2% on the same three months a year earlier.
 
-> Sources: outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing)
+> Sources: outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing, forecast_yoy_nov_jan)
 
 ### 2. Data fixes and the target taxonomy (1.5 min)
 

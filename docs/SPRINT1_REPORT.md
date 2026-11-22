@@ -17,7 +17,7 @@ non-launch forecast row identical between two independent runs).
 | Stage | Output | Highlights |
 |---|---|---|
 | Cleaning (`clean.py`) | `data/clean/sales_clean.parquet` (244,578 rows, one per Date-SKU-Region), `outputs/data_quality_report.json`, `outputs/audit_log.parquet`, `docs/DATA_QUALITY.md` | 30+ rules, every changed cell audited; numeric error mechanisms repaired, not deleted; India 2021 units x0.1 (385 rows, rule T13) found by cross-checking the stockout file |
-| Anomalies (`anomalies.py`, `cycles.py`) | `outputs/anomaly_register.parquet` (23,269 rows, 34 types), `order_cycles`, `dormant_series`, `event_effects`, `data/clean/demand_panel.parquet` | unconstrained demand with a validated stockout correction; ordering cycles and changes; 16 lost accounts; measured effect of every calendar event |
+| Anomalies (`anomalies.py`, `cycles.py`) | `outputs/anomaly_register.parquet` (23,035 rows, 33 types), `order_cycles`, `dormant_series`, `event_effects`, `data/clean/demand_panel.parquet` | unconstrained demand with a validated stockout correction; ordering cycles and changes; 16 lost accounts; measured effect of every calendar event |
 | Drivers (`drivers.py`, `level_test.py`) | `leadlag_long`, `leadlag_table`, `ev_shift`, `price_pullforward`, `level_model_test` | lead-lag by family with sub-period stability; EV shift; pull-forward only for the announced 9% rise; macro does not help the 19-month level out of sample |
 | Backtest (`backtest.py`, `features.py`, `ml.py`, `hybrid.py`) | `backtest_predictions`, `backtest_metrics`, `backtest_segments`, `backtest_aggregate_scores`, `interval_calibration.json`, `docs/generated/BACKTEST.md` | 5 rolling origins x 19 months, baselines and models, segments, intervals, cold starts |
 | Forecast (`forecast.py`, `lifecycle.py`, `sanity.py`, `insights.py`) | `submission.csv`, `outputs/forecast_full.parquet`, `forecast_hierarchy`, `forecast_checks.json`, `forecast_sanity.json`, `insights.json`, `exception_list.parquet` | P10/P50/P90 per row, coherent hierarchy with aggregate ranges, lifecycle and event handling, 18/18 sanity checks |
@@ -93,10 +93,11 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 
 ## 4. The forecast
 
-- 2.75M units over Nov 2026-May 2028 (rounded point forecasts: 2026: 276,150; 2027: 1,741,813; 2028 Jan-May: 736,939),
-  about $2.47B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
-- 3.4% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +4.6%,
-  ICE -1.9% (`outputs/insights.json`; current pipeline).
+- 2.76M units over Nov 2026-May 2028 (rounded point forecasts: 2026: 277,088; 2027: 1,747,675; 2028 Jan-May: 739,404;
+  `outputs/insights.json` forecast_by_year), about $2.48B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
+- 3.8% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +8.1%,
+  ICE -1.9% (`outputs/insights.json`; current pipeline). The forecast carries EV parts at the model level; the EV hold
+  of sprint 3 no longer applies (D64, see section 4 of the sprint 4 report).
 - Rule 5: 156 rows after EOL are zero; launches are zero before their launch month.
 - North America July 2027 and Europe August 2027 dips present (0.57 and 0.44 of the April-May / October-November level, `outputs/forecast_sanity.json`); the Orion shutdown is
   applied on top.
@@ -104,7 +105,7 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 
 ## 5. Open risks
 
-- **Level risk**: a 5% level error on 2.75M units is about 140k units; the anchor's backtest level
+- **Level risk**: a 5% level error on 2.76M units is about 138k units; the anchor's backtest level
   error ranged from -4.2% to +5.3%.
 - **Lost accounts**: 16 series set to zero on the evidence that none ever resumed; if some are only
   paused, the forecast misses about 1,019 units a month.

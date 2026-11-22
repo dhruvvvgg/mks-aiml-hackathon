@@ -63,8 +63,10 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
   (`outputs/order_cycles.parquet`).
 - Order size scales with the cycle: a customer moving from monthly to bimonthly orders about
   twice as much per order (example BSS-008 India, monthly until 2023-06, bimonthly from 2023-07).
-- 125 ordering-cycle changes (in 90 series) and 234 phase shifts (in 210 series) are dated in the
-  anomaly register.
+- 125 ordering-cycle changes (in 90 series) are dated in the anomaly register. It holds 0 "ordering
+  phase shift" entries: an earlier version listed 234, but every one had the same cycle and the same
+  order slots in both regimes, so they were re-detections of one regime, not shifts
+  (`outputs/anomaly_register.parquet`, `anomalies.register_cycles`, `tests/test_anomaly_register.py`).
 - Seasonal naive beats the 12-month moving average by about 14 WAPE points (0.364 against 0.500,
   `docs/generated/BACKTEST.md`) precisely
   because it copies last year's order slots. An explicit cycle model does better still

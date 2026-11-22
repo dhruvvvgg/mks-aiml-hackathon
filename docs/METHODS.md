@@ -294,12 +294,16 @@ The final ensemble beats seasonal naive, the order-cycle model and the sprint 2 
 model, temporal aggregation, TSB / IMAPA, segment-weighted ensembles, extra features, reconciliation,
 level models) are in docs/DECISIONS.md D43-D52.
 
-EV regime switch (D46): when EV same-store growth over the 12 months before the origin is below +10%,
-EV parts are rescaled per family to their flat cycle level; ICE and Universal parts are left as
-they are, so family totals fall by the EV reduction (D57). It never fires in the backtest (EV grew
-63% or more before every origin) and fires at the forecast origin (-3.7% over 12 months; it would
-not fire on a 3-month window, +21.7%, and only at a +20% threshold on a 6-month window, +10.8%).
-An earlier version also rescaled ICE and Universal parts to their flat level, which kept every
+EV regime hold (D46, D57, superseded in part by D64): the hold rescales EV parts per family to their flat
+cycle level and leaves ICE and Universal parts as they are, so family totals fall by the EV reduction
+(D57). Since D64 it applies only when EV same-store growth over 3, 6 and 12 months (each against the
+same months a year earlier) is below +10% in every window. At the forecast origin the three windows are
++21.7%, +10.8% and -3.7%, so the hold does not fire: the forecast carries EV parts at the model level
+(284,274 EV units as rounded point forecasts) and the hold is stored as a scenario (`p50_ev_switch_on`;
+275,009 EV units, `outputs/ev_switch.json`). The rule never fired in the backtest (EV grew 41% or more
+on every window before every origin, `outputs/ev_switch_thresholds.parquet`), so it has no backtest
+support, and the two short windows contradict the 12-month one. The earlier 12-month-only trigger fired
+at the forecast origin; it is replaced, not rerun. An earlier version also rescaled ICE and Universal parts to their flat level, which kept every
 family total fixed and only moved units from EV to ICE and Universal parts; on the backtest that
 rescaling made ICE and Universal parts worse at every origin (WAPE 0.2691 -> 0.2733,
 `outputs/ev_switch_family_test.parquet`), so it was dropped.
@@ -414,12 +418,12 @@ We override the model only for structural breaks backed by a full year of eviden
 
 | Override | Evidence behind it | How it is shown as a scenario |
 |---|---|---|
-| EV switch (D46, D57): EV parts held at their flat level | EV same-store demand fell 3.7% over the 12 months to October 2026 (`outputs/ev_switch.json`): a full-year comparison | Decline (12-month rate) / flat (base) / recovery (6-month rate): 263,436 / 275,002 / 296,156 EV units (`outputs/review/plan_ev_scenarios.parquet`) |
+| EV hold (D46, D57; trigger changed by D64): not in force. It would apply only if 3, 6 and 12-month same-store EV growth were all below +10%; they are +21.7%, +10.8% and -3.7% | EV same-store demand fell 3.7% over the 12 months to October 2026 but rose over the last 6 and 3 months (`outputs/forecast_checks.json`, `outputs/ev_switch.json`); the rule never fired in a backtest | Base (no hold) / hold / decline (12-month rate) / recovery (6-month rate) / 3-month path: 284,255 / 275,002 / 263,436 / 296,156 / 320,921 EV units (`outputs/review/plan_ev_scenarios.parquet`) |
 | Orion Driveline shutdown, July to August 2027 (EV-062) | A dated event in the events file; one analogue, the 2023 Nexon strike (0.22 of normal) | Five depths from no effect to no orders; base P50 is the geometric midpoint, 0.471 of normal (`outputs/review/plan_orion_whatif.parquet`) |
 | Lost accounts (16 series): P50 = 0 | Six or more empty months after a history of orders; 0 of 155 backtest cases resumed (`outputs/review/plan_dormant.parquet`) | P90 is the earlier monthly level, an "account returns" case |
 | EOL run-down: predecessor at 0.58 of normal between the successor's launch and the EOL date | Dated launch and EOL in the SKU master; the share is the mean over six past replacements | Range of the six past replacements, 0.35 to 0.90; no separate scenario table is stored for it yet |
 
-EV is a scenario, not a fact: the flat level is our base because the 12-month evidence points that way, but the 3-month growth is +21.7% and the 6-month growth is +10.8%, and the recovery scenario shows what that would mean.
+EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12-month fall is contradicted by 6-month growth of +10.8% and 3-month growth of +21.7%; the hold, decline, recovery and 3-month path are shown as scenarios beside the base. The forecast is not flat overall: November 2026 to January 2027 is 8.2% above the same months a year earlier (`outputs/review/plan_summary.json`, `forecast_yoy_nov_jan`); an upswing-persists scenario adds 92,561 units and is not in P50 (D66).
 
 ## 7. Intervals
 

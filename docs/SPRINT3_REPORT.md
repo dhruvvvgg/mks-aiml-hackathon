@@ -83,13 +83,16 @@ not work for EV:
   ensemble, 0.2775 against 0.2757, and +0.0060 for the LightGBM hybrid alone, though it is lower at the two late origins);
 - an EV level tied to the adoption index (no stable relation).
 
-What changed is a causal regime switch (D46). If EV same-store growth over the 12 months before the
-origin is below +10%, EV parts are held at the flat cycle level.
+What changed in sprint 3 was a causal regime switch (D46). If EV same-store growth over the 12 months
+before the origin is below +10%, EV parts are held at the flat cycle level.
 - Before every backtest origin EV grew 63% or more, so the switch never fires there.
-- Before the forecast origin EV fell 3.7%, so it fires: the forecast's EV change against the same
-  months a year earlier goes from +8.1% to +4.6% (corrected in sprint 4; the switch-off figure first quoted here had no stored source and is withdrawn). The rest is new EV parts ramping up.
-- This is justified by the regime evidence. It cannot be validated by a backtest, because no
-  backtest window had a plateau.
+- Before the forecast origin EV fell 3.7%, so it fired in sprint 3: the forecast's EV change against the
+  same months a year earlier went from +8.1% to +4.6% (corrected in sprint 4; the switch-off figure first quoted here had no stored source and is withdrawn). The rest is new EV parts ramping up.
+- It cannot be validated by a backtest, because no backtest window had a plateau.
+- Superseded by D64: the hold now fires only when the 3, 6 and 12-month growth rates are all below
+  +10%. At the forecast origin they are +21.7%, +10.8% and -3.7%, so it does not fire. The current
+  forecast does not hold EV: its EV change against the same 19 months a year earlier is +8.1%
+  (`outputs/insights.json`), and the hold (+4.6%) is a stored scenario.
 
 Level error by origin is unchanged (both models share the cycle level): +0.5%, -3.8%, -4.2%,
 +1.1%, +5.3%. Level was tested as its own problem at family x region, family x powertrain,
@@ -121,8 +124,10 @@ Interval calibration brings coverage from 0.814 to 0.813 (target 0.80; after the
 
 ## 6. Remaining risks
 
-- **EV.** The plateau switch rests on regime evidence, not on a backtest. If EV growth resumes, the
-  forecast under-calls it. EV parts stay on the exception list.
+- **EV.** The plateau hold rested on regime evidence, not on a backtest, and since D64 it is a scenario
+  rather than the forecast: the forecast carries EV at the model level, and if EV keeps falling as the
+  12-month window says it over-calls it (the hold is 9,265 EV units lower, `outputs/ev_switch.json`).
+  EV parts stay on the exception list.
 - **Level.** Error of -4.2% to +5.3% by window; nothing beat the flat level out of sample.
 - **Order timing.** The ensemble is softer on timing than either model alone. A planner scheduling
   by month should look at P10/P90, not only P50.
@@ -142,7 +147,7 @@ Interval calibration brings coverage from 0.814 to 0.813 (target 0.80; after the
   - `ev_plateau_switch`.
 - `forecast_full` gained `hybrid_lgb` and `generative`. Its `model` text names the ensemble and,
   where it applies, the EV plateau rescale.
-- `outputs/forecast_checks.json` gained `ev_same_store_growth_12m` and `ev_plateau_switch`.
+- `outputs/forecast_checks.json` gained `ev_same_store_growth_12m` and `ev_plateau_switch` (now false at the forecast origin, with `ev_same_store_growth_by_window`, D64).
 - Exception list: show `exception_headline.parquet` (56 series, ranked by `units_at_risk`), and
   keep the full list one click away.
 - No existing column was removed or renamed (docs/SCHEMAS.md).
