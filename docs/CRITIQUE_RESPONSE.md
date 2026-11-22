@@ -142,3 +142,4 @@ The interactive app is not built; it is the next sprint (`docs/PROGRESS.md`, row
 
 - Number audit: every number in the jury-facing docs checked against stored outputs; all findings fixed; zero mismatches and zero unsourced figures remain (`outputs/number_audit.json`, critique_round).
 - `make verify` passed on a fresh clone with byte-identical outputs (`outputs/verify_report.json`); all tests and the 18 sanity checks pass; `submission.csv` is valid (see `docs/PROGRESS.md`).
+- Fix pass: second case study, walkthrough rewrite, top-decile intervals (D62), aggregate EV P90 (D63). The number audit again ended at zero (`outputs/number_audit.json`, fix_pass), and `make verify` passed on a fresh clone (see `docs/PROGRESS.md`).
