@@ -1,8 +1,11 @@
 """Worked case study (critique item 6.2) and the ten-minute walkthrough (item 8.5).
 
 run()               picks one SKU x Region by a fixed rule and writes outputs/review/case_study.json
-render()            writes docs/CASE_STUDY.md from that json (nothing else is read)
+render()            writes docs/CASE_STUDY.md from that json (nothing else is read); two cases
 render_walkthrough() writes docs/WALKTHROUGH.md from stored outputs (every number is read from a file named next to it)
+
+Case 1 (the selection rule below) is about the data: demand reconstruction fixes the shipment-based error.
+Case 2 (CASE2_RULE) is about the model: the series nearest the median ensemble gain over seasonal naive.
 
 Selection rule (deterministic, set before looking at any forecast error):
   1. the series has history up to the last month and orders on a cycle of 2 or 3 months (latest cycle_k in the demand panel);
@@ -19,6 +22,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 
 import numpy as np
 import pandas as pd
@@ -41,6 +45,9 @@ MODEL_NAME = {"seasonal_naive_shipped": "seasonal naive on recorded shipments",
               "hybrid": "final ensemble"}
 ORDER_THRESHOLD = 0.5
 NOMINAL_COVERAGE = 0.8
+CASE2_RULE = ("Among series that have clean backtest rows at all backtest origins, take the gain of the final ensemble over seasonal naive "
+              "(seasonal naive WAPE minus final WAPE, both pooled over the origins' clean rows). Pick the series whose gain is nearest the median gain; "
+              "ties go to the larger volume (clean actual units), then SKU_ID, then Region.")
 
 
 # ------------------------------------------------------------------ helpers
@@ -110,6 +117,25 @@ def select(panel: pd.DataFrame, fc: pd.DataFrame, bt: pd.DataFrame) -> tuple[pd.
     ranked = s5.reset_index().sort_values(["unshipped_units", "stockout_months", "window_demand", "SKU_ID", "Region"],
                                           ascending=[False, False, False, True, True]).reset_index(drop=True)
     return ranked, funnel, g
+
+
+def select_case2(bt: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Case 2: the series nearest the median ensemble gain over seasonal naive. Returns (ranked series, counts)."""
+    c = bt[bt.clean]
+    all_org = int(bt.origin.nunique())
+    g = c.groupby(["SKU_ID", "Region"]).agg(origins=("origin", "nunique"), units=("y", "sum"))
+    w = c.groupby(["SKU_ID", "Region"]).apply(
+        lambda d: pd.Series({"wape_seasonal_naive": _wape(d.y, d.seasonal_naive), "wape_final": _wape(d.y, d.hybrid)}), include_groups=False)
+    g = g.join(w)
+    pool = g[(g.origins == all_org) & (g.units > 0)].copy()
+    pool["gain"] = pool.wape_seasonal_naive - pool.wape_final
+    med = float(pool.gain.median())
+    pool["distance_to_median"] = (pool.gain - med).abs()
+    ranked = pool.reset_index().sort_values(["distance_to_median", "units", "SKU_ID", "Region"],
+                                            ascending=[True, False, True, True]).reset_index(drop=True)
+    counts = {"series_with_clean_rows": int(len(g)), "series_at_all_origins": int(len(pool)), "median_gain": med,
+              "series_final_beats_snaive": int((pool.gain > 0).sum())}
+    return ranked, counts
 
 
 # ------------------------------------------------------------------ run
@@ -231,6 +257,7 @@ def run() -> dict:
                      "inside_p10_p90": int(inside.sum()) if len(cl) else 0,
                      "coverage_in_origin": _f(inside.mean()) if len(cl) else None, "largest_naive_miss": miss,
                      "seasonal_naive_rule": "same calendar month of the latest year available at the origin"},
+        "case_2": _case2(panel, fc, bt),
         "context": context, "forecast": forecast, "forecast_rows": _records(f_tbl), "action": action,
         "sources": {"history": "data/clean/demand_panel.parquet", "backtest": "outputs/backtest_predictions.parquet",
                     "forecast": "outputs/forecast_full.parquet", "action": action["source"]},
@@ -240,7 +267,88 @@ def run() -> dict:
     return out
 
 
-def _action(sku: str, reg: str, fam: str, ff: pd.DataFrame) -> dict:
+def _case2(panel: pd.DataFrame, fc: pd.DataFrame, bt: pd.DataFrame) -> dict:
+    ranked, counts = select_case2(bt)
+    top = ranked.iloc[0]
+    sku, reg = top.SKU_ID, top.Region
+    last = panel.Date.max()
+    months = _months_back(last, WINDOW)
+    ps = panel[(panel.SKU_ID == sku) & (panel.Region == reg)].sort_values("Date")
+    meta = ps.iloc[-1]
+    hist = ps[ps.Date.isin(months)].copy()
+    hist["difference"] = np.where(hist.demand.notna() & hist.Units_Sold.notna(), hist.demand - hist.Units_Sold, np.nan)
+    h_cols = hist[["Date", "Units_Sold", "demand", "difference", "demand_flag"]].rename(columns={"Units_Sold": "shipments"})
+    last12 = hist.tail(12)
+    history_stats = {
+        "first_month": str(ps.Date.min()), "last_month": str(ps.Date.max()), "months_in_window": int(len(hist)),
+        "cycle_k": int(meta.cycle_k), "order_months_in_window": int((hist.Units_Sold > 0).sum()),
+        "zero_months_in_window": int((hist.month_status == "zero").sum()),
+        "stockout_months_in_window": int(hist.demand_flag.isin(STOCKOUT).sum()),
+        "window_shipments": _f(hist.Units_Sold.sum()), "window_demand": _f(hist.demand.sum()),
+        "monthly_mean_last12": _f(last12.demand.mean()), "monthly_min_last12": _f(last12.demand.min()), "monthly_max_last12": _f(last12.demand.max()),
+    }
+    # ---- backtest at the most recent origin
+    b = bt[(bt.SKU_ID == sku) & (bt.Region == reg)].copy()
+    b["source_month"] = [_shift(d, 12 * int(math.ceil(h / 12))) for d, h in zip(b.Date, b.h)]
+    origin = str(b.origin.max())
+    bo = b[b.origin == origin].sort_values("h")
+    cl = bo[bo.clean]
+    pooled = b[b.clean]
+    m4 = ["seasonal_naive", "cycle", "generative", "hybrid"]
+    models = [{"model": m, "label": MODEL_NAME[m], "wape_origin": _f(_wape(cl.y, cl[m])), "bias_origin": _f(_bias(cl.y, cl[m])),
+               "wape_all_origins": _f(_wape(pooled.y, pooled[m])), "bias_all_origins": _f(_bias(pooled.y, pooled[m]))} for m in m4]
+    inside = (cl.y >= cl.p10) & (cl.y <= cl.p90)
+    bt_rows = bo[["Date", "h", "source_month", "y", "clean", "seasonal_naive", "cycle", "generative", "hybrid", "p10", "p90", "p_order"]]
+    # ---- what the model added, from the clean rows of this origin
+    err_n, err_f = (cl.seasonal_naive - cl.y).abs(), (cl.hybrid - cl.y).abs()
+    gain_row = (err_n - err_f)
+    k = gain_row.idxmax()
+    r_ = cl.loc[k]
+    rest = cl.drop(index=k)
+    units = float(cl.y.sum())
+    no_order = cl[cl.y == 0]
+    expl = {
+        "clean_months": int(len(cl)), "months_final_closer": int((gain_row > 0).sum()), "months_naive_closer": int((gain_row < 0).sum()),
+        "largest_gain_month": {"Date": r_.Date, "source_month": r_.source_month, "actual": _f(r_.y), "naive": _f(r_.seasonal_naive), "final": _f(r_.hybrid),
+                               "error_naive": _f(err_n[k]), "error_final": _f(err_f[k]),
+                               "share_of_naive_error": _f(err_n[k] / err_n.sum()) if err_n.sum() else None},
+        "wape_without_that_month": {"seasonal_naive": _f(_wape(rest.y, rest.seasonal_naive)), "final": _f(_wape(rest.y, rest.hybrid))},
+        "naive_range": [_f(cl.seasonal_naive.min()), _f(cl.seasonal_naive.max())],
+        "final_range": [_f(cl.hybrid.min()), _f(cl.hybrid.max())],
+        "actual_range": [_f(cl.y.min()), _f(cl.y.max())],
+        "actual_units": _f(units), "naive_units": _f(cl.seasonal_naive.sum()), "final_units": _f(cl.hybrid.sum()),
+        "months_with_no_actual_order": int(len(no_order)),
+        "naive_units_in_no_order_months": _f(no_order.seasonal_naive.sum()), "final_units_in_no_order_months": _f(no_order.hybrid.sum()),
+        "largest_final_miss": None,
+    }
+    j = err_f.idxmax()
+    rj = cl.loc[j]
+    expl["largest_final_miss"] = {"Date": rj.Date, "actual": _f(rj.y), "naive": _f(rj.seasonal_naive), "final": _f(rj.hybrid),
+                                  "error_naive": _f(err_n[j]), "error_final": _f(err_f[j])}
+    # ---- forecast
+    ff = fc[(fc.SKU_ID == sku) & (fc.Region == reg)].sort_values("Date")
+    f_tbl = ff[["Date", "h", "p10", "p50", "p90", "point_forecast", "p_order", "expected_order_month", "series_status"]]
+    hist12 = hist.tail(12)
+    forecast = {"rows": int(len(ff)), "p50_sum_19m": _f(ff.p50.sum()), "p50_sum_first12": _f(ff.p50.head(12).sum()),
+                "history_demand_last12": _f(hist12.demand.sum()), "expected_order_months": int(ff.expected_order_month.sum()),
+                "min_p_order": _f(ff.p_order.min()), "series_status": sorted(ff.series_status.unique().tolist())}
+    forecast["change_vs_last12"] = _f(forecast["p50_sum_first12"] / forecast["history_demand_last12"] - 1) if forecast["history_demand_last12"] else None
+    action = _action(sku, reg, meta.Family_Code, ff, int(meta.cycle_k))
+    near = ranked.head(5)[["SKU_ID", "Region", "gain", "distance_to_median", "units"]]
+    return {
+        "rule": {"text": CASE2_RULE, **counts, "ranked_top": _records(near)},
+        "series": {"sku": sku, "region": reg, "family": meta.Family_Code, "description": meta.SKU_Description, "customer": meta.Customer_Name,
+                   "channel": meta.Sales_Channel, "powertrain": meta.Powertrain_Application, "window": [months[0], months[-1]],
+                   "gain": _f(top.gain), "wape_seasonal_naive_all_origins": _f(top.wape_seasonal_naive), "wape_final_all_origins": _f(top.wape_final),
+                   "clean_units_all_origins": _f(top.units)},
+        "history": _records(h_cols), "history_stats": history_stats, "origin": origin,
+        "backtest": {"origin": origin, "rows": _records(bt_rows), "clean_rows": int(len(cl)), "models": models,
+                     "inside_p10_p90": int(inside.sum()), "coverage_in_origin": _f(inside.mean()) if len(cl) else None},
+        "explanation": expl, "forecast": forecast, "forecast_rows": _records(f_tbl), "action": action,
+    }
+
+
+def _action(sku: str, reg: str, fam: str, ff: pd.DataFrame, cycle_k: int | None = None) -> dict:
     """Planner action: the stored plan_actions row when the series is in it, otherwise a rule on the forecast."""
     key = f"{sku} | {reg}"
     pa = pd.read_parquet(REV / "plan_actions.parquet") if (REV / "plan_actions.parquet").exists() else pd.DataFrame()
@@ -265,7 +373,10 @@ def _action(sku: str, reg: str, fam: str, ff: pd.DataFrame) -> dict:
         "region_backtest_wape": _f(reg_rel.backtest_wape_clean.iloc[0]) if len(reg_rel) else None,
         "region_reliability": reg_rel.reliability.iloc[0] if len(reg_rel) else None,
         "cost_p50_r4": _f(sc.cost_p50_r4), "cost_p90_r4": _f(sc.cost_p90_r4),
-        "rule_text": ("Rule: plan to P50 in each month where an order is expected (p_order at or above the threshold); plan nothing in the other months; "
+        "rule_text": ("Rule: plan to P50 in every month, because an order is expected in every month (p_order is at or above the threshold throughout); "
+                      "hold the gap between P90 and P50 of the next three months as flexible cover, and when a month's actual lands outside P10 to P90, review the level before the next planning run."
+                      if cycle_k == 1 else
+                      "Rule: plan to P50 in each month where an order is expected (p_order at or above the threshold); plan nothing in the other months; "
                       "hold the gap between P90 and P50 of the next order month as flexible cover, to be released when the customer's order arrives."),
     }
     return a
@@ -298,7 +409,7 @@ def render() -> str:
     key = f"{s['sku']} | {s['region']}"
     lines: list[str] = []
     w = lines.append
-    w("# Worked case study: one series from raw shipments to a planner action")
+    w("# Worked case studies: two series from raw shipments to a planner action")
     w("")
     w("Generated by `celeris.case_study.render()` from `outputs/review/case_study.json`; do not edit by hand. "
       "Every number below comes from that file, which `celeris.case_study.run()` computes from "
@@ -314,7 +425,21 @@ def render() -> str:
       f"{c['horizon_months']} months using only data up to that month, then compare with what happened. "
       "**p_order** is the model's probability that the customer orders in a month.")
     w("")
-    w("## Why this series")
+    mdl1 = {m_["model"]: m_ for m_ in d["backtest"]["models"]}
+    n_s, n_d, n_f = mdl1["seasonal_naive_shipped"], mdl1["seasonal_naive"], mdl1["hybrid"]
+    w("Two series are used. Case 1 is about the data: demand reconstruction fixes the shipment-based error. Case 2 is about the model: what the ensemble adds "
+      "on a typical series. Each is picked by a fixed rule stated before any forecast was looked at.")
+    w("")
+    w(f"## Case 1: {key}, demand reconstruction fixes the shipment-based error")
+    w("")
+    w(f"Lead result. Seasonal naive on recorded shipments scores WAPE {_w(n_s['wape_origin'])} for this series at origin {d['origin']}; the same method on reconstructed demand scores {_w(n_d['wape_origin'])} "
+      f"(over all {c['backtest_origins']} origins: {_w(n_s['wape_all_origins'])} on shipments, {_w(n_d['wape_all_origins'])} on demand). The only change is the input: the stockout months are no longer read as low demand. "
+      + (f"On this series the final ensemble ({_w(n_f['wape_origin'])} at origin {d['origin']}, {_w(n_f['wape_all_origins'])} over all origins) does not beat seasonal naive on reconstructed demand. "
+         f"Its gain is over many series, not on this one (see Case 2 and the pooled figures below)."
+         if n_f["wape_origin"] >= n_d["wape_origin"] else
+         f"The final ensemble ({_w(n_f['wape_origin'])}) is lower again."))
+    w("")
+    w("### Why this series")
     w("")
     r = d["rule"]
     w(f"The series is picked by a fixed rule, not by how well or badly any model did on it. The rule keeps series that order every second or third month "
@@ -324,7 +449,7 @@ def render() -> str:
     w("")
     f = r["funnel"]
     fun = pd.DataFrame([
-        {"step": "series with panel rows in the last 36 months", "series": f["series_in_panel"]},
+        {"step": f"series with panel rows in the last {c['window_months']} months", "series": f["series_in_panel"]},
         {"step": "history up to the last month", "series": f["history_to_last_month"]},
         {"step": f"order cycle {c['cycle_ks'][0]} or {c['cycle_ks'][1]}", "series": f["cycle_2_or_3"]},
         {"step": "a stockout month in the window", "series": f["with_stockout_in_window"]},
@@ -345,7 +470,7 @@ def render() -> str:
     w(f"Series: **{key}**, {s['description']} (family {s['family']}, {s['powertrain']} powertrain, {s['channel']} channel), "
       f"customer {s['customer']}. History runs from {pr['first_month']} to {pr['last_month']}.")
     w("")
-    w("## Step 1: raw shipments by month")
+    w("### Step 1: raw shipments by month")
     w("")
     w(f"Last {c['window_months']} months ({s['window'][0]} to {s['window'][1]}). `shipments` is the units shipped after the data repairs "
       f"(`Units_Sold` in the demand panel); `demand` is the reconstructed unconstrained demand; `difference` is demand minus shipments; "
@@ -359,7 +484,7 @@ def render() -> str:
     w(_t(h, ["Date", "shipments", "demand", "difference", "demand_flag", "order_month"],
          {"demand_flag": "flag", "order_month": "order month"}))
     w("")
-    w("## Step 2: the problem")
+    w("### Step 2: the problem")
     w("")
     w(f"- Order cycle: the series orders every {pr['cycle_k']} months. In the window, {pr['order_months_in_window']} of {pr['months_in_window']} months had shipments "
       f"and {pr['zero_months_in_window']} months were real zero months (no order, not missing data).")
@@ -378,14 +503,14 @@ def render() -> str:
     w(_t(so, ["Date", "flag", "Requested_Units", "Shipped_Units", "Backordered_Units", "shipments", "demand", "reason"],
          {"Requested_Units": "requested", "Shipped_Units": "shipped (file)", "Backordered_Units": "backordered", "shipments": "shipments (panel)", "demand": "reconstructed demand"}))
     w("")
-    w("## Step 3: the reconstructed demand")
+    w("### Step 3: the reconstructed demand")
     w("")
     w("In a listed month the reconstruction uses the requested units from the stockout file. Units that were backordered and shipped in a later month "
       "are counted as demand only in the month they were requested, so the later shipment adds nothing and is not counted twice (a negative `difference`). "
       "In an unlisted month it estimates demand from the shipments and the month's fill rate. The `demand` and `difference` columns of the first table are the result: "
       "the difference is empty in every month that was neither a stockout nor a backorder shipment.")
     w("")
-    w("## Step 4: what seasonal naive forecasts, against the actual")
+    w("### Step 4: what seasonal naive forecasts, against the actual")
     w("")
     oc = pd.DataFrame(d["origin_choice"])
     best = oc[oc.origin == d["origin"]].iloc[0]
@@ -442,7 +567,7 @@ def render() -> str:
       f". The final ensemble has the lower WAPE than seasonal naive on {cx['pool_series_final_beats_snaive']} of {cx['pool_series_scored']} of those series. "
       "This is a worked example, not evidence of accuracy.")
     w("")
-    w("## Step 5: the forecast with its range")
+    w("### Step 5: the forecast with its range")
     w("")
     fr = pd.DataFrame(d["forecast_rows"])
     for m in ["p10", "p50", "p90"]:
@@ -458,7 +583,7 @@ def render() -> str:
       f"The first {c['first_months']} forecast months total {_u(fo['p50_sum_first12'], 1)} units at P50 against {_u(fo['history_demand_last12'])} units of reconstructed demand in the last {c['first_months']} months ({fo['change_vs_last12']:+.1%}).")
     w("")
     a = d["action"]
-    w("## Step 6: the planner action")
+    w("### Step 6: the planner action")
     w("")
     if a["in_plan_actions"]:
         st = a["stored"]
@@ -485,8 +610,121 @@ def render() -> str:
       f"when a missing unit costs {c['shortage_ratio']} times a surplus unit (`outputs/scorecard.parquet`, columns cost_p90_r4 and cost_p50_r4), "
       "but that is a portfolio figure, not a result for this series.")
     w("")
+    w(_render_case2(d))
     CASE_DOC.write_text("\n".join(lines))
     return str(CASE_DOC)
+
+
+def _render_case2(d: dict) -> str:
+    c = d["constants"]
+    k = d["case_2"]
+    s, hs, r, bt, ex, fo, a = k["series"], k["history_stats"], k["rule"], k["backtest"], k["explanation"], k["forecast"], k["action"]
+    key = f"{s['sku']} | {s['region']}"
+    mdl = {m_["model"]: m_ for m_ in bt["models"]}
+    lines: list[str] = []
+    w = lines.append
+    w(f"## Case 2: {key}, what the model adds on a typical series")
+    w("")
+    w("### Why this series")
+    w("")
+    w(f"The rule: {r['text'][0].lower()}{r['text'][1:]} Of the {r['series_with_clean_rows']:,} series with clean backtest rows, {r['series_at_all_origins']:,} have them at all {c['backtest_origins']} origins. "
+      f"The final ensemble has the lower WAPE than seasonal naive on {r['series_final_beats_snaive']:,} of those. The median gain is {_w(r['median_gain'])}. "
+      "The five series nearest the median (the first is the one used):")
+    w("")
+    top = pd.DataFrame(r["ranked_top"])
+    top["series"] = top.SKU_ID + " | " + top.Region
+    top["gain"] = top.gain.map(_w)
+    top["distance_to_median"] = top.distance_to_median.map(lambda v: f"{v:.5f}")
+    top["units"] = top.units.map(_u)
+    w(_t(top, ["series", "gain", "distance_to_median", "units"], {"gain": "gain over seasonal naive (WAPE points)", "distance_to_median": "distance to median gain", "units": "clean units, all origins"}))
+    w("")
+    w(f"Series: **{key}**, {s['description']} (family {s['family']}, {s['powertrain']} powertrain, {s['channel']} channel), customer {s['customer']}. "
+      f"History runs from {hs['first_month']} to {hs['last_month']}. Over all {c['backtest_origins']} origins its WAPE is {_w(s['wape_seasonal_naive_all_origins'])} for seasonal naive and "
+      f"{_w(s['wape_final_all_origins'])} for the final ensemble, a gain of {_w(s['gain'])}.")
+    w("")
+    w("### History")
+    w("")
+    w(f"The series orders every {'month' if hs['cycle_k'] == 1 else str(hs['cycle_k']) + ' months'}; in the last {hs['months_in_window']} months, {hs['order_months_in_window']} months had shipments, "
+      f"{hs['zero_months_in_window']} were zero months and {hs['stockout_months_in_window']} were stockout months, so shipments and reconstructed demand are the same numbers. "
+      f"Over the last {c['first_months']} months demand averaged {_u(hs['monthly_mean_last12'], 1)} units a month, between {_u(hs['monthly_min_last12'])} and {_u(hs['monthly_max_last12'])}.")
+    w("")
+    h = pd.DataFrame(k["history"])
+    h["shipments"] = h.shipments.map(_u)
+    h["demand"] = h.demand.map(_u)
+    h["difference"] = h.difference.map(lambda v: _u(v) if v else "")
+    w(_t(h, ["Date", "shipments", "demand", "difference", "demand_flag"], {"demand_flag": "flag"}))
+    w("")
+    w(f"### Backtest at the most recent origin ({bt['origin']})")
+    w("")
+    w(f"Forecasts made at origin {bt['origin']} against the actual (`y`). Scores use clean rows ({bt['clean_rows']} of the {c['horizon_months']} months). `source month` is the month seasonal naive copied.")
+    w("")
+    b = pd.DataFrame(bt["rows"])
+    for m in ["y", "seasonal_naive", "cycle", "generative", "hybrid", "p10", "p90"]:
+        b[m] = b[m].map(_u)
+    b["p_order"] = b.p_order.map(_w)
+    b["clean"] = b.clean.map(lambda v: "yes" if v else "no")
+    w(_t(b, ["Date", "h", "source_month", "y", "seasonal_naive", "cycle", "generative", "hybrid", "p10", "p90", "p_order", "clean"],
+         {"h": "months ahead", "source_month": "source month", "y": "actual", "seasonal_naive": "seasonal naive", "cycle": "order-cycle", "generative": "generative", "hybrid": "final"}))
+    w("")
+    mt = pd.DataFrame(bt["models"])
+    for m_ in ["wape_origin", "bias_origin", "wape_all_origins", "bias_all_origins"]:
+        mt[m_] = mt[m_].map(_w)
+    w(_t(mt, ["label", "wape_origin", "bias_origin", "wape_all_origins", "bias_all_origins"],
+         {"label": "model", "wape_origin": f"WAPE, origin {bt['origin']}", "bias_origin": f"bias, origin {bt['origin']}",
+          "wape_all_origins": "WAPE, all origins", "bias_all_origins": "bias, all origins"}))
+    w("")
+    w(f"{bt['inside_p10_p90']} of the {bt['clean_rows']} clean months fell inside [P10, P90] ({_p(bt['coverage_in_origin'])}; the target is {_p(c['nominal_coverage'], 0)}).")
+    w("")
+    g = ex["largest_gain_month"]
+    f_, n_ = mdl["hybrid"], mdl["seasonal_naive"]
+    w("### What the model added")
+    w("")
+    w(f"At origin {bt['origin']} the final ensemble has WAPE {_w(f_['wape_origin'])} against {_w(n_['wape_origin'])} for seasonal naive, and it is closer to the actual in "
+      f"{ex['months_final_closer']} of the {ex['clean_months']} clean months (seasonal naive is closer in {ex['months_naive_closer']}).")
+    w("")
+    w(f"- **It does not repeat a one-off month.** For {g['Date']}, seasonal naive copied {g['source_month']}, a month with {_u(g['naive'])} units; the actual was {_u(g['actual'])} and the ensemble forecast {_u(g['final'])}. "
+      f"That one month is {_p(g['share_of_naive_error'])} of seasonal naive's total error at this origin (error {_u(g['error_naive'])} units against {_u(g['error_final'])} for the ensemble). "
+      f"Without that month the two WAPEs are {_w(ex['wape_without_that_month']['seasonal_naive'])} for seasonal naive and {_w(ex['wape_without_that_month']['final'])} for the ensemble"
+      + (", so the gain does not rest on that month alone." if ex["wape_without_that_month"]["final"] < ex["wape_without_that_month"]["seasonal_naive"] else ", so the gain rests on that month.") )
+    w(f"- **It gets the level right.** Over the {ex['clean_months']} clean months the actual total is {_u(ex['actual_units'])} units; the ensemble forecast {_u(ex['final_units'])} and seasonal naive {_u(ex['naive_units'])} "
+      f"(bias {_p(mdl['hybrid']['bias_origin'])} against {_p(mdl['seasonal_naive']['bias_origin'])}). Seasonal naive moves between {_u(ex['naive_range'][0])} and {_u(ex['naive_range'][1])} units a month, "
+      f"the ensemble between {_u(ex['final_range'][0])} and {_u(ex['final_range'][1])}, while the actual ranged from {_u(ex['actual_range'][0])} to {_u(ex['actual_range'][1])}.")
+    if hs["cycle_k"] == 1:
+        w(f"- **Order timing is not the issue here.** The series orders every month and the actual was zero in {ex['months_with_no_actual_order']} of the {ex['clean_months']} months, "
+          f"so there was no timing to get wrong; the ensemble keeps p_order near 1 in every month.")
+    else:
+        w(f"- **Order timing.** The actual was zero in {ex['months_with_no_actual_order']} of the {ex['clean_months']} months; seasonal naive put {_u(ex['naive_units_in_no_order_months'])} units into them and the ensemble {_u(ex['final_units_in_no_order_months'])}.")
+    m_ = ex["largest_final_miss"]
+    w(f"- **What it does not do.** It cannot predict the swings. Its largest miss is {m_['Date']}: actual {_u(m_['actual'])}, ensemble {_u(m_['final'])} (error {_u(m_['error_final'])} units), "
+      f"where seasonal naive forecast {_u(m_['naive'])} (error {_u(m_['error_naive'])}). The ensemble stays close to the series level and the P10 to P90 range carries the swings.")
+    w("")
+    w("### The forecast with its range")
+    w("")
+    fr = pd.DataFrame(k["forecast_rows"])
+    for m in ["p10", "p50", "p90"]:
+        fr[m] = fr[m].map(lambda v: _u(v, 1))
+    fr["p_order"] = fr.p_order.map(_w)
+    fr["expected_order_month"] = fr.expected_order_month.map(lambda v: "yes" if v else "no")
+    w(_t(fr, ["Date", "h", "p10", "p50", "p90", "point_forecast", "p_order", "expected_order_month", "series_status"],
+         {"h": "months ahead", "point_forecast": "submitted units", "expected_order_month": "order expected", "series_status": "status"}))
+    w("")
+    w(f"Over the {fo['rows']} forecast months the P50 adds to {_u(fo['p50_sum_19m'], 1)} units; an order is expected in {fo['expected_order_months']} of them (p_order is at least {_w(fo['min_p_order'])} in every month). "
+      f"The first {c['first_months']} months total {_u(fo['p50_sum_first12'], 1)} units at P50 against {_u(fo['history_demand_last12'])} units of demand in the last {c['first_months']} months ({fo['change_vs_last12']:+.1%}).")
+    w("")
+    w("### The planner action")
+    w("")
+    w(f"This series is not in `outputs/review/plan_actions.parquet`, which lists only exceptions, so the action comes from a rule on the forecast. {a['rule_text']}")
+    w("")
+    nx = pd.DataFrame(a["next_order_months"])
+    for m in ["p10", "p50", "p90", "gap_p90_minus_p50"]:
+        nx[m] = nx[m].map(lambda v: _u(v, 1))
+    nx["p_order"] = nx.p_order.map(_w)
+    w(_t(nx, ["Date", "p10", "p50", "p90", "gap_p90_minus_p50", "p_order"], {"gap_p90_minus_p50": "P90 minus P50 (flexible cover)"}))
+    w("")
+    w(f"How far to trust it: family {s['family']} backtest WAPE {_w(a['family_backtest_wape'])} ({a['family_reliability']}), region {s['region']} {_w(a['region_backtest_wape'])} ({a['region_reliability']}) "
+      "(`outputs/review/plan_filter_context.parquet`). One series is a worked example, not evidence of accuracy; the pooled figures are in `docs/generated/VALIDATION.md`.")
+    w("")
+    return "\n".join(lines)
 
 
 #WALK#
@@ -517,9 +755,28 @@ def _md_table(df: pd.DataFrame) -> str:
     return _t(df, list(df.columns))
 
 
+SPOKEN_HEAD = "## Spoken part"
+APPENDIX_HEAD = "## Appendix"
+SPOKEN_WORDS = (1300, 1500)
+
+
+def spoken_word_count(text: str) -> int:
+    """Words a presenter reads aloud: the text between the spoken-part and appendix headings, without headings,
+    table rows and blockquote notes (sources, generation note)."""
+    body = text.split(SPOKEN_HEAD, 1)[1].split(APPENDIX_HEAD, 1)[0]
+    n = 0
+    for line in body.splitlines():
+        t = line.strip()
+        if not t or t.startswith(("#", "|", ">")):
+            continue
+        n += len(re.sub(r"[*`]", "", t).split())
+    return n
+
+
 def render_walkthrough() -> str:
-    """docs/WALKTHROUGH.md: every number is read from the stored file named beside it."""
+    """docs/WALKTHROUGH.md: a spoken part (about ten minutes) followed by an appendix. Every number is read from the stored file named beside it."""
     cs = json.load(open(CASE_JSON))
+    c2 = cs["case_2"]
     fchk, plan, val, dq = _j("forecast_checks.json"), _j("review/plan_summary.json"), _j("review/val_summary.json"), _j("data_quality_report.json")
     dat = _j("review/data_summary.json")
     land = plan["landing"]
@@ -528,26 +785,171 @@ def render_walkthrough() -> str:
     hd = val["headline"]
     ratio = int(COST_COL.split("_r")[1])
     ff = _pq("forecast_full.parquet")
-    L: list[str] = []
-    w = L.append
+    k = cs["constants"]
+    sk, so, ms = cs["series"], cs["stockouts"][0], cs["backtest"]["largest_naive_miss"]
+    m1 = {m_["model"]: m_ for m_ in cs["backtest"]["models"]}
+    s2, ex, b2, f2, a2 = c2["series"], c2["explanation"], c2["backtest"], c2["forecast"], c2["action"]
+    m2 = {m_["model"]: m_ for m_ in b2["models"]}
+    g2 = ex["largest_gain_month"]
+    miss2 = ex["largest_final_miss"]
+    nm = land["next_month"]
+    f1 = cs["rule"]["funnel"]
+    dm = lambda v: f"${v:,.0f}"
+    # data
+    neg, rep, cu, rs = dat["negatives"], dat["unit_repairs"], dat["customers"], dat["restated"]
+    sm = dq["summary"]
+    uv = _j("unconstrained_validation.json")
+    prof = _pq("dashboard/sku_profile.parquet")
+    kc = prof.cycle_k.value_counts()
+    reg = _pq("anomaly_register.parquet")
+    # validation
+    sg = _pq("review/val_segments.parquet")
+    hb = sg[(sg.dimension == "h_bucket") & (sg.subset == "all origins")][["segment", "wape_final", "wape_snaive", "bias_final"]].copy()
+    below = bool((hb.wape_final < hb.wape_snaive).all())
+    abc = sg[(sg.dimension == "abc") & (sg.subset == "all origins")][["segment", "share_units", "wape_final", "wape_snaive"]].copy()
+    loo = _pq("review/val_loo_origin.parquet")
+    iw = _pq("review/val_interval_width.parquet")
+    iw = iw[(iw.dimension == "all") & (iw.segment == "all clean rows")].set_index("model")
+    fi, nv = iw.iloc[0], iw[iw.index.str.startswith("naive: seasonal")].iloc[0]
+    sv = _pq("review/val_series_vs_snaive.parquet").iloc[0]
+    rg = _pq("backtest_segments.parquet")
+    rg = rg[(rg.subset == "clean") & (rg.model == "hybrid") & (rg.segment_type == "Region")].sort_values("wape")
+    worst = rg.iloc[-1]
+    bp = [r for r in val["item_31"]["blend_pick"] if r["variant"] == "with_rules"][0]
+    grid = _pq("review/val_blend_grid.parquet")
+    grid = grid[(grid.pipeline == "with_rules") & (grid.subset == "all") & (grid.w >= 0.3 - 1e-9) & (grid.w <= 0.7 + 1e-9)]
+    td = _pq("interval_top_decile.parquet").groupby(["subset", "version"])[["coverage_80", "width_rel", "pinball_p10", "pinball_p90"]].mean()
+    td["pinball_sum"] = td.pinball_p10 + td.pinball_p90
+    tcal = _j("interval_calibration.json")
+    # launches and EV
+    lp = _pq("review/val_launch_pairs.parquet")
+    lp = lp[lp.level == "blend"]
+    lh = _pq("review/val_launch_headline.parquet").set_index("headline")
+    repl = lh.loc["replacement pairs, blended level (leave-one-pair-out)"]
+    cold = lh.loc["cold-start launches inside a backtest window (all origins)"]
+    evs = _j("ev_switch.json")
+    evp = plan["ev_scenarios"]["p90_cover"]
+    pi = fchk["price_increases_assumed"]
+    tx1 = land["top_exceptions"][0]
+    br = land["backtest_reliability"]
+    fcx = plan["filter_context"]
+    tx0 = _pq("review/data_taxonomy.parquet").set_index("situation")
+    t_zero = tx0.loc["observed zero month (no order that month)"]
+    t_list = tx0.loc["listed stockout"]
+    lost = uv["lost_demand_units"]
+    nx1 = cs["action"]["next_order_months"][0]
+    nx2 = a2["next_order_months"][0]
+
+    S: list[str] = []
+    s_ = S.append
+    # ------------------------------------------------------------ spoken part
+    sec_no = [0]
+
+    def sec(title_i: int, paras: list[str], sources: str):
+        n, m = WALK_PLAN[title_i]
+        s_(f"### {title_i + 1}. {n} ({m:g} min)")
+        s_("")
+        for p_ in paras:
+            s_(p_)
+            s_("")
+        s_(f"> Sources: {sources}")
+        s_("")
+
+    sec(0, [
+        f"We forecast {fchk['rows']:,} combinations of SKU and region for the next {k['horizon_months']} months, {land['forecast_window'][0]} to {land['forecast_window'][1]}. "
+        f"That is {fchk['units_total_p50']:,.0f} units in the middle case. Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. "
+        "The baseline is seasonal naive: repeat the same month from last year.",
+        f"First, bias: total forecast minus total actual, as a share of the actual. It is {fin.bias:+.2%} for us and {nai.bias:+.2%} for the baseline. "
+        f"Second, row WAPE: the absolute error on every series and month, added up, divided by the actual units. It is {hd['wape']:.3f} against {hd['wape_snaive']:.3f}. "
+        f"Third, planning cost: a surplus unit costs 1 and a missing unit costs {ratio}. It is {fin[COST_COL]:.3f} against {nai[COST_COL]:.3f}. "
+        f"All three are measured on past forecasts from {k['backtest_origins']} origins, against what customers asked for, not what we shipped. "
+        "I will use two series: one for the data, one for the model.",
+        f"One more point before the series. We quote demand, never shipments. The last 12 months of demand were {land['history_last12_demand_units']:,.0f} units; shipments were {land['history_last12_shipments_units']:,.0f}. "
+        f"The first 12 forecast months are {land['forecast_p50_first12m_units']:,.0f} units, {land['change_vs_last12_demand']:+.1%} against that demand."],
+        "outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing)")
+    sec(1, [
+        f"The raw file has {sm['train_raw_rows']:,} rows. After the fixes there are {sm['sales_clean_rows']:,} clean rows, one per date, SKU and region. "
+        f"We fix errors: {neg['repaired_sign_fixed_in_panel']:,} negative units, which were sign errors because the revenue was negative too; "
+        f"{rep['repaired_rows_in_panel']['scale_fixed']:,} units off by a factor of ten or a hundred; {rep['repaired_rows_in_panel']['recovered_from_revenue']:,} missing units "
+        f"recovered from revenue and price; and {rs['groups_with_changed_content']:,} restated duplicate groups, where we keep the latest load. "
+        "Real events we do not fix. We model them. Each kind of month has its own treatment. "
+        f"A month with no order is a true zero, not missing data: there are {t_zero.rows:,.0f} of them. A listed stockout month, {t_list.rows:,.0f} of them, shipped {t_list.units_shipped:,.0f} units "
+        f"against {t_list.units_demand:,.0f} asked for. Those we reconstruct, not drop.",
+        f"Case 1 is {sk['sku']} in {sk['region']}. In {so['Date']} the customer asked for {so['Requested_Units']:,.0f} units and we shipped {so['Shipped_Units']:,.0f}. "
+        f"The shipment file says {so['Shipped_Units']:,.0f}. The customer's need was {so['Requested_Units']:,.0f}. "
+        "If we treat the shipment as demand, we teach the forecast that this customer wants almost nothing."],
+        "outputs/data_quality_report.json (summary); outputs/review/data_summary.json; outputs/review/data_taxonomy.parquet; outputs/review/case_study.json (stockouts)")
+    sec(2, [
+        f"So we rebuild demand. To test the rebuild, we hid {uv['n_hidden_rows']:,} stockout months where the request is known, rebuilt them, and compared. "
+        f"Row error is {uv['methods'][uv['chosen']]['row_wape']:.3f} with the rebuild and {uv['methods']['no_correction']['row_wape']:.3f} with no correction. "
+        f"Across the whole history, the rebuild finds {lost['listed_months_unmet_in_month']:,.0f} units unmet in listed stockout months and {lost['estimated_unlisted_months']:,.0f} in unlisted months, "
+        f"after removing {lost['backorder_double_count_removed']:,.0f} units that would be counted twice.",
+        f"Back to Case 1. Seasonal naive copied last year's month. For {ms['Date']} it copied {ms['source_month']}, a {ms['source_flag'].replace('_', ' ')} month, and forecast {ms['naive_shipments']:,.0f}. The actual was {ms['actual']:,.0f}. "
+        f"Over the backtest at origin {cs['origin']}, seasonal naive on shipments has an error of {m1['seasonal_naive_shipped']['wape_origin']:.3f}. On rebuilt demand, the same method has {m1['seasonal_naive']['wape_origin']:.3f}. "
+        "Same method, only the input changed. Rebuilding demand fixes the shipment error.",
+        f"Now the honest part. On this series the full ensemble scores {m1['hybrid']['wape_origin']:.3f}, which does not beat seasonal naive on demand. "
+        f"Its gain is over many series, not on every one: it has the lower error on {cs['context']['pool_series_final_beats_snaive']} of {cs['context']['pool_series_scored']} series that pass the Case 1 rules.",
+        f"This customer also orders every {cs['problem']['cycle_k']} months. {f1['cycle_2_or_3']:,} of {f1['history_to_last_month']:,} series with current history order every second or third month, "
+        f"so the model has to know when an order is due, not only how big it is."],
+        "outputs/unconstrained_validation.json; outputs/review/case_study.json (backtest.models, rule.funnel, context)")
+    sec(3, [
+        f"Case 2 is the model story. We picked it by a rule, not by looking at results. For every series with clean rows at all {k['backtest_origins']} origins, take seasonal naive error minus ensemble error. "
+        f"The median gain is {c2['rule']['median_gain']:.3f}. The ensemble beats seasonal naive on {c2['rule']['series_final_beats_snaive']:,} of {c2['rule']['series_at_all_origins']:,} such series. We pick the series nearest the median.",
+        f"That is {s2['sku']} in {s2['region']}, {s2['description']}. It orders every month, around {c2['history_stats']['monthly_mean_last12']:.0f} units. "
+        f"At the latest origin, {b2['origin']}, the error is {m2['seasonal_naive']['wape_origin']:.3f} for seasonal naive, {m2['cycle']['wape_origin']:.3f} for the order-cycle model, "
+        f"{m2['generative']['wape_origin']:.3f} for the generative model, and {m2['hybrid']['wape_origin']:.3f} for the final ensemble. "
+        "The generative model simulates how a customer orders many times and reads the middle and spread. The final forecast averages it with a tree model, half and half. "
+        f"The gain over seasonal naive is {m2['seasonal_naive']['wape_origin'] - m2['hybrid']['wape_origin']:.3f} at this origin and {s2['gain']:.3f} over all {k['backtest_origins']} origins.",
+        f"What did the ensemble add? In {g2['Date']} seasonal naive copied {g2['source_month']}, a month with {g2['naive']:.0f} units. The actual was {g2['actual']:.0f}; the ensemble said {g2['final']:.0f}. "
+        f"That one month is {g2['share_of_naive_error']:.1%} of seasonal naive's error. It also holds the level: {ex['final_units']:.0f} units forecast against {ex['actual_units']:.0f} actual over {ex['clean_months']} months. "
+        f"It does not predict swings. Its worst miss is {miss2['Date']}: actual {miss2['actual']:.0f}, forecast {miss2['final']:.0f}. "
+        f"The range carries the swings: {b2['inside_p10_p90']} of {b2['clean_rows']} months landed inside P10 to P90.",
+        f"Scores use only the {b2['clean_rows']} months read straight from the raw file. Next month: P10 {nx2['p10']:.1f}, P50 {nx2['p50']:.1f}, P90 {nx2['p90']:.1f}. "
+        f"One choice to defend: the blend weight is {bp['current_choice'].replace('w=', '')}, the equal split. Picking on early origins would give {bp['picked_on_early'].replace('w=', '')}, "
+        f"but {bp['current_choice'].replace('w=', '')} scores {bp['late_wape_current']:.4f} on the late origins against {bp['late_wape_picked']:.4f}, and the all-origin error stays between {grid['wape'].min():.4f} and {grid['wape'].max():.4f} from 0.3 to 0.7."],
+        "outputs/review/case_study.json (case_2); outputs/review/val_summary.json (item_31); outputs/review/val_blend_grid.parquet")
+    sec(4, [
+        f"Drop any one origin and the row error stays between {loo.wape.min():.3f} and {loo.wape.max():.3f}, always {loo.gain_vs_snaive.min():.3f} to {loo.gain_vs_snaive.max():.3f} below seasonal naive. "
+        f"By horizon it moves from {hb.iloc[0].wape_final:.3f} in months {hb.iloc[0].segment} to {hb.iloc[-1].wape_final:.3f} in months {hb.iloc[-1].segment}"
+        + (", below seasonal naive in every bucket." if below else ", and is not below seasonal naive in every bucket.")
+        + f" Bias by horizon runs from {hb.bias_final.min():+.2%} to {hb.bias_final.max():+.2%}.",
+        f"At company level, the error on monthly totals is {fin.wape_month_total:.3f} against {nai.wape_month_total:.3f} for seasonal naive. "
+        f"Ranges: {fi.coverage_80:.1%} of actuals fall inside P10 to P90, against {k['nominal_coverage']:.0%} aimed for, with a width of {fi.units_weighted_width:.2f} of the P50 against {nv.units_weighted_width:.2f} for a naive range. "
+        f"We found one weak spot. The top tenth of rows by P50 was covered only {td.at[('top decile', 'before'), 'coverage_80']:.1%} of the time, scored by leaving one origin out. "
+        f"A separate multiplier for those rows lifts it to {td.at[('top decile', 'after'), 'coverage_80']:.1%}. Pinball loss, the score for a quantile forecast, did not get worse: "
+        f"{td.at[('top decile', 'before'), 'pinball_sum']:.4f} before and {td.at[('top decile', 'after'), 'pinball_sum']:.4f} after for those rows.",
+        f"Where it loses: the ensemble is worse than seasonal naive on {sv.share_worse_unweighted:.1%} of series. Error rises as volume falls, and the weakest region is {worst.segment} at {worst.wape:.3f}."],
+        "outputs/review/val_loo_origin.parquet; outputs/review/val_segments.parquet; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet; outputs/interval_calibration.json; outputs/review/val_series_vs_snaive.parquet")
+    sec(5, [
+        f"The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, {nm['Date']}: P10 {nm['p10']:,.0f}, P50 {nm['p50']:,.0f}, P90 {nm['p90']:,.0f} units. "
+        f"The first 12 months total {land['forecast_p50_first12m_units']:,.0f} units, {land['change_vs_last12_demand']:+.1%} against the last 12 months of demand. "
+        f"Beside it sits past accuracy, labelled as such: row error {br['row_wape']:.3f}, coverage {br['interval_coverage_80_all_origins']:.1%}.",
+        f"From the outlook a planner goes to an exception. Rank 1 is {tx1['series']}, {tx1['risk_type']}: {tx1['units_at_risk']:,.0f} units and {dm(tx1['value_at_risk_usd'])} at risk. "
+        f"The suggested action is to {tx1['suggested_action'][0].lower()}{tx1['suggested_action'][1:]}. The owner is {tx1['owner']}, confidence {tx1['confidence']}.",
+        f"Series get rules too. For Case 2, which orders every month: plan to P50 every month and hold the gap between P90 and P50 as flexible cover, {nx2['gap_p90_minus_p50']:.1f} units next month. "
+        f"For Case 1, which orders every {cs['problem']['cycle_k']} months: plan only in order months, the next being {nx1['Date']} at P50 {nx1['p50']:.0f}, and hold {nx1['gap_p90_minus_p50']:.0f} units of cover.",
+        f"Every filter shows how much history sits behind it; {len(fcx['thin_selections'])} of {fcx['rows']} filter values are flagged thin. The P90 table is a demand exposure, not a purchase plan.",
+        f"The forecasts add up. Family, region, channel and customer totals each match the company total; the largest gap at any level is {max(v['max_abs_diff_vs_total'] for v in fchk['levels'].values()):.1f} units."],
+        "outputs/review/plan_summary.json (landing, filter_context); outputs/review/plan_actions.parquet; outputs/review/case_study.json (action, case_2.action)")
+    sec(6, [
+        f"Revenue at P50 is {dm(land['revenue_p50_usd'])}, using list prices plus the January increases of {pi['2027-01']}% and {pi['2028-01']}%. Exceptions put {dm(land['value_at_risk_exceptions_usd'])} at risk. "
+        f"The gap from P50 to P90 at company level is {dm(land['revenue_p90_minus_p50_hierarchy_total_usd'])}, taken from the company-level interval, not from adding row-level P90s.",
+        f"Open assumption: electric-vehicle parts. The plateau cannot be backtested, so it is a scenario: {evs['ev_units_switch_on']:,.0f} units with it, {evs['ev_units_switch_off']:,.0f} without. "
+        f"The aggregate P90 for these parts is {evp['ev_p90_aggregate']:,.0f} units; the recovery case of {evp['recovery_total']:,.0f} sits inside it in {evp['months_recovery_within_aggregate_p90']} of {evp['months']} months.",
+        f"Known limit: launches. Per pair, the error runs from {lp.wape.min():.2f} to {lp.wape.max():.2f}. Replacement pairs score {repl.wape_recomputed:.3f} and cold starts {cold.wape_recomputed:.3f}. Treat launch numbers as rough.",
+        "Last, the rule for overrides. We change the model only for a structural break backed by a full year of evidence or a dated business event, and every override is shown as a scenario, never as the forecast."],
+        "outputs/review/plan_summary.json (landing, ev_scenarios.p90_cover); outputs/ev_switch.json; outputs/forecast_checks.json; outputs/review/val_launch_pairs.parquet; outputs/review/val_launch_headline.parquet; docs/DECISIONS.md (override rule)")
+
+    # ------------------------------------------------------------ appendix
+    A: list[str] = []
+    a_ = A.append
     mins = sum(m for _, m in WALK_PLAN)
-    w("# Ten-minute walkthrough")
-    w("")
-    w("Generated by `celeris.case_study.render_walkthrough()` from stored outputs; do not edit by hand. Each bullet ends with the file its numbers come from. "
-      f"{val['label'].capitalize()}. Technical terms are explained where they first appear and again in the glossary at the end.")
-    w("")
-    w("## Lead with three numbers")
-    w("")
-    w("Say these first, always with the baseline next to them. **Seasonal naive** is the simplest forecast: it repeats the same month of the last year. "
-      "**Bias** is total forecast minus total actual, divided by total actual (0 is perfect; a negative value means we under-forecast). "
-      "**Row WAPE** (weighted absolute percentage error) is the sum of the absolute errors on every SKU-region-month row divided by the sum of actual units. "
-      "**P50** is the middle case of a forecast (demand is as likely to land above it as below it) and **P90** the high case. "
-      "**Planning cost** is what a planner pays for being wrong when planning to the forecast: each surplus unit costs 1 and each missing unit costs "
-      f"{ratio}, summed and divided by actual units. All three are measured on the **clean subset** of the **backtest**: "
-      f"target months read straight from the raw file with no reconstruction, forecast from {cs['constants']['backtest_origins']} past **backtest origins** "
-      f"(a past month from which we forecast {cs['constants']['horizon_months']} months using only earlier data) and scored against **unconstrained demand** "
-      "(what customers asked for, not what we could ship).")
-    w("")
+    a_(APPENDIX_HEAD)
+    a_("")
+    a_("Reference material for questions. None of it is read aloud.")
+    a_("")
+    a_("### The three numbers, with files")
+    a_("")
     t = pd.DataFrame([
         {"metric": "1. Aggregate bias", "final model": f"{fin.bias:+.2%}", "seasonal naive": f"{nai.bias:+.2%}", "file": "outputs/scorecard.parquet (bias)"},
         {"metric": "   WAPE of monthly company totals", "final model": f"{fin.wape_month_total:.3f}", "seasonal naive": f"{nai.wape_month_total:.3f}", "file": "outputs/scorecard.parquet (wape_month_total)"},
@@ -555,168 +957,106 @@ def render_walkthrough() -> str:
         {"metric": "   Row WAPE, late origins only", "final model": f"{fin.late_wape:.3f}", "seasonal naive": f"{nai.late_wape:.3f}", "file": "outputs/scorecard.parquet (late_wape)"},
         {"metric": f"3. Planning cost, planning to P50 (missing unit = {ratio} x surplus unit)", "final model": f"{fin[COST_COL]:.3f}", "seasonal naive": f"{nai[COST_COL]:.3f}", "file": f"outputs/scorecard.parquet ({COST_COL})"},
         {"metric": "   Planning cost, planning to P90", "final model": f"{fin.cost_p90_r4:.3f}", "seasonal naive": "not defined (no P90)", "file": "outputs/scorecard.parquet (cost_p90_r4)"}])
-    w(_md_table(t))
-    w("")
-    w("Do not lead with the architecture, anomaly counts or rejected models. Never quote the row WAPE without the baseline.")
-    w("")
-    w("## The ten minutes")
-    w("")
+    a_(_md_table(t))
+    a_("")
+    a_("### The ten minutes")
+    a_("")
+    a_("Order and minutes are a presentation choice taken from the walkthrough plan in the critique evaluation (item 8.5), not a result.")
+    a_("")
     tl = pd.DataFrame([{"#": i + 1, "section": n, "minutes": f"{m:g}"} for i, (n, m) in enumerate(WALK_PLAN)] + [{"#": "", "section": "total", "minutes": f"{mins:g}"}])
-    w("Order and minutes are a presentation choice taken from the walkthrough plan in the critique evaluation (item 8.5), not a result.")
-    w("")
-    w(_md_table(tl))
-    w("")
-
-    def sec(i: int, bullets: list[str]):
-        n, m = WALK_PLAN[i]
-        w(f"### {i + 1}. {n} ({m:g} min)")
-        w("")
-        for b in bullets:
-            w("- " + b)
-        w("")
-
-    # 1
-    f = cs["rule"]["funnel"]
-    so = cs["stockouts"][0]
-    ms = cs["backtest"]["largest_naive_miss"]
-    sk = cs["series"]
-    sec(0, [
-        f"We forecast {fchk['rows']:,} SKU-region rows, {land['forecast_window'][0]} to {land['forecast_window'][1]}: {fchk['units_total_p50']:,.0f} units at P50. "
-        f"*(outputs/forecast_checks.json; outputs/review/plan_summary.json)*",
-        f"Quote demand, not shipments, in every comparison: the last 12 months of demand were {land['history_last12_demand_units']:,.0f} units "
-        f"(shipments {land['history_last12_shipments_units']:,.0f}); the first 12 forecast months are {land['forecast_p50_first12m_units']:,.0f} units, {land['change_vs_last12_demand']:+.1%}. "
-        "*(outputs/review/plan_summary.json, landing)*",
-        f"Case study ({sk['sku']}, {sk['region']}): in {so['Date']} the customer asked for {so['Requested_Units']:,.0f} units and we shipped {so['Shipped_Units']:,.0f}. "
-        f"Seasonal naive on recorded shipments then forecast {ms['naive_shipments']:,.0f} for {ms['Date']}; the actual was {ms['actual']:,.0f}. "
-        "*(outputs/review/case_study.json; docs/CASE_STUDY.md)*",
-        f"The customer also orders on a cycle: this one every {cs['problem']['cycle_k']} months. An **order cycle** is how often a customer places orders (every month, every second or every third month); "
-        f"{f['cycle_2_or_3']:,} of {f['history_to_last_month']:,} series with current history order every 2nd or 3rd month. *(outputs/review/case_study.json, rule.funnel)*"])
-    # 2
+    a_(_md_table(tl))
+    a_("")
+    a_("### Case 1 and Case 2 at the latest origin")
+    a_("")
+    cm = pd.DataFrame([{"series": f"Case 1: {sk['sku']} | {sk['region']}", "model": m_["label"], "WAPE": f"{m_['wape_origin']:.3f}", "WAPE, all origins": f"{m_['wape_all_origins']:.3f}"}
+                       for m_ in cs["backtest"]["models"]] +
+                      [{"series": f"Case 2: {s2['sku']} | {s2['region']}", "model": m_["label"], "WAPE": f"{m_['wape_origin']:.3f}", "WAPE, all origins": f"{m_['wape_all_origins']:.3f}"}
+                       for m_ in b2["models"]])
+    a_(_md_table(cm))
+    a_("")
+    a_(f"Case 1 is at origin {cs['origin']} and Case 2 at origin {b2['origin']}; clean rows only. Source: `outputs/review/case_study.json`. Full tables: `docs/CASE_STUDY.md`.")
+    a_("")
+    a_("### Target taxonomy")
+    a_("")
     tx = _pq("review/data_taxonomy.parquet")
     tx_t = tx[["situation", "role", "rows", "units_shipped", "units_demand"]].copy()
     for c_ in ["rows", "units_shipped", "units_demand"]:
         tx_t[c_] = tx_t[c_].map(lambda v: "" if v != v else f"{v:,.0f}")
-    neg, rep, cu, rs = dat["negatives"], dat["unit_repairs"], dat["customers"], dat["restated"]
-    sm = dq["summary"]
-    sec(1, [
-        f"The raw file has {sm['train_raw_rows']:,} rows; after the fixes there are {sm['sales_clean_rows']:,} clean rows, one per date, SKU and region, plus {sm['unresolved_rows']:,} rows whose region could not be recovered and are held out. "
-        "*(outputs/data_quality_report.json, summary)*",
-        f"Errors are fixed, real events are modelled. Fixed: {neg['repaired_sign_fixed_in_panel']:,} negative units (the revenue was negative too, so they are sign errors, not returns), "
-        f"{rep['repaired_rows_in_panel']['scale_fixed']:,} units off by a factor of 10, 100 or 0.1, {rep['repaired_rows_in_panel']['recovered_from_revenue']:,} missing units recovered from revenue and price, "
-        f"{rs['groups_with_changed_content']:,} restated duplicate groups (latest load kept), {cu['spellings']:,} customer spellings mapped to {cu['canonical']} customers. "
-        "*(outputs/review/data_summary.json: negatives, unit_repairs, restated, customers)*",
-        "The target is one of several situations, each with its own treatment (table below). A stockout month is a real event, not an error, so it is reconstructed, not dropped. "
-        "*(outputs/review/data_taxonomy.parquet)*"])
-    w(_md_table(tx_t.rename(columns={"units_shipped": "units shipped", "units_demand": "units of demand"})))
-    w("")
-    # 3
-    uv = _j("unconstrained_validation.json")
-    cf = val["item_34"]
-    prof = _pq("dashboard/sku_profile.parquet")
-    kc = prof.cycle_k.value_counts()
-    reg = _pq("anomaly_register.parquet")
-    lost = uv["lost_demand_units"]
-    sec(2, [
-        f"Stockout months hide demand. We hid {uv['n_hidden_rows']:,} listed stockout months in {uv['folds']} folds and rebuilt them: row WAPE {uv['methods'][uv['chosen']]['row_wape']:.3f} "
-        f"with the chosen method against {uv['methods']['no_correction']['row_wape']:.3f} with no correction; bias {uv['methods'][uv['chosen']]['bias']:+.2%}. *(outputs/unconstrained_validation.json)*",
-        f"Estimated lost demand: {lost['listed_months_unmet_in_month']:,.0f} units unmet in listed months ({lost['listed_months_never_shipped']:,.0f} never shipped), {lost['estimated_unlisted_months']:,.0f} in estimated unlisted months, "
-        f"after removing {lost['backorder_double_count_removed']:,.0f} units that would be counted twice; ${uv['lost_demand_revenue_usd_at_list_price']:,.0f} at list price. *(outputs/unconstrained_validation.json)*",
-        f"Headline scores use the clean subset, which keeps {cf['clean_share_rows']:.2%} of rows and {cf['clean_share_units']:.2%} of units, so the reconstructed months are excluded from scoring and validated on their own. *(outputs/review/val_summary.json, item_34)*",
-        f"Order cycles: {kc.get(1.0, 0):,} series order monthly, {kc.get(2.0, 0):,} every second month, {kc.get(3.0, 0):,} every third month; the register holds {int((reg.type == 'ordering-cycle change').sum())} cycle changes "
-        f"and {int((reg.type == 'ordering phase shift').sum())} phase shifts. The order-cycle model alone has row WAPE {cyc.row_wape:.3f} against {nai.row_wape:.3f} for seasonal naive. "
-        "*(outputs/dashboard/sku_profile.parquet; outputs/anomaly_register.parquet; outputs/scorecard.parquet)*"])
-    # 4
+    a_(_md_table(tx_t.rename(columns={"units_shipped": "units shipped", "units_demand": "units of demand"})))
+    a_("")
+    a_(f"Source: `outputs/review/data_taxonomy.parquet`. Headline scores use the clean subset, which keeps {val['item_34']['clean_share_rows']:.2%} of rows and {val['item_34']['clean_share_units']:.2%} of units (`outputs/review/val_summary.json`, item_34). "
+       f"Order cycles: {kc.get(1.0, 0):,} series order monthly, {kc.get(2.0, 0):,} every second month, {kc.get(3.0, 0):,} every third month; the register holds {int((reg.type == 'ordering-cycle change').sum())} cycle changes "
+       f"and {int((reg.type == 'ordering phase shift').sum())} phase shifts. The order-cycle model alone has row WAPE {cyc.row_wape:.3f} against {nai.row_wape:.3f} for seasonal naive.")
+    a_("")
+    a_("### Contribution of each modelling step (clean subset, retrospective)")
+    a_("")
     ab = _pq("ablation.parquet")
     ab = ab[ab.subset == "clean"][["step", "row_wape", "bias"]].copy()
     ab["row_wape"] = ab.row_wape.map(lambda v: f"{v:.4f}")
     ab["bias"] = ab.bias.map(lambda v: f"{v:+.2%}")
-    mdl = {m_["model"]: m_ for m_ in cs["backtest"]["models"]}
-    bp = val["item_31"]["blend_pick"][0]
-    case_model = ff[(ff.SKU_ID == sk["sku"]) & (ff.Region == sk["region"])].model.iloc[0]
-    sec(3, [
-        f"On the example at origin {cs['origin']}: seasonal naive on shipments WAPE {mdl['seasonal_naive_shipped']['wape_origin']:.3f}, on reconstructed demand {mdl['seasonal_naive']['wape_origin']:.3f}, "
-        f"order-cycle model {mdl['cycle']['wape_origin']:.3f}, generative {mdl['generative']['wape_origin']:.3f}, final {mdl['hybrid']['wape_origin']:.3f}. One series does not prove anything; say so. *(outputs/review/case_study.json, backtest.models)*",
-        f"The final forecast is an **ensemble** (an average of models): `{case_model}`. The **generative model** simulates how a customer orders (release cycles, shutdown months, size of orders) many times and takes the middle and the spread. *(outputs/forecast_full.parquet, model)*",
-        f"Each step in the table below adds one piece; this is a retrospective contribution analysis (the steps were chosen with these windows in view). *(outputs/ablation.parquet, clean subset)*",
-        f"Selection check: picking the blend weight on the three early origins gives {bp['picked_on_early']} against the {bp['current_choice']} in use; on the two late origins the row WAPE is {bp['late_wape_picked']:.4f} against {bp['late_wape_current']:.4f}. *(outputs/review/val_summary.json, item_31)*"])
-    w(_md_table(ab))
-    w("")
-    # 5
-    sg = _pq("review/val_segments.parquet")
-    hb = sg[(sg.dimension == "h_bucket") & (sg.subset == "all origins")][["segment", "wape_final", "wape_snaive", "bias_final"]].copy()
-    hb.columns = ["months ahead", "final row WAPE", "seasonal naive row WAPE", "final bias"]
-    below = bool((hb["final row WAPE"] < hb["seasonal naive row WAPE"]).all())
+    a_(_md_table(ab))
+    a_("")
+    a_("Each step adds one piece; the steps were chosen with these windows in view. Source: `outputs/ablation.parquet`.")
+    a_("")
+    a_("### Validation tables")
+    a_("")
+    hb2 = hb.copy()
+    hb2.columns = ["months ahead", "final row WAPE", "seasonal naive row WAPE", "final bias"]
     for c_ in ["final row WAPE", "seasonal naive row WAPE"]:
-        hb[c_] = hb[c_].map(lambda v: f"{v:.3f}")
-    hb["final bias"] = hb["final bias"].map(lambda v: f"{v:+.2%}")
-    abc = sg[(sg.dimension == "abc") & (sg.subset == "all origins")][["segment", "share_units", "wape_final", "wape_snaive"]].copy()
+        hb2[c_] = hb2[c_].map(lambda v: f"{v:.3f}")
+    hb2["final bias"] = hb2["final bias"].map(lambda v: f"{v:+.2%}")
+    a_(_md_table(hb2))
+    a_("")
     abc.columns = ["ABC class", "share of units", "final row WAPE", "seasonal naive row WAPE"]
     abc["share of units"] = abc["share of units"].map(lambda v: f"{v:.1%}")
     for c_ in ["final row WAPE", "seasonal naive row WAPE"]:
         abc[c_] = abc[c_].map(lambda v: f"{v:.3f}")
-    loo = _pq("review/val_loo_origin.parquet")
-    iw = _pq("review/val_interval_width.parquet")
-    iw = iw[(iw.dimension == "all") & (iw.segment == "all clean rows")].set_index("model")
-    fi, nv = iw.iloc[0], iw[iw.index.str.startswith("naive: seasonal")].iloc[0]
-    sv = _pq("review/val_series_vs_snaive.parquet").iloc[0]
-    ag = _pq("backtest_aggregate_scores.parquet").set_index("level")
-    rg = _pq("backtest_segments.parquet")
-    rg = rg[(rg.subset == "clean") & (rg.model == "hybrid") & (rg.segment_type == "Region")].sort_values("wape")
-    worst = rg.iloc[-1]
-    sec(4, [
-        f"Bias and baseline: see the three numbers above. Dropping any one origin in turn leaves the row WAPE between {loo.wape.min():.3f} and {loo.wape.max():.3f}, always {loo.gain_vs_snaive.min():.3f} to {loo.gain_vs_snaive.max():.3f} below seasonal naive. *(outputs/review/val_loo_origin.parquet)*",
-        f"Horizon: the final row WAPE moves from {hb.iloc[0]['final row WAPE']} in months {hb.iloc[0]['months ahead']} to {hb.iloc[-1]['final row WAPE']} in months {hb.iloc[-1]['months ahead']}, " + ("and stays below seasonal naive in every bucket" if below else "and is not below seasonal naive in every bucket") + f" (table below). Company totals: monthly total WAPE {ag.loc['total', 'wape']:.3f}, by family {ag.loc['family', 'wape']:.3f}, by family and region {ag.loc['family_region', 'wape']:.3f} (per origin-month aggregates; `outputs/insights.json` pools them and gives a slightly lower family-region figure). *(outputs/review/val_segments.parquet; outputs/backtest_aggregate_scores.parquet)*",
-        f"Ranges: **P10, P50 and P90** are the low, middle and high cases (demand should fall below P10 about one month in ten and above P90 about one month in ten). **Coverage** is the share of actuals that fall inside [P10, P90]: {fi.coverage_80:.1%} against the {cs['constants']['nominal_coverage']:.0%} aimed for. "
-        f"The width is {fi.units_weighted_width:.2f} of the P50 (units-weighted) against {nv.units_weighted_width:.2f} for a naive interval; **pinball loss** (a score for a quantile forecast that penalises misses on the wrong side more) is {fi.pinball_p10:.4f} at P10 and {fi.pinball_p90:.4f} at P90 against {nv.pinball_p10:.4f} and {nv.pinball_p90:.4f}. *(outputs/review/val_interval_width.parquet)*",
-        f"Where it loses: the final model is worse than seasonal naive on {sv.share_worse_unweighted:.1%} of series ({sv.share_worse_units_weighted:.1%} weighted by units). By **ABC class** (A is the high-volume series, then B, then C) the error rises as volume falls (second table); the weakest region is {worst.segment} at row WAPE {worst.wape:.3f}. "
-        "*(outputs/review/val_series_vs_snaive.parquet; outputs/review/val_segments.parquet; outputs/backtest_segments.parquet)*"])
-    w(_md_table(hb))
-    w("")
-    w(_md_table(abc))
-    w("")
-    # 6
-    tx1 = land["top_exceptions"][0]
-    nm = land["next_month"]
-    br = land["backtest_reliability"]
-    fcx = plan["filter_context"]
-    sec(5, [
-        f"Status: the interactive app is not built yet (docs/PROGRESS.md lists it as the next step); the tables it reads are in outputs/dashboard/ and outputs/review/. Until it exists, show this section from those tables. *(docs/PROGRESS.md; docs/SCHEMAS.md)*",
-        f"Landing page: next month ({nm['Date']}) P10 {nm['p10']:,.0f}, P50 {nm['p50']:,.0f}, P90 {nm['p90']:,.0f} units; first 12 months {land['forecast_p50_first12m_units']:,.0f} units at P50 "
-        f"({land['change_vs_last12_demand']:+.1%} against the last 12 months of demand). Beside it, backtest reliability, labelled as past accuracy: row WAPE {br['row_wape']:.3f}, interval coverage {br['interval_coverage_80_all_origins']:.1%}. "
-        "*(outputs/review/plan_summary.json, landing)*",
-        f"Exception to action: rank 1 is {tx1['series']} ({tx1['risk_type']}), {tx1['units_at_risk']:,.0f} units and ${tx1['value_at_risk_usd']:,.0f} at risk; suggested action: {tx1['suggested_action']} (owner {tx1['owner']}, confidence {tx1['confidence']}). "
-        "*(outputs/review/plan_actions.parquet; outputs/review/plan_summary.json)*",
-        f"Filters show history length and a reliability flag for each selection; {len(fcx['thin_selections'])} of {fcx['rows']} filter values are flagged thin (fewer than 30 series). The P90 table is a demand exposure, not a procurement plan. "
-        "*(outputs/review/plan_filter_context.parquet; outputs/dashboard/p90_demand_exposure.parquet)*"])
-    # 7
-    evs = _j("ev_switch.json")
-    lh = _pq("review/val_launch_headline.parquet").set_index("headline")
-    cold = lh.loc["cold-start launches inside a backtest window (all origins)"]
-    pi = fchk["price_increases_assumed"]
-    sec(6, [
-        f"Revenue at P50 is ${land['revenue_p50_usd']:,.0f}, using the 2026 list price plus the January increases of {pi['2027-01']}% (2027-01) and {pi['2028-01']}% (2028-01); the gap from P50 to P90 at company level is ${land['revenue_p90_minus_p50_hierarchy_total_usd']:,.0f}. "
-        f"Exceptions put ${land['value_at_risk_exceptions_usd']:,.0f} at risk. *(outputs/review/plan_summary.json, landing; outputs/forecast_checks.json)*",
-        f"Open assumption, EV parts (electric-vehicle parts): the plateau switch cannot be backtested, so it is shown as a scenario: EV units {evs['ev_units_switch_on']:,.0f} with it, {evs['ev_units_switch_off']:,.0f} without ({evs['ev_units_difference']:+,.0f}). *(outputs/ev_switch.json)*",
-        f"Weak spots: launches with no history (cold-start row WAPE {cold.wape_recomputed:.3f}) and Middle East & Africa (MEA), the weakest region (row WAPE {worst.wape:.3f}). *(outputs/review/val_launch_headline.parquet; outputs/backtest_segments.parquet)*",
-        "Decision rule for overrides: we override the model only for structural breaks backed by a full year of evidence or a dated business event, and every override is shown as a scenario. *(docs/DECISIONS.md; critique item 8.4)*"])
-    # coherence + expert
-    w("## Hierarchy coherence")
-    w("")
-    w("**Hierarchy coherence** means the forecasts add up: the family, region, channel and customer totals each equal the company total. The table shows the largest gap between each level's total and the company total, in units, over all months.")
-    w("")
-    co = pd.DataFrame([{"level": k, "max abs difference vs total (units)": f"{v['max_abs_diff_vs_total']:.1f}"} for k, v in fchk["levels"].items()]
+    a_(_md_table(abc))
+    a_("")
+    a_("Source: `outputs/review/val_segments.parquet`. ABC class: A is the high-volume series that make most of the units, then B, then C.")
+    a_("")
+    a_("### Interval: top P50 decile, before and after (mean over origins, leave-one-origin-out)")
+    a_("")
+    tdt = td.reset_index()
+    tdt["version"] = pd.Categorical(tdt.version, ["before", "after"], ordered=True)
+    tdt = tdt.sort_values(["subset", "version"])
+    for c_, f_ in [("coverage_80", lambda v: f"{v:.1%}"), ("width_rel", lambda v: f"{v:.3f}"), ("pinball_p10", lambda v: f"{v:.4f}"), ("pinball_p90", lambda v: f"{v:.4f}"), ("pinball_sum", lambda v: f"{v:.4f}")]:
+        tdt[c_] = tdt[c_].map(f_)
+    tdt["version"] = tdt.version.astype(str)
+    a_(_md_table(tdt))
+    a_("")
+    a_(f"Source: `outputs/interval_top_decile.parquet`. The multipliers for the top decile are lower x{tcal['top_decile']['lower_mult']:.2f} and upper x{tcal['top_decile']['upper_mult']:.2f} above a P50 of {tcal['top_decile']['threshold_p50']:.1f} units "
+       f"(`outputs/interval_calibration.json`); coverage of the final intervals on all five origins is {tcal['coverage_80_in_sample']:.1%}. "
+       "Pinball sum is the P10 loss plus the P90 loss. Looked at one side at a time, the P90 loss falls and the P10 loss rises slightly.")
+    a_("")
+    a_("### Launch accuracy per replacement pair (blended level, leave-one-pair-out)")
+    a_("")
+    lt_ = lp[["SKU_ID", "Replaces_SKU", "rows", "units", "wape", "bias"]].copy()
+    lt_["rows"] = lt_.rows.map(lambda v: f"{v:,.0f}")
+    lt_["units"] = lt_.units.map(lambda v: f"{v:,.0f}")
+    lt_["wape"] = lt_.wape.map(lambda v: f"{v:.3f}")
+    lt_["bias"] = lt_.bias.map(lambda v: f"{v:+.1%}")
+    a_(_md_table(lt_))
+    a_("")
+    a_("Source: `outputs/review/val_launch_pairs.parquet` (matches `outputs/experiments/launch_loo.parquet`).")
+    a_("")
+    a_("### Hierarchy coherence")
+    a_("")
+    a_("**Hierarchy coherence** means the forecasts add up: the family, region, channel and customer totals each equal the company total. The table shows the largest gap between each level's total and the company total, in units, over all months.")
+    a_("")
+    co = pd.DataFrame([{"level": k_, "max abs difference vs total (units)": f"{v['max_abs_diff_vs_total']:.1f}"} for k_, v in fchk["levels"].items()]
                       + [{"level": "sum of all rows", "max abs difference vs total (units)": f"{fchk['rows_vs_total_diff']:.1f}"}])
-    w(_md_table(co))
-    w("")
+    a_(_md_table(co))
+    a_("")
     ai = _pq("aggregate_interval_ratios.parquet")
-    w(f"Coherent: {fchk['coherent']}. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between {ai.coverage_loo.min():.3f} and {ai.coverage_loo.max():.3f}. "
-      f"The row-level P90 sum is a ceiling, not a P90: for revenue it is ${plan['money']['revenue_p90_minus_p50_row_sum_usd']:,.0f} above P50 against ${plan['money']['revenue_p90_minus_p50_hierarchy_total_usd']:,.0f} for the company-level P90. "
-      "*(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*")
-    w("")
-    w("## Expert tier: each item and its evidence")
-    w("")
-    w("The tier table is in section 4 of `data/raw/problem_statement.pdf`. Each Expert item is tied to the file that shows it.")
-    w("")
+    a_(f"Coherent: {fchk['coherent']}. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between {ai.coverage_loo.min():.3f} and {ai.coverage_loo.max():.3f}. "
+       f"The row-level P90 sum is a ceiling, not a P90: for revenue it is ${plan['money']['revenue_p90_minus_p50_row_sum_usd']:,.0f} above P50 against ${plan['money']['revenue_p90_minus_p50_hierarchy_total_usd']:,.0f} for the company-level P90. "
+       "*(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*")
+    a_("")
+    a_("### Expert tier: each item and its evidence")
+    a_("")
+    a_("The tier table is in section 4 of `data/raw/problem_statement.pdf`. Each Expert item is tied to the file that shows it.")
+    a_("")
     lt = _pq("leadlag_table.parquet")
     ev = _pq("review/data_event_effect_on.parquet")
     fb = ff.groupby("series_status").size()
@@ -737,14 +1077,14 @@ def render_walkthrough() -> str:
         ("4 Forecasting", "New launches with no history (via Replaces_SKU)", "outputs/lifecycle_params.json; outputs/launch_replacement_backtest.parquet; outputs/review/val_launch_headline.parquet", f"{int(ff.new_launch.sum())} launch rows; backtest row WAPE {cold.wape_recomputed:.3f}"),
         ("4 Forecasting", "EOL", "outputs/forecast_full.parquet (series_status)", f"{int(fb.get('EOL', 0))} rows zero after EOL; {int(fb.get('EOL run-down', 0))} rows in run-down"),
         ("4 Forecasting", "Events in the forecast window", "outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet", f"{int(ev.in_forecast_window.sum())} events in the window; {int(ev.changes_forecast.sum())} change the forecast"),
-        ("4 Forecasting", "P10/P50/P90 ranges", "outputs/interval_calibration.json; outputs/review/val_interval_width.parquet", f"coverage {fi.coverage_80:.1%}"),
+        ("4 Forecasting", "P10/P50/P90 ranges", "outputs/interval_calibration.json; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet", f"coverage {fi.coverage_80:.1%}"),
         ("4 Forecasting", "Forecasts that add up across the hierarchy", "outputs/forecast_checks.json; outputs/forecast_hierarchy.parquet", f"coherent: {fchk['coherent']}"),
         ("5 Dashboard", "4 more optional views, deployed or polished", "outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md", f"inputs exist for {n_opt} of the {len(opt)} optional views in the problem statement; the app itself is not built yet"),
     ]
-    w(_md_table(pd.DataFrame(rows, columns=["workstream", "Expert item (problem statement)", "evidence file", "what it shows"])))
-    w("")
-    w("## Glossary")
-    w("")
+    a_(_md_table(pd.DataFrame(rows, columns=["workstream", "Expert item (problem statement)", "evidence file", "what it shows"])))
+    a_("")
+    a_("### Glossary")
+    a_("")
     gl = [("WAPE", "Weighted absolute percentage error: total absolute error divided by total actual units, so big months count more."),
           ("Bias", "Total forecast minus total actual, divided by total actual; negative means under-forecasting."),
           ("P10/P50/P90", "The low, middle and high cases: demand falls below P10 about one month in ten, is above or below P50 equally often, and exceeds P90 about one month in ten."),
@@ -759,10 +1099,20 @@ def render_walkthrough() -> str:
           ("MEA", "Middle East & Africa, one of the six sales regions."),
           ("ABC class", "A grouping of series by volume: A is the high-volume series that make most of the units, B the middle, C the low-volume tail."),
           ("Pinball loss", "A score for a quantile forecast: it penalises a miss on the wrong side of the quantile in proportion to the size of the miss, with different weights for P10 and P90."),
+          ("Top P50 decile", "The tenth of forecast rows with the highest P50; their interval has its own multiplier."),
           ("Seasonal naive", "A baseline that forecasts a month with the same month of the latest year available.")]
-    w(_md_table(pd.DataFrame(gl, columns=["term", "meaning"])))
-    w("")
-    WALK_DOC.write_text("\n".join(L))
+    a_(_md_table(pd.DataFrame(gl, columns=["term", "meaning"])))
+    a_("")
+
+    # ------------------------------------------------------------ assemble
+    head = ["# Ten-minute walkthrough", "",
+            "> Generated by `celeris.case_study.render_walkthrough()` from stored outputs; do not edit by hand. "
+            f"{val['label'].capitalize()}. Each section ends with the files its numbers come from.",
+            "", SPOKEN_HEAD, "", "> @@COUNT@@", ""]
+    text = "\n".join(head + S + A)
+    n = spoken_word_count(text)
+    text = text.replace("@@COUNT@@", f"The sections below are the spoken part: {n:,} words, about {mins:g} minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.")
+    WALK_DOC.write_text(text)
     return str(WALK_DOC)
 
 

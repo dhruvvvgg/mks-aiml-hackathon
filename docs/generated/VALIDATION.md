@@ -39,12 +39,14 @@ Weight grid, with rules (WAPE early / late / all, bias late / all):
 
 **Blend-weight perturbation 0.3 to 0.7** (rows of the grid above): all-origin WAPE ranges 0.2757 to 0.2769, late WAPE 0.2768 to 0.2805, late bias 3.2% to 3.2%.
 
+**Why w = 0.5 is kept over the early-picked w = 0.4.** w = 0.5 is the untuned equal weight, fixed before the comparison was run. On the late origins it scores a lower WAPE than w = 0.4: 0.2779 against 0.2791. The early-origin gain of w = 0.4 is 0.0001 WAPE, and the all-origin WAPE is flat from 0.3 to 0.7 (0.2757 to 0.2769), so the choice between them does not change the headline.
+
 ### (b) Interval multipliers fitted on early origins only, applied to late origins
 
 | intervals | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 | mean_rel_width | median_rel_width | units_weighted_width |
 |---|---|---|---|---|---|---|---|---|
 | early-fitted multipliers | 80.4% | 11.8% | 7.8% | 0.0523 | 0.0760 | 25.3473 | 0.8707 | 0.8405 |
-| current (fitted on all five origins) | 80.2% | 11.1% | 8.7% | 0.0521 | 0.0760 | 23.2935 | 0.8501 | 0.8189 |
+| current (fitted on all five origins) | 80.7% | 11.0% | 8.4% | 0.0521 | 0.0758 | 23.3022 | 0.8584 | 0.8453 |
 | raw blend quantiles (no calibration) | 80.6% | 11.8% | 7.5% | 0.0523 | 0.0752 | 34.8221 | 0.8702 | 0.8557 |
 
 
@@ -56,6 +58,20 @@ Multipliers per cycle group (early-fitted against fitted on all origins):
 | k2_3 | 1.00 | 0.72 | 1.00 | 0.66 |
 | other | 1.02 | 2.54 | 1.02 | 2.54 |
 
+
+### Interval: top P50 decile
+
+The rows with the highest P50 (the top P50 decile) were covered less often than the 80% aimed for, so their interval gets its own multiplier pair (lower x1.05, upper x1.20, threshold P50 94.1 units, `outputs/interval_calibration.json`, `top_decile`). Before and after are scored leave-one-origin-out: the multipliers are fitted on four origins and scored on the fifth. Mean over the 5 origins (`outputs/interval_top_decile.parquet`), clean rows; coverage is the share of actuals inside [P10, P90] (the target is 80%), width is (P90 minus P10) divided by P50.
+
+| subset | version | coverage_80 | width_rel | pinball_p10 | pinball_p90 | pinball_sum |
+|---|---|---|---|---|---|---|
+| all | before | 80.9% | 0.817 | 0.0518 | 0.0787 | 0.1305 |
+| all | after | 81.2% | 0.838 | 0.0518 | 0.0785 | 0.1303 |
+| top decile | before | 75.3% | 0.708 | 0.0486 | 0.0696 | 0.1183 |
+| top decile | after | 78.8% | 0.777 | 0.0488 | 0.0690 | 0.1177 |
+
+
+Keep rule: the top-decile multiplier is kept only if the pinball loss (P10 plus P90) does not get worse, for all rows and for the top decile. Result: top-decile coverage 75.3% before, 78.8% after; pinball (P10 plus P90) 0.1183 before, 0.1177 after for the top decile and 0.1305 before, 0.1303 after for all rows. Rule met: yes. Looked at one side at a time, P90 pinball falls and P10 pinball rises slightly (see the table). In-sample coverage of the final intervals on all five origins is 81.3%.
 
 ### (c) Level method (stored `outputs/experiments/level_models.parquet`)
 
@@ -98,11 +114,11 @@ Each row drops one origin and scores the remaining four (clean rows, stored P10/
 
 | dropped_origin | rows_kept | wape | bias | wape_snaive | gain_vs_snaive | coverage_kept_stored_intervals | coverage_dropped_origin_refit |
 |---|---|---|---|---|---|---|---|
-| 2023-04 | 218,523 | 0.2740 | -0.4% | 0.3607 | 0.0866 | 80.7% | 82.0% |
-| 2023-10 | 217,196 | 0.2761 | 0.7% | 0.3616 | 0.0855 | 80.8% | 81.3% |
-| 2024-04 | 216,322 | 0.2781 | 0.8% | 0.3667 | 0.0886 | 80.9% | 80.8% |
-| 2024-10 | 215,798 | 0.2762 | -0.6% | 0.3669 | 0.0907 | 81.1% | 80.3% |
-| 2025-03 | 215,013 | 0.2740 | -1.6% | 0.3648 | 0.0907 | 81.0% | 80.2% |
+| 2023-04 | 218,523 | 0.2740 | -0.4% | 0.3607 | 0.0866 | 81.1% | 82.0% |
+| 2023-10 | 217,196 | 0.2761 | 0.7% | 0.3616 | 0.0855 | 81.2% | 81.3% |
+| 2024-04 | 216,322 | 0.2781 | 0.8% | 0.3667 | 0.0886 | 81.3% | 80.8% |
+| 2024-10 | 215,798 | 0.2762 | -0.6% | 0.3669 | 0.0907 | 81.5% | 80.3% |
+| 2025-03 | 215,013 | 0.2740 | -1.6% | 0.3648 | 0.0907 | 81.4% | 80.2% |
 
 
 WAPE range 0.2740 to 0.2781; bias range -1.6% to 0.8%; refit coverage on the dropped origin 80.2% to 82.0%.
@@ -349,10 +365,10 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all clean rows | final (calibrated) | 270,713 | 43.8433 | 0.8735 | 0.8168 | 80.9% | 9.1% | 10.0% | 0.0517 | 0.0787 |
+| all clean rows | final (calibrated) | 270,713 | 43.8519 | 0.8813 | 0.8426 | 81.3% | 9.0% | 9.7% | 0.0517 | 0.0784 |
 | all clean rows | naive: seasonal naive x LOO ratio quantiles | 270,713 | 1.5477 | 1.5430 | 1.4830 | 82.5% | 8.6% | 8.8% | 0.0622 | 0.1381 |
 | all clean rows | naive by cycle group | 270,713 | 1.6022 | 1.5379 | 1.4723 | 82.6% | 8.6% | 8.8% | 0.0621 | 0.1366 |
-| late origins | final (calibrated) | 110,615 | 23.2935 | 0.8501 | 0.8189 | 80.2% | 11.1% | 8.7% | 0.0521 | 0.0760 |
+| late origins | final (calibrated) | 110,615 | 23.3022 | 0.8584 | 0.8453 | 80.7% | 11.0% | 8.4% | 0.0521 | 0.0758 |
 | late origins | naive: seasonal naive x LOO ratio quantiles | 110,615 | 1.6028 | 1.6129 | 1.6180 | 84.1% | 10.5% | 5.4% | 0.0624 | 0.1407 |
 | late origins | naive by cycle group | 110,615 | 1.6176 | 1.5833 | 1.5907 | 84.0% | 10.6% | 5.4% | 0.0625 | 0.1380 |
 
@@ -361,19 +377,19 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| BSS | final (calibrated) | 38,302 | 37.8871 | 0.8329 | 0.8060 | 80.7% | 9.6% | 9.7% | 0.0510 | 0.0758 |
+| BSS | final (calibrated) | 38,302 | 37.9034 | 0.8517 | 0.8429 | 81.5% | 9.3% | 9.2% | 0.0509 | 0.0757 |
 | BSS | naive: seasonal naive x LOO ratio quantiles | 38,302 | 1.5470 | 1.5430 | 1.4908 | 84.7% | 7.9% | 7.4% | 0.0610 | 0.1305 |
-| CSS | final (calibrated) | 38,762 | 52.4044 | 0.8664 | 0.7895 | 81.4% | 6.7% | 11.9% | 0.0504 | 0.0766 |
+| CSS | final (calibrated) | 38,762 | 52.4119 | 0.8747 | 0.8106 | 81.8% | 6.6% | 11.6% | 0.0505 | 0.0759 |
 | CSS | naive: seasonal naive x LOO ratio quantiles | 38,762 | 1.5483 | 1.5430 | 1.4392 | 83.6% | 7.2% | 9.2% | 0.0605 | 0.1333 |
-| ELA | final (calibrated) | 38,579 | 38.7943 | 0.9320 | 0.8514 | 79.4% | 8.8% | 11.7% | 0.0555 | 0.0889 |
+| ELA | final (calibrated) | 38,579 | 38.7972 | 0.9345 | 0.8638 | 79.6% | 8.8% | 11.6% | 0.0555 | 0.0886 |
 | ELA | naive: seasonal naive x LOO ratio quantiles | 38,579 | 1.5478 | 1.5430 | 1.4337 | 78.6% | 9.4% | 12.1% | 0.0664 | 0.1518 |
-| HYD | final (calibrated) | 40,386 | 41.0100 | 0.9050 | 0.8520 | 80.7% | 9.9% | 9.4% | 0.0542 | 0.0849 |
+| HYD | final (calibrated) | 40,386 | 41.0140 | 0.9075 | 0.8670 | 80.9% | 9.8% | 9.3% | 0.0543 | 0.0844 |
 | HYD | naive: seasonal naive x LOO ratio quantiles | 40,386 | 1.5485 | 1.5430 | 1.4749 | 81.2% | 9.8% | 9.0% | 0.0660 | 0.1414 |
-| PMP | final (calibrated) | 39,695 | 53.6071 | 0.8512 | 0.8110 | 80.6% | 9.8% | 9.6% | 0.0517 | 0.0793 |
+| PMP | final (calibrated) | 39,695 | 53.6168 | 0.8591 | 0.8391 | 81.0% | 9.7% | 9.3% | 0.0515 | 0.0793 |
 | PMP | naive: seasonal naive x LOO ratio quantiles | 39,695 | 1.5469 | 1.5430 | 1.5122 | 83.6% | 8.7% | 7.6% | 0.0618 | 0.1402 |
-| PTC | final (calibrated) | 39,046 | 38.0258 | 0.8665 | 0.8319 | 81.8% | 10.5% | 7.6% | 0.0513 | 0.0726 |
+| PTC | final (calibrated) | 39,046 | 38.0343 | 0.8734 | 0.8599 | 82.3% | 10.4% | 7.3% | 0.0513 | 0.0728 |
 | PTC | naive: seasonal naive x LOO ratio quantiles | 39,046 | 1.5477 | 1.5430 | 1.5489 | 83.1% | 9.6% | 7.4% | 0.0617 | 0.1374 |
-| THM | final (calibrated) | 35,943 | 45.0959 | 0.8575 | 0.7992 | 81.5% | 8.2% | 10.3% | 0.0500 | 0.0776 |
+| THM | final (calibrated) | 35,943 | 45.1080 | 0.8689 | 0.8291 | 82.2% | 8.0% | 9.8% | 0.0500 | 0.0772 |
 | THM | naive: seasonal naive x LOO ratio quantiles | 35,943 | 1.5475 | 1.5430 | 1.4649 | 83.1% | 7.7% | 9.1% | 0.0606 | 0.1388 |
 
 
@@ -381,17 +397,17 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Asia Pacific | final (calibrated) | 45,235 | 66.8645 | 0.8110 | 0.7723 | 81.3% | 8.8% | 9.8% | 0.0483 | 0.0746 |
+| Asia Pacific | final (calibrated) | 45,235 | 66.8749 | 0.8188 | 0.8004 | 81.9% | 8.7% | 9.4% | 0.0483 | 0.0743 |
 | Asia Pacific | naive: seasonal naive x LOO ratio quantiles | 45,235 | 1.5476 | 1.5430 | 1.4983 | 85.2% | 7.6% | 7.2% | 0.0585 | 0.1335 |
-| Europe | final (calibrated) | 45,322 | 45.2099 | 0.7868 | 0.7578 | 82.6% | 8.0% | 9.4% | 0.0479 | 0.0708 |
+| Europe | final (calibrated) | 45,322 | 45.2208 | 0.7978 | 0.7869 | 83.3% | 7.8% | 8.9% | 0.0479 | 0.0706 |
 | Europe | naive: seasonal naive x LOO ratio quantiles | 45,322 | 1.5476 | 1.5430 | 1.4824 | 87.1% | 6.4% | 6.5% | 0.0581 | 0.1316 |
-| India | final (calibrated) | 45,622 | 38.7519 | 0.8596 | 0.8401 | 80.1% | 9.2% | 10.7% | 0.0537 | 0.0804 |
+| India | final (calibrated) | 45,622 | 38.7619 | 0.8678 | 0.8684 | 80.6% | 9.0% | 10.3% | 0.0536 | 0.0801 |
 | India | naive: seasonal naive x LOO ratio quantiles | 45,622 | 1.5478 | 1.5430 | 1.4914 | 82.9% | 8.9% | 8.2% | 0.0636 | 0.1390 |
-| Latin America | final (calibrated) | 44,971 | 33.1309 | 0.9234 | 0.8876 | 80.2% | 9.6% | 10.2% | 0.0557 | 0.0870 |
+| Latin America | final (calibrated) | 44,971 | 33.1392 | 0.9308 | 0.9117 | 80.6% | 9.5% | 10.0% | 0.0556 | 0.0868 |
 | Latin America | naive: seasonal naive x LOO ratio quantiles | 44,971 | 1.5478 | 1.5430 | 1.4894 | 80.3% | 10.3% | 9.4% | 0.0664 | 0.1443 |
-| Middle East & Africa | final (calibrated) | 45,784 | 40.8400 | 1.0764 | 1.0091 | 78.7% | 10.2% | 11.0% | 0.0614 | 0.1049 |
+| Middle East & Africa | final (calibrated) | 45,784 | 40.8414 | 1.0770 | 1.0164 | 78.8% | 10.2% | 11.0% | 0.0614 | 0.1046 |
 | Middle East & Africa | naive: seasonal naive x LOO ratio quantiles | 45,784 | 1.5476 | 1.5430 | 1.3834 | 72.8% | 12.0% | 15.2% | 0.0761 | 0.1641 |
-| North America | final (calibrated) | 43,779 | 38.0919 | 0.7670 | 0.7432 | 82.2% | 8.7% | 9.1% | 0.0491 | 0.0691 |
+| North America | final (calibrated) | 43,779 | 38.1028 | 0.7776 | 0.7716 | 82.8% | 8.5% | 8.6% | 0.0491 | 0.0690 |
 | North America | naive: seasonal naive x LOO ratio quantiles | 43,779 | 1.5476 | 1.5430 | 1.5036 | 87.3% | 6.5% | 6.2% | 0.0583 | 0.1303 |
 
 
@@ -399,15 +415,15 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| erratic | final (calibrated) | 3,078 | 3.2238 | 1.1744 | 1.1225 | 79.0% | 9.8% | 11.1% | 0.0682 | 0.1027 |
+| erratic | final (calibrated) | 3,078 | 3.2250 | 1.1773 | 1.1273 | 79.0% | 9.8% | 11.1% | 0.0678 | 0.1028 |
 | erratic | naive: seasonal naive x LOO ratio quantiles | 3,078 | 1.5315 | 1.4976 | 1.2620 | 58.3% | 10.8% | 30.9% | 0.1005 | 0.2219 |
-| intermittent | final (calibrated) | 66,011 | 170.1698 | 1.0000 | 0.7066 | 84.4% | 5.8% | 9.8% | 0.0517 | 0.0813 |
+| intermittent | final (calibrated) | 66,011 | 170.1845 | 1.0000 | 0.7545 | 85.3% | 5.5% | 9.1% | 0.0519 | 0.0792 |
 | intermittent | naive: seasonal naive x LOO ratio quantiles | 66,011 | 1.5483 | 1.5430 | 1.4762 | 90.3% | 4.8% | 4.8% | 0.0610 | 0.1345 |
-| lumpy | final (calibrated) | 1,935 | 210.0365 | 1.2525 | 1.1141 | 82.7% | 5.5% | 11.8% | 0.0632 | 0.1293 |
+| lumpy | final (calibrated) | 1,935 | 210.0468 | 1.2662 | 1.1517 | 83.0% | 5.4% | 11.6% | 0.0633 | 0.1297 |
 | lumpy | naive: seasonal naive x LOO ratio quantiles | 1,935 | 1.5239 | 1.4976 | 1.2035 | 71.8% | 9.9% | 18.3% | 0.0888 | 0.2347 |
-| no demand | final (calibrated) | 978 | 4.9732 | 4.4454 | 3.5468 | 83.6% | 5.2% | 11.1% | 0.1007 | 0.3669 |
+| no demand | final (calibrated) | 978 | 4.9964 | 4.4454 | 3.6417 | 84.3% | 4.6% | 11.1% | 0.1002 | 0.3762 |
 | no demand | naive: seasonal naive x LOO ratio quantiles | 978 | 1.5341 | 1.4976 | 0.3882 | 13.6% | 31.3% | 55.1% | 0.1346 | 0.6368 |
-| smooth | final (calibrated) | 198,711 | 1.0787 | 0.8572 | 0.8396 | 79.7% | 10.2% | 10.1% | 0.0513 | 0.0761 |
+| smooth | final (calibrated) | 198,711 | 1.0854 | 0.8639 | 0.8577 | 80.0% | 10.1% | 9.9% | 0.0513 | 0.0765 |
 | smooth | naive: seasonal naive x LOO ratio quantiles | 198,711 | 1.5480 | 1.5430 | 1.4934 | 80.8% | 9.7% | 9.5% | 0.0618 | 0.1360 |
 
 
@@ -415,13 +431,13 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 01-03 | final (calibrated) | 42,707 | 44.1628 | 0.8748 | 0.7991 | 81.7% | 8.2% | 10.2% | 0.0499 | 0.0762 |
+| 01-03 | final (calibrated) | 42,707 | 44.1710 | 0.8815 | 0.8238 | 82.1% | 8.1% | 9.9% | 0.0499 | 0.0757 |
 | 01-03 | naive: seasonal naive x LOO ratio quantiles | 42,707 | 1.5479 | 1.5430 | 1.4489 | 82.5% | 7.9% | 9.6% | 0.0619 | 0.1341 |
-| 04-06 | final (calibrated) | 42,834 | 46.8306 | 0.8689 | 0.8119 | 81.2% | 9.0% | 9.8% | 0.0511 | 0.0774 |
+| 04-06 | final (calibrated) | 42,834 | 46.8391 | 0.8764 | 0.8374 | 81.6% | 8.8% | 9.6% | 0.0511 | 0.0773 |
 | 04-06 | naive: seasonal naive x LOO ratio quantiles | 42,834 | 1.5474 | 1.5430 | 1.4764 | 82.7% | 8.6% | 8.7% | 0.0614 | 0.1355 |
-| 07-12 | final (calibrated) | 85,532 | 45.4761 | 0.8719 | 0.8217 | 80.5% | 9.8% | 9.8% | 0.0522 | 0.0789 |
+| 07-12 | final (calibrated) | 85,532 | 45.4846 | 0.8794 | 0.8472 | 80.9% | 9.6% | 9.4% | 0.0522 | 0.0788 |
 | 07-12 | naive: seasonal naive x LOO ratio quantiles | 85,532 | 1.5476 | 1.5430 | 1.5387 | 82.9% | 9.7% | 7.4% | 0.0627 | 0.1386 |
-| 13-19 | final (calibrated) | 99,640 | 41.0204 | 0.8764 | 0.8222 | 80.7% | 9.0% | 10.3% | 0.0524 | 0.0800 |
+| 13-19 | final (calibrated) | 99,640 | 41.0295 | 0.8850 | 0.8489 | 81.2% | 8.8% | 10.0% | 0.0524 | 0.0798 |
 | 13-19 | naive: seasonal naive x LOO ratio quantiles | 99,640 | 1.5477 | 1.5430 | 1.4536 | 82.2% | 8.1% | 9.7% | 0.0623 | 0.1404 |
 
 
@@ -429,11 +445,11 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A | final (calibrated) | 156,353 | 48.6911 | 0.8043 | 0.7757 | 81.3% | 9.2% | 9.5% | 0.0498 | 0.0738 |
+| A | final (calibrated) | 156,353 | 48.7055 | 0.8174 | 0.8080 | 82.1% | 9.0% | 9.0% | 0.0498 | 0.0735 |
 | A | naive: seasonal naive x LOO ratio quantiles | 156,353 | 1.5486 | 1.5430 | 1.5372 | 87.3% | 8.0% | 4.8% | 0.0598 | 0.1301 |
-| B | final (calibrated) | 67,516 | 41.6972 | 0.9171 | 0.8763 | 80.5% | 9.1% | 10.4% | 0.0548 | 0.0866 |
+| B | final (calibrated) | 67,516 | 41.6982 | 0.9179 | 0.8799 | 80.5% | 9.1% | 10.3% | 0.0549 | 0.0864 |
 | B | naive: seasonal naive x LOO ratio quantiles | 67,516 | 1.5473 | 1.5430 | 1.3883 | 81.6% | 8.8% | 9.5% | 0.0656 | 0.1411 |
-| C | final (calibrated) | 46,844 | 30.7535 | 1.1015 | 1.1290 | 80.0% | 8.7% | 11.4% | 0.0657 | 0.1136 |
+| C | final (calibrated) | 46,844 | 30.7543 | 1.1018 | 1.1340 | 80.0% | 8.6% | 11.4% | 0.0656 | 0.1139 |
 | C | naive: seasonal naive x LOO ratio quantiles | 46,844 | 1.5449 | 1.5430 | 1.1084 | 68.1% | 10.6% | 21.3% | 0.0808 | 0.2183 |
 
 
@@ -441,43 +457,43 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 01 | final (calibrated) | 14,164 | 43.3977 | 0.8606 | 0.7828 | 82.0% | 7.6% | 10.4% | 0.0491 | 0.0713 |
+| 01 | final (calibrated) | 14,164 | 43.4063 | 0.8682 | 0.8076 | 82.4% | 7.5% | 10.1% | 0.0492 | 0.0710 |
 | 01 | naive: seasonal naive x LOO ratio quantiles | 14,164 | 1.5480 | 1.5430 | 1.4465 | 82.7% | 7.6% | 9.6% | 0.0622 | 0.1323 |
-| 02 | final (calibrated) | 14,284 | 47.4393 | 0.8787 | 0.8127 | 82.0% | 8.4% | 9.6% | 0.0493 | 0.0778 |
+| 02 | final (calibrated) | 14,284 | 47.4475 | 0.8863 | 0.8372 | 82.5% | 8.2% | 9.3% | 0.0493 | 0.0773 |
 | 02 | naive: seasonal naive x LOO ratio quantiles | 14,284 | 1.5480 | 1.5430 | 1.4793 | 82.7% | 8.6% | 8.7% | 0.0620 | 0.1374 |
-| 03 | final (calibrated) | 14,259 | 41.6413 | 0.8859 | 0.8026 | 81.0% | 8.5% | 10.5% | 0.0513 | 0.0799 |
+| 03 | final (calibrated) | 14,259 | 41.6492 | 0.8930 | 0.8275 | 81.4% | 8.5% | 10.1% | 0.0513 | 0.0791 |
 | 03 | naive: seasonal naive x LOO ratio quantiles | 14,259 | 1.5476 | 1.5430 | 1.4210 | 81.9% | 7.4% | 10.7% | 0.0614 | 0.1327 |
-| 04 | final (calibrated) | 14,266 | 52.7952 | 0.8899 | 0.8282 | 81.4% | 8.9% | 9.7% | 0.0520 | 0.0781 |
+| 04 | final (calibrated) | 14,266 | 52.8026 | 0.8968 | 0.8517 | 81.7% | 8.8% | 9.5% | 0.0519 | 0.0781 |
 | 04 | naive: seasonal naive x LOO ratio quantiles | 14,266 | 1.5478 | 1.5430 | 1.4556 | 82.2% | 8.4% | 9.4% | 0.0621 | 0.1342 |
-| 05 | final (calibrated) | 14,289 | 43.3701 | 0.8637 | 0.8112 | 81.2% | 9.1% | 9.7% | 0.0501 | 0.0759 |
+| 05 | final (calibrated) | 14,289 | 43.3795 | 0.8723 | 0.8381 | 81.6% | 8.9% | 9.4% | 0.0501 | 0.0758 |
 | 05 | naive: seasonal naive x LOO ratio quantiles | 14,289 | 1.5468 | 1.5430 | 1.4774 | 83.2% | 8.7% | 8.1% | 0.0604 | 0.1330 |
-| 06 | final (calibrated) | 14,279 | 44.3343 | 0.8543 | 0.7981 | 81.0% | 8.9% | 10.1% | 0.0514 | 0.0782 |
+| 06 | final (calibrated) | 14,279 | 44.3432 | 0.8612 | 0.8241 | 81.5% | 8.7% | 9.8% | 0.0514 | 0.0781 |
 | 06 | naive: seasonal naive x LOO ratio quantiles | 14,279 | 1.5476 | 1.5430 | 1.4938 | 82.6% | 8.9% | 8.5% | 0.0619 | 0.1391 |
-| 07 | final (calibrated) | 14,237 | 43.1065 | 0.8566 | 0.8044 | 80.6% | 9.1% | 10.3% | 0.0524 | 0.0746 |
+| 07 | final (calibrated) | 14,237 | 43.1153 | 0.8635 | 0.8301 | 81.1% | 9.0% | 9.9% | 0.0523 | 0.0743 |
 | 07 | naive: seasonal naive x LOO ratio quantiles | 14,237 | 1.5478 | 1.5430 | 1.5243 | 82.9% | 9.4% | 7.7% | 0.0620 | 0.1365 |
-| 08 | final (calibrated) | 14,252 | 52.4579 | 0.8817 | 0.8409 | 80.8% | 9.8% | 9.4% | 0.0515 | 0.0800 |
+| 08 | final (calibrated) | 14,252 | 52.4662 | 0.8901 | 0.8659 | 81.3% | 9.7% | 9.0% | 0.0516 | 0.0799 |
 | 08 | naive: seasonal naive x LOO ratio quantiles | 14,252 | 1.5482 | 1.5430 | 1.5765 | 83.1% | 10.4% | 6.5% | 0.0629 | 0.1424 |
-| 09 | final (calibrated) | 14,238 | 40.6884 | 0.8896 | 0.8278 | 80.2% | 10.1% | 9.7% | 0.0530 | 0.0839 |
+| 09 | final (calibrated) | 14,238 | 40.6962 | 0.8958 | 0.8531 | 80.7% | 10.0% | 9.4% | 0.0529 | 0.0832 |
 | 09 | naive: seasonal naive x LOO ratio quantiles | 14,238 | 1.5472 | 1.5430 | 1.5035 | 82.3% | 8.9% | 8.8% | 0.0626 | 0.1391 |
-| 10 | final (calibrated) | 14,280 | 50.3699 | 0.8928 | 0.8350 | 80.3% | 9.8% | 9.8% | 0.0538 | 0.0830 |
+| 10 | final (calibrated) | 14,280 | 50.3773 | 0.8991 | 0.8585 | 80.7% | 9.7% | 9.6% | 0.0536 | 0.0831 |
 | 10 | naive: seasonal naive x LOO ratio quantiles | 14,280 | 1.5474 | 1.5430 | 1.5248 | 82.6% | 9.6% | 7.7% | 0.0627 | 0.1394 |
-| 11 | final (calibrated) | 14,265 | 40.6565 | 0.8613 | 0.8230 | 80.7% | 9.8% | 9.4% | 0.0508 | 0.0762 |
+| 11 | final (calibrated) | 14,265 | 40.6658 | 0.8702 | 0.8498 | 81.1% | 9.7% | 9.2% | 0.0508 | 0.0762 |
 | 11 | naive: seasonal naive x LOO ratio quantiles | 14,265 | 1.5473 | 1.5430 | 1.5575 | 83.2% | 10.3% | 6.5% | 0.0627 | 0.1365 |
-| 12 | final (calibrated) | 14,260 | 45.5650 | 0.8550 | 0.8028 | 80.3% | 9.8% | 9.9% | 0.0521 | 0.0770 |
+| 12 | final (calibrated) | 14,260 | 45.5741 | 0.8622 | 0.8291 | 80.7% | 9.7% | 9.5% | 0.0521 | 0.0770 |
 | 12 | naive: seasonal naive x LOO ratio quantiles | 14,260 | 1.5477 | 1.5430 | 1.5441 | 83.5% | 9.5% | 7.0% | 0.0633 | 0.1383 |
-| 13 | final (calibrated) | 14,209 | 42.5742 | 0.8652 | 0.8122 | 80.5% | 9.2% | 10.3% | 0.0518 | 0.0746 |
+| 13 | final (calibrated) | 14,209 | 42.5834 | 0.8757 | 0.8388 | 81.0% | 9.1% | 9.9% | 0.0518 | 0.0744 |
 | 13 | naive: seasonal naive x LOO ratio quantiles | 14,209 | 1.5477 | 1.5430 | 1.4380 | 81.2% | 7.7% | 11.1% | 0.0621 | 0.1415 |
-| 14 | final (calibrated) | 14,233 | 46.6110 | 0.8855 | 0.8512 | 80.7% | 10.1% | 9.2% | 0.0533 | 0.0803 |
+| 14 | final (calibrated) | 14,233 | 46.6199 | 0.8946 | 0.8778 | 81.2% | 9.9% | 8.9% | 0.0532 | 0.0802 |
 | 14 | naive: seasonal naive x LOO ratio quantiles | 14,233 | 1.5484 | 1.5430 | 1.4877 | 82.3% | 8.7% | 9.0% | 0.0632 | 0.1429 |
-| 15 | final (calibrated) | 14,242 | 41.8134 | 0.8927 | 0.8260 | 80.6% | 8.8% | 10.5% | 0.0530 | 0.0855 |
+| 15 | final (calibrated) | 14,242 | 41.8217 | 0.9023 | 0.8521 | 81.0% | 8.7% | 10.3% | 0.0529 | 0.0849 |
 | 15 | naive: seasonal naive x LOO ratio quantiles | 14,242 | 1.5477 | 1.5430 | 1.4102 | 80.9% | 7.4% | 11.7% | 0.0626 | 0.1439 |
-| 16 | final (calibrated) | 14,249 | 47.1091 | 0.8955 | 0.8417 | 81.0% | 9.1% | 9.9% | 0.0534 | 0.0862 |
+| 16 | final (calibrated) | 14,249 | 47.1170 | 0.9031 | 0.8663 | 81.5% | 8.9% | 9.6% | 0.0533 | 0.0862 |
 | 16 | naive: seasonal naive x LOO ratio quantiles | 14,249 | 1.5478 | 1.5430 | 1.4366 | 82.0% | 8.1% | 9.9% | 0.0630 | 0.1440 |
-| 17 | final (calibrated) | 14,267 | 37.3929 | 0.8713 | 0.8346 | 81.2% | 9.5% | 9.3% | 0.0524 | 0.0772 |
+| 17 | final (calibrated) | 14,267 | 37.4030 | 0.8805 | 0.8634 | 81.9% | 9.3% | 8.8% | 0.0524 | 0.0774 |
 | 17 | naive: seasonal naive x LOO ratio quantiles | 14,267 | 1.5469 | 1.5430 | 1.4748 | 82.5% | 8.9% | 8.6% | 0.0626 | 0.1386 |
-| 18 | final (calibrated) | 14,246 | 37.7800 | 0.8652 | 0.7993 | 80.5% | 8.4% | 11.2% | 0.0513 | 0.0796 |
+| 18 | final (calibrated) | 14,246 | 37.7896 | 0.8735 | 0.8266 | 81.0% | 8.2% | 10.9% | 0.0514 | 0.0790 |
 | 18 | naive: seasonal naive x LOO ratio quantiles | 14,246 | 1.5477 | 1.5430 | 1.4527 | 83.0% | 7.6% | 9.4% | 0.0616 | 0.1388 |
-| 19 | final (calibrated) | 14,194 | 33.8497 | 0.8630 | 0.7959 | 80.4% | 7.7% | 11.9% | 0.0516 | 0.0779 |
+| 19 | final (calibrated) | 14,194 | 33.8593 | 0.8709 | 0.8226 | 80.9% | 7.6% | 11.5% | 0.0517 | 0.0772 |
 | 19 | naive: seasonal naive x LOO ratio quantiles | 14,194 | 1.5481 | 1.5430 | 1.4734 | 83.5% | 8.1% | 8.4% | 0.0611 | 0.1343 |
 
 
@@ -485,15 +501,15 @@ Width: mean relative width = mean of (P90 - P10) / P50 over rows with P50 > 0; u
 
 | segment | model | rows | mean_rel_width | median_rel_width | units_weighted_width | coverage_80 | below_p10 | above_p90 | pinball_p10 | pinball_p90 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2023-04 | final (calibrated) | 52,190 | 135.2907 | 0.9120 | 0.8579 | 81.8% | 8.9% | 9.4% | 0.0532 | 0.0828 |
+| 2023-04 | final (calibrated) | 52,190 | 135.3000 | 0.9193 | 0.8861 | 82.2% | 8.7% | 9.1% | 0.0531 | 0.0831 |
 | 2023-04 | naive: seasonal naive x LOO ratio quantiles | 52,190 | 1.4872 | 1.4872 | 1.3745 | 79.9% | 7.7% | 12.5% | 0.0632 | 0.1397 |
-| 2023-10 | final (calibrated) | 53,517 | 25.0607 | 0.8915 | 0.8107 | 81.3% | 7.4% | 11.3% | 0.0514 | 0.0803 |
+| 2023-10 | final (calibrated) | 53,517 | 25.0691 | 0.8976 | 0.8354 | 81.8% | 7.3% | 10.9% | 0.0514 | 0.0798 |
 | 2023-10 | naive: seasonal naive x LOO ratio quantiles | 53,517 | 1.4976 | 1.4976 | 1.3779 | 80.7% | 7.4% | 11.9% | 0.0628 | 0.1377 |
-| 2024-04 | final (calibrated) | 54,391 | 16.3666 | 0.8713 | 0.7797 | 80.9% | 6.8% | 12.3% | 0.0499 | 0.0785 |
+| 2024-04 | final (calibrated) | 54,391 | 16.3747 | 0.8784 | 0.8033 | 81.4% | 6.7% | 11.9% | 0.0500 | 0.0779 |
 | 2024-04 | naive: seasonal naive x LOO ratio quantiles | 54,391 | 1.5430 | 1.5430 | 1.4242 | 83.8% | 6.9% | 9.3% | 0.0602 | 0.1318 |
-| 2024-10 | final (calibrated) | 54,915 | 29.7479 | 0.8595 | 0.8139 | 80.0% | 10.4% | 9.6% | 0.0511 | 0.0759 |
+| 2024-10 | final (calibrated) | 54,915 | 29.7562 | 0.8669 | 0.8387 | 80.5% | 10.3% | 9.3% | 0.0512 | 0.0755 |
 | 2024-10 | naive: seasonal naive x LOO ratio quantiles | 54,915 | 1.5926 | 1.5926 | 1.5639 | 84.7% | 9.2% | 6.1% | 0.0613 | 0.1359 |
-| 2025-03 | final (calibrated) | 55,700 | 16.9292 | 0.8388 | 0.8238 | 80.4% | 11.8% | 7.8% | 0.0530 | 0.0760 |
+| 2025-03 | final (calibrated) | 55,700 | 16.9385 | 0.8483 | 0.8517 | 80.9% | 11.6% | 7.5% | 0.0529 | 0.0761 |
 | 2025-03 | naive: seasonal naive x LOO ratio quantiles | 55,700 | 1.6129 | 1.6129 | 1.6712 | 83.5% | 11.9% | 4.6% | 0.0636 | 0.1455 |
 
 
@@ -513,7 +529,7 @@ Target share below P10 and above P90 is 10% each. `p50 = 0` rows (dormant, ended
 | D7 | 27,070 | 46.8 | 56.4 | 10.4% | 10.6% | 79.0% | 0.8367 | 0.8104 |
 | D8 | 27,071 | 56.4 | 69.6 | 10.1% | 10.5% | 79.4% | 0.8170 | 0.7930 |
 | D9 | 27,070 | 69.6 | 94.1 | 10.4% | 11.6% | 77.9% | 0.7782 | 0.7596 |
-| D10 | 27,071 | 94.1 | 642.8 | 11.0% | 13.7% | 75.3% | 0.7091 | 0.6892 |
+| D10 | 27,071 | 94.1 | 642.8 | 9.6% | 10.5% | 79.9% | 0.7956 | 0.7725 |
 
 
 ## 3.10 "Macro made totals 2-6x worse": the stored comparison

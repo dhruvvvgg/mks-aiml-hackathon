@@ -839,12 +839,40 @@ def render() -> str:
     A("**Blend-weight perturbation 0.3 to 0.7** (rows of the grid above): "
       f"all-origin WAPE ranges {pt['all'].min():.4f} to {pt['all'].max():.4f}, late WAPE {pt['late'].min():.4f} to {pt['late'].max():.4f}, "
       f"late bias {_pc(pt.bias_late.min())} to {_pc(pt.bias_late.max())}.\n")
+    wr = bp[bp.variant == "with_rules"].iloc[0]
+    cur_w, pick_w = wr.current_choice.replace("w=", ""), wr.picked_on_early.replace("w=", "")
+    A(f"**Why w = {cur_w} is kept over the early-picked w = {pick_w}.** w = {cur_w} is the untuned equal weight, fixed before the comparison was run. "
+      f"On the late origins it scores a lower WAPE than w = {pick_w}: {wr.late_wape_current:.4f} against {wr.late_wape_picked:.4f}. "
+      f"The early-origin gain of w = {pick_w} is {wr.early_wape_current - wr.early_wape_picked:.4f} WAPE, and the all-origin WAPE is flat from 0.3 to 0.7 "
+      f"({pt['all'].min():.4f} to {pt['all'].max():.4f}), so the choice between them does not change the headline.\n")
     A("### (b) Interval multipliers fitted on early origins only, applied to late origins\n")
     A(_tbl(rd("val_interval_refit.parquet"), ["intervals", "coverage_80", "below_p10", "above_p90", "pinball_p10", "pinball_p90", "mean_rel_width", "median_rel_width", "units_weighted_width"],
            {"coverage_80": _pc, "below_p10": _pc, "above_p90": _pc}))
     A("Multipliers per cycle group (early-fitted against fitted on all origins):\n")
     A(_tbl(rd("val_interval_multipliers.parquet"), ["group", "lower_early", "upper_early", "lower_all", "upper_all"],
            {c: (lambda v: f"{v:.2f}") for c in ["lower_early", "upper_early", "lower_all", "upper_all"]}))
+    A("### Interval: top P50 decile\n")
+    td = pd.read_parquet(OUT / "interval_top_decile.parquet")
+    tc = json.load(open(OUT / "interval_calibration.json"))
+    A("The rows with the highest P50 (the top P50 decile) were covered less often than the 80% aimed for, so their interval gets its own multiplier pair "
+      f"(lower x{tc['top_decile']['lower_mult']:.2f}, upper x{tc['top_decile']['upper_mult']:.2f}, threshold P50 {tc['top_decile']['threshold_p50']:.1f} units, `outputs/interval_calibration.json`, `top_decile`). "
+      "Before and after are scored leave-one-origin-out: the multipliers are fitted on four origins and scored on the fifth. "
+      f"Mean over the {td.origin.nunique()} origins (`outputs/interval_top_decile.parquet`), clean rows; coverage is the share of actuals inside [P10, P90] "
+      f"(the target is 80%), width is (P90 minus P10) divided by P50.\n")
+    tm = td.groupby(["subset", "version"])[["coverage_80", "width_rel", "pinball_p10", "pinball_p90"]].mean().reset_index()
+    tm["pinball_sum"] = tm.pinball_p10 + tm.pinball_p90
+    tm["version"] = pd.Categorical(tm.version, ["before", "after"], ordered=True)
+    tm = tm.sort_values(["subset", "version"])
+    A(_tbl(tm, ["subset", "version", "coverage_80", "width_rel", "pinball_p10", "pinball_p90", "pinball_sum"],
+           {"coverage_80": _pc, "width_rel": lambda v: f"{v:.3f}", "pinball_p10": lambda v: f"{v:.4f}", "pinball_p90": lambda v: f"{v:.4f}", "pinball_sum": lambda v: f"{v:.4f}"}))
+    tb = tm.set_index(["subset", "version"])
+    keep = bool((tb.xs("after", level="version").pinball_sum <= tb.xs("before", level="version").pinball_sum).all())
+    A(f"Keep rule: the top-decile multiplier is kept only if the pinball loss (P10 plus P90) does not get worse, for all rows and for the top decile. "
+      f"Result: top-decile coverage {_pc(tb.at[('top decile', 'before'), 'coverage_80'])} before, {_pc(tb.at[('top decile', 'after'), 'coverage_80'])} after; "
+      f"pinball (P10 plus P90) {tb.at[('top decile', 'before'), 'pinball_sum']:.4f} before, {tb.at[('top decile', 'after'), 'pinball_sum']:.4f} after for the top decile "
+      f"and {tb.at[('all', 'before'), 'pinball_sum']:.4f} before, {tb.at[('all', 'after'), 'pinball_sum']:.4f} after for all rows. "
+      f"Rule met: {'yes' if keep else 'no'}. Looked at one side at a time, P90 pinball falls and P10 pinball rises slightly (see the table). "
+      f"In-sample coverage of the final intervals on all five origins is {_pc(tc['coverage_80_in_sample'])}.\n")
     A("### (c) Level method (stored `outputs/experiments/level_models.parquet`)\n")
     A("`choose` = origins 2021-04..2023-06 (where the pick is made), `test` = 2023-07..2025-03, `late` = 2024-10..2025-03. The `test` window "
       "overlaps the backtest origins, so this is also retrospective.\n")
