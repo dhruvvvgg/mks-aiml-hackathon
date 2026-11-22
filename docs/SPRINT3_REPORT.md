@@ -24,7 +24,7 @@ outputs (`outputs/scorecard.parquet` -> `docs/generated/SCORECARD.md`, `docs/gen
 | Procurement cost, plan on P50, shortage 4x holding | 0.708 | 0.693 |
 | Procurement cost, plan on P90, shortage 4x / 9x holding | 0.621 / 0.816 | 0.613 / 0.784 |
 
-The sprint 3 interval figures (pinball P90, coverage, P90 cost) are after the top-decile multiplier (D62), added later in the fix pass: before it they were 0.0787, 0.809, and 0.604 / 0.787 (D62 records the 0.530 / 0.604 / 0.787 costs at 2x / 4x / 9x). Point accuracy is unchanged.
+The sprint 3 interval figures (pinball P90, coverage, P90 cost) are after the top-decile multiplier (D62), added later in the fix pass: D62 gives the before-and-after comparison. Point accuracy is unchanged.
 
 Row WAPE improves at every origin: 2023-04 0.286 -> 0.283, 2023-10 0.280 -> 0.274, 2024-04
 0.269 -> 0.266, 2024-10 0.282 -> 0.274, 2025-03 0.293 -> 0.282.
