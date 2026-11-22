@@ -36,7 +36,7 @@ signature, which is why they can be repaired rather than dropped:
 
 The India 2021 case was found only by combining sources: the price looked x10 against the
 SKU-year price, and the stockout file's `Shipped_Units` was exactly 10x train units for the same
-rows. Units had been stored at 1/10 precision (true 18 recorded as 2), so x10 repair is exact
+rows. Units had been stored at 1/10 precision (for example ELA-014, India, 2021-07: recorded 2, stockout file shipped 18), so x10 repair is exact
 only to +-5 units; where the stockout file lists the month, `Shipped_Units` replaces it.
 
 ## 3. Prices are a clean schedule
@@ -77,8 +77,9 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
 - Inside series lifetimes there were empty slots before region recovery; 723 of them were
   filled by recovering the blank Region of a row (unique series of that SKU, customer and channel
   with a hole that month); 14 blank-region rows stay unresolved.
-- The Latin America ERP migration (EV-033, Mar-May 2023) shows up as 380 rows with both units
-  and revenue blank, not as missing rows. They and 3 missing rows in the same window are classified `erp_gap` (383 months), never zero.
+- The Latin America ERP migration (EV-033, Mar-May 2023) shows up mostly as rows with blank
+  values, not as missing rows: of the 383 months classified `erp_gap` in the demand panel, 379 have
+  a raw row and 4 have none (`data/clean/demand_panel.parquet`). They are never treated as zero.
 - 26 months listed in the stockout file have no train row at all: direct evidence of lost rows.
   They are rebuilt from `Shipped_Units`.
 - 16 series stop ordering in 2025 and show only zeros for the last 10-19 months while rows are
@@ -156,8 +157,8 @@ for an unaffected control (`outputs/event_effects.parquet`; 1.00 = no effect):
 - The 491 negative units are not returns: they sit on the customer's
   normal order slots with normal size (exploratory check, not stored).
   They are sign errors and are flipped.
-- The 'x0.1' ratio group is revenue x10, not units x0.1.
-- The LatAm ERP gap is blank values, not missing rows.
+- The 'x0.1' ratio group is units stored at 1/10 with price x10 (India 2021, 385 rows, rule T13); revenue x10 is a separate group.
+- The LatAm ERP gap is mostly blank values, not missing rows.
 - The 0.95 fuzzy-match floor holds: 220 customer spellings map to 12 names with the closest
   runner-up at least 44 points behind.
 - Successor launches do not conserve the predecessor's volume (successor mean in months 6-17 after
@@ -172,7 +173,7 @@ sprint 3 experiment notes) found these regularities, now modelled explicitly:
 - **Order slots are deterministic.** Expected slots from the (period, mask) pattern carry an order
   about 97% of the time; other months almost never do.
 - **Closure months.** 724 of 2,297 monthly series have the same calendar month at zero in at least
-  80% of years (independent check). The month depends on region: Europe August, North America July,
+  80% of years, among series with at least 4 years observed (`outputs/experiments/discovery_stats.parquet`). The month depends on region: Europe August, North America July,
   and a few fixed months in the other regions. The following month carries a catch-up (for North America July closures, +22% to +38% in August, section 7).
   This is what the regional "holiday effects" in section 7 measure: not every customer dips, a third
   close completely.
