@@ -142,7 +142,7 @@ The tier table is in section 4 of `data/raw/problem_statement.pdf`. Each Expert 
 
 | workstream | Expert item (problem statement) | evidence file | what it shows |
 |---|---|---|---|
-| 1 Cleaning | Tested, one-command pipeline | Makefile (`make all`); tests/; outputs/verify_report.json | fresh-clone check passed: True; 200 tests passed; outputs byte-identical |
+| 1 Cleaning | Tested, one-command pipeline | Makefile (`make all`); tests/; outputs/verify_report.json | `make verify` rebuilds everything on a fresh clone and compares outputs byte for byte; its latest result is in outputs/verify_report.json and docs/PROGRESS.md |
 | 1 Cleaning | Machine-readable data-quality report | outputs/data_quality_report.json; docs/DATA_QUALITY.md; outputs/audit_log.parquet | 71 issue entries |
 | 2 Anomalies | Ordering-cycle changes | outputs/anomaly_register.parquet; outputs/order_cycles.parquet | 125 cycle changes, 234 phase shifts |
 | 2 Anomalies | Customer switches | outputs/anomaly_register.parquet; outputs/review/data_customer_checks.parquet | 23 switches |

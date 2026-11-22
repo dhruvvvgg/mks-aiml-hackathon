@@ -719,9 +719,6 @@ def render_walkthrough() -> str:
     w("")
     lt = _pq("leadlag_table.parquet")
     ev = _pq("review/data_event_effect_on.parquet")
-    vr = _j("verify_report.json")
-    import re as _re
-    passed = _re.findall(r"(\d+) passed", vr["make_all_tail"])
     fb = ff.groupby("series_status").size()
     opt = {"macro lead/lag heatmap": "dashboard/macro_leadlag_heatmap.parquet", "what-if": "dashboard/whatif_support.json",
            "P90 demand exposure": "dashboard/p90_demand_exposure.parquet", "lifecycle": "dashboard/sku_profile.parquet",
@@ -729,7 +726,7 @@ def render_walkthrough() -> str:
            "data download": "forecast_full.parquet"}
     n_opt = sum((OUT / v).exists() for v in opt.values())
     rows = [
-        ("1 Cleaning", "Tested, one-command pipeline", "Makefile (`make all`); tests/; outputs/verify_report.json", f"fresh-clone check passed: {vr['passed']}; {passed[0] if passed else ''} tests passed; outputs byte-identical"),
+        ("1 Cleaning", "Tested, one-command pipeline", "Makefile (`make all`); tests/; outputs/verify_report.json", "`make verify` rebuilds everything on a fresh clone and compares outputs byte for byte; its latest result is in outputs/verify_report.json and docs/PROGRESS.md"),
         ("1 Cleaning", "Machine-readable data-quality report", "outputs/data_quality_report.json; docs/DATA_QUALITY.md; outputs/audit_log.parquet", f"{len(dq['issues'])} issue entries"),
         ("2 Anomalies", "Ordering-cycle changes", "outputs/anomaly_register.parquet; outputs/order_cycles.parquet", f"{int((reg.type == 'ordering-cycle change').sum())} cycle changes, {int((reg.type == 'ordering phase shift').sum())} phase shifts"),
         ("2 Anomalies", "Customer switches", "outputs/anomaly_register.parquet; outputs/review/data_customer_checks.parquet", f"{int((reg.type == 'customer switch').sum())} switches"),
