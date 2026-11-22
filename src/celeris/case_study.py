@@ -857,7 +857,7 @@ def render_walkthrough() -> str:
 
     sec(0, [
         f"We forecast {fchk['rows']:,} SKU-region-month rows for the next {k['horizon_months']} months, {land['forecast_window'][0]} to {land['forecast_window'][1]}. "
-        f"That is {fchk['units_total_p50']:,.0f} units in the middle case. Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. "
+        f"That is {fchk['units_total_p50']:,.0f} units as rounded point forecasts ({ff.p50.sum():,.0f} as a P50 sum). Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. "
         "The baseline is seasonal naive: repeat the same month from last year.",
         f"First, bias: total forecast minus total actual, as a share of the actual. It is {fin.bias:+.2%} for us and {nai.bias:+.2%} for the baseline. "
         f"Second, row WAPE: the absolute error on every series and month, added up, divided by the actual units. It is {hd['wape']:.3f} against {hd['wape_snaive']:.3f}. "
@@ -1080,7 +1080,7 @@ def render_walkthrough() -> str:
         ("4 Forecasting", "Events in the forecast window", "outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet", f"{int(ev.in_forecast_window.sum())} events in the window; {int(ev.changes_forecast.sum())} change the forecast"),
         ("4 Forecasting", "P10/P50/P90 ranges", "outputs/interval_calibration.json; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet", f"coverage {fi.coverage_80:.1%}"),
         ("4 Forecasting", "Forecasts that add up across the hierarchy", "outputs/forecast_checks.json; outputs/forecast_hierarchy.parquet", f"coherent: {fchk['coherent']}"),
-        ("5 Dashboard", "4 more optional views, deployed or polished", "outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md", f"input files exist for the {len(opt)} optional views listed here (checked by file); the app itself is not built yet"),
+        ("5 Dashboard", "4 more optional views, deployed or polished", "outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md", f"input files exist for: {', '.join(opt)} (checked by file); the app itself is not built yet"),
     ]
     a_(_md_table(pd.DataFrame(rows, columns=["workstream", "Expert item (problem statement)", "evidence file", "what it shows"])))
     a_("")

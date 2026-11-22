@@ -4,11 +4,11 @@
 
 ## Spoken part
 
-> The sections below are the spoken part: 1,414 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
+> The sections below are the spoken part: 1,419 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
 
 ### 1. The business problem, with the case study's raw-shipment failure (1 min)
 
-We forecast 58,219 SKU-region-month rows for the next 19 months, 2026-11 to 2028-05. That is 2,764,167 units in the middle case. Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. The baseline is seasonal naive: repeat the same month from last year.
+We forecast 58,219 SKU-region-month rows for the next 19 months, 2026-11 to 2028-05. That is 2,764,167 units as rounded point forecasts (2,764,198 as a P50 sum). Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. The baseline is seasonal naive: repeat the same month from last year.
 
 First, bias: total forecast minus total actual, as a share of the actual. It is -0.23% for us and -4.27% for the baseline. Second, row WAPE: the absolute error on every series and month, added up, divided by the actual units. It is 0.276 against 0.364. Third, planning cost: a surplus unit costs 1 and a missing unit costs 4. It is 0.693 against 0.974. All three are measured on past forecasts from 5 origins, against what customers asked for, not what we shipped. I will use two series: one for the data, one for the model.
 
@@ -241,7 +241,7 @@ The tier table is in section 4 of `data/raw/problem_statement.pdf`. Each Expert 
 | 4 Forecasting | Events in the forecast window | outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet | 9 events in the window; 10 change the forecast |
 | 4 Forecasting | P10/P50/P90 ranges | outputs/interval_calibration.json; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet | coverage 81.3% |
 | 4 Forecasting | Forecasts that add up across the hierarchy | outputs/forecast_checks.json; outputs/forecast_hierarchy.parquet | coherent: True |
-| 5 Dashboard | 4 more optional views, deployed or polished | outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md | input files exist for the 7 optional views listed here (checked by file); the app itself is not built yet |
+| 5 Dashboard | 4 more optional views, deployed or polished | outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md | input files exist for: macro lead/lag heatmap, what-if, P90 demand exposure, lifecycle, stockouts and lost sales, exception list, data download (checked by file); the app itself is not built yet |
 
 ### Glossary
 

@@ -1,0 +1,20 @@
+{
+  "description": "Figures quoted by the external data-cleaning audit / council brief, and the anomaly register before this fix pass (read from git, commit 99224c3~1). Stored so docs can cite them; the code's own results are in the outputs they are compared with.",
+  "register_before_fix_pass": {
+    "commit": "99224c3~1",
+    "rows": 23269,
+    "types": 34,
+    "ordering_phase_shift": 234
+  },
+  "audit_quoted": {
+    "phase_shift_entries_expected_about": 14,
+    "oneoff_cap_removed_change_pct": 0.515,
+    "upswing_rule_heldout_h1_3_error_pct_before_after": [
+      1.0,
+      4.7
+    ],
+    "ev_hold_units_expected_about": 9265,
+    "off_phase_imputed_units_about": 2648,
+    "stockout_months_missing_at_least": 64
+  }
+}

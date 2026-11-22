@@ -164,7 +164,7 @@ fixed (D29).
 | EV fixes (family x powertrain, partial pooling, EV-index level) | not robust leave-one-origin-out | D34 |
 | Learned combination weights (global and per segment) | small row WAPE gain, worse bias and aggregates | D37 |
 | WLS reconciliation (structural, variance) | no row gain, variance-weighted within 0.002 of bottom-up on aggregates and structural worse, 10,973-29,304 rows clipped | D37 |
-| Monthly training origins | negligible pooled gain, some origins worse, aggregates worse, about twice the training rows | D41 |
+| Monthly training origins | negligible pooled gain, some origins worse, aggregates worse (exploratory run, not stored) | D41 |
 | Decayed / probability-weighted level for lost accounts | adds error, growing with the level used | D30 |
 | Proportional price pull-forward | ruled out by the placebo test | D32 |
 

@@ -29,10 +29,10 @@ unit repair). Every table below is on the clean subset unless it says otherwise.
 | LightGBM L1 | 0.287 | -0.033 | 0.086 | 0.096 | 0.106 | 0.153 | 0.713 | 0.912 |
 | LightGBM tweedie | 0.293 | 0.007 | 0.081 | 0.095 | 0.106 | 0.156 | 0.723 | 0.957 |
 | LightGBM L1+tweedie (raw) | 0.288 | -0.013 | 0.083 | 0.095 | 0.104 | 0.152 | 0.713 | 0.924 |
-|  | 0.282 | -0.002 | 0.053 | 0.074 | 0.087 | 0.138 | 0.695 | 0.923 |
-|  | 0.280 | -0.002 | 0.054 | 0.075 | 0.090 | 0.133 | 0.683 | 0.840 |
+| sprint 2 hybrid: LightGBM shape x family cycle level | 0.282 | -0.002 | 0.053 | 0.074 | 0.087 | 0.138 | 0.695 | 0.923 |
+| generative model | 0.280 | -0.002 | 0.054 | 0.075 | 0.090 | 0.133 | 0.683 | 0.840 |
 | hybrid before lifecycle rules | 0.276 | -0.002 | 0.053 | 0.074 | 0.085 | 0.130 | 0.676 | 0.824 |
-| final: LightGBM shape x family cycle level | 0.276 | -0.002 | 0.053 | 0.074 | 0.085 | 0.130 | 0.676 | 0.824 |
+| final ensemble (hybrid + generative) | 0.276 | -0.002 | 0.053 | 0.074 | 0.085 | 0.130 | 0.676 | 0.824 |
 
 ## All origins pooled (all target months, for comparison)
 
@@ -49,10 +49,10 @@ unit repair). Every table below is on the clean subset unless it says otherwise.
 | LightGBM L1 | 0.288 | -0.033 | 0.086 | 0.096 | 0.106 | 0.153 | 0.713 | 0.912 |
 | LightGBM tweedie | 0.293 | 0.007 | 0.082 | 0.095 | 0.106 | 0.155 | 0.723 | 0.956 |
 | LightGBM L1+tweedie (raw) | 0.288 | -0.013 | 0.083 | 0.095 | 0.104 | 0.151 | 0.713 | 0.923 |
-|  | 0.282 | -0.002 | 0.054 | 0.074 | 0.086 | 0.138 | 0.695 | 0.923 |
-|  | 0.280 | -0.002 | 0.054 | 0.075 | 0.090 | 0.133 | 0.683 | 0.840 |
+| sprint 2 hybrid: LightGBM shape x family cycle level | 0.282 | -0.002 | 0.054 | 0.074 | 0.086 | 0.138 | 0.695 | 0.923 |
+| generative model | 0.280 | -0.002 | 0.054 | 0.075 | 0.090 | 0.133 | 0.683 | 0.840 |
 | hybrid before lifecycle rules | 0.276 | -0.002 | 0.053 | 0.074 | 0.085 | 0.130 | 0.676 | 0.823 |
-| final: LightGBM shape x family cycle level | 0.276 | -0.002 | 0.053 | 0.074 | 0.085 | 0.130 | 0.676 | 0.823 |
+| final ensemble (hybrid + generative) | 0.276 | -0.002 | 0.053 | 0.074 | 0.085 | 0.130 | 0.676 | 0.823 |
 
 ## Row WAPE by origin
 
@@ -60,9 +60,9 @@ unit repair). Every table below is on the clean subset unless it says otherwise.
 |---|---|---|---|---|---|
 | Croston | 0.514 | 0.505 | 0.499 | 0.498 | 0.502 |
 | order-cycle model | 0.374 | 0.343 | 0.323 | 0.314 | 0.318 |
-|  | 0.291 | 0.282 | 0.273 | 0.275 | 0.281 |
-| final: LightGBM shape x family cycle level | 0.283 | 0.274 | 0.266 | 0.274 | 0.282 |
-|  | 0.286 | 0.280 | 0.269 | 0.282 | 0.293 |
+| generative model | 0.291 | 0.282 | 0.273 | 0.275 | 0.281 |
+| final ensemble (hybrid + generative) | 0.283 | 0.274 | 0.266 | 0.274 | 0.282 |
+| sprint 2 hybrid: LightGBM shape x family cycle level | 0.286 | 0.280 | 0.269 | 0.282 | 0.293 |
 | hybrid before lifecycle rules | 0.283 | 0.274 | 0.266 | 0.274 | 0.282 |
 | LightGBM L1+tweedie (raw) | 0.283 | 0.287 | 0.267 | 0.303 | 0.300 |
 | LightGBM L1 | 0.287 | 0.289 | 0.269 | 0.293 | 0.299 |
@@ -80,9 +80,9 @@ unit repair). Every table below is on the clean subset unless it says otherwise.
 |---|---|---|---|---|---|
 | Croston | -0.076 | -0.091 | -0.103 | -0.008 | 0.005 |
 | order-cycle model | 0.005 | -0.038 | -0.042 | 0.010 | 0.053 |
-|  | 0.005 | -0.037 | -0.042 | 0.011 | 0.053 |
-| final: LightGBM shape x family cycle level | 0.005 | -0.038 | -0.042 | 0.011 | 0.053 |
-|  | 0.005 | -0.038 | -0.042 | 0.011 | 0.053 |
+| generative model | 0.005 | -0.037 | -0.042 | 0.011 | 0.053 |
+| final ensemble (hybrid + generative) | 0.005 | -0.038 | -0.042 | 0.011 | 0.053 |
+| sprint 2 hybrid: LightGBM shape x family cycle level | 0.005 | -0.038 | -0.042 | 0.011 | 0.053 |
 | hybrid before lifecycle rules | 0.005 | -0.038 | -0.042 | 0.011 | 0.053 |
 | LightGBM L1+tweedie (raw) | -0.064 | -0.118 | -0.059 | 0.088 | 0.084 |
 | LightGBM L1 | -0.081 | -0.129 | -0.082 | 0.054 | 0.070 |

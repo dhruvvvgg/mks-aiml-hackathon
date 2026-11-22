@@ -444,8 +444,8 @@ EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12
   origins' ratio quantiles covered too little in an exploratory run. Aggregate P10 and P90 come from these
   aggregate interval ratios, not from sums of row quantiles; the row sums are stored separately as
   `row_p10_sum` and `row_p90_sum` in `outputs/forecast_hierarchy.parquet` (for the company total they are a floor and a
-  ceiling in each of the 19 months, not a P10 and a P90: for 2026-11 the row sums are 90,979 and 202,906
-  against an aggregate P10 of 129,808 and P90 of 164,815).
+  ceiling in each of the 19 months, not a P10 and a P90: for 2026-11 the row sums are 91,278 and 203,593
+  against an aggregate P10 of 130,239 and P90 of 165,363).
 - New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts; replacement
   successors use the quantiles of the six past replacements instead.
 - Lost accounts: P50 0, P90 = the series' monthly level in the 12 months before it stopped (an

@@ -85,5 +85,31 @@
       "mismatch": 0,
       "unsourced": 0
     }
+  },
+  "data_audit_fix_pass": {
+    "description": "After the data-cleaning audit / council fix pass (D64-D67): every line of every jury-facing doc rechecked against stored outputs by three independent auditors; generated docs re-rendered and diffed (identical).",
+    "passes": [
+      {
+        "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, WALKTHROUGH, CASE_STUDY, PROGRESS",
+        "mismatch": 3,
+        "unsourced": 7
+      },
+      {
+        "scope": "METHODS, DISCOVERY, DECISIONS D01-D67",
+        "mismatch": 4,
+        "unsourced": 4
+      },
+      {
+        "scope": "SPRINT1-4 reports, generated docs",
+        "mismatch": 0,
+        "unsourced": 3,
+        "render_defects": 1
+      }
+    ],
+    "after_fixes": {
+      "mismatch": 0,
+      "unsourced": 0
+    },
+    "note": "Audit-quoted figures that the code did not reproduce are stored in outputs/review/audit_quoted.json and cited as quotes."
   }
 }

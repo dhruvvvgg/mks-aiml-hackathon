@@ -46,7 +46,7 @@ only to +-5 units; where the stockout file lists the month, `Shipped_Units` repl
   2023 +9.0%, 2024 +4.5%, 2025 +3.7%, 2026 +3.7%. The median SKU price change in
   `price_reference.parquet` follows them: +1.8%, +2.3%, +4.9%, +8.9% (against the pre-surcharge
   2022 price), +4.4%, +3.7%, +3.7%.
-- The Jul-Dec 2022 surcharge is exactly x1.0600 on all 547 SKUs that have a second-half 2022 price, and it was not removed in
+- The Jul-Dec 2022 surcharge is exactly x1.0600 on 547 of the 598 SKUs that have a second-half 2022 price (the other 51 kept the 2022 price), and it was not removed in
   January 2023: the 2023 price is about 9% above the pre-surcharge 2022 price, so the surcharge
   was folded into the new list price.
 - Europe Direct OEM Jan-Mar 2022 carries price x0.89 on 498 rows. Business rule 4 says prices

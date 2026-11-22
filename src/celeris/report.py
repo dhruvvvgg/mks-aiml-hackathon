@@ -339,7 +339,8 @@ MODEL_LABELS = {"seasonal_naive_shipped": "seasonal naive on recorded shipments"
                 "hybrid_pre_lifecycle": "hybrid before lifecycle rules", "naive_ma12": "12-month moving average", "naive_ma3": "3-month moving average",
                 "seasonal_naive": "seasonal naive", "croston": "Croston", "sba": "SBA", "tsb": "TSB",
                 "cycle": "order-cycle model", "lgb_l1": "LightGBM L1", "lgb_tweedie": "LightGBM tweedie",
-                "lgb_ens_raw": "LightGBM L1+tweedie (raw)", "hybrid": "final: LightGBM shape x family cycle level"}
+                "lgb_ens_raw": "LightGBM L1+tweedie (raw)", "hybrid_lgb": "sprint 2 hybrid: LightGBM shape x family cycle level",
+                "generative": "generative model", "hybrid": "final ensemble (hybrid + generative)"}
 
 
 def backtest_md() -> str:
