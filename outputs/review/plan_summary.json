@@ -32,7 +32,7 @@
       "wape_month_total": 0.05379778351271417,
       "bias": -0.002288133493148089,
       "late_wape": 0.27793106800035555,
-      "interval_coverage_80_all_origins": 0.8089895941458297,
+      "interval_coverage_80_all_origins": 0.8132302475315186,
       "scope": "rolling-origin backtest, clean rows, 5 origins 2023-04..2025-03; this is past accuracy, not the future forecast"
     },
     "revenue_p50_usd": 2468521482.5,

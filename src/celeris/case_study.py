@@ -856,7 +856,7 @@ def render_walkthrough() -> str:
         s_("")
 
     sec(0, [
-        f"We forecast {fchk['rows']:,} combinations of SKU and region for the next {k['horizon_months']} months, {land['forecast_window'][0]} to {land['forecast_window'][1]}. "
+        f"We forecast {fchk['rows']:,} SKU-region-month rows for the next {k['horizon_months']} months, {land['forecast_window'][0]} to {land['forecast_window'][1]}. "
         f"That is {fchk['units_total_p50']:,.0f} units in the middle case. Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. "
         "The baseline is seasonal naive: repeat the same month from last year.",
         f"First, bias: total forecast minus total actual, as a share of the actual. It is {fin.bias:+.2%} for us and {nai.bias:+.2%} for the baseline. "
@@ -869,8 +869,8 @@ def render_walkthrough() -> str:
         "outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing)")
     sec(1, [
         f"The raw file has {sm['train_raw_rows']:,} rows. After the fixes there are {sm['sales_clean_rows']:,} clean rows, one per date, SKU and region. "
-        f"We fix errors: {neg['repaired_sign_fixed_in_panel']:,} negative units, which were sign errors because the revenue was negative too; "
-        f"{rep['repaired_rows_in_panel']['scale_fixed']:,} units off by a factor of ten or a hundred; {rep['repaired_rows_in_panel']['recovered_from_revenue']:,} missing units "
+        f"We fix errors: {neg['repaired_sign_fixed_in_panel']:,} negative rows, which were sign errors because the revenue was negative too; "
+        f"{rep['repaired_rows_in_panel']['scale_fixed']:,} rows off by a factor of ten or a hundred; {rep['repaired_rows_in_panel']['recovered_from_revenue']:,} rows with missing units "
         f"recovered from revenue and price; and {rs['groups_with_changed_content']:,} restated duplicate groups, where we keep the latest load. "
         "Real events we do not fix. We model them. Each kind of month has its own treatment. "
         f"A month with no order is a true zero, not missing data: there are {t_zero.rows:,.0f} of them. A listed stockout month, {t_list.rows:,.0f} of them, shipped {t_list.units_shipped:,.0f} units "
@@ -1050,7 +1050,7 @@ def render_walkthrough() -> str:
     a_("")
     ai = _pq("aggregate_interval_ratios.parquet")
     a_(f"Coherent: {fchk['coherent']}. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between {ai.coverage_loo.min():.3f} and {ai.coverage_loo.max():.3f}. "
-       f"The row-level P90 sum is a ceiling, not a P90: for revenue it is ${plan['money']['revenue_p90_minus_p50_row_sum_usd']:,.0f} above P50 against ${plan['money']['revenue_p90_minus_p50_hierarchy_total_usd']:,.0f} for the company-level P90. "
+       f"The row-level P90 sum is a ceiling, not a P90: for revenue it is ${plan['money']['revenue_p90_minus_p50_row_sum_usd']:,.0f} above P50 against ${plan['money']['revenue_p90_minus_p50_hierarchy_total_usd']:,.0f} for the company-level P90 (the same gap, P90 minus P50). "
        "*(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*")
     a_("")
     a_("### Expert tier: each item and its evidence")
@@ -1074,12 +1074,12 @@ def render_walkthrough() -> str:
         ("2 Anomalies", "Master data against transactions", "outputs/anomaly_register.parquet (classification error (master data))", f"{int((reg.classification == 'error (master data)').sum())} sale before launch date; {int((reg.type == 'discontinued SKU').sum())} discontinued SKUs"),
         ("3 Features and drivers", "Is the lag structure stable over time?", "outputs/leadlag_table.parquet; outputs/leadlag_long.parquet", f"{int(lt.stable.sum())} of {len(lt)} family-indicator pairs have a stable best lag"),
         ("3 Features and drivers", "The shift to electric vehicles", "outputs/ev_shift.parquet; outputs/ev_switch.json; outputs/review/plan_ev_scenarios.parquet", f"EV units {evs['ev_units_switch_on']:,.0f} (switch on) over the forecast window"),
-        ("4 Forecasting", "New launches with no history (via Replaces_SKU)", "outputs/lifecycle_params.json; outputs/launch_replacement_backtest.parquet; outputs/review/val_launch_headline.parquet", f"{int(ff.new_launch.sum())} launch rows; backtest row WAPE {cold.wape_recomputed:.3f}"),
+        ("4 Forecasting", "New launches with no history (via Replaces_SKU)", "outputs/forecast_full.parquet (series_status); outputs/review/val_launch_headline.parquet", f"{int(ff.new_launch.sum())} new-launch forecast rows; cold-start backtest row WAPE {cold.wape_recomputed:.3f}"),
         ("4 Forecasting", "EOL", "outputs/forecast_full.parquet (series_status)", f"{int(fb.get('EOL', 0))} rows zero after EOL; {int(fb.get('EOL run-down', 0))} rows in run-down"),
         ("4 Forecasting", "Events in the forecast window", "outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet", f"{int(ev.in_forecast_window.sum())} events in the window; {int(ev.changes_forecast.sum())} change the forecast"),
         ("4 Forecasting", "P10/P50/P90 ranges", "outputs/interval_calibration.json; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet", f"coverage {fi.coverage_80:.1%}"),
         ("4 Forecasting", "Forecasts that add up across the hierarchy", "outputs/forecast_checks.json; outputs/forecast_hierarchy.parquet", f"coherent: {fchk['coherent']}"),
-        ("5 Dashboard", "4 more optional views, deployed or polished", "outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md", f"inputs exist for {n_opt} of the {len(opt)} optional views in the problem statement; the app itself is not built yet"),
+        ("5 Dashboard", "4 more optional views, deployed or polished", "outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md", f"input files exist for the {len(opt)} optional views listed here (checked by file); the app itself is not built yet"),
     ]
     a_(_md_table(pd.DataFrame(rows, columns=["workstream", "Expert item (problem statement)", "evidence file", "what it shows"])))
     a_("")

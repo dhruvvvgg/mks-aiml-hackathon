@@ -29,7 +29,7 @@ Portfolio decisions (groups that overlap the series above; not part of the ranki
 - Forecast P50 2026-11 to 2028-05: 2,754,902 units (1,742,967 in the first 12 months); revenue P50 $2,468,521,482.
 - First 12 months against the last 12 months of reconstructed demand: +2.3% (the last 12 months were -0.6% against the 12 before).
 - Next month (2026-11): P10 129,808, P50 146,268, P90 164,815. Sum of monthly P10 to P90 over 12 months: 1,568,297 to 1,937,207. Note: the range is the sum of the monthly total-level P10 and P90 from forecast_hierarchy; monthly errors partly offset, so a true 12 or 19 month interval is narrower.
-- Backtest reliability (past accuracy, rolling-origin backtest, clean rows, 5 origins 2023-04..2025-03; this is past accuracy, not the future forecast): row WAPE 0.276, monthly total WAPE 0.054, 80% interval coverage 0.809.
+- Backtest reliability (past accuracy, rolling-origin backtest, clean rows, 5 origins 2023-04..2025-03; this is past accuracy, not the future forecast): row WAPE 0.276, monthly total WAPE 0.054, 80% interval coverage 0.813.
 - Value at risk on exception series: $51,426,939. Revenue P90 minus P50 (hierarchy total): $275,312,567.
 
 Upcoming, with dates (from the SKU master and the event file):

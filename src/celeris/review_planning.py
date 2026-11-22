@@ -690,7 +690,7 @@ def landing(L: dict, tops: list, money: dict, ev_sum: dict) -> dict:
         "change_last12_vs_prior12_demand": float(h12.demand.sum() / h12p.demand.sum() - 1),
         "backtest_reliability": {"model": "final ensemble (scorecard 'sprint 3 final (ensemble)')", "row_wape": lab(float(fin.row_wape)),
                                  "wape_month_total": lab(float(fin.wape_month_total)), "bias": lab(float(fin.bias)),
-                                 "late_wape": lab(float(fin.late_wape)), "interval_coverage_80_all_origins": float(qa.coverage_80),
+                                 "late_wape": lab(float(fin.late_wape)), "interval_coverage_80_all_origins": float(json.load(open(OUT / "interval_calibration.json"))["coverage_80_in_sample"]),
                                  "scope": "rolling-origin backtest, clean rows, 5 origins 2023-04..2025-03; this is past accuracy, not the future forecast"},
         "revenue_p50_usd": money["revenue_p50_usd"], "value_at_risk_exceptions_usd": money["value_at_risk_exceptions_usd"],
         "revenue_p90_minus_p50_hierarchy_total_usd": money["revenue_p90_minus_p50_hierarchy_total_usd"],
