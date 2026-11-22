@@ -36,7 +36,7 @@ Five rolling origins x 19 months, 270,713 clean series-months (97.3% of all).
 | SKU 19-month total WAPE | 0.138 | 0.138 |
 | Seasonal naive row WAPE | 0.364 | 0.364 |
 | [P10, P90] coverage (target 0.80) | - | 0.808 |
-| Coverage monthly / every 2nd-3rd month / other order patterns | - | 0.80 / 0.84 / 0.81 |
+| Coverage monthly / every 2nd-3rd month / other order patterns | - | 0.80 / 0.85 / 0.81 |
 | Replacement-launch WAPE / bias (six past successors) | 0.558 / +21.3% | 0.522 / +12.0% |
 | All launches (230 cold-start series) WAPE / bias | 0.648 / -7.5% | 0.648 / -7.5% |
 
@@ -66,7 +66,7 @@ From `docs/generated/ABLATION.md`; each step adds one piece to the previous one.
 | 6 + lifecycle rules (lost accounts, EOL run-down) | 0.276 | 0.000 | -0.2% | 0.054 | 0.130 |
 | 7 + interval calibration | 0.276 | 0.000 | -0.2% | 0.054 | 0.130 |
 
-In the current pipeline interval calibration moves [P10, P90] coverage from 0.814 to 0.809
+In the current pipeline interval calibration moves [P10, P90] coverage from 0.814 to 0.813 (with the top-decile multiplier, D62)
 (`outputs/ablation.parquet`); for the sprint 2 hybrid the calibrated coverage is 0.808 (scorecard),
 and its uncalibrated coverage was not stored. Every piece except the
 lifecycle rules earns its place on the backtest. The lifecycle rules change nothing measurable

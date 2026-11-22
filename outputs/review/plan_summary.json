@@ -36,7 +36,7 @@
       "scope": "rolling-origin backtest, clean rows, 5 origins 2023-04..2025-03; this is past accuracy, not the future forecast"
     },
     "revenue_p50_usd": 2468521482.5,
-    "value_at_risk_exceptions_usd": 49233565.09949663,
+    "value_at_risk_exceptions_usd": 51426939.20121923,
     "revenue_p90_minus_p50_hierarchy_total_usd": 275312567.32977843,
     "top_exceptions": [
       {
@@ -419,16 +419,14 @@
       }
     ],
     "p90_cover": {
-      "ev_p90_row_sum": 383313.34017230035,
       "recovery_total": 296156.47923871677,
-      "row_p90_covers_recovery_total": true,
-      "months_recovery_within_row_p90": 19,
+      "flat_total": 275001.7416975008,
       "months": 19,
-      "ev_p90_total_ratio_proxy": 305687.955203896,
-      "proxy_covers_recovery_total": true,
-      "months_recovery_within_proxy_p90": 19,
-      "powertrain_level_in_forecast_hierarchy": false,
-      "proxy_note": "forecast_hierarchy has no powertrain level; the proxy is EV P50 x the total-level aggregate P90 ratio (aggregate_interval_ratios) by horizon bucket, so it is an aggregate-style P90, not a stored one"
+      "ev_p90_aggregate": 317292.31189937814,
+      "aggregate_p90_covers_recovery_total": true,
+      "months_recovery_within_aggregate_p90": 19,
+      "ratio_level": "family",
+      "note": "aggregate EV P90 = EV P50 x the family-level aggregate P90 ratio by horizon bucket (outputs/aggregate_interval_ratios.parquet); forecast_hierarchy has no powertrain level. The ratio comes from the whole backtest; EV bias swung more than average across origins, so this band may be narrow for EV."
     },
     "decline_history": {
       "window_last12": [
@@ -476,14 +474,14 @@
     "results": {
       "ISM_Manufacturing_PMI": {
         "k_fitted_on_early": 0.0,
-        "late_pinball_sum_current": 0.12805825583161545,
-        "late_pinball_sum_widened": 0.12805825583161545,
+        "late_pinball_sum_current": 0.1278814350373435,
+        "late_pinball_sum_widened": 0.1278814350373435,
         "keep": false
       },
       "New_Vehicle_Orders_Index": {
         "k_fitted_on_early": 0.0,
-        "late_pinball_sum_current": 0.12805825583161545,
-        "late_pinball_sum_widened": 0.12805825583161545,
+        "late_pinball_sum_current": 0.1278814350373435,
+        "late_pinball_sum_widened": 0.1278814350373435,
         "keep": false
       }
     },
@@ -649,21 +647,21 @@
   "actions": {
     "series_rows": 56,
     "group_rows": 3,
-    "value_at_risk_exception_headline_usd": 49233565.09949663,
-    "units_at_risk_exception_headline": 49310.106379091434,
+    "value_at_risk_exception_headline_usd": 51426939.20121923,
+    "units_at_risk_exception_headline": 51643.709663088885,
     "by_owner_value_usd": {
-      "demand planner": 11793828.192001838,
+      "demand planner": 13268709.305533186,
       "procurement": 360921.1294505522,
       "product management": 15375849.810745612,
-      "sales": 21702965.967298638
+      "sales": 22421458.95548989
     },
     "by_risk_type_value_usd": {
-      "EV growth regime": 11097982.46474829,
+      "EV growth regime": 12572818.949465543,
       "end of life": 12189908.984078946,
-      "forecast far from recent run-rate": 695845.7272535482,
+      "forecast far from recent run-rate": 695890.3560676422,
       "launch without history": 3185940.8266666667,
       "lost account / reactivation risk": 15608034.314166667,
-      "planned customer shutdown (demand)": 6094931.653131972,
+      "planned customer shutdown (demand)": 6813424.641323221,
       "wide forecast range": 360921.1294505522
     },
     "confidence_counts": {
@@ -679,9 +677,9 @@
   "money": {
     "revenue_p50_usd": 2468521482.5,
     "revenue_p90_minus_p50_hierarchy_total_usd": 275312567.32977843,
-    "revenue_p90_minus_p50_row_sum_usd": 959484618.3468174,
+    "revenue_p90_minus_p50_row_sum_usd": 997866818.4911803,
     "family_revenue_p90_minus_p50_hierarchy_sum_usd": 379482249.4996368,
-    "value_at_risk_exceptions_usd": 49233565.09949663,
+    "value_at_risk_exceptions_usd": 51426939.20121923,
     "cost_view_unit_costs": {
       "P90_r2": 0.5335749239905927,
       "P90_r4": 0.6069264176022351,
@@ -696,8 +694,8 @@
         "shortage": 0.1389933566928827
       },
       "P90": {
-        "holding": 0.45710605506066654,
-        "shortage": 0.03664030344984659
+        "holding": 0.4750700979981155,
+        "shortage": 0.03437550218245764
       }
     },
     "average_price_assumed": 896.0469310705063

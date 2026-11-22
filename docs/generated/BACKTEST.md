@@ -219,11 +219,11 @@ unit repair). Every table below is on the clean subset unless it says otherwise.
 ## Intervals
 
 - Row P10/P90 spread multipliers per cycle group (monthly, every 2nd/3rd month, other): monthly lower 1.02 / upper 0.98, k2_3 lower 1.0 / upper 0.66, other lower 1.02 / upper 2.54
-- Coverage by cycle group (in sample): k2_3 0.843, monthly 0.797, other 0.809
+- Coverage by cycle group (in sample): k2_3 0.853, monthly 0.800, other 0.814
 - Single global pair for comparison: lower 1.0, upper 0.92
 - Raw quantile models: 0.098 of actuals below P10, 0.088 above P90
-- Calibrated, pooled: coverage of [P10, P90] = 0.809 (target 0.80)
-- Pinball loss (normalised): P10 0.0517, P90 0.0787
+- Calibrated, pooled: coverage of [P10, P90] = 0.813 (target 0.80)
+- Pinball loss (normalised): P10 0.0517, P90 0.0784
 
 Leave-one-origin-out (multipliers fitted on the other four origins):
 

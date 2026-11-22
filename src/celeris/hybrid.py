@@ -224,3 +224,39 @@ def ev_plateau_rescale(f: pd.DataFrame, keys_df: pd.DataFrame, growth: float, do
     for c in ["p50", "q10", "q90"]:
         f[c] = f[c] * fac
     return f, True
+
+
+# --------------------------------------------- top-P50-decile interval multipliers (critique item) --
+TOP_Q = 0.9
+TOP_GRID = np.round(np.arange(0.8, 2.01, 0.05), 2)
+
+
+def _pin(y, q, t):
+    d = y - q
+    return float(np.sum(np.maximum(t * d, (t - 1) * d)) / max(np.sum(y), 1e-9))
+
+
+def fit_top_decile(y, p50, lo, hi) -> dict:
+    """Extra spread multipliers for rows whose P50 is in the top decile (P50 >= the 90th percentile of P50
+    on the fitting rows), chosen on a grid to minimise pinball P10 + P90 on those rows. The group
+    calibration left this decile at about 75% coverage."""
+    y, p50, lo, hi = (np.asarray(v, float) for v in (y, p50, lo, hi))
+    thr = float(np.quantile(p50, TOP_Q))
+    m = p50 >= thr
+    best = None
+    for a in TOP_GRID:
+        for b in TOP_GRID:
+            s = _pin(y[m], np.clip(p50[m] - a * (p50[m] - lo[m]), 0, None), 0.1) + _pin(y[m], p50[m] + b * (hi[m] - p50[m]), 0.9)
+            if best is None or s < best[0]:
+                best = (s, float(a), float(b))
+    return {"threshold_p50": thr, "lower_mult": best[1], "upper_mult": best[2]}
+
+
+def apply_top_decile(p50, lo, hi, cal: dict | None):
+    p50, lo, hi = (np.asarray(v, float).copy() for v in (p50, lo, hi))
+    if not cal:
+        return lo, hi
+    m = p50 >= cal["threshold_p50"]
+    lo[m] = np.clip(p50[m] - cal["lower_mult"] * (p50[m] - lo[m]), 0, None)
+    hi[m] = p50[m] + cal["upper_mult"] * (hi[m] - p50[m])
+    return np.minimum(lo, p50), np.maximum(hi, p50)

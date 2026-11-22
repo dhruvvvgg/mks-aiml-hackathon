@@ -667,7 +667,7 @@
       "wape_sku_19m_total": 0.13029753972346136
     }
   },
-  "interval_coverage": 0.8086866903325662,
+  "interval_coverage": 0.8132302475315186,
   "cold_start": {
     "rows": 5622,
     "series": 230,
@@ -710,20 +710,20 @@
   "launch_curve_month6": 0.7872781404430136,
   "exception_headline": {
     "series": 56,
-    "units_at_risk": 49310.106379091434,
-    "units_at_risk_all": 164050.4102682768,
+    "units_at_risk": 51643.709663088885,
+    "units_at_risk_all": 169650.49720494542,
     "by_reason": {
       "EOL run-down": {
         "series": 18,
-        "units_at_risk": 10376.0
+        "units_at_risk": 10442.0
       },
       "EV part: growth regime uncertain": {
         "series": 334,
-        "units_at_risk": 106214.0
+        "units_at_risk": 110233.0
       },
       "forecast far from last 19 months": {
         "series": 10,
-        "units_at_risk": 4084.0
+        "units_at_risk": 4085.0
       },
       "lost account": {
         "series": 16,
@@ -739,7 +739,7 @@
       },
       "planned customer shutdown": {
         "series": 62,
-        "units_at_risk": 24949.0
+        "units_at_risk": 26636.0
       },
       "wide forecast range": {
         "series": 2,
@@ -1230,8 +1230,14 @@
       },
       "EV part: growth regime uncertain": {
         "series": 19,
-        "units_at_risk": 14226.779188128336,
+        "units_at_risk": 15748.938110122439,
         "top": [
+          {
+            "SKU_ID": "BSS-069",
+            "Region": "India",
+            "Customer_Name": "Helios Auto Parts",
+            "units_at_risk": 1491.2270210630545
+          },
           {
             "SKU_ID": "PMP-019",
             "Region": "Europe",
@@ -1239,28 +1245,22 @@
             "units_at_risk": 1299.5729181854915
           },
           {
-            "SKU_ID": "BSS-069",
-            "Region": "India",
-            "Customer_Name": "Helios Auto Parts",
-            "units_at_risk": 1242.689184219213
-          },
-          {
             "SKU_ID": "THM-059",
             "Region": "North America",
             "Customer_Name": "Orion Driveline",
-            "units_at_risk": 849.0255229166878
+            "units_at_risk": 993.007487067785
           }
         ]
       },
       "forecast far from last 19 months": {
         "series": 3,
-        "units_at_risk": 1837.134748611827,
+        "units_at_risk": 1837.2525752247532,
         "top": [
           {
             "SKU_ID": "BSS-012",
             "Region": "North America",
             "Customer_Name": "Helios Auto Parts",
-            "units_at_risk": 799.5
+            "units_at_risk": 799.6178266129261
           },
           {
             "SKU_ID": "BSS-012",
@@ -1350,25 +1350,25 @@
       },
       "planned customer shutdown": {
         "series": 10,
-        "units_at_risk": 7937.583219224717,
+        "units_at_risk": 8920.96103873572,
         "top": [
           {
             "SKU_ID": "PTC-017",
             "Region": "North America",
             "Customer_Name": "Orion Driveline",
-            "units_at_risk": 1134.296517623589
+            "units_at_risk": 1332.021254356635
           },
           {
             "SKU_ID": "BSS-083",
             "Region": "North America",
             "Customer_Name": "Orion Driveline",
-            "units_at_risk": 944.4010259686206
+            "units_at_risk": 1108.5064822771542
           },
           {
             "SKU_ID": "THM-059",
             "Region": "North America",
             "Customer_Name": "Orion Driveline",
-            "units_at_risk": 849.0255229166878
+            "units_at_risk": 993.007487067785
           }
         ]
       },
@@ -1720,9 +1720,9 @@
           "07-12": 0.2787688781473008,
           "13-19": 0.27968707747202276
         },
-        "interval_coverage": 0.8086866903325662
+        "interval_coverage": 0.8132302475315186
       },
-      "insight": "On the clean backtest the final model has row WAPE 27.6% and bias -0.2%. It is most accurate for CSS (26.5%) and least for ELA (29.9%); by region the range is North America 24.7% to Middle East & Africa 35.2%. Treat ELA and Middle East & Africa forecasts as weaker; the P10-P90 range covers 80.9% of actuals."
+      "insight": "On the clean backtest the final model has row WAPE 27.6% and bias -0.2%. It is most accurate for CSS (26.5%) and least for ELA (29.9%); by region the range is North America 24.7% to Middle East & Africa 35.2%. Treat ELA and Middle East & Africa forecasts as weaker; the P10-P90 range covers 81.3% of actuals."
     },
     "macro_lead_lag": {
       "inputs": [

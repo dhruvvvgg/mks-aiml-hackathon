@@ -354,6 +354,23 @@ def run() -> dict:
     cl = pred[pred.clean]
     cal = hybrid.fit_calibration_groups(cl.y, cl.hybrid, cl.q10, cl.q90, cl.cyc_k)
     pred["p10"], pred["p90"] = hybrid.apply_calibration_groups(pred.hybrid, pred.q10, pred.q90, pred.cyc_k, cal)
+    # top-P50-decile multipliers: leave-one-origin-out check, then fitted on all clean rows
+    top_rows = []
+    for org in ORIGINS:
+        tr, te = pred[(pred.origin != org) & pred.clean], pred[(pred.origin == org) & pred.clean]
+        tc = hybrid.fit_top_decile(tr.y, tr.hybrid, tr.p10, tr.p90)
+        lo, hi = hybrid.apply_top_decile(te.hybrid, te.p10, te.p90, tc)
+        m = te.hybrid.to_numpy() >= tc["threshold_p50"]
+        for ver, L, H in [("before", te.p10.to_numpy(), te.p90.to_numpy()), ("after", lo, hi)]:
+            for sub, mm in [("all", np.ones(len(te), bool)), ("top decile", m)]:
+                yy = te.y.to_numpy()[mm]
+                top_rows.append({"origin": org, "version": ver, "subset": sub, **{k: tc[k] for k in tc},
+                                 "coverage_80": float(np.mean((yy >= L[mm]) & (yy <= H[mm]))),
+                                 "width_rel": float((H[mm] - L[mm]).sum() / max(yy.sum(), 1e-9)),
+                                 "pinball_p10": hybrid._pin(yy, L[mm], 0.1), "pinball_p90": hybrid._pin(yy, H[mm], 0.9)})
+    pd.DataFrame(top_rows).to_parquet(OUT / "interval_top_decile.parquet", index=False)
+    cal["top_decile"] = hybrid.fit_top_decile(cl.y, cl.hybrid, pred.loc[cl.index, "p10"], pred.loc[cl.index, "p90"])
+    pred["p10"], pred["p90"] = hybrid.apply_top_decile(pred.hybrid, pred.p10, pred.p90, cal["top_decile"])
     # sprint 2 quantiles (LightGBM hybrid alone), calibrated the same way, for the scorecard
     cal_lgb = hybrid.fit_calibration_groups(cl.y, cl.hybrid_lgb, cl.q10_lgb, cl.q90_lgb, cl.cyc_k)
     pred["p10_lgb"], pred["p90_lgb"] = hybrid.apply_calibration_groups(pred.hybrid_lgb, pred.q10_lgb, pred.q90_lgb,

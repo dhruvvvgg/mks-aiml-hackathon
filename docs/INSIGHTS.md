@@ -31,7 +31,7 @@ Portfolio decisions overlap the rows above and are not part of the ranking (do n
 | All lost or dormant accounts (16 series) | reactivation risk (P90 units, P50 = 0) | 19,361 | 16,388,515 | sales | low |
 | All new launches (10 series) | launch without history (P90 minus P50) | 2,898 | 4,726,281 | product management | low |
 
-The action table has 56 series rows with $49,233,565 of value at risk. By owner: demand planner $11,793,828, procurement $360,921, product management $15,375,850, sales $21,702,966. Confidence: medium 53 series, low 3 (`plan_actions.parquet`; `docs/generated/PLANNING.md` section 5.1 lists the first 20).
+The action table has 56 series rows with $51,426,939 of value at risk (after the top-decile multiplier, D62). By owner: demand planner $13,268,709, procurement $360,921, product management $15,375,850, sales $22,421,459. Confidence: medium 53 series, low 3 (`plan_actions.parquet`; `docs/generated/PLANNING.md` section 5.1 lists the first 20).
 
 ## Planner findings
 
@@ -46,7 +46,7 @@ The action table has 56 series rows with $49,233,565 of value at risk. By owner:
 | Flat (the base) | 275,002 | 0 | 10.0% |
 | Recovery (6-month rate) | 296,156 | +21,155 | 10.7% |
 
-  The EV row P90 sum, 383,313 units, is above the recovery total in all 19 months (a ceiling, because row P90s do not add); an aggregate-style P90 proxy of 305,688 also covers it. The units behind the decline scenario are led by THM-011 (-1,204 against base), ELA-017 (-960) and BSS-071 (-660).
+  The aggregate EV P90, 317,292 units (EV P50 times the family-level aggregate P90 ratio, D63), is above the recovery total in all 19 months. Summed row P90s are not used for this check because row quantiles do not add. The ratio comes from the whole backtest and EV bias swung more than average across origins, so the band may be narrow for EV. The units behind the decline scenario are led by THM-011 (-1,204 against base), ELA-017 (-960) and BSS-071 (-660).
 - Confidence: medium. EV is where the model is least certain: backtest WAPE 0.340 and bias +3.1% for EV parts (seasonal naive on EV parts: 0.4448), and the EV error changed sign over time (under-forecast by 15-17% in 2023 while EV was growing, over-forecast by 15-32% at the 2024-10 and 2025-03 origins once it flattened). No backtest window contained an EV plateau, so the hold is a judgement.
 - Action: plan on the base, keep the decline and recovery totals open as the working range for EV capacity, and review EV order intake monthly. If EV same-store growth stays above +10% for the next 6 months, switch the hold off. Capacity for ICE-only parts should be planned down: ICE-only SKUs fell 6.2% a year (24.1% of demand in 2019, 13.0% now).
 - Owner: demand planner.
@@ -79,7 +79,7 @@ The action table has 56 series rows with $49,233,565 of value at risk. By owner:
 ### 5. Orion Driveline's North American shutdown in July and August 2027 is a customer-side demand drop of uncertain depth
 
 - What happened: the events file lists a planned retooling shutdown at Orion's North American plants (EV-062). Orion is the customer, so its orders fall; this is a demand effect, not a supply constraint at Celeris. Orion's normal July dip is the same as every other North American customer's, so nothing in its history shows a shutdown yet. The only single-customer analogue is the 2023 Nexon strike in Europe (0.22 of normal).
-- Size: 62 Orion North American series. For July plus August 2027 the base P50 is 2,795 units, 0.471 of normal. The what-if range (`outputs/review/plan_orion_whatif.parquet`): no effect 5,930 units (+3,136 against base), three quarters of normal 4,448, base 2,795, the Nexon analogue 1,317 (-1,478), no orders 0. The stored P10 and P90 for the two months together are 837 and 7,982.
+- Size: 62 Orion North American series. For July plus August 2027 the base P50 is 2,795 units, 0.471 of normal. The what-if range (`outputs/review/plan_orion_whatif.parquet`): no effect 5,930 units (+3,136 against base), three quarters of normal 4,448, base 2,795, the Nexon analogue 1,317 (-1,478), no orders 0. The stored P10 and P90 for the two months together are 826 and 8,151.
 - Confidence: low. One historical analogue, and a planned retooling is a different event from a strike.
 - Action: ask Orion's buyers for the dates and depth of the shutdown, then set the depth in the what-if; until then plan capacity and inbound material between the analogue and no-effect cases.
 - Owner: sales.
@@ -138,9 +138,9 @@ P90 demand exposure is the high-case demand by family, region and month: where d
 
 A real plan needs: on-hand and in-transit inventory by SKU and site; supplier lead times by SKU; minimum order quantities and pack sizes; open purchase orders and customer orders; a safety-stock or service-level policy by family; and the unit holding and shortage cost (only the 2:4:9 ratios are assumed here, not read from data).
 
-What the data can say about the choice of P50 against P90 (`outputs/review/plan_money.parquet`, backtest, clean rows, per actual unit): planning on P50 left 0.137 units over and 0.139 under; planning on P90 left 0.457 over and 0.037 under. With shortage costing r times holding, the cost is lower on P50 at r = 2 (0.415 against 0.534) and lower on P90 at r = 4 (0.693 against 0.607) and r = 9 (1.388 against 0.790); the break-even from these ratios is about r = 3.1. So buying to P90 only pays off if a shortage costs more than about three times holding a unit. The cost units have no currency in the data.
+What the data can say about the choice of P50 against P90 (`outputs/review/plan_money.parquet`, backtest, clean rows, per actual unit): planning on P50 left 0.137 units over and 0.139 under; planning on P90 (after the top-decile multiplier, D62) left 0.475 over and 0.034 under. With shortage costing r times holding, the cost is lower on P50 at r = 2 (0.415 against 0.544) and lower on P90 at r = 4 (0.693 against 0.613) and r = 9 (1.388 against 0.784), from `outputs/scorecard.parquet`; the break-even from the over and under ratios is about r = 3.2. So buying to P90 only pays off if a shortage costs more than about three times holding a unit. The cost units have no currency in the data.
 
-Revenue P90 minus P50 for the whole forecast is $275,312,567 (months summed, which overstates a 19-month range); on the 56 exception series it is $49,233,565 of value at risk. Hierarchy P90 minus P50 by family, months summed (units): BSS 80,422, CSS 64,143, ELA 42,230, HYD 51,059, PMP 65,645, PTC 56,479, THM 63,670 (`plan_insights_detail.parquet`).
+Revenue P90 minus P50 for the whole forecast is $275,312,567 (months summed, which overstates a 19-month range); on the 56 exception series it is $51,426,939 of value at risk. Hierarchy P90 minus P50 by family, months summed (units): BSS 80,422, CSS 64,143, ELA 42,230, HYD 51,059, PMP 65,645, PTC 56,479, THM 63,670 (`plan_insights_detail.parquet`).
 
 ## How far to trust the forecast
 
@@ -149,7 +149,7 @@ Revenue P90 minus P50 for the whole forecast is $275,312,567 (months summed, whi
 - It beats seasonal naive in every volume class and history length. It is worse than seasonal naive for 11.6% of series-origins (`outputs/review/val_series_vs_snaive.parquet`). Largest volume class A (76.9% of units): WAPE 0.2622 against 0.3429; smallest class C (7.1%): 0.3695 against 0.5194.
 - Monthly company totals are within 5.3% on average (WAPE), family-region-month totals within 8.5%, and each SKU-region's 19-month total within 13.0% (`outputs/insights.json`, `backtest_pooled`). These numbers count only months whose actuals came straight from the raw data (97.3% of rows).
 - Best regions: North America (0.247), Europe (0.249), Asia Pacific (0.261). Weakest: MEA (0.352), Latin America (0.303), EV parts (0.340), new launches.
-- The 80% ranges contain 80.9% of actual outcomes in the backtest, and between 80% and 82% in every backtest window. Their width is 0.82 of actual units against 1.48 for a naive range from seasonal naive, but they are too narrow for the largest rows: the top decile by P50 covers 75.3% (`docs/METHODS.md` section 6e). Treat the P90 of a large SKU-region-month as a likely ceiling, not a safe one.
+- The 80% ranges contain 81.3% of actual outcomes in the backtest, and between 80% and 82% in every backtest window. Their width is 0.84 of actual units against 1.48 for a naive range from seasonal naive. They were too narrow for the largest rows (the top decile by P50 covered 75.3%); the top-decile multiplier (D62) lifts that to 79.9% in sample and 78.8% leave-one-origin-out (`docs/METHODS.md` section 6e). Treat the P90 of a large SKU-region-month as a likely ceiling, not a safe one.
 
 ## Series that need a human
 

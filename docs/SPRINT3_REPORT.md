@@ -15,14 +15,16 @@ outputs (`outputs/scorecard.parquet` -> `docs/generated/SCORECARD.md`, `docs/gen
 | Order-timing balanced accuracy | 0.961 | 0.912 |
 | Monthly WAPE: company / family / region / channel / customer | 0.054 / 0.077 / 0.062 / 0.061 / 0.063 | 0.054 / 0.076 / 0.061 / 0.059 / 0.062 |
 | SKU 19-month total WAPE | 0.138 | 0.130 |
-| Pinball P10 / P50 / P90 | 0.0531 / 0.1410 / 0.0816 | 0.0517 / 0.1378 / 0.0787 |
-| [P10, P90] coverage (target 0.80) | 0.808 | 0.809 |
+| Pinball P10 / P50 / P90 | 0.0531 / 0.1410 / 0.0816 | 0.0517 / 0.1378 / 0.0784 |
+| [P10, P90] coverage (target 0.80) | 0.808 | 0.813 |
 | Per-origin WAPE spread (max - min) | 0.024 | 0.016 |
 | Late windows (2024-10, 2025-03) WAPE / bias | 0.287 / +3.2% | 0.278 / +3.2% |
 | EV bias, all / late windows | +9.4% / +31.9% | +3.1% / +23.3% |
 | MEA WAPE / lumpy-erratic WAPE | 0.365 / 0.379 | 0.352 / 0.367 |
 | Procurement cost, plan on P50, shortage 4x holding | 0.708 | 0.693 |
-| Procurement cost, plan on P90, shortage 4x / 9x holding | 0.621 / 0.816 | 0.604 / 0.787 |
+| Procurement cost, plan on P90, shortage 4x / 9x holding | 0.621 / 0.816 | 0.613 / 0.784 |
+
+The sprint 3 interval figures (pinball P90, coverage, P90 cost) are after the top-decile multiplier (D62), added later in the fix pass: before it they were 0.0787, 0.809, and 0.604 / 0.787 (D62 records the 0.530 / 0.604 / 0.787 costs at 2x / 4x / 9x). Point accuracy is unchanged.
 
 Row WAPE improves at every origin: 2023-04 0.286 -> 0.283, 2023-10 0.280 -> 0.274, 2024-04
 0.269 -> 0.266, 2024-10 0.282 -> 0.274, 2025-03 0.293 -> 0.282.
@@ -115,7 +117,7 @@ powertrain and total level. The best method on early windows lost on later ones 
 | + generative model, equal-weight ensemble | 0.276 | 0.130 | 0.054 |
 | + lifecycle rules | 0.276 | 0.130 | 0.054 |
 
-Interval calibration brings coverage from 0.814 to 0.809 (target 0.80).
+Interval calibration brings coverage from 0.814 to 0.813 (target 0.80; after the top-decile multiplier, D62).
 
 ## 6. Remaining risks
 

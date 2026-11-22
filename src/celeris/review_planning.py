@@ -117,23 +117,23 @@ def ev_scenarios(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         d["scenario_units"] = d.base_units + d.diff_vs_base
         drivers.append(d)
 
-    # P90 cover of the recovery case: row P90 sum, and a total-level aggregate-ratio proxy (no powertrain level in forecast_hierarchy)
+    # P90 cover of the recovery case: aggregate EV P90 = EV P50 x the aggregate interval ratio (family level, the
+    # aggregate closest in size to all EV parts), never a sum of row P90s (row quantiles do not add)
     ratios = pd.read_parquet(OUT / "aggregate_interval_ratios.parquet")
-    r90 = ratios[ratios.level == "total"].set_index("h_bucket").ratio_q90
+    r90 = ratios[ratios.level == "family"].set_index("h_bucket").ratio_q90
     from .backtest import h_bucket
     bucket = pd.Series(h_bucket(np.arange(1, 20)), index=np.arange(1, 20))
-    m = e.groupby("h").agg(p50=("p50_flat", "sum"), recovery=("p50_recovery", "sum"), decline=("p50_decline", "sum"),
-                           p90_row=("p90", "sum"))
-    m["p90_proxy"] = m.p50 * bucket.map(r90).reindex(m.index).to_numpy()
-    cover = {"ev_p90_row_sum": float(e.p90.sum()), "recovery_total": tot["recovery"],
-             "row_p90_covers_recovery_total": bool(e.p90.sum() >= tot["recovery"]),
-             "months_recovery_within_row_p90": int((m.recovery <= m.p90_row).sum()), "months": int(len(m)),
-             "ev_p90_total_ratio_proxy": float(m.p90_proxy.sum()),
-             "proxy_covers_recovery_total": bool(m.p90_proxy.sum() >= tot["recovery"]),
-             "months_recovery_within_proxy_p90": int((m.recovery <= m.p90_proxy).sum()),
-             "powertrain_level_in_forecast_hierarchy": bool((L["hier"].level == "powertrain").any()),
-             "proxy_note": "forecast_hierarchy has no powertrain level; the proxy is EV P50 x the total-level aggregate P90 ratio "
-                           "(aggregate_interval_ratios) by horizon bucket, so it is an aggregate-style P90, not a stored one"}
+    m = e.groupby("h").agg(p50=("p50_flat", "sum"), recovery=("p50_recovery", "sum"), decline=("p50_decline", "sum"))
+    m["p90_agg"] = m.p50 * bucket.map(r90).reindex(m.index).to_numpy()
+    cover = {"recovery_total": tot["recovery"], "flat_total": tot["flat"], "months": int(len(m)),
+             "ev_p90_aggregate": float(m.p90_agg.sum()),
+             "aggregate_p90_covers_recovery_total": bool(m.p90_agg.sum() >= tot["recovery"]),
+             "months_recovery_within_aggregate_p90": int((m.recovery <= m.p90_agg).sum()),
+             "ratio_level": "family",
+             "note": ("aggregate EV P90 = EV P50 x the family-level aggregate P90 ratio by horizon bucket "
+                      "(outputs/aggregate_interval_ratios.parquet); forecast_hierarchy has no powertrain level. "
+                      "The ratio comes from the whole backtest; EV bias swung more than average across origins, "
+                      "so this band may be narrow for EV.")}
 
     # was the 12-month fall customer-specific or SKU-concentrated (demand_panel, EV parts)
     ep = panel[panel.Powertrain_Application == "EV"]
@@ -852,11 +852,9 @@ def render() -> str:
         w(f"Top 10 SKUs driving the {k} difference from base:\n")
         w(_md(pd.DataFrame(ev[f"top10_{k}"]).rename(columns={"key": "SKU", "diff_vs_base": "units vs base"})))
     c = ev["p90_cover"]
-    w(f"\n**Does EV P90 cover the recovery case?** Row P90 sum for EV parts {c['ev_p90_row_sum']:,.0f} against recovery {c['recovery_total']:,.0f}: "
-      f"{'yes' if c['row_p90_covers_recovery_total'] else 'no'} ({c['months_recovery_within_row_p90']} of {c['months']} months). "
-      f"The row sum is a ceiling because row P90s do not add. {c['proxy_note']}: {c['ev_p90_total_ratio_proxy']:,.0f}, "
-      f"{'covers' if c['proxy_covers_recovery_total'] else 'does not cover'} the recovery total ({c['months_recovery_within_proxy_p90']} of {c['months']} months). "
-      f"forecast_hierarchy has a powertrain level: {c['powertrain_level_in_forecast_hierarchy']}.\n")
+    w(f"\n**Does EV P90 cover the recovery case?** Aggregate EV P90 {c['ev_p90_aggregate']:,.0f} against recovery "
+      f"{c['recovery_total']:,.0f}: {'covers' if c['aggregate_p90_covers_recovery_total'] else 'does not cover'} the total, "
+      f"and covers the recovery path in {c['months_recovery_within_aggregate_p90']} of {c['months']} months. {c['note']}\n")
     dh = ev["decline_history"]
     sk, cu = dh["by_sku_all_ev"], dh["by_customer"]
     w(f"**Is the 12-month EV decline customer-specific or SKU-concentrated?** {dh['verdict']}. "

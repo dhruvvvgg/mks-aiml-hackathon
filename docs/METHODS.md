@@ -185,7 +185,7 @@ naive on shipments 0.373 -> stockout correction 0.364 -> order-cycle model 0.334
 without event features 0.290 -> with event features 0.288 -> hybrid rescaling 0.282 (month-total
 WAPE 0.087 -> 0.054) -> generative model, equal-weight ensemble 0.276 -> lifecycle rules 0.276 (no
 measurable change: the backtest windows contain almost no lost-account or run-down rows) ->
-interval calibration (coverage 0.814 -> 0.809).
+interval calibration, including the top-decile multiplier of D62 (coverage 0.814 -> 0.813).
 
 What the measures reward:
 
@@ -222,7 +222,7 @@ indicators moved with demand in the past, not that they cause it. We also tested
 could widen the intervals: the P10 and P90 half-widths were multiplied by a factor that grows with the
 3-month change in the PMI or in the New Vehicle Orders Index, fitted on the three early origins and
 scored on the two late ones. The fitted strength was zero for both indicators and the late pinball
-loss (the quantile penalty, lower is better) did not change (0.1281 to 0.1281), so the test was
+loss (the quantile penalty, lower is better) did not change (0.1279 to 0.1279), so the test was
 rejected: macro enters neither the P50 nor the intervals (`outputs/review/plan_macro_interval_test.parquet`;
 five origins in all, so this is thin evidence either way).
 
@@ -373,7 +373,7 @@ Selection against confirmation (3.1). Each replayable choice was re-picked using
 | Choice | Re-picked on early origins | In use | Result on late origins |
 |---|---|---|---|
 | Weight on the generative model | 0.4 | 0.5 | WAPE 0.2791 against 0.2779 (in use is better) |
-| Interval multipliers | fitted on early origins | fitted on all five | coverage 80.4% against 80.2%; pinball P10 0.0523 against 0.0521; P90 0.0760 against 0.0760 |
+| Interval multipliers | fitted on early origins | fitted on all five | coverage 80.4% against 80.7%; pinball P10 0.0523 against 0.0521; P90 0.0760 against 0.0758 |
 | Generative parameters | the best early row of the grid is the stored setting (damping 0.5, window 24, closure 0.6 / 2; early WAPE 0.2816) | same | not applicable; sensitivity in section 6d |
 | Level method for family totals | average of cycle level and seasonal naive (seasonal naive for the powertrain level) | cycle level | mixed, see below |
 
@@ -401,10 +401,10 @@ Interval width and calibration (3.7). Coverage alone can look good with a very w
 
 | Interval | Median width (P90 - P10) / P50 | Width relative to actual units | Coverage | Pinball P10 | Pinball P90 |
 |---|---|---|---|---|---|
-| Final (calibrated) | 0.87 | 0.82 | 80.9% | 0.0517 | 0.0787 |
+| Final (calibrated, after the top-decile multiplier, D62) | 0.88 | 0.84 | 81.3% | 0.0517 | 0.0784 |
 | Naive | 1.54 | 1.48 | 82.5% | 0.0622 | 0.1381 |
 
-The final range is about 45% narrower than the naive one (0.82 against 1.48 relative to actual units) and has lower pinball loss at both ends, with coverage near the 80% target. (The mean relative width, 43.8, is distorted by rows with a tiny P50 and is not used.) Coverage by decile of the final P50 (`outputs/review/val_calibration.parquet`): deciles D3 to D9 cover 77.9% to 79.4%, and the top decile (D10, P50 from 94.1 to 642.8 units) covers 75.3%, with 11.0% of actuals below P10 and 13.7% above P90. The ranges for the largest rows are too narrow, so P90 for the biggest SKU-region-months is not a safe ceiling. The lowest decile (P50 near zero) covers 96.9%, too wide.
+The final range is about 43% narrower than the naive one (0.84 against 1.48 relative to actual units) and has lower pinball loss at both ends, with coverage near the 80% target. (The mean relative width, 43.9, is distorted by rows with a tiny P50 and is not used.) Coverage by decile of the final P50 (`outputs/review/val_calibration.parquet`): deciles D3 to D9 cover 77.9% to 79.4%, and the top decile (D10, P50 from 94.1 to 642.8 units) covers 79.9% after the top-decile multiplier (D62), with 9.6% of actuals below P10 and 10.5% above P90. Before the multiplier it covered 75.3%, with 11.0% below P10 and 13.7% above P90 (`outputs/interval_top_decile.parquet`). The multiplier was chosen leave-one-origin-out, which gives 78.8% on held-out origins; the 79.9% is in sample. The largest rows are still a little under target, so P90 for the biggest SKU-region-months is not a safe ceiling. The lowest decile (P50 near zero) covers 96.9%, too wide.
 
 Pointer: all segment cuts for the final model (family, region, channel, powertrain, customer, horizon, intermittency, order cycle) and the width tables by segment are in `docs/generated/VALIDATION.md` sections 3.6 and 3.7.
 
@@ -426,11 +426,11 @@ EV is a scenario, not a fact: the flat level is our base because the 12-month ev
 - Row level: LightGBM quantile models at 0.10 and 0.90, rescaled by the same family anchor, then
   the lower and upper spreads multiplied by factors fitted on the clean backtest, separately for
   three order-pattern groups (monthly; every 2nd or 3rd month; other), aiming at 10% of
-  actuals below P10 and 10% above P90 in each group. Calibrated coverage: 0.809 pooled;
+  actuals below P10 and 10% above P90 in each group. Calibrated coverage: 0.813 pooled (after the top-decile multiplier, D62);
   leave-one-origin-out 0.80-0.82 by origin; by family, region and horizon bucket 0.79-0.83 (from `outputs/backtest_predictions.parquet`). The
-  bimonthly / quarterly group stays at about 0.84 (only 6% below P10) because off-slot zero months
+  bimonthly / quarterly group stays at about 0.85 (only 6% below P10) because off-slot zero months
   sit inside every interval (`outputs/interval_calibration.json`). Width against a naive interval, and
-  the under-coverage of the largest rows (top decile 75.3%), are in section 6e.
+  the under-coverage of the largest rows (top decile 75.3% before, 79.9% after the top-decile multiplier, D62), are in section 6e. The multiplier (lower spread x1.05, upper spread x1.2 for rows with P50 at or above 94.1, the 90th percentile of backtest P50) is stored in `outputs/interval_calibration.json` (`top_decile`).
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate
   intervals are P50_aggregate x exp(+-1.2816 sigma), with sigma^2 = window level variance + month
   noise. The level part is the robust spread of log(actual / forecast) of 19-month totals over
@@ -440,7 +440,7 @@ EV is a scenario, not a fact: the flat level is our base because the 12-month ev
   origins' ratio quantiles covered too little in an exploratory run. Aggregate P10 and P90 come from these
   aggregate interval ratios, not from sums of row quantiles; the row sums are stored separately as
   `row_p10_sum` and `row_p90_sum` in `outputs/forecast_hierarchy.parquet` (for the company total they are a floor and a
-  ceiling in each of the 19 months, not a P10 and a P90: for 2026-11 the row sums are 91,792 and 200,282
+  ceiling in each of the 19 months, not a P10 and a P90: for 2026-11 the row sums are 90,979 and 202,906
   against an aggregate P10 of 129,808 and P90 of 164,815).
 - New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts; replacement
   successors use the quantiles of the six past replacements instead.
@@ -518,7 +518,7 @@ should be read on active rows. A series can carry more than one status over the 
   evidence for each choice is retrospective, and the level-method choice is mixed on the late origins.
 - On the two late origins the final model's bias is +3.2% (+1.1% at 2024-10, +5.3% at 2025-03,
   `outputs/scorecard.parquet`), against -0.2% over all five.
-- The 80% ranges of the largest rows are too narrow (top P50 decile covers 75.3%).
+- The 80% ranges of the largest rows were too narrow (top P50 decile covered 75.3%); after the top-decile multiplier (D62) it covers 79.9% in sample and 78.8% leave-one-origin-out, still a little under 80%.
 - The stockout estimator and anomaly rules were designed once on all history (section 3).
 - Five origins give a good view of row-level error but a thin one of level error; the level part of
   the aggregate intervals therefore uses the 52 monthly origins since 2022-06 instead.

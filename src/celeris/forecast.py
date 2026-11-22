@@ -103,6 +103,7 @@ def run() -> dict:
     ev_off_ratio = np.where(comb.p50.to_numpy() > 0, p50_pre_switch / np.where(comb.p50.to_numpy() > 0,
                                                                                comb.p50.to_numpy(), 1.0), 1.0)
     comb["p10"], comb["p90"] = hybrid.apply_calibration_groups(comb.p50, comb.q10, comb.q90, fr.cyc_k.to_numpy(), calib)
+    comb["p10"], comb["p90"] = hybrid.apply_top_decile(comb.p50, comb.p10, comb.p90, calib.get("top_decile"))
     comb.loc[dorm, ["p10", "p90"]] = 0.0
     k = D.keys
     out = pd.DataFrame({"sid": fr.sid.to_numpy(), "h": fr.h.to_numpy(),

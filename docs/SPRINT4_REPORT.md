@@ -62,6 +62,7 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 | (b) sprint 2 LightGBM hybrid quantiles | 0.0532 | 0.0819 | 0.806 | 0.542 / 0.621 / 0.819 |
 | (c) blend recalibrated by cycle group x horizon | 0.0519 | 0.0796 | 0.808 | 0.534 / 0.609 / 0.796 |
 
+- This table scores the sources before the top-decile multiplier (D62). The final model after D62 has pinball P10 0.0517, P90 0.0784, coverage 0.813 and P90 cost 0.544 / 0.613 / 0.784 at 2x / 4x / 9x (`outputs/scorecard.parquet`).
 - The blended quantiles stay the procurement source; P10 <= P50 <= P90 and aggregate ranges still
   come from `forecast_hierarchy`.
 - Correction: sprint 3 reported that P90 planning got costlier at 9x. The sprint 2 column had been

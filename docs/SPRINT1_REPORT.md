@@ -45,7 +45,7 @@ is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
 - Against seasonal naive (the best simple baseline) the final model is 8.2 WAPE points better per
   row and better in every family, region, channel, customer, powertrain, intermittency class,
   cycle type and horizon in the segment tables.
-- Intervals: calibrated row P10-P90 coverage 0.809 in the current pipeline (leave-one-origin-out 0.80-0.82
+- Intervals: calibrated row P10-P90 coverage 0.813 in the current pipeline (after the top-decile multiplier, D62) (leave-one-origin-out 0.80-0.82
   by origin). Aggregate intervals cover 0.81-0.85 leave-one-origin-out at every level.
 - Hierarchy: bottom-up, coherent by construction; checked to zero difference at every level.
 
