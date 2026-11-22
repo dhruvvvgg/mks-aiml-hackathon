@@ -1,0 +1,868 @@
+{
+  "landing": {
+    "forecast_window": [
+      "2026-11",
+      "2028-05"
+    ],
+    "forecast_p50_19m_units": 2754902.0,
+    "forecast_p50_first12m_units": 1742967.0,
+    "range_first12m_sum_of_monthly_p10_p90": [
+      1568297.2096148552,
+      1937207.3487471382
+    ],
+    "range_19m_sum_of_monthly_p10_p90": [
+      2478449.566216789,
+      3062307.3793048393
+    ],
+    "range_note": "the range is the sum of the monthly total-level P10 and P90 from forecast_hierarchy; monthly errors partly offset, so a true 12 or 19 month interval is narrower",
+    "next_month": {
+      "Date": "2026-11",
+      "p10": 129807.88827032066,
+      "p50": 146268.0,
+      "p90": 164815.3136845352
+    },
+    "history_last12_demand_units": 1704081.0,
+    "history_last12_shipments_units": 1700170.0,
+    "history_prior12_demand_units": 1714453.0,
+    "change_vs_last12_demand": 0.022819337813167362,
+    "change_last12_vs_prior12_demand": -0.006049742979247652,
+    "backtest_reliability": {
+      "model": "final ensemble (scorecard 'sprint 3 final (ensemble)')",
+      "row_wape": 0.27569857989261726,
+      "wape_month_total": 0.05379778351271417,
+      "bias": -0.002288133493148089,
+      "late_wape": 0.27793106800035555,
+      "interval_coverage_80_all_origins": 0.8089895941458297,
+      "scope": "rolling-origin backtest, clean rows, 5 origins 2023-04..2025-03; this is past accuracy, not the future forecast"
+    },
+    "revenue_p50_usd": 2468521482.5,
+    "value_at_risk_exceptions_usd": 49233565.09949663,
+    "revenue_p90_minus_p50_hierarchy_total_usd": 275312567.32977843,
+    "top_exceptions": [
+      {
+        "rank": 1,
+        "series": "PTC-005 | North America",
+        "row_type": "series",
+        "risk_type": "end of life",
+        "units_at_risk": 1235.3333333333333,
+        "value_at_risk_usd": 3095175.779649122,
+        "suggested_action": "Confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together",
+        "owner": "product management",
+        "confidence": "medium"
+      },
+      {
+        "rank": 2,
+        "series": "PTC-005 | India",
+        "row_type": "series",
+        "risk_type": "end of life",
+        "units_at_risk": 1018.0833333333333,
+        "value_at_risk_usd": 2550847.443333333,
+        "suggested_action": "Confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together",
+        "owner": "product management",
+        "confidence": "medium"
+      },
+      {
+        "rank": 3,
+        "series": "PMP-019 | Europe",
+        "row_type": "series",
+        "risk_type": "EV growth regime",
+        "units_at_risk": 1299.5729181854915,
+        "value_at_risk_usd": 2100564.686309119,
+        "suggested_action": "Plan on the base; keep the decline and recovery EV scenarios open; review EV order intake monthly; also: Plan on a monthly average rather than on predicted order months; agree buffer timing; Agree staged cover with procurement: plan to P50, hold the P90 gap as flexible capacity",
+        "owner": "demand planner",
+        "confidence": "medium"
+      },
+      {
+        "rank": 4,
+        "series": "PTC-002 | North America",
+        "row_type": "series",
+        "risk_type": "lost account / reactivation risk",
+        "units_at_risk": 2104.25,
+        "value_at_risk_usd": 2056190.0374999999,
+        "suggested_action": "Confirm with the customer whether the account is lost; keep P50 at zero and do not buy cover for the P90 case unless sales confirms a restart; also: Plan on a monthly average rather than on predicted order months; agree buffer timing",
+        "owner": "sales",
+        "confidence": "medium"
+      },
+      {
+        "rank": 5,
+        "series": "PTC-003 | Europe",
+        "row_type": "series",
+        "risk_type": "lost account / reactivation risk",
+        "units_at_risk": 2170.75,
+        "value_at_risk_usd": 1965298.7950000002,
+        "suggested_action": "Confirm with the customer whether the account is lost; keep P50 at zero and do not buy cover for the P90 case unless sales confirms a restart",
+        "owner": "sales",
+        "confidence": "medium"
+      }
+    ],
+    "upcoming": {
+      "launches": [
+        {
+          "SKU_ID": "PTC-029",
+          "Launch_Date": "2027-03",
+          "Replaces_SKU": "PTC-005",
+          "Lifecycle_Status": "Planned Launch"
+        },
+        {
+          "SKU_ID": "PMP-020",
+          "Launch_Date": "2027-06",
+          "Replaces_SKU": "PMP-003",
+          "Lifecycle_Status": "Planned Launch"
+        },
+        {
+          "SKU_ID": "THM-012",
+          "Launch_Date": "2027-10",
+          "Replaces_SKU": "THM-001",
+          "Lifecycle_Status": "Planned Launch"
+        }
+      ],
+      "eols": [
+        {
+          "SKU_ID": "PTC-005",
+          "EOL_Date": "2027-05",
+          "Lifecycle_Status": "EOL Announced"
+        },
+        {
+          "SKU_ID": "PMP-003",
+          "EOL_Date": "2027-08",
+          "Lifecycle_Status": "EOL Announced"
+        },
+        {
+          "SKU_ID": "THM-001",
+          "EOL_Date": "2027-12",
+          "Lifecycle_Status": "EOL Announced"
+        }
+      ],
+      "price_rises": [
+        {
+          "Event_ID": "EV-059",
+          "Start_Date": "2027-01",
+          "Pct": 4.5,
+          "Description": "Annual list-price increase of about 4.5% effective 1 January"
+        },
+        {
+          "Event_ID": "EV-065",
+          "Start_Date": "2028-01",
+          "Pct": 4.0,
+          "Description": "Annual list-price increase of about 4.0% effective 1 January"
+        }
+      ],
+      "events": [
+        {
+          "Event_ID": "EV-060",
+          "Event_Type": "Holiday",
+          "Start_Date": "2027-02-06",
+          "End_Date": "2027-02-15",
+          "Scope_Value": "Asia Pacific",
+          "Description": "Lunar New Year holiday period"
+        },
+        {
+          "Event_ID": "EV-061",
+          "Event_Type": "Holiday",
+          "Start_Date": "2027-02-08",
+          "End_Date": "2027-03-09",
+          "Scope_Value": "Middle East & Africa",
+          "Description": "Ramadan"
+        },
+        {
+          "Event_ID": "EV-062",
+          "Event_Type": "Customer Event",
+          "Start_Date": "2027-07",
+          "End_Date": "2027-08",
+          "Scope_Value": "Orion Driveline | North America",
+          "Description": "Planned retooling shutdown at Orion Driveline North American plants"
+        },
+        {
+          "Event_ID": "EV-063",
+          "Event_Type": "Holiday",
+          "Start_Date": "2027-07",
+          "End_Date": "2027-07",
+          "Scope_Value": "North America",
+          "Description": "North American summer retooling weeks"
+        },
+        {
+          "Event_ID": "EV-064",
+          "Event_Type": "Holiday",
+          "Start_Date": "2027-08",
+          "End_Date": "2027-08",
+          "Scope_Value": "Europe",
+          "Description": "European summer plant shutdowns"
+        },
+        {
+          "Event_ID": "EV-066",
+          "Event_Type": "Holiday",
+          "Start_Date": "2028-01-26",
+          "End_Date": "2028-02-04",
+          "Scope_Value": "Asia Pacific",
+          "Description": "Lunar New Year holiday period"
+        },
+        {
+          "Event_ID": "EV-067",
+          "Event_Type": "Holiday",
+          "Start_Date": "2028-01-28",
+          "End_Date": "2028-02-26",
+          "Scope_Value": "Middle East & Africa",
+          "Description": "Ramadan"
+        },
+        {
+          "Event_ID": "EV-068",
+          "Event_Type": "Holiday",
+          "Start_Date": "2028-08",
+          "End_Date": "2028-08",
+          "Scope_Value": "Europe",
+          "Description": "European summer plant shutdowns"
+        }
+      ]
+    }
+  },
+  "top5_decisions_for_tomorrow": [
+    {
+      "rank": 1,
+      "series": "PTC-005 | North America",
+      "row_type": "series",
+      "risk_type": "end of life",
+      "units_at_risk": 1235.3333333333333,
+      "value_at_risk_usd": 3095175.779649122,
+      "suggested_action": "Confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together",
+      "owner": "product management",
+      "confidence": "medium"
+    },
+    {
+      "rank": 2,
+      "series": "PTC-005 | India",
+      "row_type": "series",
+      "risk_type": "end of life",
+      "units_at_risk": 1018.0833333333333,
+      "value_at_risk_usd": 2550847.443333333,
+      "suggested_action": "Confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together",
+      "owner": "product management",
+      "confidence": "medium"
+    },
+    {
+      "rank": 3,
+      "series": "PMP-019 | Europe",
+      "row_type": "series",
+      "risk_type": "EV growth regime",
+      "units_at_risk": 1299.5729181854915,
+      "value_at_risk_usd": 2100564.686309119,
+      "suggested_action": "Plan on the base; keep the decline and recovery EV scenarios open; review EV order intake monthly; also: Plan on a monthly average rather than on predicted order months; agree buffer timing; Agree staged cover with procurement: plan to P50, hold the P90 gap as flexible capacity",
+      "owner": "demand planner",
+      "confidence": "medium"
+    },
+    {
+      "rank": 4,
+      "series": "PTC-002 | North America",
+      "row_type": "series",
+      "risk_type": "lost account / reactivation risk",
+      "units_at_risk": 2104.25,
+      "value_at_risk_usd": 2056190.0374999999,
+      "suggested_action": "Confirm with the customer whether the account is lost; keep P50 at zero and do not buy cover for the P90 case unless sales confirms a restart; also: Plan on a monthly average rather than on predicted order months; agree buffer timing",
+      "owner": "sales",
+      "confidence": "medium"
+    },
+    {
+      "rank": 5,
+      "series": "PTC-003 | Europe",
+      "row_type": "series",
+      "risk_type": "lost account / reactivation risk",
+      "units_at_risk": 2170.75,
+      "value_at_risk_usd": 1965298.7950000002,
+      "suggested_action": "Confirm with the customer whether the account is lost; keep P50 at zero and do not buy cover for the P90 case unless sales confirms a restart",
+      "owner": "sales",
+      "confidence": "medium"
+    }
+  ],
+  "portfolio_decisions": [
+    {
+      "rank": 1,
+      "series": "All EV parts (341 series)",
+      "row_type": "group",
+      "risk_type": "EV growth regime (recovery minus decline scenario)",
+      "units_at_risk": 32720.499508757377,
+      "value_at_risk_usd": 38579596.08718667,
+      "suggested_action": "Plan on the base; keep the decline and recovery EV scenarios open; review EV order intake monthly",
+      "owner": "demand planner",
+      "confidence": "medium"
+    },
+    {
+      "rank": 2,
+      "series": "All lost / dormant accounts (16 series)",
+      "row_type": "group",
+      "risk_type": "reactivation risk (P90 units, P50 = 0)",
+      "units_at_risk": 19361.0,
+      "value_at_risk_usd": 16388514.887500001,
+      "suggested_action": "Confirm with the customer whether the account is lost; keep P50 at zero and do not buy cover for the P90 case unless sales confirms a restart",
+      "owner": "sales",
+      "confidence": "low"
+    },
+    {
+      "rank": 3,
+      "series": "All new launches (10 series)",
+      "row_type": "group",
+      "risk_type": "launch without history (P90 minus P50)",
+      "units_at_risk": 2898.3766979549678,
+      "value_at_risk_usd": 4726280.516284236,
+      "suggested_action": "Confirm launch date and first-order timing; plan on the launch curve band and review monthly against first orders",
+      "owner": "product management",
+      "confidence": "low"
+    }
+  ],
+  "ev_scenarios": {
+    "method": "EV series level = mean of its last 12 months of demand (demand_panel) x (1+g)^(h/12), h = months ahead (1..19); the monthly shape of the switch-off forecast (p50_ev_switch_off) is kept by one factor per series that makes the series total equal that level path. decline: g = 12-month same-store growth; recovery: g = 6-month growth (both from ev_switch.json forecast_origin_growth_by_window, read as annual rates); flat: the forecast P50, unchanged. Dormant, new-launch and lifecycle-flagged EV rows keep the base in all three.",
+    "growth": {
+      "decline_12m": -0.03729349639574475,
+      "recovery_6m": 0.1083172736808724,
+      "also_3m": 0.21729671623454738
+    },
+    "ev_series": 341,
+    "ev_series_scenario_applies": 334,
+    "units": {
+      "decline": 263435.9797299594,
+      "flat": 275001.7416975008,
+      "recovery": 296156.47923871677
+    },
+    "company_p50_total": 2754944.7857536185,
+    "diff_vs_base": {
+      "decline": -11565.761967541417,
+      "recovery": 21154.73754121596
+    },
+    "share_of_company_p50": {
+      "decline": 0.09562296169863026,
+      "flat": 0.0998211445541816,
+      "recovery": 0.10749996906297446
+    },
+    "flat_equals_forecast_p50": true,
+    "level_path_at_zero_growth_total": 271777.91847117,
+    "switch_off_total": 284255.23031981837,
+    "top10_decline": [
+      {
+        "key": "THM-011",
+        "diff_vs_base": -1203.7166981753032
+      },
+      {
+        "key": "ELA-017",
+        "diff_vs_base": -960.2689199752449
+      },
+      {
+        "key": "BSS-071",
+        "diff_vs_base": -660.3711181611999
+      },
+      {
+        "key": "PMP-019",
+        "diff_vs_base": -645.940794005176
+      },
+      {
+        "key": "THM-061",
+        "diff_vs_base": -554.0727673186009
+      },
+      {
+        "key": "PMP-070",
+        "diff_vs_base": -468.57317980965007
+      },
+      {
+        "key": "BSS-070",
+        "diff_vs_base": -457.97006412584096
+      },
+      {
+        "key": "CSS-070",
+        "diff_vs_base": -441.0433830820713
+      },
+      {
+        "key": "ELA-005",
+        "diff_vs_base": -400.937541544651
+      },
+      {
+        "key": "PMP-006",
+        "diff_vs_base": -392.46012167418496
+      }
+    ],
+    "top10_recovery": [
+      {
+        "key": "THM-011",
+        "diff_vs_base": -1041.0676626524732
+      },
+      {
+        "key": "PMP-071",
+        "diff_vs_base": 960.2715699798474
+      },
+      {
+        "key": "BSS-069",
+        "diff_vs_base": 902.8840994611494
+      },
+      {
+        "key": "ELA-013",
+        "diff_vs_base": 900.9984337519603
+      },
+      {
+        "key": "PTC-027",
+        "diff_vs_base": 869.3969011855311
+      },
+      {
+        "key": "THM-059",
+        "diff_vs_base": 849.6154675884763
+      },
+      {
+        "key": "THM-010",
+        "diff_vs_base": 836.3237614587379
+      },
+      {
+        "key": "CSS-072",
+        "diff_vs_base": 826.8232042711844
+      },
+      {
+        "key": "THM-057",
+        "diff_vs_base": 796.255860313197
+      },
+      {
+        "key": "ELA-017",
+        "diff_vs_base": -744.5414585065761
+      }
+    ],
+    "p90_cover": {
+      "ev_p90_row_sum": 383313.34017230035,
+      "recovery_total": 296156.47923871677,
+      "row_p90_covers_recovery_total": true,
+      "months_recovery_within_row_p90": 19,
+      "months": 19,
+      "ev_p90_total_ratio_proxy": 305687.955203896,
+      "proxy_covers_recovery_total": true,
+      "months_recovery_within_proxy_p90": 19,
+      "powertrain_level_in_forecast_hierarchy": false,
+      "proxy_note": "forecast_hierarchy has no powertrain level; the proxy is EV P50 x the total-level aggregate P90 ratio (aggregate_interval_ratios) by horizon bucket, so it is an aggregate-style P90, not a stored one"
+    },
+    "decline_history": {
+      "window_last12": [
+        "2025-11",
+        "2026-10"
+      ],
+      "window_prior12": [
+        "2024-11",
+        "2025-10"
+      ],
+      "by_sku_all_ev": {
+        "net_change": -4830.0,
+        "gross_decline": -10686.0,
+        "n_keys": 66,
+        "n_down": 41,
+        "top5_change": -3502.0,
+        "top5_share_of_net_fall": 0.7250517598343685,
+        "top5_share_of_gross_decline": 0.32771851020026205
+      },
+      "by_customer": {
+        "net_change": -4830.0,
+        "gross_decline": -5594.0,
+        "n_keys": 12,
+        "n_down": 9,
+        "top5_change": -4356.0,
+        "top5_share_of_net_fall": 0.901863354037267,
+        "top5_share_of_gross_decline": 0.778691455130497
+      },
+      "same_store_series_change": -5998.0,
+      "same_store_series": 320,
+      "same_store_growth": -0.03476879735205296,
+      "largest_customer_share_of_net_fall": 0.25424430641821943,
+      "top5_sku_customer_changes": {
+        "Apex Tier One": -727.0,
+        "Orion Driveline": -480.0,
+        "Quantum Drive Systems": -477.0
+      },
+      "top5_sku_total_change": -3502.0,
+      "verdict": "SKU-concentrated and broad across customers",
+      "verdict_rule": "SKU-concentrated if the five largest falling SKUs are >= 50% of the net fall; broad across customers if at least half of the customers also fell"
+    }
+  },
+  "macro_interval_test": {
+    "design": "Interval half-widths (P50-P10, P90-P50) are multiplied by f = 1 + k x |3-month change in the indicator up to the origin month| / mean of that change over the early origins. k is fitted on the early origins ['2023-04', '2023-10', '2024-04'] (grid 0..2, minimum pinball P10 + P90) and scored on the late origins ['2024-10', '2025-03']. Keep only if k > 0 and the late pinball sum improves. Five origins in total, so this is thin evidence either way.",
+    "results": {
+      "ISM_Manufacturing_PMI": {
+        "k_fitted_on_early": 0.0,
+        "late_pinball_sum_current": 0.12805825583161545,
+        "late_pinball_sum_widened": 0.12805825583161545,
+        "keep": false
+      },
+      "New_Vehicle_Orders_Index": {
+        "k_fitted_on_early": 0.0,
+        "late_pinball_sum_current": 0.12805825583161545,
+        "late_pinball_sum_widened": 0.12805825583161545,
+        "keep": false
+      }
+    },
+    "kept_any": false
+  },
+  "price_pull_forward": {
+    "method": "scenario = base P50 x (1 + 2023 channel effect x rise_size/9%), applied to the December before and the January of each rise",
+    "rises_assumed_pct": {
+      "2027-01": 4.5,
+      "2028-01": 4.0
+    },
+    "channel_effects_2023": [
+      {
+        "segment": "Aftermarket",
+        "dec_excess": 0.3652387419321807,
+        "jan_excess": -0.30250927944154776,
+        "outside_placebo_90": true,
+        "n_series": 502
+      },
+      {
+        "segment": "Direct OEM",
+        "dec_excess": -0.003859990142925762,
+        "jan_excess": -0.07453287168811576,
+        "outside_placebo_90": false,
+        "n_series": 1158
+      },
+      {
+        "segment": "Export",
+        "dec_excess": 0.0038364691627838232,
+        "jan_excess": 0.012456167726024656,
+        "outside_placebo_90": false,
+        "n_series": 463
+      },
+      {
+        "segment": "Tier-1 Distributor",
+        "dec_excess": 0.3503594288258164,
+        "jan_excess": -0.25500507330180266,
+        "outside_placebo_90": true,
+        "n_series": 983
+      }
+    ],
+    "channels_with_effect_outside_placebo": [
+      "Aftermarket",
+      "Tier-1 Distributor"
+    ],
+    "channels_included": [
+      "Aftermarket",
+      "Tier-1 Distributor"
+    ],
+    "channels_excluded_as_noise": [
+      "Direct OEM",
+      "Export"
+    ],
+    "inclusion_rule": "a channel's 2023 effect is applied only if its 2023 effect is outside the placebo 90% band (price_effects_segments.outside_placebo_90); otherwise the scenario equals the base",
+    "customers_with_effect_outside_placebo_2023": [
+      "Apex Tier One",
+      "Helios Auto Parts",
+      "Meridian Assembly",
+      "Nexon Motor Group",
+      "Orion Driveline",
+      "Quantum Drive Systems",
+      "Solaris Automotive",
+      "Vantara Auto"
+    ],
+    "customers_without_signal_2023": [
+      "Atlas Mideast Components",
+      "Crestline Manufacturing",
+      "Falcon Gulf Motors",
+      "Kestrel Mobility"
+    ],
+    "by_rise_and_month": [
+      {
+        "rise_month": "2027-01",
+        "month_role": "december before",
+        "base": 129891.78846514021,
+        "scenario": 140994.65075155796,
+        "delta": 11102.862286417745
+      },
+      {
+        "rise_month": "2027-01",
+        "month_role": "january of rise",
+        "base": 138012.841848714,
+        "scenario": 129277.02169076267,
+        "delta": -8735.820157951312
+      },
+      {
+        "rise_month": "2028-01",
+        "month_role": "december before",
+        "base": 129848.7854727463,
+        "scenario": 139734.6285129263,
+        "delta": 9885.843040180014
+      },
+      {
+        "rise_month": "2028-01",
+        "month_role": "january of rise",
+        "base": 134297.92508518038,
+        "scenario": 126709.59577907139,
+        "delta": -7588.3293061089935
+      }
+    ],
+    "net_by_rise": [
+      {
+        "rise_month": "2027-01",
+        "base": 267904.6303138542,
+        "scenario": 270271.6724423206,
+        "delta": 2367.042128466419
+      },
+      {
+        "rise_month": "2028-01",
+        "base": 264146.7105579267,
+        "scenario": 266444.2242919977,
+        "delta": 2297.51373407105
+      }
+    ],
+    "base_assumption": "The base forecast assumes no pull-forward: the placebo test found no effect in the 2020-22 and 2024-26 rises (D32); only the announced 2023 rise of 9% moved December and January, mainly in distributors and aftermarket. The scenario is a what-if, not a forecast."
+  },
+  "orion_what_if": {
+    "p50_factor": 0.4712436639491228,
+    "analogue_factor": 0.2220705908121938,
+    "months": [
+      "2027-07",
+      "2027-08"
+    ],
+    "series": 62,
+    "customer": "Orion Driveline",
+    "region": "North America",
+    "how_applied": "forecast.py multiplies P50 by sqrt(analogue effect), P10 by the analogue effect and leaves P90 unadjusted on rows where cust_shutdown > 0 (event_adjusted); the unadjusted P50 here is stored P50 / factor",
+    "units_by_month": {
+      "2027-07": {
+        "analogue (EV-038 strike)": 481.9633150493661,
+        "base P50 factor (geometric midpoint)": 1022.7475760849711,
+        "no effect": 2170.3158139339794,
+        "no orders": 0.0,
+        "three quarters of normal": 1627.7368604504845
+      },
+      "2027-08": {
+        "analogue (EV-038 strike)": 834.9689334267875,
+        "base P50 factor (geometric midpoint)": 1771.841188122444,
+        "no effect": 3759.925753216575,
+        "no orders": 0.0,
+        "three quarters of normal": 2819.944314912431
+      }
+    },
+    "label": "customer-side (demand): Orion is the customer, so its orders fall"
+  },
+  "dormant": {
+    "definition": "dormant: no order in the last 6 or more observed months after a history of orders (the rule in anomalies.dormant_series, DORMANT_MONTHS = 6); lost: dormant for 12 or more months, i.e. a full year of silence, longer than any ordering cycle in the data (cycles go up to 6 months). The line at 12 is an analyst choice for communication; the model treats both the same (P50 = 0, P90 = pre-stop monthly level).",
+    "series": 16,
+    "rows": 304,
+    "lost": 11,
+    "dormant": 5,
+    "p50_sum": 0.0,
+    "p90_sum": 19361.0,
+    "p90_revenue_usd": 16388514.887500001,
+    "origin_series_cases": 155,
+    "cases_resumed": 0,
+    "series_that_resumed": 0,
+    "reactivation_upper_95": 0.019141730108768296,
+    "bound_formula": "1 - 0.05^(1/N), exact one-sided 95% bound for 0 events in N cases",
+    "p90_meaning": "P90 is the account's average monthly level in its 12 months before it stopped: an explicit 'account returns' case, not a probability-weighted expectation",
+    "stop_overlap_with_eol": "not tested here; sprint 2 found nothing in the data that explains the stops"
+  },
+  "actions": {
+    "series_rows": 56,
+    "group_rows": 3,
+    "value_at_risk_exception_headline_usd": 49233565.09949663,
+    "units_at_risk_exception_headline": 49310.106379091434,
+    "by_owner_value_usd": {
+      "demand planner": 11793828.192001838,
+      "procurement": 360921.1294505522,
+      "product management": 15375849.810745612,
+      "sales": 21702965.967298638
+    },
+    "by_risk_type_value_usd": {
+      "EV growth regime": 11097982.46474829,
+      "end of life": 12189908.984078946,
+      "forecast far from recent run-rate": 695845.7272535482,
+      "launch without history": 3185940.8266666667,
+      "lost account / reactivation risk": 15608034.314166667,
+      "planned customer shutdown (demand)": 6094931.653131972,
+      "wide forecast range": 360921.1294505522
+    },
+    "confidence_counts": {
+      "medium": 53,
+      "low": 3
+    },
+    "rules": {
+      "confidence": "worst backtest WAPE (final model hybrid, clean) over the series' family, intermittency class and, where it applies, EV or the launch backtest: high < 0.25, medium < 0.4, else low",
+      "value_at_risk": "units_at_risk (exception_headline) x the series' mean price_assumed over the 19 months",
+      "note": "group rows overlap the series rows; never add the two together"
+    }
+  },
+  "money": {
+    "revenue_p50_usd": 2468521482.5,
+    "revenue_p90_minus_p50_hierarchy_total_usd": 275312567.32977843,
+    "revenue_p90_minus_p50_row_sum_usd": 959484618.3468174,
+    "family_revenue_p90_minus_p50_hierarchy_sum_usd": 379482249.4996368,
+    "value_at_risk_exceptions_usd": 49233565.09949663,
+    "cost_view_unit_costs": {
+      "P90_r2": 0.5335749239905927,
+      "P90_r4": 0.6069264176022351,
+      "P90_r9": 0.790305151631341,
+      "P50_r2": 0.41469193658549997,
+      "P50_r4": 0.6926786499712655,
+      "P50_r9": 1.387645433435679
+    },
+    "holding_shortage_ratios": {
+      "P50": {
+        "holding": 0.13670522319973458,
+        "shortage": 0.1389933566928827
+      },
+      "P90": {
+        "holding": 0.45710605506066654,
+        "shortage": 0.03664030344984659
+      }
+    },
+    "average_price_assumed": 896.0469310705063
+  },
+  "missing_insights": {
+    "window_last24": [
+      "2024-11",
+      "2026-10"
+    ],
+    "stockout_corrections": {
+      "series": 409,
+      "months": 875,
+      "units_added_net": 8565.0,
+      "units_added_gross": 13092.0,
+      "share_of_last24_demand": 0.00250545994277079,
+      "top5": [
+        {
+          "SKU_ID": "BSS-069",
+          "Region": "India",
+          "months": 5,
+          "units_added": 214.0,
+          "forecast_p50_19m": 3121.3597291582996
+        },
+        {
+          "SKU_ID": "PTC-034",
+          "Region": "Asia Pacific",
+          "months": 3,
+          "units_added": 176.0,
+          "forecast_p50_19m": 1368.7614295204212
+        },
+        {
+          "SKU_ID": "THM-006",
+          "Region": "North America",
+          "months": 3,
+          "units_added": 161.0,
+          "forecast_p50_19m": 3742.585021261722
+        },
+        {
+          "SKU_ID": "THM-005",
+          "Region": "India",
+          "months": 5,
+          "units_added": 126.0,
+          "forecast_p50_19m": 2050.983278123561
+        },
+        {
+          "SKU_ID": "PMP-040",
+          "Region": "Latin America",
+          "months": 3,
+          "units_added": 124.0,
+          "forecast_p50_19m": 1371.4714715040848
+        }
+      ],
+      "reading": "units_added = reconstructed demand minus shipped units in months that fall in the last 24 months, where the cycle and level models learn from them"
+    },
+    "cycle_changes": {
+      "series": 25,
+      "entries": 25,
+      "customers": {
+        "Vantara Auto": 5,
+        "Helios Auto Parts": 5,
+        "Quantum Drive Systems": 4,
+        "Crestline Manufacturing": 3,
+        "Falcon Gulf Motors": 2
+      },
+      "forecast_p50_of_those_series": 12135.173643536227
+    },
+    "reactivation": {
+      "series": 16,
+      "p90_units": 19361.0
+    },
+    "launches": {
+      "series": 10,
+      "without_usable_predecessor": 0,
+      "backtest_wape_by_method": {
+        "blend with predecessor": 0.35437680538061767,
+        "family-region reference": 0.6621797469212997
+      },
+      "launch_units_p50": 3727.3663771268207,
+      "launch_units_p90": 6625.743075081789
+    },
+    "p90_exposure_by_family_units": {
+      "BSS": 80421.92125048954,
+      "CSS": 64142.6725509814,
+      "ELA": 42229.726155635784,
+      "HYD": 51059.16757287155,
+      "PMP": 65645.09992207523,
+      "PTC": 56479.278405461344,
+      "THM": 63670.005986216594
+    },
+    "master_data": {
+      "unresolved_rows": 14,
+      "unresolved_units": 609.0,
+      "region_recovered_rows": 723,
+      "region_recovered_series": 630,
+      "skus_with_price_anomalies": 506,
+      "price_anomaly_rows": 1792,
+      "price_flags_counted_as_benign": [
+        "",
+        "zero price on a zero or blank line"
+      ]
+    },
+    "price_pull_forward_by_channel": [
+      {
+        "channel": "Aftermarket",
+        "base": 83052.64143929596,
+        "scenario": 83606.45159879293,
+        "delta": 553.8101594969776
+      },
+      {
+        "channel": "Direct OEM",
+        "base": 220607.43020581265,
+        "scenario": 220607.43020581265,
+        "delta": 0.0
+      },
+      {
+        "channel": "Export",
+        "base": 58914.157595458426,
+        "scenario": 58914.157595458426,
+        "delta": 0.0
+      },
+      {
+        "channel": "Tier-1 Distributor",
+        "base": 169477.11163121386,
+        "scenario": 173587.85733425434,
+        "delta": 4110.745703040477
+      }
+    ]
+  },
+  "filter_context": {
+    "rows": 32,
+    "thin_selections": [],
+    "thin_rule": "fewer than 30 series",
+    "warnings": [
+      "P10 and P90 exist for total, family, region, channel, customer and family x region; powertrain and other cross-cuts have P50 only",
+      "row-level P90s do not add; aggregate P90 must come from forecast_hierarchy",
+      "backtest accuracy is past performance and must not be shown as part of the forecast series"
+    ]
+  },
+  "three_series": {
+    "confirmed": true,
+    "history_shipments_total": 11723504.0,
+    "history_reconstructed_demand_total": 11828231.8,
+    "history_reconstruction_gap_units": 104727.80000000075,
+    "months_history": 94,
+    "months_forecast": 19,
+    "note": "dashboard/monthly_* already hold shipped_units, demand and p50 as separate columns; history rows have no p50, forecast rows have no shipments or demand. The forecast is a forecast of reconstructed demand, so its natural comparison in history is the demand column, not shipments."
+  },
+  "definitions": {
+    "P50": "The middle case: demand is as likely to come in above it as below it. Use it as the expected demand.",
+    "P10": "The low case: demand should fall below it only about one time in ten.",
+    "P90": "The high case: demand should rise above it only about one time in ten. Planning to P90 covers nine cases in ten but buys extra stock in most months.",
+    "range": "P10 to P90 is an 80% range. In the backtest the actual fell inside it 81% of the time.",
+    "adding": "Quantiles do not add up across rows or months. Totals and families use their own range from the hierarchy; the row P90 sum is a ceiling, not a P90.",
+    "lost_accounts": "For accounts that stopped ordering, P50 is zero and P90 is the level they used to order: it shows what is at stake if they return, not a probability."
+  },
+  "p90_demand_exposure": {
+    "file": "outputs/dashboard/p90_demand_exposure.parquet (same content as procurement_plan.parquet, plus a note column; the old file is kept)",
+    "meaning": "P90 demand exposure: the high-case demand by family, region and month. It is not a procurement plan.",
+    "inputs_a_real_plan_needs": [
+      "on-hand and in-transit inventory by SKU and site",
+      "supplier lead times by SKU",
+      "minimum order quantities and pack sizes",
+      "open purchase orders and customer orders",
+      "safety-stock or service-level policy by family",
+      "unit holding and shortage cost (only the 2:4:9 ratios are assumed here)"
+    ]
+  }
+}

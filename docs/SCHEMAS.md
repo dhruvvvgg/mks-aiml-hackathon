@@ -872,6 +872,7 @@ Rows: 58,219
 | p50_ev_switch_mix_shift | double |  |
 | p_order | double | probability that the series orders in the month |
 | expected_order_month | bool | True when p_order says an order is expected this month |
+| series_status | large_string |  |
 | price_assumed | double | 2026 list price with the 2027 and 2028 January increases |
 | revenue_p50_usd | double | point_forecast x price_assumed |
 

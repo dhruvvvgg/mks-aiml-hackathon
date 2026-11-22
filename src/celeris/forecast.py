@@ -180,6 +180,11 @@ def run() -> dict:
                                full.p_order.fillna(0.0))
     full.loc[lc_zero, "p_order"] = 0.0
     full["expected_order_month"] = full.p_order >= 0.5
+    # required output row vs active demand series (critique 1.3)
+    full["series_status"] = np.select(
+        [full.new_launch.fillna(False).astype(bool), full.lifecycle_flag.eq("pre_launch_zero"),
+         full.lifecycle_flag.eq("eol_zero"), full.lifecycle_flag.eq("eol_rundown"), full.dormant.fillna(False).astype(bool)],
+        ["new launch", "pre-launch", "EOL", "EOL run-down", "lost account"], "active")
     full["eol_zeroed"] = full.lifecycle_flag.eq("eol_zero")
     full["dormant"] = full.dormant.fillna(False).astype(bool)
     full["new_launch"] = full.new_launch.fillna(False).astype(bool)
@@ -193,7 +198,7 @@ def run() -> dict:
             "Customer_Name", "Sales_Channel", "Powertrain_Application", "h", "p10", "p50", "p90",
             "point_forecast", "model", "eol_zeroed", "lifecycle_flag", "new_launch", "event_adjusted",
             "dormant", "cyc_k", "cycle", "lgb_l1", "lgb_tweedie", "anchor", "lgb_with_shutdown_flag", "hybrid_lgb", "generative",
-            "p50_ev_switch_off", "p50_ev_switch_mix_shift", "p_order", "expected_order_month", "price_assumed", "revenue_p50_usd"]
+            "p50_ev_switch_off", "p50_ev_switch_mix_shift", "p_order", "expected_order_month", "series_status", "price_assumed", "revenue_p50_usd"]
     full = full[cols].sort_values(["SKU_ID", "Region", "Date"]).reset_index(drop=True)
     full.to_parquet(OUT / "forecast_full.parquet", index=False)
 

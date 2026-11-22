@@ -128,3 +128,10 @@ def test_views(ins):
         e = ins["views"][v]
         assert e["inputs"] and e["numbers"] and 20 < len(e["insight"]) < 900, v
     assert ins["views"]["forecast_accuracy"]["numbers"]["wape_row"] == pytest.approx(0.2757, abs=1e-4)
+
+
+def test_p90_demand_exposure_matches_procurement_plan():
+    old = pd.read_parquet(D / "procurement_plan.parquet")
+    new = pd.read_parquet(D / "p90_demand_exposure.parquet")
+    assert "note" in new and new.note.str.contains("not a procurement plan").all()
+    pd.testing.assert_frame_equal(new.drop(columns="note"), old)

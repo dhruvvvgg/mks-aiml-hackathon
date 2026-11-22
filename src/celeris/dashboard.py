@@ -7,6 +7,9 @@ Writes outputs/dashboard/*.parquet:
 - backtest_accuracy.parquet: clean-subset WAPE and bias of the final model by family, region, h and h_bucket
   (read from backtest_segments.parquet, which already holds them)
 - procurement_plan.parquet: family x region x month P10/P50/P90 from forecast_hierarchy plus P90 cost guidance
+  (old name, kept for compatibility)
+- p90_demand_exposure.parquet: the same content as procurement_plan.parquet plus a `note` column. It is a P90 demand
+  exposure, not a procurement plan: a real plan also needs inventory, lead time, MOQ, open orders and a safety-stock policy
 - data_health.parquet: data quality issues with audit-log row counts
 - anomaly_summary.parquet: anomaly counts by type x family x year
 - sku_profile.parquet: per SKU x region zero-month share, cycle, seasonality peak, lifecycle status, first/last month
@@ -99,6 +102,14 @@ def procurement_plan() -> pd.DataFrame:
         h[c] = float(a[c])
     return h[["Family_Code", "Region", "Date", "h", "p10", "p50", "p90", "cost_p90_r2", "cost_p90_r4", "cost_p90_r9",
               "coverage_80"]].sort_values(["Family_Code", "Region", "Date"]).reset_index(drop=True)
+
+
+EXPOSURE_NOTE = ("P90 demand exposure, not a procurement plan: high-case demand by family, region and month from forecast_hierarchy. "
+                 "A real plan also needs inventory, lead time, MOQ, open orders and a safety-stock policy; P90s of different rows do not add.")
+
+
+def p90_demand_exposure() -> pd.DataFrame:
+    return procurement_plan().assign(note=EXPOSURE_NOTE)
 
 
 def data_health() -> pd.DataFrame:
@@ -217,6 +228,7 @@ def run() -> dict:
         t.to_parquet(DASH / f"monthly_{name}.parquet", index=False)
         rows[name] = len(t)
     for name, t in {"backtest_accuracy": backtest_accuracy(), "procurement_plan": procurement_plan(),
+                    "p90_demand_exposure": p90_demand_exposure(),
                     "data_health": data_health(), "anomaly_summary": anomaly_summary(),
                     "sku_profile": sku_profile(p, fc), "macro_leadlag_heatmap": macro_heatmap()}.items():
         t.to_parquet(DASH / f"{name}.parquet", index=False)

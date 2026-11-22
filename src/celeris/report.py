@@ -408,6 +408,11 @@ def run() -> dict:
     if (OUT / "ablation.parquet").exists():
         (GEN / "ABLATION.md").write_text(ablation_md())
         written.append("docs/generated/ABLATION.md")
+    if (OUT / "review").exists():
+        from . import review_data, review_planning, review_validation
+        for m, name in [(review_data, "DATA_EVIDENCE"), (review_validation, "VALIDATION"), (review_planning, "PLANNING")]:
+            m.render()
+            written.append(f"docs/generated/{name}.md")
     if (OUT / "experiments").exists():
         from . import experiments_report
         experiments_report.render()

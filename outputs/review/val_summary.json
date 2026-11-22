@@ -1,0 +1,352 @@
+{
+  "label": "retrospective; no untouched holdout exists (all five origins were visible during development)",
+  "origins": {
+    "early": [
+      "2023-04",
+      "2023-10",
+      "2024-04"
+    ],
+    "late": [
+      "2024-10",
+      "2025-03"
+    ]
+  },
+  "pipeline_repro_max_abs_diff_vs_stored_hybrid": 0.0,
+  "item_31": {
+    "blend_pick": [
+      {
+        "item": "a. blend weight",
+        "variant": "with_rules",
+        "picked_on_early": "w=0.4",
+        "current_choice": "w=0.5",
+        "early_wape_picked": 0.2740980107395446,
+        "early_wape_current": 0.2742035237971853,
+        "late_wape_picked": 0.27905016689428486,
+        "late_wape_current": 0.27793106800035555,
+        "late_bias_picked": 0.0321366902411425,
+        "late_bias_current": 0.03214952286893308
+      },
+      {
+        "item": "a. blend weight",
+        "variant": "raw_blend",
+        "picked_on_early": "w=0.4",
+        "current_choice": "w=0.5",
+        "early_wape_picked": 0.27414092569739,
+        "early_wape_current": 0.274259616654563,
+        "late_wape_picked": 0.27901767296005603,
+        "late_wape_current": 0.2778988464233006,
+        "late_bias_picked": 0.03217969396691607,
+        "late_bias_current": 0.03219188235878294
+      }
+    ],
+    "interval_refit": [
+      {
+        "intervals": "early-fitted multipliers",
+        "rows": 110615,
+        "coverage_80": 0.8038511955883018,
+        "below_p10": 0.1179496451656647,
+        "above_p90": 0.07819915924603354,
+        "pinball_p10": 0.05227668444695021,
+        "pinball_p90": 0.07603014993750437,
+        "mean_rel_width": 25.347282448136248,
+        "median_rel_width": 0.8707067916178619,
+        "units_weighted_width": 0.8404877187947385,
+        "evaluated_on": "late origins, clean rows"
+      },
+      {
+        "intervals": "current (fitted on all five origins)",
+        "rows": 110615,
+        "coverage_80": 0.802142566559689,
+        "below_p10": 0.11105184649459839,
+        "above_p90": 0.08680558694571261,
+        "pinball_p10": 0.052101280715605575,
+        "pinball_p90": 0.07595697511600986,
+        "mean_rel_width": 23.29345163418058,
+        "median_rel_width": 0.8500616602297724,
+        "units_weighted_width": 0.8189025746241406,
+        "evaluated_on": "late origins, clean rows"
+      },
+      {
+        "intervals": "raw blend quantiles (no calibration)",
+        "rows": 110615,
+        "coverage_80": 0.8061384079916829,
+        "below_p10": 0.1183745423315102,
+        "above_p90": 0.07548704967680694,
+        "pinball_p10": 0.05227862745882424,
+        "pinball_p90": 0.07516724932114514,
+        "mean_rel_width": 34.82206325145865,
+        "median_rel_width": 0.8701632132280228,
+        "units_weighted_width": 0.8557066814908181,
+        "evaluated_on": "late origins, clean rows"
+      }
+    ],
+    "level": [
+      {
+        "approach": "family x powertrain",
+        "role": "re-picked on choose period",
+        "variant": "avg_cycle_snaive",
+        "choose_wape": 0.1445085971610251,
+        "test_wape": 0.08035978419832308,
+        "late_wape": 0.05996590856403954,
+        "test_bias": -0.03349392075300739,
+        "late_bias": 0.023458402139584944
+      },
+      {
+        "approach": "family x powertrain",
+        "role": "current choice (cycle)",
+        "variant": "cycle",
+        "choose_wape": 0.17387560335684088,
+        "test_wape": 0.07653378796021924,
+        "late_wape": 0.06423016475149797,
+        "test_bias": -0.01594621625110937,
+        "late_bias": 0.035535732147460974
+      },
+      {
+        "approach": "family x region",
+        "role": "re-picked on choose period",
+        "variant": "avg_cycle_snaive",
+        "choose_wape": 0.14563819361202815,
+        "test_wape": 0.06159992784266262,
+        "late_wape": 0.05132232426179864,
+        "test_bias": -0.03349392075300739,
+        "late_bias": 0.023458402139584944
+      },
+      {
+        "approach": "family x region",
+        "role": "current choice (cycle)",
+        "variant": "cycle",
+        "choose_wape": 0.17907638141058604,
+        "test_wape": 0.05468059569195821,
+        "late_wape": 0.05452040407069753,
+        "test_bias": -0.015946216251109258,
+        "late_bias": 0.035535732147460974
+      },
+      {
+        "approach": "powertrain",
+        "role": "re-picked on choose period",
+        "variant": "snaive",
+        "choose_wape": 0.1160838468096753,
+        "test_wape": 0.07292314787748393,
+        "late_wape": 0.027582697012212703,
+        "test_bias": -0.05104162525490574,
+        "late_bias": 0.011381072131708914
+      },
+      {
+        "approach": "powertrain",
+        "role": "current choice (cycle)",
+        "variant": "cycle",
+        "choose_wape": 0.15784570595753877,
+        "test_wape": 0.06191213160627095,
+        "late_wape": 0.05004230383224011,
+        "test_bias": -0.015946216251109258,
+        "late_bias": 0.035535732147460974
+      },
+      {
+        "approach": "total",
+        "role": "re-picked on choose period",
+        "variant": "avg_cycle_snaive",
+        "choose_wape": 0.07490222524598487,
+        "test_wape": 0.04720644030357107,
+        "late_wape": 0.024737768763438937,
+        "test_bias": -0.03349392075300739,
+        "late_bias": 0.023458402139584944
+      },
+      {
+        "approach": "total",
+        "role": "current choice (cycle)",
+        "variant": "cycle",
+        "choose_wape": 0.11804966544523099,
+        "test_wape": 0.0361670932496626,
+        "late_wape": 0.03553573214746107,
+        "test_bias": -0.01594621625110937,
+        "late_bias": 0.035535732147460974
+      }
+    ],
+    "gen_grid_rows": 11,
+    "loo": [
+      {
+        "dropped_origin": "2023-04",
+        "rows_kept": 218523,
+        "wape": 0.2740245443129658,
+        "bias": -0.004065401532977385,
+        "wape_snaive": 0.36065080315981013,
+        "gain_vs_snaive": 0.08662625884684433,
+        "coverage_kept_stored_intervals": 0.806514646055564,
+        "coverage_dropped_origin_refit": 0.82031040429201
+      },
+      {
+        "dropped_origin": "2023-10",
+        "rows_kept": 217196,
+        "wape": 0.276081253494575,
+        "bias": 0.006644354763956091,
+        "wape_snaive": 0.3616151965050168,
+        "gain_vs_snaive": 0.08553394301044176,
+        "coverage_kept_stored_intervals": 0.8076069540875522,
+        "coverage_dropped_origin_refit": 0.8131808584188202
+      },
+      {
+        "dropped_origin": "2024-04",
+        "rows_kept": 216322,
+        "wape": 0.27813675858113696,
+        "bias": 0.00790582482505428,
+        "wape_snaive": 0.36671449167175324,
+        "gain_vs_snaive": 0.08857773309061628,
+        "coverage_kept_stored_intervals": 0.8086186333336415,
+        "coverage_dropped_origin_refit": 0.8076520012502069
+      },
+      {
+        "dropped_origin": "2024-10",
+        "rows_kept": 215798,
+        "wape": 0.276235349860751,
+        "bias": -0.005542209141018174,
+        "wape_snaive": 0.36692838311991427,
+        "gain_vs_snaive": 0.09069303325916328,
+        "coverage_kept_stored_intervals": 0.8108184505880499,
+        "coverage_dropped_origin_refit": 0.8027861240098334
+      },
+      {
+        "dropped_origin": "2025-03",
+        "rows_kept": 215013,
+        "wape": 0.2740373663212455,
+        "bias": -0.01633291056359458,
+        "wape_snaive": 0.3647531172913063,
+        "gain_vs_snaive": 0.0907157509700608,
+        "coverage_kept_stored_intervals": 0.8099138191644226,
+        "coverage_dropped_origin_refit": 0.8017773788150808
+      }
+    ],
+    "headline": {
+      "wape": 0.27569857989261726,
+      "bias": -0.002288133493148089
+    }
+  },
+  "item_32": {
+    "scorecard_vs_predictions_max_abs_diff": {
+      "final": 0.0,
+      "snaive": 0.0,
+      "generative": 0.0,
+      "sprint2": 0.0,
+      "cycle": 0.0
+    },
+    "wins": {
+      "LightGBM raw": 4,
+      "ensemble reshaped onto p_order order months": 5,
+      "generative model": 4,
+      "order-cycle model": 5,
+      "seasonal naive": 5,
+      "sprint 2 final (LightGBM hybrid)": 5
+    }
+  },
+  "item_34": {
+    "excluded_share_rows": 0.02739125592357466,
+    "excluded_share_units": 0.026252922341372994,
+    "clean_share_rows": 0.9726087440764254,
+    "clean_share_units": 0.973747077658627,
+    "chosen_method": "month_fill_rate_x_series_factor",
+    "chosen_row_wape": 0.08272938351055258,
+    "no_correction_row_wape": 0.33810127901062065,
+    "chosen_bias": 0.0005686328552164892
+  },
+  "item_36": {
+    "abc_rows": 270713,
+    "abc_units": 12887230.0,
+    "total_rows": 270713,
+    "total_units": 12887230.0,
+    "share_worse_unweighted": 0.11583378598587724,
+    "share_worse_units_weighted": 0.11394791588262179,
+    "series_with_demand": 14728,
+    "series_zero_demand": 1
+  },
+  "item_37": {
+    "final": {
+      "dimension": "all",
+      "segment": "all clean rows",
+      "rows": 270713,
+      "units": 12887230.0,
+      "mean_rel_width": 43.84326018873962,
+      "median_rel_width": 0.8734722159499739,
+      "units_weighted_width": 0.8167849360472763,
+      "coverage_80": 0.8086866903325662,
+      "below_p10": 0.09088222582587463,
+      "above_p90": 0.10043108384155915,
+      "pinball_p10": 0.05173714097235863,
+      "pinball_p90": 0.07868687861092857,
+      "rows_p50_positive": 270706
+    },
+    "naive": {
+      "dimension": "all",
+      "segment": "all clean rows",
+      "rows": 270713,
+      "units": 12887230.0,
+      "mean_rel_width": 1.5476653229038224,
+      "median_rel_width": 1.5429638854296388,
+      "units_weighted_width": 1.4829873350685432,
+      "coverage_80": 0.8254387487856143,
+      "below_p10": 0.08637191416740238,
+      "above_p90": 0.08818933704698334,
+      "pinball_p10": 0.06221319181499883,
+      "pinball_p90": 0.13809565829497197,
+      "rows_p50_positive": 231931
+    },
+    "naive_by_cycle": {
+      "dimension": "all",
+      "segment": "all clean rows",
+      "rows": 270713,
+      "units": 12887230.0,
+      "mean_rel_width": 1.602194628139779,
+      "median_rel_width": 1.5379369138959929,
+      "units_weighted_width": 1.4722773451578521,
+      "coverage_80": 0.8259891471780078,
+      "below_p10": 0.08592864029433385,
+      "above_p90": 0.08808221252765844,
+      "pinball_p10": 0.06212231622157507,
+      "pinball_p90": 0.13663595952934565,
+      "rows_p50_positive": 231931
+    }
+  },
+  "item_310": {
+    "macro_wape_ratio_min": 1.8247323109786018,
+    "macro_wape_ratio_max": 5.9101808338923885,
+    "momentum_wape_ratio": 2.274404090601169,
+    "all_recompute_match": true,
+    "reproduces_2_to_6x_on_wape": true,
+    "by_year_ratio_min": 0.8464631643958932,
+    "by_year_ratio_max": 8.638929461607585,
+    "source": "outputs/level_model_test.parquet (written by celeris.level_test; quoted in docs/DECISIONS.md D19, docs/SPRINT1_REPORT.md)",
+    "eval_origins": "monthly origins 2022-10..2025-03, 19-month windows, 7 families x origins"
+  },
+  "item_42": {
+    "repro_max_abs_diff_generative": 2.0834114138779114e-05,
+    "defaults": {
+      "trend_damp": 0.5,
+      "level_window": 24,
+      "sig0": 0.03,
+      "sig1": 0.05,
+      "clos_rate": 0.6,
+      "clos_min": 2,
+      "a_closure": 1.0
+    },
+    "closure_note": "isclos (clos_rate/clos_min) only drives the catch-up factor of the month after a closure for monthly series; the zero probability of each calendar cell is pz_cell = Beta-shrunk own rate with a region x month prior (a_closure) and is not changed by clos_rate. Hence three variants.",
+    "worst_ensemble_delta_all": 0.006622986123770325,
+    "worst_gen_alone_delta_all": 0.013940586358994866
+  },
+  "item_47": {
+    "replacement_wape": 0.5217317153805426,
+    "replacement_wape_stored": 0.5217317153805426,
+    "cold_start_wape": 0.6479715505077895,
+    "cold_start_wape_stored": 0.6479715505077895,
+    "pairs_match_stored": true,
+    "pair_wape_min": 0.3115070238633551,
+    "pair_wape_max": 1.0889144944137625,
+    "ratio_q10": 0.0,
+    "ratio_q90": 1.7775937229409506,
+    "cold_start_ratio_q10": 0.0,
+    "cold_start_ratio_q90": 2.3152494658602754
+  },
+  "headline": {
+    "rows": 270713,
+    "wape": 0.27569857989261726,
+    "bias": -0.002288133493148089,
+    "wape_snaive": 0.3641250855171923
+  }
+}

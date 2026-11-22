@@ -1856,7 +1856,7 @@
         "outputs/dashboard/"
       ],
       "numbers": {
-        "dashboard_tables": 14,
+        "dashboard_tables": 15,
         "forecast_rows": 58219,
         "tables": [
           "anomaly_summary.parquet",
@@ -1871,11 +1871,12 @@
           "monthly_region.parquet",
           "monthly_total.parquet",
           "order_timing_family_region.parquet",
+          "p90_demand_exposure.parquet",
           "procurement_plan.parquet",
           "sku_profile.parquet"
         ]
       },
-      "insight": "The row-level forecast (58,219 rows, with P10/P50/P90 and flags) and 14 pre-aggregated tables can be downloaded as filtered. Aggregates from the row table should use the aggregate P10/P90 in the dashboard tables, not sums of row quantiles."
+      "insight": "The row-level forecast (58,219 rows, with P10/P50/P90 and flags) and 15 pre-aggregated tables can be downloaded as filtered. Aggregates from the row table should use the aggregate P10/P90 in the dashboard tables, not sums of row quantiles."
     }
   }
 }
