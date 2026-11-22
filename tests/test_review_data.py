@@ -116,3 +116,93 @@ def test_anomaly_ranking_and_segments(S):
     stored = json.load(open(OUT / "unconstrained_validation.json"))["methods"]["month_fill_rate_x_series_factor"]["row_wape"]
     assert abs(v.wape - stored) < 1e-9
     assert {"fill-rate band", "reason", "family"} <= set(seg.dimension)
+
+
+# ------------------------------------------------------------------ open items (section 4)
+def test_open_items_present(S):
+    O = S["open_items"]
+    for k in ["oneoff_cap", "lost_row_vs_zero", "stockout_months_missing", "unlisted_ela_estimate", "off_phase_lost_rows",
+              "recoverable_regions", "europe_oem_price"]:
+        assert k in O, k
+    for n in ["data_open_oneoff_cap", "data_open_lost_vs_zero", "data_open_stockout_missing",
+              "data_open_recoverable_regions", "data_open_europe_price"]:
+        assert (REV / f"{n}.parquet").exists()
+    txt = rd.DOC.read_text()
+    for h in ["4.1 One-off cap", "4.2 Lost-row", "4.3 Stockout months", "4.4 The 2021-22", "4.5 Lost-row", "4.6 Recoverable", "4.7 Europe"]:
+        assert h in txt, h
+
+
+def test_oneoff_cap_consistent(S):
+    c = S["open_items"]["oneoff_cap"]
+    panel = pd.read_parquet(CLEAN / "demand_panel.parquet")
+    sp = panel[panel.spike]
+    assert c["cells"] == len(sp) > 0
+    assert c["units_capped_out"] == pytest.approx((sp.demand - sp.demand_train).sum())
+    assert c["units_in_spike_months_uncapped"] - c["units_in_spike_months_capped"] == pytest.approx(c["units_capped_out"])
+    assert c["scenario_total_mean_units"] - c["baseline_total_mean_units"] == pytest.approx(c["change_units"])
+    assert c["change_pct"] == pytest.approx(100 * c["change_units"] / c["baseline_total_mean_units"])
+    assert c["change_pct"] != 0 and abs(c["change_pct"]) < 5
+
+
+def test_lost_row_vs_zero_matches_sensitivity(S):
+    z = S["open_items"]["lost_row_vs_zero"]
+    s24 = S["sensitivity"]["scenarios"]["2.4"]
+    assert z["cells"] == s24["cells_changed"]
+    assert z["total_mean_units_imputed"] == pytest.approx(s24["baseline_total_mean_units"])
+    assert z["total_mean_units_zero"] == pytest.approx(s24["scenario_total_mean_units"])
+    assert z["change_units"] == pytest.approx(z["total_mean_units_zero"] - z["total_mean_units_imputed"])
+    assert z["change_units"] < 0 and z["units_imputed_total"] > 0
+
+
+def test_stockout_months_missing():
+    m = json.load(open(REV / "data_summary.json"))["open_items"]["stockout_months_missing"]
+    assert m["rows_prior_month_missing_in_file"] >= 64
+    assert m["rows_prior_month_missing_in_file"] <= m["rows_with_carried_in"]
+    assert 0 < m["carried_in_units_in_those_rows"] <= m["carried_in_units_total"]
+    d = pd.read_parquet(REV / "data_open_stockout_missing.parquet")
+    assert len(d) == m["rows_prior_month_missing_in_file"] and (d.Carried_In_Units > 0).all() and not d.prior_in_file.any()
+    assert d.Carried_In_Units.sum() == pytest.approx(m["carried_in_units_in_those_rows"])
+    assert len(m["examples"]) >= 5
+
+
+def test_unlisted_ela_estimate(S):
+    u = S["open_items"]["unlisted_ela_estimate"]
+    v = json.load(open(OUT / "unconstrained_validation.json"))
+    assert u["units"] == pytest.approx(v["lost_demand_units"]["estimated_unlisted_months"])
+    assert round(u["units"]) == 23284
+    assert u["rows"] == v["unlisted_constrained_rows"]
+    assert u["listed_rows_among_these_series_months"] == 0 and u["testable"] is False
+    assert u["extension_overall_wape"] > 2 * u["validation_row_wape_on_hidden_listed_rows"]
+    assert u["extension_rows"] == S["stockout_segments"]["extension_rows"]
+
+
+def test_off_phase_lost_rows():
+    o = json.load(open(REV / "data_summary.json"))["open_items"]["off_phase_lost_rows"]
+    panel = pd.read_parquet(CLEAN / "demand_panel.parquet")
+    lost = panel[panel.month_status == "lost_row"]
+    assert o["lost_rows"] == len(lost)
+    assert o["off_phase_rows"] == int((~lost.in_phase).sum())
+    assert o["off_phase_units_imputed"] == pytest.approx(lost[~lost.in_phase].demand_filled.sum())
+    assert 2000 < o["off_phase_units_imputed"] < 3500 and "causal" in o["why_not_changed"]
+
+
+def test_recoverable_regions(S):
+    r = S["open_items"]["recoverable_regions"]
+    un = pd.read_parquet(CLEAN / "sales_unresolved.parquet")
+    d = pd.read_parquet(REV / "data_open_recoverable_regions.parquet")
+    assert r["unresolved_rows"] == len(un) and r["rows_with_unique_series_by_sku_customer_channel"] == len(d) == 14
+    assert r["units"] == pytest.approx(un.Units_Sold.sum()) == pytest.approx(d.units.sum())
+    assert r["rows_before_series_start"] + r["rows_after_series_end"] + r["rows_inside_span_with_row_already_present"] <= len(d)
+    assert r["series_gap_at_end_matched_by_an_unresolved_row_computed_here"] == 5
+    assert r["series_gap_at_end_matched_by_an_unresolved_row_computed_here"] <= r["series_gap_at_end_register_rows"]
+    assert r["series_gap_at_end_labelled_recoverable_in_register"] in (0, 5)   # 0 before the relabel in anomalies.py, 5 after
+
+
+def test_europe_oem_price(S):
+    e = S["open_items"]["europe_oem_price"]
+    panel = pd.read_parquet(CLEAN / "demand_panel.parquet")
+    q = panel[panel.price_flag.str.startswith("x0.89", na=False)]
+    assert e["rows_in_audit_log"] == e["rows_in_panel_with_flag"] == len(q) == 498
+    assert e["revenue_difference_usd"] == pytest.approx(e["revenue_at_list_price_usd"] - e["revenue_recorded_usd"])
+    assert e["revenue_difference_usd"] > 0 and e["recorded_over_list"] == pytest.approx(0.89, abs=0.005)
+    assert e["units_changed"] == 0 and "D06" in e["rule"] and "T11" in e["rule"]

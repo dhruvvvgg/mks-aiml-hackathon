@@ -22,7 +22,12 @@
   },
   "rows_vs_total_diff": 0.0,
   "ev_same_store_growth_12m": -0.03729349639574475,
-  "ev_plateau_switch": true,
+  "ev_plateau_switch": false,
+  "ev_same_store_growth_by_window": {
+    "3": 0.21729671623454738,
+    "6": 0.1083172736808724,
+    "12": -0.03729349639574475
+  },
   "price_increases_assumed": {
     "2027-01": 4.5,
     "2028-01": 4.0
@@ -30,5 +35,5 @@
   "shutdown_effect_analogue": 0.2220705908121938,
   "shutdown_effect_p50": 0.4712436639491228,
   "rows": 58219,
-  "units_total_p50": 2754902.0
+  "units_total_p50": 2764167.0
 }

@@ -34,7 +34,8 @@ REGULAR_FILES = ["data_taxonomy", "data_event_effect_on", "data_anomaly_effect_o
                  "data_negatives_by_group", "data_sensitivity", "data_unit_repairs", "data_customer_checks",
                  "data_missing_rules", "data_missing_examples", "data_year2062", "data_restated",
                  "data_restated_summary", "data_ruled_out", "data_anomaly_top", "data_anomaly_by_type",
-                 "data_stockout_segments"]
+                 "data_stockout_segments", "data_open_oneoff_cap", "data_open_lost_vs_zero", "data_open_stockout_missing",
+                 "data_open_recoverable_regions", "data_open_europe_price"]
 
 
 def _f(x):
@@ -347,10 +348,17 @@ class _Sens:
         self.nseries = int(g.sid.nunique())
 
     def run(self, label, sel, value=np.nan):
+        def edit(m):
+            s_ = sel(m)
+            for c in ["demand", "demand_train"]:
+                m.loc[s_, c] = value
+            return s_
+        return self.run_edit(label, edit)
+
+    def run_edit(self, label, edit):
+        """edit(m) changes the panel copy in place and returns the boolean mask of changed cells."""
         m = self.p.copy()
-        sel = sel(m)
-        for c in ["demand", "demand_train"]:
-            m.loc[sel, c] = value
+        sel = edit(m)
         m = anomalies.fill_missing(m)          # same causal imputation the pipeline uses for holes
         with tempfile.TemporaryDirectory() as td:
             f = Path(td) / "panel.parquet"
@@ -1071,6 +1079,139 @@ def stockout_segments(p: pd.DataFrame, summ: dict) -> pd.DataFrame:
 
 
 # ================================================================= run
+# ================================================================= open items: assumptions and fixes not applied
+def open_items(p: pd.DataFrame, r: pd.DataFrame, summ: dict, S: "_Sens", sens: pd.DataFrame) -> dict:
+    """Seven items the audit raised. Each is measured or counted here; none changes the cleaning output."""
+    out: dict = {}
+    tabs: dict = {}
+
+    # (1) one-off cap on vs off, same method as the other sensitivities
+    def uncap(m):
+        sel = m.spike.fillna(False).astype(bool)
+        m.loc[sel, "demand_train"] = m.loc[sel, "demand"]      # cap removed: the training target keeps the full spike
+        return sel
+    cap = S.run_edit("one-off cap removed (spike months keep their full units in the training target)", uncap)
+    sp = p[p.spike.fillna(False).astype(bool)]
+    out["oneoff_cap"] = {
+        "cells": int(len(sp)), "units_capped_out": _f((sp.demand - sp.demand_train).sum()),
+        "units_in_spike_months_uncapped": _f(sp.demand.sum()), "units_in_spike_months_capped": _f(sp.demand_train.sum()),
+        "rule": f"anomalies.SPIKE_RATIO = {anomalies.SPIKE_RATIO}: units > {anomalies.SPIKE_RATIO} x median of the previous 12 orders, "
+                "next order back to normal; target = min(units, 1.5 x that median)",
+        "baseline_total_mean_units": cap["baseline_total_mean_units"], "scenario_total_mean_units": cap["scenario_total_mean_units"],
+        "change_units": cap["change_units"], "change_pct": cap["change_pct"], "change_median_pct": cap["change_median_pct"],
+        "audit_quoted_change_pct": 0.515, "method": cap["method"]}
+    tabs["data_open_oneoff_cap"] = pd.DataFrame([cap])
+
+    # (2) lost-row imputation vs zero (the 2.4 run, shown in this group with both totals)
+    lost = p[p.month_status == "lost_row"]
+    z = sens[sens["item"] == "2.4"].iloc[0]
+    out["lost_row_vs_zero"] = {
+        "cells": int(len(lost)), "units_imputed_total": _f(lost.demand_filled.sum()),
+        "total_mean_units_imputed": _f(z.baseline_total_mean_units), "total_mean_units_zero": _f(z.scenario_total_mean_units),
+        "change_units": _f(z.change_units), "change_pct": _f(z.change_pct)}
+    tabs["data_open_lost_vs_zero"] = pd.DataFrame([z.to_dict()])
+
+    # (3) stockout months missing from the stockout file
+    so = pd.read_parquet(CLEAN / "stockouts_clean.parquet")
+    c = so[so.Carried_In_Units > 0].copy()
+    c["prior_month"] = (pd.PeriodIndex(c.Date, freq="M") - 1).astype(str)
+    have = set(zip(so.SKU_ID, so.Region, so.Date))
+    c["prior_in_file"] = [(a, b, d) in have for a, b, d in zip(c.SKU_ID, c.Region, c.prior_month)]
+    miss = c[~c.prior_in_file].sort_values(["Carried_In_Units", "Date", "SKU_ID"], ascending=[False, True, True])
+    ex = miss[["SKU_ID", "Region", "Date", "prior_month", "Carried_In_Units", "Requested_Units", "Shipped_Units", "Reason"]].head(8)
+    out["stockout_months_missing"] = {
+        "rows_with_carried_in": int(len(c)), "rows_prior_month_missing_in_file": int(len(miss)),
+        "carried_in_units_total": _f(c.Carried_In_Units.sum()), "carried_in_units_in_those_rows": _f(miss.Carried_In_Units.sum()),
+        "share_of_carried_in_rows": _f(len(miss) / len(c)),
+        "examples": [{k: (_f(v) if isinstance(v, (float, np.floating)) else str(v)) for k, v in e.items()} for e in ex.to_dict("records")],
+        "reading": "A backorder carried into month t was left over from t-1, so t-1 had a stockout, yet the file has no row for it. "
+                   "Those earlier months are not corrected (their shipped units stay as demand). The count is a floor: a carried-in "
+                   "row is the only trace of the missing month."}
+    tabs["data_open_stockout_missing"] = miss
+
+    # (4) the 2021-22 unlisted ELA estimate
+    uv = json.load(open(OUT / "unconstrained_validation.json"))
+    ss = summ["stockout_segments"]
+    est = p[p.demand_flag == "stockout_estimated"]
+    listed_same = int(len(est.merge(p[p.demand_flag == "stockout_listed"][KEY + ["Date"]], on=KEY + ["Date"])))
+    out["unlisted_ela_estimate"] = {
+        "units": _f(uv["lost_demand_units"]["estimated_unlisted_months"]), "rows": int(len(est)),
+        "first_month": str(est.Date.min()), "last_month": str(est.Date.max()), "families": ", ".join(sorted(est.Family_Code.unique())),
+        "listed_rows_among_these_series_months": listed_same,
+        "validation_row_wape_on_hidden_listed_rows": _f(ss["overall_wape_recomputed"]), "validation_rows": int(ss["hidden_rows"]),
+        "extension_rows": int(ss["extension_rows"]), "extension_overall_wape": _f(ss["extension_overall_wape"]),
+        "testable": False,
+        "why_untestable": "None of these series-months has a row in the stockout file, so there is no listed value to hide and re-estimate. "
+                          "The 0.083 WAPE was measured on listed months only, where the fill rate is observed; for the unlisted months the fill rate "
+                          "is borrowed from the listed ones, which is an assumption. The same estimator scores much worse on the other listed "
+                          "months (the extension), so its accuracy does not carry over."}
+
+    # (5) lost-row imputation in off-phase months
+    off = lost[~lost.in_phase]
+    out["off_phase_lost_rows"] = {
+        "lost_rows": int(len(lost)), "off_phase_rows": int(len(off)), "off_phase_units_imputed": _f(off.demand_filled.sum()),
+        "share_of_imputed_units": _f(off.demand_filled.sum() / lost.demand_filled.sum()),
+        "why_not_changed": "in_phase comes from the series' ordering cycle estimated on the full history (cycle_k, cycle_mask). Using it to zero or "
+                           "move these imputations would let information from after a backtest origin into the training data, so the backtest "
+                           "would no longer be causal. The imputation feeds lag features only, never the target."}
+
+    # (6) recoverable regions
+    un = pd.read_parquet(CLEAN / "sales_unresolved.parquet")
+    obs = p[p.row_status.notna()]
+    ser = obs.groupby(KEY).agg(first=("Date", "min"), last=("Date", "max"), cust=("Customer_Name", lambda s_: set(s_)),
+                               chan=("Sales_Channel", lambda s_: set(s_))).reset_index()
+    present = set(zip(obs.SKU_ID, obs.Region, obs.Date))
+    rows = []
+    for x in un.itertuples():
+        cand = ser[(ser.SKU_ID == x.SKU_ID) & ser.cust.map(lambda s_: x.Customer_Name in s_) & ser.chan.map(lambda s_: x.Sales_Channel in s_)]
+        if len(cand) == 1:
+            k = cand.iloc[0]
+            rows.append({"Date": x.Date, "SKU_ID": x.SKU_ID, "Region_unique_match": k.Region, "Customer_Name": x.Customer_Name,
+                         "Sales_Channel": x.Sales_Channel, "units": float(x.Units_Sold), "series_first": k["first"], "series_last": k["last"],
+                         "before_series_start": bool(x.Date < k["first"]), "after_series_end": bool(x.Date > k["last"]),
+                         "series_already_has_row_that_month": (x.SKU_ID, k.Region, x.Date) in present})
+    rec = pd.DataFrame(rows, columns=["Date", "SKU_ID", "Region_unique_match", "Customer_Name", "Sales_Channel", "units", "series_first",
+                                      "series_last", "before_series_start", "after_series_end", "series_already_has_row_that_month"])
+    reg = pd.read_parquet(OUT / "anomaly_register.parquet")
+    gap = reg[reg.type == "series gap at end"]
+    txt = (gap.classification.fillna("") + " " + gap.reason.fillna("") + " " + gap.action.fillna("")).str.lower()
+    gk = set(zip(gap.SKU_ID, gap.Region))
+    aft = rec[rec.after_series_end]
+    out["recoverable_regions"] = {
+        "unresolved_rows": int(len(un)), "rows_with_unique_series_by_sku_customer_channel": int(len(rec)),
+        "units": _f(rec.units.sum()), "rows_with_zero_units": int((rec.units == 0).sum()),
+        "rows_before_series_start": int(rec.before_series_start.sum()), "rows_after_series_end": int(rec.after_series_end.sum()),
+        "rows_inside_span_with_row_already_present": int(rec.series_already_has_row_that_month.sum()),
+        "series_gap_at_end_register_rows": int(len(gap)),
+        "series_gap_at_end_matched_by_an_unresolved_row_computed_here": int(sum((a, b) in gk for a, b in zip(aft.SKU_ID, aft.Region_unique_match))),
+        "series_gap_at_end_labelled_recoverable_in_register": int(txt.str.contains("recoverable").sum()),
+        "why_not_applied": "The production rule (clean.recover_regions) assigns a region only to a hole inside the series' first-to-last span. "
+                           "These rows sit outside that span (before the first row or after the last row), so assigning them would extend a series. "
+                           "The SKU-customer-channel match is unique but it is an inference, not a recorded region, and a customer can ship the same SKU "
+                           "to several regions. The panel is frozen, so they stay in the unresolved bucket."}
+    tabs["data_open_recoverable_regions"] = rec
+
+    # (7) Europe Direct OEM Q1-2022 price x0.89
+    au = _audit()
+    ids = au[(au.rule == "T11") & au.reason.str.contains("x0.89", regex=False)].raw_row_id.unique()
+    q = r[r.raw_row_id.isin(ids)].copy()
+    pq = p[p.price_flag == "x0.89 (Europe Direct OEM Q1-2022)"]
+    list_rev = float((pq.Units_Sold * pq.Unit_Price_USD).sum())
+    rec_rev = float(q.rev.abs().sum())
+    out["europe_oem_price"] = {
+        "rows_in_audit_log": int(len(ids)), "rows_in_panel_with_flag": int(len(pq)), "units": _f(pq.Units_Sold.sum()),
+        "first_month": str(q.period.astype(str).min()), "last_month": str(q.period.astype(str).max()),
+        "revenue_recorded_usd": rec_rev, "revenue_at_list_price_usd": list_rev, "revenue_difference_usd": list_rev - rec_rev,
+        "recorded_over_list": _f(rec_rev / list_rev), "units_changed": 0,
+        "rule": "clean.py T11 (business rule 4: one list price per SKU and price period) and decision D06 in docs/DECISIONS.md; "
+                "each recorded price is the list price x0.89 within 0.2%.",
+        "why": "The clean data prices these rows at the list price, so revenue is higher than recorded. The x0.89 may be a real discount "
+               "(no event in events.csv lists one). Units are untouched, so the forecast does not move; only revenue changes."}
+    tabs["data_open_europe_price"] = q[["raw_row_id", "period", "SKU", "Reg", "Sales_Channel", "u", "p", "ref_price", "rev"]].astype({"period": str})
+    summ["open_items"] = out
+    return tabs
+
+
 def run() -> dict:
     REV.mkdir(parents=True, exist_ok=True)
     summ: dict = {}
@@ -1107,7 +1248,7 @@ def run() -> dict:
                            "scenarios": {r_["item"]: {k: (_f(v) if isinstance(v, (int, float)) else v) for k, v in r_.items() if k != "item"}
                                          for r_ in sens.to_dict("records")}}
 
-    tables = {"data_taxonomy": tax, "data_anomaly_effect_on": an_t, "data_negatives": neg, "data_negatives_by_group": neg_by,
+    tables = {**open_items(p, r, summ, S, sens), "data_taxonomy": tax, "data_anomaly_effect_on": an_t, "data_negatives": neg, "data_negatives_by_group": neg_by,
               "data_sensitivity": sens, "data_unit_repairs": rep, "data_customer_checks": cust, "data_missing_rules": rules,
               "data_missing_examples": ex, "data_year2062": y62, "data_restated": rst, "data_restated_summary": rst_sum,
               "data_ruled_out": ro, "data_anomaly_top": top, "data_anomaly_by_type": by_type, "data_stockout_segments": seg}
@@ -1330,6 +1471,48 @@ def render() -> str:
     w(_md(sg, ["population", "dimension", "segment", "rows", "requested_units", "share_of_requested", "wape", "bias", "flag_above_2x"],
           nd={"wape": 3, "bias": 3, "share_of_requested": 3}))
     w("")
+    # open items
+    O = S["open_items"]
+    c1, c2, c3, c4 = O["oneoff_cap"], O["lost_row_vs_zero"], O["stockout_months_missing"], O["unlisted_ela_estimate"]
+    c5, c6, c7 = O["off_phase_lost_rows"], O["recoverable_regions"], O["europe_oem_price"]
+    w("## 4. Assumptions and fixes not applied\n")
+    w("Seven points raised by the audit. Each is measured or counted here with repo code. None changes the cleaning output, the panel or the models.\n")
+    w("### 4.1 One-off cap on versus off\n")
+    w(f"Rule: {c1['rule']}. It caps {_fmt(c1['cells'])} months; {_fmt(c1['units_capped_out'])} units are capped out of the training target "
+      f"({_fmt(c1['units_in_spike_months_uncapped'])} units in those months uncapped, {_fmt(c1['units_in_spike_months_capped'])} capped). "
+      f"**Sensitivity (generative model, the cheap half of the ensemble).** Removing the cap changes the 19-month total mean units from "
+      f"{_fmt(c1['baseline_total_mean_units'])} to {_fmt(c1['scenario_total_mean_units'])}: {c1['change_units']:+,.0f} units ({c1['change_pct']:+.3f}%; "
+      f"median {c1['change_median_pct']:+.3f}%). The audit quoted {c1['audit_quoted_change_pct']:+.3f}%.\n")
+    w("### 4.2 Lost-row imputation versus zero\n")
+    w(f"{_fmt(c2['cells'])} lost-row months carry {_fmt(c2['units_imputed_total'])} imputed units in the lag history (never in the target). "
+      f"Total 19-month mean forecast with the imputation: {_fmt(c2['total_mean_units_imputed'])}. With those months set to zero instead: "
+      f"{_fmt(c2['total_mean_units_zero'])} ({c2['change_units']:+,.0f} units, {c2['change_pct']:+.3f}%). Same run as the 2.4 sensitivity.\n")
+    w("### 4.3 Stockout months missing from the stockout file\n")
+    w(f"{_fmt(c3['rows_with_carried_in'])} stockout-file rows carry a backorder in (`Carried_In_Units` > 0, {_fmt(c3['carried_in_units_total'])} units). "
+      f"For {_fmt(c3['rows_prior_month_missing_in_file'])} of them ({_pct(c3['share_of_carried_in_rows'])}) the file has no row for that SKU and region in the prior month, "
+      f"carrying {_fmt(c3['carried_in_units_in_those_rows'])} units. {c3['reading']} Largest examples:\n")
+    w(_md(pd.DataFrame(c3["examples"]), ["SKU_ID", "Region", "Date", "prior_month", "Carried_In_Units", "Requested_Units", "Shipped_Units", "Reason"]))
+    w("")
+    w("### 4.4 The 2021-22 unlisted Electrical Assemblies estimate (an assumption, not a tested result)\n")
+    w(f"{_fmt(c4['rows'])} series-months in {c4['first_month']} to {c4['last_month']} (family {c4['families']}) are estimated as constrained, adding "
+      f"{_fmt(c4['units'])} units (`outputs/unconstrained_validation.json`). Listed stockout rows among those same series-months: {c4['listed_rows_among_these_series_months']}. "
+      f"{c4['why_untestable']} Hidden-row WAPE on {_fmt(c4['validation_rows'])} listed months: {c4['validation_row_wape_on_hidden_listed_rows']:.3f}; "
+      f"same estimator on the {_fmt(c4['extension_rows'])} other listed rows: {c4['extension_overall_wape']:.3f}.\n")
+    w("### 4.5 Lost-row imputation in off-phase months\n")
+    w(f"Of {_fmt(c5['lost_rows'])} lost-row months, {_fmt(c5['off_phase_rows'])} fall in off-phase months of the series' cycle; they carry "
+      f"{_fmt(c5['off_phase_units_imputed'])} imputed units ({_pct(c5['share_of_imputed_units'])} of the imputed units). Not changed: {c5['why_not_changed']}\n")
+    w("### 4.6 Recoverable regions not applied\n")
+    w(f"{_fmt(c6['unresolved_rows'])} rows sit in the unresolved bucket. {_fmt(c6['rows_with_unique_series_by_sku_customer_channel'])} of them have a SKU, customer and channel that identify one series, "
+      f"{_fmt(c6['units'])} units in all ({c6['rows_with_zero_units']} rows with zero units). {c6['rows_before_series_start']} fall before that series starts and "
+      f"{c6['rows_after_series_end']} after it ends. {c6['why_not_applied']} Register cross-reference: {c6['series_gap_at_end_register_rows']} \"series gap at end\" entries; "
+      f"{c6['series_gap_at_end_matched_by_an_unresolved_row_computed_here']} of them are matched by one of these rows (computed here); "
+      f"{c6['series_gap_at_end_labelled_recoverable_in_register']} carry the label \"recoverable, region not applied\" in the current register.\n")
+    w(_md(T["data_open_recoverable_regions"], ["Date", "SKU_ID", "Region_unique_match", "Customer_Name", "Sales_Channel", "units", "series_first", "series_last"]))
+    w("")
+    w("### 4.7 Europe Direct OEM Q1-2022 price x0.89\n")
+    w(f"{_fmt(c7['rows_in_panel_with_flag'])} rows ({c7['first_month']} to {c7['last_month']}, {_fmt(c7['units'])} units). Rule: {c7['rule']} {c7['why']} "
+      f"Revenue recorded {_fmt(c7['revenue_recorded_usd'])} USD; at list price {_fmt(c7['revenue_at_list_price_usd'])} USD; difference "
+      f"{_fmt(c7['revenue_difference_usd'])} USD (recorded is {_pct(c7['recorded_over_list'])} of list). Units changed: {c7['units_changed']}.\n")
     DOC.parent.mkdir(parents=True, exist_ok=True)
     txt = "\n".join(L)
     DOC.write_text(txt)

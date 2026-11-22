@@ -15,6 +15,7 @@ Row-level changes (raw row id, column, old value, new value, rule, reason) are i
 
 | rule | issue_type | rows_affected | action | before | after | detail |
 |---|---|---|---|---|---|---|
+| M03 | Business_Unit differs from family majority | 1 | set to family-majority unit |  |  | PMP-004 |
 | M02 | duplicate SKU | 0 | none needed |  |  |  |
 
 ## test.csv
@@ -24,7 +25,7 @@ Row-level changes (raw row id, column, old value, new value, rule, reason) are i
 | X01 | key format problems | 0 | none found |  |  |  |
 | X02 | duplicate keys | 0 | none |  |  |  |
 | X03 | Product_Family contradicts master | 0 | kept as given (not a model input) |  |  |  |
-| X03 | Business_Unit contradicts master | 114 | kept as given (not a model input) |  |  | PMP-004 |
+| X03 | Business_Unit contradicts master | 0 | kept as given (not a model input) |  |  |  |
 | X03 | SKU_Description contradicts master | 0 | kept as given (not a model input) |  |  |  |
 
 ## train.csv
@@ -42,7 +43,7 @@ Row-level changes (raw row id, column, old value, new value, rule, reason) are i
 | T08 | Product_Family blank | 1228 | filled from sku_master |  |  |  |
 | T08 | Product_Family contradicts master | 0 | set to master value |  |  |  |
 | T08 | Business_Unit blank | 0 | filled from sku_master |  |  |  |
-| T08 | Business_Unit contradicts master | 524 | set to master value |  |  | PMP-004 |
+| T08 | Business_Unit contradicts master | 0 | set to master value |  |  |  |
 | T08 | SKU_Description blank | 982 | filled from sku_master |  |  |  |
 | T08 | SKU_Description contradicts master | 0 | set to master value |  |  |  |
 | T09 | Customer_Name spelling variant | 2455 | mapped to 12 customers | 220.0 | 12.0 | min similarity 95.7, min margin to runner-up 44.0 |
@@ -120,6 +121,7 @@ Row-level changes (raw row id, column, old value, new value, rule, reason) are i
 | macro_indicators.csv | M10 | 1 |
 | macro_indicators.csv | M11 | 1 |
 | macro_indicators.csv | M13 | 5 |
+| sku_master.csv | M03 | 1 |
 | train.csv | T01 | 3682 |
 | train.csv | T02 | 9821 |
 | train.csv | T03 | 30 |
@@ -127,7 +129,7 @@ Row-level changes (raw row id, column, old value, new value, rule, reason) are i
 | train.csv | T05 | 3683 |
 | train.csv | T06 | 6117 |
 | train.csv | T07 | 3683 |
-| train.csv | T08 | 2734 |
+| train.csv | T08 | 2210 |
 | train.csv | T09 | 2455 |
 | train.csv | T11 | 37849 |
 | train.csv | T12 | 491 |

@@ -7,7 +7,8 @@ run()    writes outputs/review/plan_*.parquet and outputs/review/plan_summary.js
 render() writes docs/generated/PLANNING.md from those files
 
 Files
-- plan_ev_scenarios.parquet        4.1  decline / flat / recovery P50 for EV parts at SKU x region x month
+- plan_ev_scenarios.parquet        4.1  base (forecast P50, no hold) / hold (EV switch on) / decline / recovery / 3m-path P50 for EV parts at SKU x region x month
+- plan_upswing_scenario.parquet    4.7  company-total upswing-persists overlay on the forecast P50 (Date, base, scenario, delta)
 - plan_ev_decline_drivers.parquet  4.1  top SKUs per scenario and the history decomposition of the 12-month EV fall
 - plan_macro_interval_test.parquet 4.3  macro-based interval widening, fitted on early origins, scored on late
 - plan_price_scenario.parquet       4.4  pull-forward scenario by channel (Date, channel, base, scenario)
@@ -94,22 +95,25 @@ def ev_scenarios(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         switch-off forecast is kept by one factor per series that hits that level path."""
         target = e.level12 * (1 + rate) ** (e.h / 12)
         tsum = target.where(live).groupby([e.SKU_ID, e.Region]).transform("sum")
-        ssum = e.p50_ev_switch_off.where(live).groupby([e.SKU_ID, e.Region]).transform("sum")
+        ssum = e.p50.where(live).groupby([e.SKU_ID, e.Region]).transform("sum")
         c = (tsum / ssum.replace(0, np.nan))
-        return pd.Series(np.where(live & c.notna(), e.p50_ev_switch_off * c, e.p50), index=e.index)
+        return pd.Series(np.where(live & c.notna(), e.p50 * c, e.p50), index=e.index)
 
     e["p50_decline"] = scaled(g12)
-    e["p50_flat"] = e.p50
+    e["p50_base"] = e.p50                          # D64: the base is the forecast P50, the hold no longer fires in it
+    e["p50_hold"] = e.p50_ev_switch_on             # the hold (EV switch on) as a scenario
     e["p50_recovery"] = scaled(g6)
+    e["p50_3m"] = scaled(g["3"])
     e["p50_level_flat_check"] = scaled(0.0)       # same method at 0% growth: reconciles the base to the trailing level
     cols = ["Date", "SKU_ID", "Region", "Family_Code", "customer", "h", "level12", "scenario_applies", "p10", "p50_decline",
-            "p50_flat", "p50_recovery", "p90", "price_assumed"]
+            "p50_base", "p50_hold", "p50_recovery", "p50_3m", "p90", "price_assumed"]
     sc = e[cols].rename(columns={"p10": "p10_row", "p90": "p90_row"}).reset_index(drop=True)
 
-    tot = {k: float(e[c].sum()) for k, c in {"decline": "p50_decline", "flat": "p50_flat", "recovery": "p50_recovery"}.items()}
+    SC = {"base": "p50_base", "hold": "p50_hold", "decline": "p50_decline", "recovery": "p50_recovery", "path_3m": "p50_3m"}
+    tot = {k: float(e[c].sum()) for k, c in SC.items()}
     drivers = []
     for name in ("decline", "recovery"):
-        d = (e[f"p50_{name}"] - e.p50_flat).groupby(e.SKU_ID).sum().rename("diff_vs_base")
+        d = (e[f"p50_{name}"] - e.p50_base).groupby(e.SKU_ID).sum().rename("diff_vs_base")
         d = d.reindex(d.abs().sort_values(ascending=False).index).head(10).reset_index()
         d["view"], d["scenario"], d["key_type"], d["rank"] = f"scenario_driver_{name}", name, "SKU_ID", range(1, len(d) + 1)
         d = d.rename(columns={"SKU_ID": "key"})
@@ -123,9 +127,12 @@ def ev_scenarios(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     r90 = ratios[ratios.level == "family"].set_index("h_bucket").ratio_q90
     from .backtest import h_bucket
     bucket = pd.Series(h_bucket(np.arange(1, 20)), index=np.arange(1, 20))
-    m = e.groupby("h").agg(p50=("p50_flat", "sum"), recovery=("p50_recovery", "sum"), decline=("p50_decline", "sum"))
-    m["p90_agg"] = m.p50 * bucket.map(r90).reindex(m.index).to_numpy()
-    cover = {"recovery_total": tot["recovery"], "flat_total": tot["flat"], "months": int(len(m)),
+    m = e.groupby("h")[list(SC.values())].sum().rename(columns={v: k for k, v in SC.items()})
+    m["p90_agg"] = m.base * bucket.map(r90).reindex(m.index).to_numpy()
+    by_sc = {k: {"total": tot[k], "covered_by_aggregate_p90_total": bool(m.p90_agg.sum() >= tot[k]),
+                 "months_within_aggregate_p90": int((m[k] <= m.p90_agg).sum()),
+                 "max_ratio_to_p90": float((m[k] / m.p90_agg).max())} for k in SC}
+    cover = {"recovery_total": tot["recovery"], "base_total": tot["base"], "months": int(len(m)), "by_scenario": by_sc,
              "ev_p90_aggregate": float(m.p90_agg.sum()),
              "aggregate_p90_covers_recovery_total": bool(m.p90_agg.sum() >= tot["recovery"]),
              "months_recovery_within_aggregate_p90": int((m.recovery <= m.p90_agg).sum()),
@@ -170,16 +177,19 @@ def ev_scenarios(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
                else "SKU-concentrated" if conc >= 0.5 else "customer-specific" if cust_conc >= 0.5 else "broad, not concentrated")
     summary = {
         "method": ("EV series level = mean of its last 12 months of demand (demand_panel) x (1+g)^(h/12), h = months ahead (1..19); "
-                   "the monthly shape of the switch-off forecast (p50_ev_switch_off) is kept by one factor per series that makes "
+                   "the monthly shape of the forecast P50 (equal to p50_ev_switch_off) is kept by one factor per series that makes "
                    "the series total equal that level path. decline: g = 12-month same-store growth; recovery: g = 6-month growth "
-                   "(both from ev_switch.json forecast_origin_growth_by_window, read as annual rates); flat: the forecast P50, unchanged. "
+                   "(both from ev_switch.json forecast_origin_growth_by_window, read as annual rates); 3m path: g = 3-month growth, same method. "
+                   "base: the forecast P50 (no hold, D64); hold: p50_ev_switch_on, the EV switch on as a scenario. "
                    "Dormant, new-launch and lifecycle-flagged EV rows keep the base in all three."),
-        "growth": {"decline_12m": g12, "recovery_6m": g6, "also_3m": g["3"]},
+        "growth": {"decline_12m": g12, "recovery_6m": g6, "path_3m": g["3"], "also_3m": g["3"]},
         "ev_series": int(e.groupby(KEY).ngroups), "ev_series_scenario_applies": int(e[live].groupby(KEY).ngroups),
         "units": tot, "company_p50_total": float(fc.p50.sum()),
-        "diff_vs_base": {"decline": tot["decline"] - tot["flat"], "recovery": tot["recovery"] - tot["flat"]},
+        "diff_vs_base": {k: tot[k] - tot["base"] for k in SC if k != "base"},
         "share_of_company_p50": {k: v / float(fc.p50.sum()) for k, v in tot.items()},
-        "flat_equals_forecast_p50": bool(abs(tot["flat"] - float(fc[fc.Powertrain_Application == "EV"].p50.sum())) < 1e-6),
+        "base_equals_forecast_p50": bool(abs(tot["base"] - float(fc[fc.Powertrain_Application == "EV"].p50.sum())) < 1e-6),
+        "hold_equals_sum_p50_ev_switch_on": bool(abs(tot["hold"] - float(fc[fc.Powertrain_Application == "EV"].p50_ev_switch_on.sum())) < 1e-6),
+        "switch_off_equals_p50": bool(abs(float(e.p50_ev_switch_off.sum()) - tot["base"]) < 1e-6),
         "level_path_at_zero_growth_total": float(e.p50_level_flat_check.sum()),
         "switch_off_total": float(e.p50_ev_switch_off.sum()),
         "top10_decline": dr[dr.view == "scenario_driver_decline"][["key", "diff_vs_base"]].to_dict("records"),
@@ -717,6 +727,115 @@ def _save(df: pd.DataFrame, name: str) -> None:
     df.to_parquet(REV / name, index=False)
 
 
+# ---------------------------------------------------------------------------------------------- 4.7
+HALF_LIFE_M = 3.0                              # stated once: the overlay halves every 3 months
+DECAY = 0.5 ** (1 / HALF_LIFE_M)               # per-month decay, factor_h = 1 + g3 * DECAY^(h-1)
+UPSWING_FIT_ORIGINS = ["2024-04", "2024-10"]
+UPSWING_HELD_OUT = "2025-03"
+UPSWING_HALF_LIVES = [1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 9.0, 12.0]   # grid for the fitted variant
+NOVJAN = (["2026-11", "2026-12", "2027-01"], ["2025-11", "2025-12", "2026-01"])
+
+
+def _g3(panel: pd.DataFrame, origin: str) -> float:
+    """Trailing-3-month YoY of total demand at `origin` (the origin month is the last history month)."""
+    d = panel.groupby("Date").demand.sum()
+    y, m = int(origin[:4]), int(origin[5:])
+    idx = [y * 12 + m - 1 - k for k in range(3)]
+    ms = [f"{i // 12}-{i % 12 + 1:02d}" for i in idx]
+    ps = [f"{(i - 12) // 12}-{(i - 12) % 12 + 1:02d}" for i in idx]
+    return float(d.reindex(ms).sum() / d.reindex(ps).sum() - 1)
+
+
+def _h13_error(bt: pd.DataFrame, panel: pd.DataFrame, origin: str, decay: float | None) -> dict:
+    """Company-total h1-3 absolute error at one origin; decay None = no overlay."""
+    t = bt[(bt.origin == origin) & bt.h.isin([1, 2, 3])]
+    g = _g3(panel, origin)
+    pred = t.groupby("h").hybrid.sum()
+    act = t.groupby("h").y.sum()
+    if decay is not None:
+        pred = pred * pd.Series({h: 1 + g * decay ** (h - 1) for h in pred.index})
+    return {"origin": origin, "g3": g, "abs_error_units": float((pred - act).abs().sum()), "actual_units": float(act.sum()),
+            "abs_error_pct": float((pred - act).abs().sum() / act.sum()), "signed_pct": float((pred - act).sum() / act.sum())}
+
+
+def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
+    fc, hier, panel = L["fc"], L["hier"], L["panel"]
+    months = sorted(panel.Date.unique())
+    origin = months[-1]
+    g3 = _g3(panel, origin)
+    h = fc.groupby("Date").h.agg(["min", "max"])
+    assert (h["min"] == h["max"]).all()
+    fac = 1 + g3 * DECAY ** (h["min"] - 1)
+    base = fc.groupby("Date").p50.sum()
+    sc = base * fac.reindex(base.index)
+    df = pd.DataFrame({"Date": base.index, "base": base.to_numpy(), "scenario": sc.to_numpy()})
+    df["delta"] = df.scenario - df.base
+    p90 = hier[hier.level == "total"].set_index("Date").p90.reindex(df.Date).to_numpy()
+    covered = df.scenario.to_numpy() <= p90
+
+    bt = pd.read_parquet(OUT / "backtest_predictions.parquet")
+    bt = bt[bt.clean]
+    fixed = [_h13_error(bt, panel, o, DECAY) for o in UPSWING_FIT_ORIGINS + [UPSWING_HELD_OUT]]
+    before = [_h13_error(bt, panel, o, None) for o in UPSWING_FIT_ORIGINS + [UPSWING_HELD_OUT]]
+    grid = []
+    for hl in UPSWING_HALF_LIVES:
+        dec = 0.5 ** (1 / hl)
+        grid.append({"half_life_months": hl, "decay": dec,
+                     "fit_abs_error_pct": float(np.mean([_h13_error(bt, panel, o, dec)["abs_error_pct"] for o in UPSWING_FIT_ORIGINS]))})
+    best = min(grid, key=lambda r: r["fit_abs_error_pct"])
+    fit_none = float(np.mean([r["abs_error_pct"] for r in before[:2]]))
+    held_fit = _h13_error(bt, panel, UPSWING_HELD_OUT, best["decay"])
+    record = {
+        "rule": f"factor_h = 1 + g3 x decay^(h-1); decay = 0.5^(1/{HALF_LIFE_M:g}) = {DECAY:.4f} per month (overlay halves every {HALF_LIFE_M:g} months), "
+                "stated once and not tuned for the headline; the fitted variant is shown beside it",
+        "measure": "company-total (sum over clean backtest rows of hybrid vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; "
+                   "g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel",
+        "fit_origins": UPSWING_FIT_ORIGINS, "held_out_origin": UPSWING_HELD_OUT,
+        "held_out": {"g3": before[2]["g3"], "before_abs_error_pct": before[2]["abs_error_pct"], "before_signed_pct": before[2]["signed_pct"],
+                     "after_fixed_rule_abs_error_pct": fixed[2]["abs_error_pct"], "after_fixed_rule_signed_pct": fixed[2]["signed_pct"],
+                     "before_abs_error_units": before[2]["abs_error_units"], "after_fixed_rule_abs_error_units": fixed[2]["abs_error_units"],
+                     "actual_units": before[2]["actual_units"]},
+        "fit_origins_detail": {"before": before[:2], "after_fixed_rule": fixed[:2]},
+        "fitted_variant": {"grid": grid, "chosen_half_life_months": best["half_life_months"], "chosen_decay": best["decay"],
+                           "fit_abs_error_pct_no_overlay": fit_none, "fit_abs_error_pct_chosen": best["fit_abs_error_pct"],
+                           "held_out_after_abs_error_pct": held_fit["abs_error_pct"], "held_out_after_signed_pct": held_fit["signed_pct"]},
+        "verdict": ("worse at the held-out origin" if fixed[2]["abs_error_pct"] > before[2]["abs_error_pct"] else "better at the held-out origin"),
+        "note": "P50 is unchanged; the overlay is a scenario only.",
+    }
+    summary = {
+        "origin": origin, "g3": g3, "half_life_months": HALF_LIFE_M, "decay_per_month": DECAY,
+        "overlay_factor_by_month": {d: float(f) for d, f in fac.items()},
+        "units": {"base": float(df.base.sum()), "scenario": float(df.scenario.sum()), "delta": float(df.delta.sum()),
+                  "delta_pct": float(df.delta.sum() / df.base.sum())},
+        "base_equals_forecast_p50": bool(abs(df.base.sum() - float(fc.p50.sum())) < 1e-6),
+        "total_p90_covers": {"months": int(len(df)), "months_covered": int(covered.sum()), "all_months": bool(covered.all()),
+                             "max_scenario_to_p90": float((df.scenario.to_numpy() / p90).max()), "scenario_sum": float(df.scenario.sum()),
+                             "p90_sum": float(np.nansum(p90)), "source": "forecast_hierarchy level total p90"},
+        "backtest_record": record,
+        "method": f"company total, by month: forecast_full p50 x (1 + g3 x {DECAY:.4f}^(h-1)), g3 = trailing-3-month YoY of total demand at {origin} ({g3:+.1%}); "
+                  f"halving every {HALF_LIFE_M:g} months, chosen once.",
+    }
+    return df, summary
+
+
+def novjan_yoy(L: dict) -> tuple[pd.DataFrame, dict]:
+    fc, panel = L["fc"], L["panel"]
+    fm, hm = NOVJAN
+    f = fc[fc.Date.isin(fm)]
+    d = panel[panel.Date.isin(hm)]
+    rows = []
+    for name, fs, ds in [("Total", f.groupby("Date").p50.sum(), d.groupby("Date").demand.sum())] + \
+            [(pt, f[f.Powertrain_Application == pt].groupby("Date").p50.sum(), d[d.Powertrain_Application == pt].groupby("Date").demand.sum())
+             for pt in sorted(fc.Powertrain_Application.unique())]:
+        fv, dv = fs.reindex(fm).to_numpy(), ds.reindex(hm).to_numpy()
+        rows.append({"key": name, "forecast_p50": float(fv.sum()), "demand_year_earlier": float(dv.sum()), "yoy": float(fv.sum() / dv.sum() - 1),
+                     "by_month": [{"forecast_month": a, "year_earlier_month": b, "forecast_p50": float(x), "demand": float(y), "yoy": float(x / y - 1)}
+                                  for a, b, x, y in zip(fm, hm, fv, dv)]})
+    return pd.DataFrame(rows), {"forecast_months": fm, "year_earlier_months": hm,
+                                "total": rows[0], "by_powertrain": rows[1:],
+                                "note": "forecast_full p50 for 2026-11..2027-01 against reconstructed demand (demand_panel) for 2025-11..2026-01"}
+
+
 def run() -> dict:
     REV.mkdir(parents=True, exist_ok=True)
     L = _loads()
@@ -724,6 +843,9 @@ def run() -> dict:
     ev_sc, ev_dr, ev_sum = ev_scenarios(L)
     _save(ev_sc, "plan_ev_scenarios.parquet")
     _save(ev_dr, "plan_ev_decline_drivers.parquet")
+    ups, ups_sum = upswing_scenario(L)
+    _save(ups, "plan_upswing_scenario.parquet")
+    _, nj_sum = novjan_yoy(L)
     mt, mac_sum = macro_interval_test(macro)
     _save(mt, "plan_macro_interval_test.parquet")
     pr, pr_eff, pr_sum = price_scenarios(L)
@@ -751,7 +873,7 @@ def run() -> dict:
         "landing": landing(L, tops, money_sum, ev_sum),
         "top5_decisions_for_tomorrow": tops,
         "portfolio_decisions": port,
-        "ev_scenarios": ev_sum, "macro_interval_test": mac_sum, "price_pull_forward": pr_sum, "orion_what_if": or_sum,
+        "ev_scenarios": ev_sum, "upswing_persists": ups_sum, "forecast_yoy_nov_jan": nj_sum, "macro_interval_test": mac_sum, "price_pull_forward": pr_sum, "orion_what_if": or_sum,
         "dormant": dm_sum, "actions": act_sum, "money": money_sum, "missing_insights": ins_sum,
         "filter_context": {"rows": int(len(fcx)), "thin_selections": fcx[fcx.reliability_flag != "ok"][["dimension", "key", "series"]].to_dict("records"),
                            "thin_rule": f"fewer than {THIN_SERIES} series",
@@ -844,10 +966,15 @@ def render() -> str:
     w(f"Growth rates read from `ev_switch.json`: 12 months {g['decline_12m']:+.3f}, 6 months {g['recovery_6m']:+.3f} (3 months {g['also_3m']:+.3f}). "
       f"{ev['ev_series']} EV series; the scenarios are applied to {ev['ev_series_scenario_applies']} of them.\n")
     u = ev["units"]
-    w(_md(pd.DataFrame([{"scenario": k, "EV units": u[k], "vs flat": u[k] - u["flat"], "share of company P50": ev["share_of_company_p50"][k]}
-                        for k in ("decline", "flat", "recovery")])))
-    w(f"\nThe flat series is the stored forecast P50 (check: {ev['flat_equals_forecast_p50']}). The same level method at 0% growth gives "
-      f"{ev['level_path_at_zero_growth_total']:,.0f} units, which is how far the base sits from a plain trailing-12-month level; the switch-off forecast is {ev['switch_off_total']:,.0f}.\n")
+    cv = ev["p90_cover"]["by_scenario"]
+    w(_md(pd.DataFrame([{"scenario": k, "EV units": u[k], "vs base": u[k] - u["base"], "share of company P50": ev["share_of_company_p50"][k],
+                         "months inside aggregate P90": f"{cv[k]['months_within_aggregate_p90']} of {ev['p90_cover']['months']}",
+                         "total inside P90": cv[k]["covered_by_aggregate_p90_total"]}
+                        for k in ("base", "hold", "decline", "recovery", "path_3m")])))
+    w(f"\nThe base is the stored forecast P50 with no hold (check: {ev['base_equals_forecast_p50']}; D64: the hold fires only when 3, 6 and 12-month same-store EV growth are all below +10%, "
+      f"and at the forecast origin they are {g['path_3m']:+.1%}, {g['recovery_6m']:+.1%} and {g['decline_12m']:+.1%}). The hold is shown as a scenario: `p50_ev_switch_on` "
+      f"(check: {ev['hold_equals_sum_p50_ev_switch_on']}). `p50_ev_switch_off` equals the base ({ev['switch_off_equals_p50']}: {ev['switch_off_total']:,.0f} units). "
+      f"The same level method at 0% growth gives {ev['level_path_at_zero_growth_total']:,.0f} units, which is how far the base sits from a plain trailing-12-month level.\n")
     for k in ("decline", "recovery"):
         w(f"Top 10 SKUs driving the {k} difference from base:\n")
         w(_md(pd.DataFrame(ev[f"top10_{k}"]).rename(columns={"key": "SKU", "diff_vs_base": "units vs base"})))
@@ -868,6 +995,35 @@ def render() -> str:
     dr = rd("plan_ev_decline_drivers.parquet")
     w(_md(dr[dr.view == "history_customer"], ["key", "units_last12", "units_prior12", "change"]))
 
+    ups = S["upswing_persists"]
+    rec = ups["backtest_record"]
+    ho, fv = rec["held_out"], rec["fitted_variant"]
+    w("\n## 4.2 Upswing persists (company scenario)\n")
+    w(f"{ups['method']} Stored in `plan_upswing_scenario.parquet` (Date, base, scenario, delta). The P50 is unchanged; this is a what-if only. "
+      f"Trailing-3-month YoY at {ups['origin']}: {ups['g3']:+.1%}. The base equals the forecast P50 by month ({ups['base_equals_forecast_p50']}).\n")
+    uu = ups["units"]
+    pc = ups["total_p90_covers"]
+    w(f"- Units over the window: base {uu['base']:,.0f}, scenario {uu['scenario']:,.0f}, difference {uu['delta']:,.0f} ({uu['delta_pct']:+.2%}).")
+    w(f"- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? {pc['months_covered']} of {pc['months']} months "
+      f"({'yes, all months' if pc['all_months'] else 'no'}); highest scenario / P90 ratio {pc['max_scenario_to_p90']:.3f}.\n")
+    w(_md(rd("plan_upswing_scenario.parquet")))
+    w(f"\n**Backtest record of the same rule.** {rec['rule']}. Measure: {rec['measure']}. Fit origins {', '.join(rec['fit_origins'])}; held-out origin {rec['held_out_origin']} "
+      f"(g3 {ho['g3']:+.1%}).\n")
+    w(f"- Held-out {rec['held_out_origin']}, h1-3 company-total absolute error: before {ho['before_abs_error_pct']:.1%} "
+      f"({ho['before_abs_error_units']:,.0f} of {ho['actual_units']:,.0f} units), after the fixed rule {ho['after_fixed_rule_abs_error_pct']:.1%} "
+      f"({ho['after_fixed_rule_abs_error_units']:,.0f} units): {rec['verdict']}. Signed error before {ho['before_signed_pct']:+.1%}, after {ho['after_fixed_rule_signed_pct']:+.1%}.")
+    w(f"- Fitted variant (half-life chosen on the two fit origins from {[r['half_life_months'] for r in fv['grid']]} months): chosen {fv['chosen_half_life_months']:g} months; "
+      f"fit-origin error {fv['fit_abs_error_pct_no_overlay']:.1%} without overlay, {fv['fit_abs_error_pct_chosen']:.1%} with; held-out {fv['held_out_after_abs_error_pct']:.1%}.")
+    fo = rec["fit_origins_detail"]
+    w("- Fit origins, before / after (fixed rule): " + "; ".join(f"{b['origin']} g3 {b['g3']:+.1%}: {b['abs_error_pct']:.1%} / {a['abs_error_pct']:.1%}"
+                                                                for b, a in zip(fo["before"], fo["after_fixed_rule"])) + ".")
+    w("\nOne held-out origin is thin evidence either way; the record is a caution about how fast a trailing YoY fades, not a calibrated test.\n")
+    nj = S["forecast_yoy_nov_jan"]
+    w("## 4.2b Is the forecast flat? Nov-Jan year on year\n")
+    w(f"{nj['note']}.\n")
+    w(_md(pd.DataFrame([{"series": r["key"], "forecast P50 Nov-Jan": r["forecast_p50"], "demand a year earlier": r["demand_year_earlier"], "YoY": r["yoy"]}
+                        for r in [nj["total"]] + nj["by_powertrain"]])))
+    w("")
     w("\n## 4.3 Macro as a monitoring signal\n")
     w(mac["design"] + "\n")
     mt = rd("plan_macro_interval_test.parquet")

@@ -222,7 +222,7 @@ def assemble(comp: pd.DataFrame, D: Data, org: str, master: pd.DataFrame, policy
     out["p_order"] = np.where(dorm, 0.0, comb[["sid", "h"]].merge(gen[["sid", "h", "p_order"]], on=["sid", "h"],
                                                                   how="left").p_order.fillna(0.0).to_numpy())
     ev_off = comb.p50.to_numpy()
-    comb, ev_switch = hybrid.ev_plateau_rescale(comb, D.keys, hybrid.ev_same_store_growth(D, O), dorm)
+    comb, ev_switch = hybrid.ev_plateau_rescale(comb, D.keys, float("nan"), dorm, fires=hybrid.ev_switch_fires(D, O)[0])
     out["hybrid_lgb"] = comb.hybrid_lgb.to_numpy()
     out["generative"] = comb.generative.to_numpy()
     out["ev_plateau_switch"] = ev_switch

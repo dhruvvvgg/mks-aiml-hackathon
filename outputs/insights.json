@@ -564,11 +564,11 @@
     "ev_index_2028_05": 91.9
   },
   "forecast_vs_prior_window_by_powertrain": {
-    "EV": 0.04614688182350757,
+    "EV": 0.0813913678588547,
     "ICE": -0.01881229295435316,
     "Universal": 0.04203433385602473
   },
-  "forecast_ev_share": 0.09982532953985296,
+  "forecast_ev_share": 0.10284255618419581,
   "lost_accounts": {
     "series": 16,
     "monthly_units_last12m_before_stop": 1019.0,
@@ -678,24 +678,24 @@
     "ratio_q90": 2.3152494658602754,
     "coverage_80_ratio_band_in_sample": 0.8922091782283885
   },
-  "forecast_total_units": 2754902.0,
+  "forecast_total_units": 2764167.0,
   "forecast_total_p10_p90_first_12m": [
-    1568297.2096148552,
-    1937207.3487471382
+    1573543.8706684313,
+    1943688.1580004022
   ],
-  "forecast_revenue_usd": 2468521482.5,
+  "forecast_revenue_usd": 2480420700.8500004,
   "forecast_by_year": {
-    "2026": 276150.0,
-    "2027": 1741813.0,
-    "2028": 736939.0
+    "2026": 277088.0,
+    "2027": 1747675.0,
+    "2028": 739404.0
   },
   "orion_shutdown": {
     "rows": 124,
-    "units_forecast": 2794.0,
-    "units_without_shutdown": 5930.241567150554,
+    "units_forecast": 2809.0,
+    "units_without_shutdown": 5956.546404193175,
     "p50_factor": 0.4712436639491228,
     "effect": 0.2220705908121938,
-    "units_lost": 3135.6528029431392
+    "units_lost": 3149.5616521982106
   },
   "eol": {
     "rows_zeroed": 156,
@@ -710,8 +710,8 @@
   "launch_curve_month6": 0.7872781404430136,
   "exception_headline": {
     "series": 56,
-    "units_at_risk": 51643.709663088885,
-    "units_at_risk_all": 169650.49720494542,
+    "units_at_risk": 52239.590819497025,
+    "units_at_risk_all": 173680.2200040829,
     "by_reason": {
       "EOL run-down": {
         "series": 18,
@@ -719,11 +719,11 @@
       },
       "EV part: growth regime uncertain": {
         "series": 334,
-        "units_at_risk": 110233.0
+        "units_at_risk": 114262.0
       },
       "forecast far from last 19 months": {
-        "series": 10,
-        "units_at_risk": 4085.0
+        "series": 11,
+        "units_at_risk": 4571.0
       },
       "lost account": {
         "series": 16,
@@ -735,15 +735,15 @@
       },
       "no clear ordering pattern": {
         "series": 15,
-        "units_at_risk": 17578.0
+        "units_at_risk": 17645.0
       },
       "planned customer shutdown": {
         "series": 62,
-        "units_at_risk": 26636.0
+        "units_at_risk": 26811.0
       },
       "wide forecast range": {
         "series": 2,
-        "units_at_risk": 1502.0
+        "units_at_risk": 1569.0
       }
     }
   },
@@ -755,7 +755,7 @@
       "EOL run-down": 18,
       "lost account": 16,
       "no clear ordering pattern": 15,
-      "forecast far from last 19 months": 10,
+      "forecast far from last 19 months": 11,
       "new launch, no history": 10,
       "wide forecast range": 2
     }
@@ -779,12 +779,14 @@
     "backtest_origins_fire_any_choice": false,
     "backtest_min_growth": 0.408363374188897,
     "company_units_by_version": {
-      "switch on (forecast)": 2754944.7857536185,
+      "switch on (EV hold, scenario)": 2754944.7857536185,
       "switch off": 2764198.274375936,
       "mix-shift design (rejected)": 2764171.3690536628
     },
     "max_abs_family_change_mix_shift": 16.165326950896997,
     "units_note": "ev_units_* are sums of rounded point forecasts; ev_switch_versions.parquet sums unrounded P50.",
+    "rule": "the hold fires only when 3, 6 and 12-month same-store EV growth are all below the threshold (D64); otherwise the forecast is the switch-off version and the hold is a scenario",
+    "fires_in_forecast": false,
     "explanation": "The switch holds EV parts at their flat cycle level. EV units fall and the family and company totals fall by the same amount; ICE and Universal parts are unchanged. An earlier design also moved ICE and Universal parts to their flat level, which kept every family total fixed and only shifted volume from EV to ICE and Universal parts; it was rejected because that rescaling makes non-EV parts worse at every backtest origin (D57).",
     "units_off_minus_on": 9265.0,
     "sensitivity_total_difference": -9253.488622317554,
@@ -792,7 +794,7 @@
       {
         "dimension": "Powertrain_Application",
         "key": "EV",
-        "switch on (forecast)": 275001.7416975008,
+        "switch on (EV hold, scenario)": 275001.7416975008,
         "switch off": 284255.23031981837,
         "mix-shift design (rejected)": 275001.7416975008,
         "on_minus_off": -9253.488622317556,
@@ -801,7 +803,7 @@
       {
         "dimension": "Powertrain_Application",
         "key": "ICE",
-        "switch on (forecast)": 342119.2112985867,
+        "switch on (EV hold, scenario)": 342119.2112985867,
         "switch off": 342119.2112985867,
         "mix-shift design (rejected)": 344093.23208310123,
         "on_minus_off": 0.0,
@@ -810,7 +812,7 @@
       {
         "dimension": "Powertrain_Application",
         "key": "Universal",
-        "switch on (forecast)": 2137823.8327575307,
+        "switch on (EV hold, scenario)": 2137823.8327575307,
         "switch off": 2137823.8327575307,
         "mix-shift design (rejected)": 2145076.39527306,
         "on_minus_off": 0.0,
@@ -819,7 +821,7 @@
       {
         "dimension": "Family_Code",
         "key": "BSS",
-        "switch on (forecast)": 522986.27239582955,
+        "switch on (EV hold, scenario)": 522986.27239582955,
         "switch off": 522691.76013011445,
         "mix-shift design (rejected)": 522692.1579153938,
         "on_minus_off": 294.5122657151078,
@@ -828,7 +830,7 @@
       {
         "dimension": "Family_Code",
         "key": "CSS",
-        "switch on (forecast)": 417239.4264736663,
+        "switch on (EV hold, scenario)": 417239.4264736663,
         "switch off": 418623.75425374624,
         "mix-shift design (rejected)": 418622.88118399034,
         "on_minus_off": -1384.3277800799697,
@@ -837,7 +839,7 @@
       {
         "dimension": "Family_Code",
         "key": "ELA",
-        "switch on (forecast)": 274556.89750362997,
+        "switch on (EV hold, scenario)": 274556.89750362997,
         "switch off": 277569.4960859663,
         "mix-shift design (rejected)": 277572.24815950164,
         "on_minus_off": -3012.59858233633,
@@ -846,7 +848,7 @@
       {
         "dimension": "Family_Code",
         "key": "HYD",
-        "switch on (forecast)": 331916.2228658812,
+        "switch on (EV hold, scenario)": 331916.2228658812,
         "switch off": 331916.2228658812,
         "mix-shift design (rejected)": 331916.2228658812,
         "on_minus_off": 0.0,
@@ -855,7 +857,7 @@
       {
         "dimension": "Family_Code",
         "key": "PMP",
-        "switch on (forecast)": 426860.67091333587,
+        "switch on (EV hold, scenario)": 426860.67091333587,
         "switch off": 428995.4859215258,
         "mix-shift design (rejected)": 428979.3205945749,
         "on_minus_off": -2134.8150081899366,
@@ -864,7 +866,7 @@
       {
         "dimension": "Family_Code",
         "key": "PTC",
-        "switch on (forecast)": 367252.4118076308,
+        "switch on (EV hold, scenario)": 367252.4118076308,
         "switch off": 367766.08207707555,
         "mix-shift design (rejected)": 367760.30402587866,
         "on_minus_off": -513.6702694447595,
@@ -873,7 +875,7 @@
       {
         "dimension": "Family_Code",
         "key": "THM",
-        "switch on (forecast)": 414132.8837936446,
+        "switch on (EV hold, scenario)": 414132.8837936446,
         "switch off": 416635.4730416263,
         "mix-shift design (rejected)": 416628.2343084418,
         "on_minus_off": -2502.5892479816684,
@@ -1230,25 +1232,25 @@
       },
       "EV part: growth regime uncertain": {
         "series": 19,
-        "units_at_risk": 15748.938110122439,
+        "units_at_risk": 16344.819266530574,
         "top": [
           {
             "SKU_ID": "BSS-069",
             "Region": "India",
             "Customer_Name": "Helios Auto Parts",
-            "units_at_risk": 1491.2270210630545
+            "units_at_risk": 1473.765100196778
           },
           {
             "SKU_ID": "PMP-019",
             "Region": "Europe",
             "Customer_Name": "Meridian Assembly",
-            "units_at_risk": 1299.5729181854915
+            "units_at_risk": 1366.6743688958263
           },
           {
-            "SKU_ID": "THM-059",
-            "Region": "North America",
-            "Customer_Name": "Orion Driveline",
-            "units_at_risk": 993.007487067785
+            "SKU_ID": "PMP-071",
+            "Region": "Latin America",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 1041.0748073670488
           }
         ]
       },
@@ -1326,7 +1328,7 @@
       },
       "no clear ordering pattern": {
         "series": 14,
-        "units_at_risk": 17010.989584852156,
+        "units_at_risk": 17078.09103556249,
         "top": [
           {
             "SKU_ID": "PTC-002",
@@ -1350,7 +1352,7 @@
       },
       "planned customer shutdown": {
         "series": 10,
-        "units_at_risk": 8920.96103873572,
+        "units_at_risk": 9033.649994292644,
         "top": [
           {
             "SKU_ID": "PTC-017",
@@ -1368,19 +1370,19 @@
             "SKU_ID": "THM-059",
             "Region": "North America",
             "Customer_Name": "Orion Driveline",
-            "units_at_risk": 993.007487067785
+            "units_at_risk": 1033.6072574662185
           }
         ]
       },
       "wide forecast range": {
         "series": 2,
-        "units_at_risk": 1502.3368782057544,
+        "units_at_risk": 1569.4383289160892,
         "top": [
           {
             "SKU_ID": "PMP-019",
             "Region": "Europe",
             "Customer_Name": "Meridian Assembly",
-            "units_at_risk": 1299.5729181854915
+            "units_at_risk": 1366.6743688958263
           },
           {
             "SKU_ID": "HYD-014",
@@ -1626,15 +1628,15 @@
         "outputs/insights.json"
       ],
       "numbers": {
-        "forecast_total_units": 2754902.0,
-        "forecast_revenue_usd": 2468521482.5,
+        "forecast_total_units": 2764167.0,
+        "forecast_revenue_usd": 2480420700.8500004,
         "jan_oct_2026_vs_2025": 0.017292909190441907,
-        "forecast_ev_share": 0.09982532953985296,
+        "forecast_ev_share": 0.10284255618419581,
         "wape_row": 0.27569857989261726,
         "wape_month_total": 0.05333591648958805,
         "exception_series": 56
       },
-      "insight": "The 19-month forecast totals 2,754,902 units (about $2,469M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one."
+      "insight": "The 19-month forecast totals 2,764,167 units (about $2,480M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one."
     },
     "data_health": {
       "inputs": [
@@ -1643,17 +1645,17 @@
         "outputs/dashboard/data_health.parquet"
       ],
       "numbers": {
-        "issue_types_with_rows": 58,
-        "issue_types_checked": 71,
-        "rows_affected_total": 90598,
-        "audit_rows": 250642,
+        "issue_types_with_rows": 57,
+        "issue_types_checked": 72,
+        "rows_affected_total": 89961,
+        "audit_rows": 247499,
         "largest_issue": "Unit_Price_USD zero price on a zero or blank line",
         "largest_issue_rows": 36057,
         "unresolved_rows": 14,
         "train_raw_rows": 248248,
         "sales_clean_rows": 244578
       },
-      "insight": "58 of 71 checks found something to repair, with 90,598 rows affected in total (largest: Unit_Price_USD zero price on a zero or blank line, 36,057 rows). Of 248,248 raw rows, 244,578 remain as clean series-months and 14 could not be placed in a region; every change is in the audit log."
+      "insight": "57 of 72 checks found something to repair, with 89,961 rows affected in total (largest: Unit_Price_USD zero price on a zero or blank line, 36,057 rows). Of 248,248 raw rows, 244,578 remain as clean series-months and 14 could not be placed in a region; every change is in the audit log."
     },
     "demand_explorer": {
       "inputs": [
@@ -1684,17 +1686,18 @@
         "outputs/dashboard/anomaly_summary.parquet"
       ],
       "numbers": {
-        "anomalies": 23269,
+        "anomalies": 23035,
         "top_type": "stockout (listed)",
         "top_type_count": 5830,
         "by_classification": {
-          "error": 13422,
+          "error": 13417,
           "error (master data)": 1,
-          "real event": 9830,
-          "real event, no visible demand effect": 16
+          "real event": 9596,
+          "real event, no visible demand effect": 16,
+          "recoverable, region not applied": 5
         }
       },
-      "insight": "23,269 anomalies are registered; the most common is 'stockout (listed)' (5,830). Each is classified as an error (repaired) or a real event (kept), so a spike on the chart is a data fix or a business event, not both."
+      "insight": "23,035 anomalies are registered; the most common is 'stockout (listed)' (5,830). Each is classified as an error (repaired) or a real event (kept), so a spike on the chart is a data fix or a business event, not both."
     },
     "forecast_accuracy": {
       "inputs": [
@@ -1792,12 +1795,12 @@
         "outputs/dashboard/procurement_plan.parquet"
       ],
       "numbers": {
-        "p50_first_12m": 1742967.0,
-        "p90_first_12m": 2057350.104518725,
+        "p50_first_12m": 1748798.0,
+        "p90_first_12m": 2064232.8357367546,
         "cost_p90_r4": 0.6069264176022351,
         "cost_p90_r9": 0.790305151631341,
         "coverage_80": 0.8089895941458297,
-        "p90_uplift_first_12m": 0.18037237912061732
+        "p90_uplift_first_12m": 0.18037236761292874
       },
       "insight": "Ordering to P90 adds 18.0% over P50 for the next 12 months at family x region level. In the backtest, planning on P90 cost 0.61 of volume when a shortage costs 4x a held unit and 0.79 at 9x; choose the cover level from your own shortage-to-holding ratio. Family x region P90s are not additive to a company P90."
     },

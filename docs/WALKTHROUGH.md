@@ -4,15 +4,15 @@
 
 ## Spoken part
 
-> The sections below are the spoken part: 1,382 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
+> The sections below are the spoken part: 1,396 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
 
 ### 1. The business problem, with the case study's raw-shipment failure (1 min)
 
-We forecast 58,219 SKU-region-month rows for the next 19 months, 2026-11 to 2028-05. That is 2,754,902 units in the middle case. Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. The baseline is seasonal naive: repeat the same month from last year.
+We forecast 58,219 SKU-region-month rows for the next 19 months, 2026-11 to 2028-05. That is 2,764,167 units in the middle case. Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. The baseline is seasonal naive: repeat the same month from last year.
 
 First, bias: total forecast minus total actual, as a share of the actual. It is -0.23% for us and -4.27% for the baseline. Second, row WAPE: the absolute error on every series and month, added up, divided by the actual units. It is 0.276 against 0.364. Third, planning cost: a surplus unit costs 1 and a missing unit costs 4. It is 0.693 against 0.974. All three are measured on past forecasts from 5 origins, against what customers asked for, not what we shipped. I will use two series: one for the data, one for the model.
 
-One more point before the series. We quote demand, never shipments. The last 12 months of demand were 1,704,081 units; shipments were 1,700,170. The first 12 forecast months are 1,742,967 units, +2.3% against that demand.
+One more point before the series. We quote demand, never shipments. The last 12 months of demand were 1,704,081 units; shipments were 1,700,170. The first 12 forecast months are 1,748,798 units, +2.6% against that demand.
 
 > Sources: outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing)
 
@@ -60,7 +60,7 @@ Where it loses: the ensemble is worse than seasonal naive on 11.6% of series. Er
 
 ### 6. Live dashboard: from outlook to an exception action (2 min)
 
-The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, 2026-11: P10 129,808, P50 146,268, P90 164,815 units. The first 12 months total 1,742,967 units, +2.3% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.276, coverage 81.3%.
+The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, 2026-11: P10 130,239, P50 146,754, P90 165,363 units. The first 12 months total 1,748,798 units, +2.6% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.276, coverage 81.3%.
 
 From the outlook a planner goes to an exception. Rank 1 is PTC-005 | North America, end of life: 1,235 units and $3,095,176 at risk. The suggested action is to confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together. The owner is product management, confidence medium.
 
@@ -74,9 +74,9 @@ The forecasts add up. Family, region, channel and customer totals each match the
 
 ### 7. Business impact and open assumptions (0.5 min)
 
-Revenue at P50 is $2,468,521,482, using list prices plus the January increases of 4.5% and 4.0%. Exceptions put $51,426,939 at risk. The gap from P50 to P90 at company level is $275,312,567, taken from the company-level interval, not from adding row-level P90s.
+Revenue at P50 is $2,480,420,701, using list prices plus the January increases of 4.5% and 4.0%. Exceptions put $52,026,458 at risk. The gap from P50 to P90 at company level is $276,639,844, taken from the company-level interval, not from adding row-level P90s.
 
-Open assumption: electric-vehicle parts. The plateau cannot be backtested, so it is a scenario: 275,009 units with it, 284,274 without. The aggregate P90 for these parts is 317,292 units; the recovery case of 296,156 sits inside it in 19 of 19 months.
+Open assumption: electric-vehicle parts. The plateau hold cannot be backtested and the short windows contradict it, so the forecast does not apply it: 284,274 EV units in the forecast, 275,009 under the hold scenario. The aggregate P90 for these parts is 327,969 units; the recovery case of 296,156 sits inside it in 19 of 19 months.
 
 Known limit: launches. Per pair, the error runs from 0.31 to 1.09. Replacement pairs score 0.522 and cold starts 0.648. Treat launch numbers as rough.
 
@@ -145,9 +145,9 @@ Case 1 is at origin 2025-03 and Case 2 at origin 2025-03; clean rows only. Sourc
 | sign error (negative units) | overlay | 490 | 26,433 | 26,650 |
 | scale error (x10, x100, x0.1) | overlay | 717 | 40,446 | 41,030 |
 | customer demand event: Nexon strike EV-038 | overlay | 93 | 1,138 | 1,141 |
-| customer demand event: Orion shutdown EV-062 (forecast window) | overlay | 124 |  | 2,795 |
+| customer demand event: Orion shutdown EV-062 (forecast window) | overlay | 124 |  | 2,807 |
 
-Source: `outputs/review/data_taxonomy.parquet`. Headline scores use the clean subset, which keeps 97.26% of rows and 97.37% of units (`outputs/review/val_summary.json`, item_34). Order cycles: 2,297 series order monthly, 296 every second month, 472 every third month; the register holds 125 cycle changes and 234 phase shifts. The order-cycle model alone has row WAPE 0.334 against 0.364 for seasonal naive.
+Source: `outputs/review/data_taxonomy.parquet`. Headline scores use the clean subset, which keeps 97.26% of rows and 97.37% of units (`outputs/review/val_summary.json`, item_34). Order cycles: 2,297 series order monthly, 296 every second month, 472 every third month; the register holds 125 cycle changes and 0 phase shifts. The order-cycle model alone has row WAPE 0.334 against 0.364 for seasonal naive.
 
 ### Contribution of each modelling step (clean subset, retrospective)
 
@@ -220,7 +220,7 @@ Source: `outputs/review/val_launch_pairs.parquet` (matches `outputs/experiments/
 | family_region | 0.0 |
 | sum of all rows | 0.0 |
 
-Coherent: True. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between 0.811 and 0.853. The row-level P90 sum is a ceiling, not a P90: for revenue it is $997,866,818 above P50 against $275,312,567 for the company-level P90 (the same gap, P90 minus P50). *(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*
+Coherent: True. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between 0.811 and 0.853. The row-level P90 sum is a ceiling, not a P90: for revenue it is $1,002,956,274 above P50 against $276,639,844 for the company-level P90 (the same gap, P90 minus P50). *(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*
 
 ### Expert tier: each item and its evidence
 
@@ -229,13 +229,13 @@ The tier table is in section 4 of `data/raw/problem_statement.pdf`. Each Expert 
 | workstream | Expert item (problem statement) | evidence file | what it shows |
 |---|---|---|---|
 | 1 Cleaning | Tested, one-command pipeline | Makefile (`make all`); tests/; outputs/verify_report.json | `make verify` rebuilds everything on a fresh clone and compares outputs byte for byte; its latest result is in outputs/verify_report.json and docs/PROGRESS.md |
-| 1 Cleaning | Machine-readable data-quality report | outputs/data_quality_report.json; docs/DATA_QUALITY.md; outputs/audit_log.parquet | 71 issue entries |
-| 2 Anomalies | Ordering-cycle changes | outputs/anomaly_register.parquet; outputs/order_cycles.parquet | 125 cycle changes, 234 phase shifts |
+| 1 Cleaning | Machine-readable data-quality report | outputs/data_quality_report.json; docs/DATA_QUALITY.md; outputs/audit_log.parquet | 72 issue entries |
+| 2 Anomalies | Ordering-cycle changes | outputs/anomaly_register.parquet; outputs/order_cycles.parquet | 125 cycle changes, 0 phase shifts |
 | 2 Anomalies | Customer switches | outputs/anomaly_register.parquet; outputs/review/data_customer_checks.parquet | 23 switches |
 | 2 Anomalies | Lost accounts | outputs/dormant_series.parquet; outputs/review/plan_dormant.parquet | 16 series |
 | 2 Anomalies | Master data against transactions | outputs/anomaly_register.parquet (classification error (master data)) | 1 sale before launch date; 25 discontinued SKUs |
 | 3 Features and drivers | Is the lag structure stable over time? | outputs/leadlag_table.parquet; outputs/leadlag_long.parquet | 4 of 56 family-indicator pairs have a stable best lag |
-| 3 Features and drivers | The shift to electric vehicles | outputs/ev_shift.parquet; outputs/ev_switch.json; outputs/review/plan_ev_scenarios.parquet | EV units 275,009 (switch on) over the forecast window |
+| 3 Features and drivers | The shift to electric vehicles | outputs/ev_shift.parquet; outputs/ev_switch.json; outputs/review/plan_ev_scenarios.parquet | EV units 284,274 in the forecast (275,009 under the EV hold scenario) |
 | 4 Forecasting | New launches with no history (via Replaces_SKU) | outputs/forecast_full.parquet (series_status); outputs/review/val_launch_headline.parquet | 117 new-launch forecast rows; cold-start backtest row WAPE 0.648 |
 | 4 Forecasting | EOL | outputs/forecast_full.parquet (series_status) | 156 rows zero after EOL; 54 rows in run-down |
 | 4 Forecasting | Events in the forecast window | outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet | 9 events in the window; 10 change the forecast |

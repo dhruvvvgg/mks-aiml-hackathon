@@ -133,7 +133,8 @@ def fit_calibration(y, p50, q10, q90, target_lo=0.10, target_hi=0.90) -> dict:
             "cal_above_p90": float(np.mean(y > p50 + b * (q90 - p50)))}
 
 
-def apply_lifecycle(df: pd.DataFrame, keys: pd.DataFrame, params: dict, cols=("p10", "p50", "p90")) -> pd.DataFrame:
+def apply_lifecycle(df: pd.DataFrame, keys: pd.DataFrame, params: dict, cols=("p10", "p50", "p90"),
+                    successors_with_rows=None) -> pd.DataFrame:
     """Rule 5 and the EOL run-down. df needs SKU_ID and Date. Adds `lifecycle_flag`.
 
     - after EOL or before launch: 0 (rule 5)
@@ -145,7 +146,10 @@ def apply_lifecycle(df: pd.DataFrame, keys: pd.DataFrame, params: dict, cols=("p
     eol = df.SKU_ID.map(mm.set_index("SKU_ID").EOL_Date).map(_o)
     launch = df.SKU_ID.map(mm.set_index("SKU_ID").Launch_Date).map(_o)
     o = pd.PeriodIndex(df.Date, freq="M").astype("int64")
-    succ = mm[mm.Replaces_SKU.notna()].set_index("Replaces_SKU").Launch_Date.map(_o)
+    sm = mm[mm.Replaces_SKU.notna()]
+    if successors_with_rows is not None:   # run-down only where the successor is actually forecast
+        sm = sm[sm.SKU_ID.isin(set(successors_with_rows))]
+    succ = sm.set_index("Replaces_SKU").Launch_Date.map(_o)
     s_launch = df.SKU_ID.map(succ)
     after = (~eol.isna()) & (o > eol)
     before = (~launch.isna()) & (o < launch)
@@ -191,24 +195,37 @@ def ensemble_with_generative(comb: pd.DataFrame, gen: pd.DataFrame, dormant: np.
     return f
 
 
-def ev_same_store_growth(D, o: int) -> float:
-    """EV same-store demand growth: last 12 months vs the 12 before, series with demand in both."""
+EV_SWITCH_WINDOWS = (3, 6, 12)   # all must agree before the hold fires (D64)
+
+
+def ev_same_store_growth(D, o: int, window: int = 12) -> float:
+    """EV same-store demand growth: last `window` months vs the same months a year earlier, series with
+    demand in both (window 12 = last 12 months vs the 12 before)."""
     from .models import history
     Z = history(D, o)
     ev = (D.keys.Powertrain_Application == "EV").to_numpy()
-    a, b = np.nansum(Z[ev, -12:], axis=1), np.nansum(Z[ev, -24:-12], axis=1)
+    a, b = np.nansum(Z[ev, -window:], axis=1), np.nansum(Z[ev, -12 - window:-12], axis=1)
     both = (a > 0) & (b > 0)
     return float(a[both].sum() / b[both].sum() - 1) if both.any() else float("nan")
 
 
+def ev_switch_fires(D, o: int) -> tuple[bool, dict]:
+    """The EV hold fires only when same-store EV growth over 3, 6 and 12 months (each against the same
+    months a year earlier) is below EV_PLATEAU_GROWTH in every window (D64)."""
+    g = {w: ev_same_store_growth(D, o, w) for w in EV_SWITCH_WINDOWS}
+    return bool(all(v == v and v < EV_PLATEAU_GROWTH for v in g.values())), g
+
+
 def ev_plateau_rescale(f: pd.DataFrame, keys_df: pd.DataFrame, growth: float, dormant: np.ndarray,
-                       ev_only: bool = True) -> tuple[pd.DataFrame, bool]:
+                       ev_only: bool = True, fires: bool | None = None) -> tuple[pd.DataFrame, bool]:
     """If EV demand has stopped growing (same-store 12-month growth < EV_PLATEAU_GROWTH at the origin),
     rescale EV parts per origin x family to the cycle model's flat EV level, so the forecast does not
     carry the growth the model learned in the 2021-23 ramp; other parts and the rest of the family
     are unchanged, so the family total falls by the EV reduction. Otherwise unchanged. Columns p50, q10,
     q90 are scaled by the same factor."""
-    if not (growth == growth) or growth >= EV_PLATEAU_GROWTH:
+    if fires is None:
+        fires = (growth == growth) and growth < EV_PLATEAU_GROWTH
+    if not fires:
         return f, False
     f = f.copy()
     evg = pd.Series(np.where(keys_df.Powertrain_Application.to_numpy()[f.sid.to_numpy()] == "EV", "EV", "other"),

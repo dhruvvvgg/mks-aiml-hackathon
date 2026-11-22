@@ -20,7 +20,8 @@ import pandas as pd
 from .paths import OUT, ROOT
 
 FILES = ["submission.csv", "outputs/forecast_full.parquet", "outputs/backtest_predictions.parquet",
-         "outputs/forecast_hierarchy.parquet", "data/clean/sales_clean.parquet", "data/clean/demand_panel.parquet"]
+         "outputs/forecast_hierarchy.parquet", "data/clean/sales_clean.parquet", "data/clean/demand_panel.parquet",
+         "outputs/anomaly_register.parquet", "data/clean/sales_unresolved.parquet"]
 
 
 def _md5(p: Path) -> str:

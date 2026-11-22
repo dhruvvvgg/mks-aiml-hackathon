@@ -268,7 +268,7 @@ Issue type, file, rule, rows affected, action, before/after, detail; plus a summ
 
 Row-level change log.
 
-Rows: 76,908
+Rows: 76,385
 
 | column | type | meaning |
 |---|---|---|
@@ -291,7 +291,7 @@ Columns: raw, canonical, score, margin
 
 One row per flagged point, series episode or event.
 
-Rows: 23,269
+Rows: 23,035
 
 | column | type | meaning |
 |---|---|---|
@@ -868,7 +868,8 @@ Rows: 58,219
 | lgb_with_shutdown_flag | double | model output had the shutdown flag been fed to it |
 | hybrid_lgb | double |  |
 | generative | double |  |
-| p50_ev_switch_off | double | P50 with the EV plateau rescale switched off |
+| p50_ev_switch_off | double | P50 with the EV plateau rescale switched off (equal to p50 since D64) |
+| p50_ev_switch_on | double | P50 with the EV plateau hold applied (scenario, D64) |
 | p50_ev_switch_mix_shift | double |  |
 | p_order | double | probability that the series orders in the month |
 | expected_order_month | bool | True when p_order says an order is expected this month |
@@ -915,8 +916,8 @@ Rows: 684
 | Date | large_string |  |
 | Family_Code | large_string |  |
 | Region | large_string |  |
-| p50_switch_on | double | P50 with the rescale (as submitted) |
-| p50_switch_off | double | P50 without it |
+| p50_switch_on | double | P50 with the EV hold (scenario) |
+| p50_switch_off | double | P50 without it (as submitted since D64) |
 | difference | double | on minus off |
 
 ## `outputs/ev_switch_thresholds.parquet`
@@ -976,7 +977,7 @@ Rows: 6
 
 ## `outputs/dashboard/monthly_total.parquet`
 
-Monthly history and forecast by all series, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+Monthly history and forecast by all series, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows). p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.
 
 Rows: 113
 
@@ -996,10 +997,11 @@ Rows: 113
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
 | p50_ev_switch_off | double |  |
+| p50_ev_switch_on | double |  |
 
 ## `outputs/dashboard/monthly_family.parquet`
 
-Monthly history and forecast by product family, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+Monthly history and forecast by product family, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows). p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.
 
 Rows: 791
 
@@ -1019,10 +1021,11 @@ Rows: 791
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
 | p50_ev_switch_off | double |  |
+| p50_ev_switch_on | double |  |
 
 ## `outputs/dashboard/monthly_region.parquet`
 
-Monthly history and forecast by region, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+Monthly history and forecast by region, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows). p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.
 
 Rows: 642
 
@@ -1042,10 +1045,11 @@ Rows: 642
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
 | p50_ev_switch_off | double |  |
+| p50_ev_switch_on | double |  |
 
 ## `outputs/dashboard/monthly_channel.parquet`
 
-Monthly history and forecast by sales channel, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+Monthly history and forecast by sales channel, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows). p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.
 
 Rows: 452
 
@@ -1065,10 +1069,11 @@ Rows: 452
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
 | p50_ev_switch_off | double |  |
+| p50_ev_switch_on | double |  |
 
 ## `outputs/dashboard/monthly_customer.parquet`
 
-Monthly history and forecast by customer, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+Monthly history and forecast by customer, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows). p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.
 
 Rows: 1,248
 
@@ -1088,10 +1093,11 @@ Rows: 1,248
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
 | p50_ev_switch_off | double |  |
+| p50_ev_switch_on | double |  |
 
 ## `outputs/dashboard/monthly_powertrain.parquet`
 
-Monthly history and forecast by powertrain application, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Powertrain is not in forecast_hierarchy, so p10 and p90 are empty. p50_ev_switch_off is the P50 without the EV plateau rescale.
+Monthly history and forecast by powertrain application, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Powertrain is not in forecast_hierarchy, so p10 and p90 are empty. p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.
 
 Rows: 330
 
@@ -1111,10 +1117,11 @@ Rows: 330
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
 | p50_ev_switch_off | double | forecast P50 with the EV plateau rescale off (forecast rows) |
+| p50_ev_switch_on | double |  |
 
 ## `outputs/dashboard/monthly_family_region.parquet`
 
-Monthly history and forecast by family x region, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).
+Monthly history and forecast by family x region, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90. Aggregate P10/P90 come from forecast_hierarchy (not summed from rows). p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.
 
 Rows: 4,494
 
@@ -1134,6 +1141,7 @@ Rows: 4,494
 | p50 | double | forecast P50, sum of row P50 (forecast rows) |
 | p90 | double | forecast P90 (forecast rows) |
 | p50_ev_switch_off | double |  |
+| p50_ev_switch_on | double |  |
 
 ## `outputs/dashboard/backtest_accuracy.parquet`
 
@@ -1174,7 +1182,7 @@ Rows: 798
 
 Data quality issues, one row per check, with the number of audit log rows behind each rule.
 
-Rows: 71
+Rows: 72
 
 | column | type | meaning |
 |---|---|---|
@@ -1192,7 +1200,7 @@ Rows: 71
 
 Anomaly counts by type, classification, family and year, from anomaly_register.
 
-Rows: 828
+Rows: 783
 
 | column | type | meaning |
 |---|---|---|
@@ -1349,7 +1357,7 @@ Rows: 68
 
 Every anomaly register row with what it changes (target, features, forecast or nothing).
 
-Rows: 23,269
+Rows: 23,035
 
 | column | type | meaning |
 |---|---|---|
@@ -2086,8 +2094,10 @@ Rows: 6,439
 | scenario_applies | bool |  |
 | p10_row | double |  |
 | p50_decline | double | P50 in the decline scenario |
-| p50_flat | double |  |
+| p50_base | double |  |
+| p50_hold | double |  |
 | p50_recovery | double | P50 in the recovery scenario |
+| p50_3m | double |  |
 | p90_row | double |  |
 | price_assumed | double |  |
 

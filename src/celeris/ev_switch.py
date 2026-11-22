@@ -10,7 +10,7 @@ Writes
 - outputs/ev_switch_thresholds.parquet: EV same-store growth at every backtest origin and at the
   forecast origin for several growth windows, and whether the switch fires at each threshold;
 - outputs/ev_switch_versions.parquet: forecast by powertrain and by family for the three versions
-  (switch on = the forecast, EV parts only; switch off; rejected mix-shift design that also moved
+  (switch on = the EV hold scenario, EV parts only; switch off = the forecast since D64; switch off; rejected mix-shift design that also moved
   ICE / Universal parts to their flat level and kept family totals fixed, D57);
 - outputs/ev_switch_family_test.parquet: backtest evidence for D57, WAPE / bias of EV and non-EV
   parts with the ensemble and with each group rescaled to its flat cycle level;
@@ -52,19 +52,19 @@ def run() -> dict:
     p = pd.read_parquet(CLEAN / "demand_panel.parquet")
 
     ev = f[f.Powertrain_Application == "EV"]
-    g = ev.groupby(["Date", "Family_Code", "Region"], as_index=False)[["p50", "p50_ev_switch_off"]].sum()
-    g = g.rename(columns={"p50": "p50_switch_on", "p50_ev_switch_off": "p50_switch_off"})
+    g = ev.groupby(["Date", "Family_Code", "Region"], as_index=False)[["p50_ev_switch_on", "p50"]].sum()
+    g = g.rename(columns={"p50_ev_switch_on": "p50_switch_on", "p50": "p50_switch_off"})
     g["difference"] = g.p50_switch_on - g.p50_switch_off
     g.to_parquet(OUT / "ev_switch_sensitivity.parquet", index=False)
 
-    vers = {"switch on (forecast)": "p50", "switch off": "p50_ev_switch_off",
+    vers = {"switch on (EV hold, scenario)": "p50_ev_switch_on", "switch off": "p50",
             "mix-shift design (rejected)": "p50_ev_switch_mix_shift"}
     vrows = []
     for dim in ["Powertrain_Application", "Family_Code"]:
         for k, v in f.groupby(dim)[list(vers.values())].sum().iterrows():
             vrows.append({"dimension": dim, "key": k, **{n: float(v[c]) for n, c in vers.items()}})
     vt = pd.DataFrame(vrows)
-    vt["on_minus_off"] = vt["switch on (forecast)"] - vt["switch off"]
+    vt["on_minus_off"] = vt["switch on (EV hold, scenario)"] - vt["switch off"]
     vt["mix_shift_minus_off"] = vt["mix-shift design (rejected)"] - vt["switch off"]
     vt.to_parquet(OUT / "ev_switch_versions.parquet", index=False)
     ft = family_test()
@@ -83,8 +83,8 @@ def run() -> dict:
 
     obs = p[p.demand.notna() & (p.Date >= PRIOR[0]) & (p.Date <= PRIOR[1])]
     prior_ev = float(obs.loc[obs.Powertrain_Application == "EV", "demand"].sum())
-    on = float(np.floor(ev.p50 + 0.5).sum())
-    off = float(np.floor(ev.p50_ev_switch_off + 0.5).sum())
+    on = float(np.floor(ev.p50_ev_switch_on + 0.5).sum())
+    off = float(np.floor(ev.p50 + 0.5).sum())
     fc = th[th.origin == "forecast 2026-10"]
     bt = th[th.origin != "forecast 2026-10"]
     out = {"threshold_used": EV_PLATEAU_GROWTH, "window_used_months": 12,
@@ -101,6 +101,8 @@ def run() -> dict:
            "company_units_by_version": {n: float(f[c].sum()) for n, c in vers.items()},
            "max_abs_family_change_mix_shift": float(vt[vt.dimension == "Family_Code"].mix_shift_minus_off.abs().max()),
            "units_note": "ev_units_* are sums of rounded point forecasts; ev_switch_versions.parquet sums unrounded P50.",
+           "rule": "the hold fires only when 3, 6 and 12-month same-store EV growth are all below the threshold (D64); otherwise the forecast is the switch-off version and the hold is a scenario",
+           "fires_in_forecast": bool(json.load(open(OUT / "forecast_checks.json"))["ev_plateau_switch"]),
            "explanation": ("The switch holds EV parts at their flat cycle level. EV units fall and the family and "
                            "company totals fall by the same amount; ICE and Universal parts are unchanged. An "
                            "earlier design also moved ICE and Universal parts to their flat level, which kept every "

@@ -335,6 +335,8 @@ def register_cycles(cyc: pd.DataFrame, rows):
         g = g.sort_values("start")
         for a, b in zip(g.iloc[:-1].itertuples(index=False), g.iloc[1:].itertuples(index=False)):
             if a.k == b.k:
+                if a.mask == b.mask:
+                    continue  # same k and same order mask: a re-detection of the same regime, not a shift
                 kind = "ordering phase shift"
             else:
                 kind = "ordering-cycle change"
@@ -367,7 +369,15 @@ def dormant_series(p: pd.DataFrame) -> pd.DataFrame:
                                       "mean_order_before"])
 
 
-def register_structure(p: pd.DataFrame, master: pd.DataFrame, test: pd.DataFrame, rows):
+def register_structure(p: pd.DataFrame, master: pd.DataFrame, test: pd.DataFrame, rows,
+                       unresolved: pd.DataFrame | None = None):
+    # unresolved sales rows with a blank region, keyed by SKU: month(s) of rows that exist but were
+    # not applied to any series
+    unres: dict = {}
+    if unresolved is not None and len(unresolved):
+        blank = unresolved[unresolved.Region_raw.fillna("").astype(str).str.strip() == ""]
+        for sku, d in zip(blank.SKU_ID, blank.Date):
+            unres.setdefault(sku, []).append(str(d))
     obs = p[p.demand.notna()]
     for r in dormant_series(p).itertuples(index=False):
         _reg(rows, Date=r.last_order, SKU_ID=r.SKU_ID, Region=r.Region, scope="series",
@@ -395,6 +405,12 @@ def register_structure(p: pd.DataFrame, master: pd.DataFrame, test: pd.DataFrame
             eol = mm.at[sku, "EOL_Date"]
             if (sku, reg) in tk:
                 typ, reason, cls = "series gap at end", f"last row {d} but series is in test.csv", "error"
+                later = sorted(x for x in unres.get(sku, []) if x > str(d))
+                if later:
+                    typ, cls = "series gap at end", "recoverable, region not applied"
+                    reason = (f"last row {d} but series is in test.csv; sales_unresolved.parquet holds a "
+                              f"{sku} row for {later[-1]} with a blank region that matches this series and "
+                              "was not applied")
             elif eol and str(eol) != "None" and d >= str(eol):
                 typ, reason, cls = "discontinued SKU", f"last row {d}, EOL {eol}", "real event"
             else:
@@ -547,7 +563,8 @@ def run() -> dict:
     register_demand(p, rows)
     p = register_spikes(p, rows)
     register_cycles(cyc, rows)
-    register_structure(p, master, test, rows)
+    unresolved = pd.read_parquet(CLEAN / "sales_unresolved.parquet")
+    register_structure(p, master, test, rows, unresolved)
     eff = event_effects(p, events)
     register_events(eff, rows)
 

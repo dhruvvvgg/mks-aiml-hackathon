@@ -2,6 +2,16 @@
   "issues": [
     {
       "file": "sku_master.csv",
+      "issue_type": "Business_Unit differs from family majority",
+      "rule": "M03",
+      "rows_affected": 1,
+      "action": "set to family-majority unit",
+      "before": null,
+      "after": null,
+      "detail": "PMP-004"
+    },
+    {
+      "file": "sku_master.csv",
       "issue_type": "duplicate SKU",
       "rule": "M02",
       "rows_affected": 0,
@@ -44,11 +54,11 @@
       "file": "test.csv",
       "issue_type": "Business_Unit contradicts master",
       "rule": "X03",
-      "rows_affected": 114,
+      "rows_affected": 0,
       "action": "kept as given (not a model input)",
       "before": null,
       "after": null,
-      "detail": "PMP-004"
+      "detail": ""
     },
     {
       "file": "test.csv",
@@ -174,11 +184,11 @@
       "file": "train.csv",
       "issue_type": "Business_Unit contradicts master",
       "rule": "T08",
-      "rows_affected": 524,
+      "rows_affected": 0,
       "action": "set to master value",
       "before": null,
       "after": null,
-      "detail": "PMP-004"
+      "detail": ""
     },
     {
       "file": "train.csv",

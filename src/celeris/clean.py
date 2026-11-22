@@ -54,6 +54,17 @@ def clean_master(audit: Audit) -> pd.DataFrame:
                 for v in p for (y, mo) in [v if v is not None else (2000, 1)]]
         m.loc[p.isna(), c] = pd.NaT
     m["Family_Code"] = m["SKU_ID"].str[:3]
+    # Business_Unit is a property of the family: one SKU (PMP-004) carries a different unit in the master
+    # while its sales rows and every other SKU of the family agree; resolve by family majority, logged
+    maj = m.groupby("Family_Code")["Business_Unit"].agg(lambda x: x.value_counts().index[0])
+    want = m["Family_Code"].map(maj)
+    off = m["Business_Unit"] != want
+    if off.any():
+        audit.log("sku_master.csv", m[off], "Business_Unit", m.loc[off, "Business_Unit"], want[off], "M03",
+                  "differs from every other SKU of its family; set to the family-majority unit")
+    audit.issue("sku_master.csv", "Business_Unit differs from family majority", "M03", int(off.sum()),
+                "set to family-majority unit", detail=", ".join(sorted(m.loc[off, "SKU_ID"])))
+    m.loc[off, "Business_Unit"] = want[off]
     dup = m["SKU_ID"].duplicated().sum()
     audit.issue("sku_master.csv", "duplicate SKU", "M02", dup, "none needed" if dup == 0 else "drop")
     return m.drop(columns=["raw_row_id"])

@@ -247,7 +247,7 @@ SCHEMA_NOTES = {
          "new_launch": "no history, launch model", "event_adjusted": "planned event adjustment applied", "dormant": "lost account (forecast 0)",
          "price_assumed": "2026 list price with the 2027 and 2028 January increases", "revenue_p50_usd": "point_forecast x price_assumed",
          "cycle": "cycle-model forecast", "anchor": "family level factor", "lgb_with_shutdown_flag": "model output had the shutdown flag been fed to it",
-         "p50_ev_switch_off": "P50 with the EV plateau rescale switched off", "p_order": "probability that the series orders in the month",
+         "p50_ev_switch_off": "P50 with the EV plateau rescale switched off (equal to p50 since D64)", "p50_ev_switch_on": "P50 with the EV plateau hold applied (scenario, D64)", "p_order": "probability that the series orders in the month",
          "expected_order_month": "True when p_order says an order is expected this month",
          "series_status": "active | new launch | pre-launch | EOL | EOL run-down | lost account (the series' state in the forecast window)"}),
     "outputs/forecast_hierarchy.parquet": (
@@ -256,7 +256,7 @@ SCHEMA_NOTES = {
     "outputs/forecast_checks.json": ("Coherence and sanity checks of the forecast.", {}),
     "outputs/forecast_sanity.json": ("Forecast sanity checks by segment, horizon and event.", {}),
     "outputs/ev_switch_sensitivity.parquet": ("Forecast P50 by family x region x month with the EV plateau rescale on and off.",
-                                              {"p50_switch_on": "P50 with the rescale (as submitted)", "p50_switch_off": "P50 without it", "difference": "on minus off"}),
+                                              {"p50_switch_on": "P50 with the EV hold (scenario)", "p50_switch_off": "P50 without it (as submitted since D64)", "difference": "on minus off"}),
     "outputs/ev_switch_thresholds.parquet": ("Does the EV plateau switch fire, by backtest origin, look-back window and threshold.",
                                              {"window_months": "look-back window in months", "growth": "EV growth over the window", "threshold": "growth below this fires the switch", "switch_fires": "True if it fires"}),
     "outputs/ev_switch.json": ("EV units with the switch on and off, change vs the prior window, growth by window, and whether it fires.", {}),
@@ -268,7 +268,7 @@ SCHEMA_NOTES = {
     **{f"outputs/dashboard/monthly_{g}.parquet": (
         f"Monthly history and forecast by {d}, one long table: read and filter, no maths needed. History rows have demand and shipped_units; forecast rows have p10, p50, p90."
         + (" Powertrain is not in forecast_hierarchy, so p10 and p90 are empty." if g == "powertrain" else " Aggregate P10/P90 come from forecast_hierarchy (not summed from rows).")
-        + (" p50_ev_switch_off is the P50 without the EV plateau rescale." if g == "powertrain" else ""),
+        + " p50_ev_switch_off is the P50 without the EV hold (equal to p50 since D64); p50_ev_switch_on is the EV hold scenario.",
         {**DASH_COLS, **({"p50_ev_switch_off": "forecast P50 with the EV plateau rescale off (forecast rows)"} if g == "powertrain" else {})})
         for g, d in DASH_GRAINS.items()},
     "outputs/dashboard/backtest_accuracy.parquet": (

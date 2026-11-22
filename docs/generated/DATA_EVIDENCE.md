@@ -132,7 +132,7 @@ All events, with the label and why:
 | EV-067 | Holiday | Middle East & Africa | 2028-01 | demand | plants and offices close, so customers order less | yes |  |
 | EV-068 | Holiday | Europe | 2028-08 | demand | plants and offices close, so customers order less | no |  |
 
-The anomaly register copy (`data_anomaly_effect_on.parquet`) has the same label on every row; event rows take it from the event table, other rows from their type. Counts: observation 13,424, supply 8,805, demand 1,035, none 5.
+The anomaly register copy (`data_anomaly_effect_on.parquet`) has the same label on every row; event rows take it from the event table, other rows from their type. Counts: observation 13,424, supply 8,805, demand 801, none 5.
 
 ## 2.1 Negative units: sign errors, not returns
 
@@ -250,7 +250,7 @@ For 30 of the 30 rows, `Load_Timestamp` is one month after the corrected date. I
 
 ## 2.8 Anomalies ranked by forecast impact
 
-The register has 23,269 rows in 34 types. Two kinds are ranked separately.
+The register has 23,035 rows in 33 types. Two kinds are ranked separately.
 
 - **Row-level data errors.** Impact = units changed by the fix: |new - old| for sign, scale and stockout-file corrections; units restored for blank values; |kept - earlier| for restated duplicates; units moved for recovered regions and re-dated rows; units imputed into the lag history for lost rows. Price and revenue errors change no units (impact 0).
 - **Series-level demand events.** Impact = the units the event moved: affected units x |1/ratio - 1| using the measured event ratio (for the supply shortage, demand reconstructed minus units shipped); for the planned shutdown the forecast P50 before minus after the event factor; for a lost account the monthly level before the stop x 19 forecast months; for a one-off order the units capped out of the training target.
@@ -314,7 +314,7 @@ The top 10 data errors carry 13.3% of all data-error impact; the top 10 demand e
 | demand_event | event: Marketing | 2 | 2 | 8,022.0 | 6,494.9 |
 | demand_event | event: Corporate | 2 | 2 | 4,647.4 | 3,583.3 |
 | demand_event | event: Market Entry | 1 | 1 | 3,203.3 | 3,203.3 |
-| demand_event | event: forecast adjustment (planned shutdown) |  | 1 | 3,135.7 | 3,135.7 |
+| demand_event | event: forecast adjustment (planned shutdown) |  | 1 | 3,149.6 | 3,149.6 |
 | demand_event | event: Logistics | 1 | 1 | 1,364.0 | 1,364.0 |
 
 ## 3.5 Stockout reconstruction error by segment
@@ -351,3 +351,63 @@ The validated rows all come from 1 reason and 1 family, so the reason and family
 | extension | reason | Logistics delay | 391 | 19,419 | 0.269 | 0.361 | -0.010 | yes |
 | extension | reason | Supplier quality hold | 381 | 17,237 | 0.239 | 0.388 | 0.017 | yes |
 | extension | reason | Tooling breakdown | 367 | 17,747 | 0.246 | 0.369 | 0.014 | yes |
+
+## 4. Assumptions and fixes not applied
+
+Seven points raised by the audit. Each is measured or counted here with repo code. None changes the cleaning output, the panel or the models.
+
+### 4.1 One-off cap on versus off
+
+Rule: anomalies.SPIKE_RATIO = 4.0: units > 4.0 x median of the previous 12 orders, next order back to normal; target = min(units, 1.5 x that median). It caps 451 months; 75,913 units are capped out of the training target (102,540 units in those months uncapped, 26,626 capped). **Sensitivity (generative model, the cheap half of the ensemble).** Removing the cap changes the 19-month total mean units from 2,724,240 to 2,713,278: -10,962 units (-0.402%; median -0.017%). The audit quoted +0.515%.
+
+### 4.2 Lost-row imputation versus zero
+
+925 lost-row months carry 47,092 imputed units in the lag history (never in the target). Total 19-month mean forecast with the imputation: 2,724,240. With those months set to zero instead: 2,713,958 (-10,282 units, -0.377%). Same run as the 2.4 sensitivity.
+
+### 4.3 Stockout months missing from the stockout file
+
+315 stockout-file rows carry a backorder in (`Carried_In_Units` > 0, 3,948 units). For 64 of them (20.3%) the file has no row for that SKU and region in the prior month, carrying 679 units. A backorder carried into month t was left over from t-1, so t-1 had a stockout, yet the file has no row for it. Those earlier months are not corrected (their shipped units stay as demand). The count is a floor: a carried-in row is the only trace of the missing month. Largest examples:
+
+| SKU_ID | Region | Date | prior_month | Carried_In_Units | Requested_Units | Shipped_Units | Reason |
+|---|---|---|---|---|---|---|---|
+| PTC-011 | North America | 2019-05 | 2019-04 | 36 | 165 | 139 | Tooling breakdown |
+| CSS-020 | Asia Pacific | 2021-01 | 2020-12 | 30 | 99 | 52 | Logistics delay |
+| HYD-006 | Europe | 2026-04 | 2026-03 | 28 | 0 | 14 | Supplier quality hold |
+| BSS-043 | North America | 2024-04 | 2024-03 | 27 | 60 | 31 | Supplier quality hold |
+| PMP-004 | Latin America | 2019-08 | 2019-07 | 24 | 107 | 29 | Capacity constraint |
+| CSS-001 | Asia Pacific | 2020-04 | 2020-03 | 24 | 66 | 17 | Logistics delay |
+| PTC-045 | India | 2020-12 | 2020-11 | 23 | 47 | 31 | Capacity constraint |
+| CSS-076 | Asia Pacific | 2024-03 | 2024-02 | 22 | 0 | 12 | Capacity constraint |
+
+### 4.4 The 2021-22 unlisted Electrical Assemblies estimate (an assumption, not a tested result)
+
+1,925 series-months in 2021-03 to 2022-09 (family ELA) are estimated as constrained, adding 23,284 units (`outputs/unconstrained_validation.json`). Listed stockout rows among those same series-months: 0. None of these series-months has a row in the stockout file, so there is no listed value to hide and re-estimate. The 0.083 WAPE was measured on listed months only, where the fill rate is observed; for the unlisted months the fill rate is borrowed from the listed ones, which is an assumption. The same estimator scores much worse on the other listed months (the extension), so its accuracy does not carry over. Hidden-row WAPE on 4,314 listed months: 0.083; same estimator on the 1,516 other listed rows: 0.370.
+
+### 4.5 Lost-row imputation in off-phase months
+
+Of 925 lost-row months, 125 fall in off-phase months of the series' cycle; they carry 2,645 imputed units (5.6% of the imputed units). Not changed: in_phase comes from the series' ordering cycle estimated on the full history (cycle_k, cycle_mask). Using it to zero or move these imputations would let information from after a backtest origin into the training data, so the backtest would no longer be causal. The imputation feeds lag features only, never the target.
+
+### 4.6 Recoverable regions not applied
+
+14 rows sit in the unresolved bucket. 14 of them have a SKU, customer and channel that identify one series, 609 units in all (3 rows with zero units). 9 fall before that series starts and 5 after it ends. The production rule (clean.recover_regions) assigns a region only to a hole inside the series' first-to-last span. These rows sit outside that span (before the first row or after the last row), so assigning them would extend a series. The SKU-customer-channel match is unique but it is an inference, not a recorded region, and a customer can ship the same SKU to several regions. The panel is frozen, so they stay in the unresolved bucket. Register cross-reference: 21 "series gap at end" entries; 5 of them are matched by one of these rows (computed here); 5 carry the label "recoverable, region not applied" in the current register.
+
+| Date | SKU_ID | Region_unique_match | Customer_Name | Sales_Channel | units | series_first | series_last |
+|---|---|---|---|---|---|---|---|
+| 2019-01 | PTC-019 | Europe | Vantara Auto | Export | 11 | 2019-02 | 2026-10 |
+| 2019-01 | CSS-059 | India | Orion Driveline | Direct OEM | 30 | 2019-02 | 2026-10 |
+| 2019-01 | PMP-007 | Asia Pacific | Solaris Automotive | Direct OEM | 56 | 2019-02 | 2026-10 |
+| 2019-01 | PMP-057 | North America | Crestline Manufacturing | Tier-1 Distributor | 36 | 2019-02 | 2026-10 |
+| 2019-01 | PMP-076 | Latin America | Vantara Auto | Aftermarket | 34 | 2019-02 | 2026-10 |
+| 2019-01 | BSS-032 | India | Apex Tier One | Direct OEM | 109 | 2019-02 | 2026-10 |
+| 2019-01 | PMP-041 | India | Nexon Motor Group | Aftermarket | 89 | 2019-02 | 2026-10 |
+| 2022-01 | PTC-005 | Middle East & Africa | Falcon Gulf Motors | Aftermarket | 0 | 2022-02 | 2026-10 |
+| 2022-11 | THM-057 | Latin America | Apex Tier One | Direct OEM | 6 | 2022-12 | 2026-10 |
+| 2026-10 | THM-053 | Europe | Meridian Assembly | Tier-1 Distributor | 0 | 2019-01 | 2026-09 |
+| 2026-10 | ELA-012 | Europe | Orion Driveline | Export | 9 | 2019-01 | 2026-09 |
+| 2026-10 | BSS-033 | North America | Vantara Auto | Tier-1 Distributor | 102 | 2019-01 | 2026-08 |
+| 2026-10 | HYD-079 | Middle East & Africa | Falcon Gulf Motors | Tier-1 Distributor | 0 | 2022-01 | 2026-09 |
+| 2026-10 | ELA-003 | India | Nexon Motor Group | Direct OEM | 127 | 2019-01 | 2026-09 |
+
+### 4.7 Europe Direct OEM Q1-2022 price x0.89
+
+498 rows (2022-01 to 2022-03, 31,025 units). Rule: clean.py T11 (business rule 4: one list price per SKU and price period) and decision D06 in docs/DECISIONS.md; each recorded price is the list price x0.89 within 0.2%. The clean data prices these rows at the list price, so revenue is higher than recorded. The x0.89 may be a real discount (no event in events.csv lists one). Units are untouched, so the forecast does not move; only revenue changes. Revenue recorded 19,652,044 USD; at list price 22,080,944 USD; difference 2,428,900 USD (recorded is 89.0% of list). Units changed: 0.

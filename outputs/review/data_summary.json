@@ -51,7 +51,7 @@
   "anomaly_effect_on": {
     "observation": 13424,
     "supply": 8805,
-    "demand": 1035,
+    "demand": 801,
     "none": 5
   },
   "negatives": {
@@ -338,12 +338,12 @@
     }
   },
   "anomaly_ranking": {
-    "register_rows": 23269,
-    "register_types": 34,
+    "register_rows": 23035,
+    "register_types": 33,
     "data_error_items_scored": 7240,
     "demand_event_items_scored": 523,
     "top10_data_error_share_of_all_data_error_impact": 0.1333382400559098,
-    "top10_demand_event_share_of_all_demand_event_impact": 0.3813535404732533,
+    "top10_demand_event_share_of_all_demand_event_impact": 0.38134578755880755,
     "top_data_error": {
       "type": "unit scale error",
       "id": "CEL-0028705",
@@ -354,7 +354,7 @@
       "id": "EV-019",
       "impact_units": 78406.8
     },
-    "forecast_total_p50_units": 2754944.7857536185
+    "forecast_total_p50_units": 2764198.274375936
   },
   "stockout_segments": {
     "hidden_rows": 4314,
@@ -420,6 +420,168 @@
         "change_median_pct": -0.20594249783553176,
         "method": "measured with the generative model, the cheap half of the ensemble"
       }
+    }
+  },
+  "open_items": {
+    "oneoff_cap": {
+      "cells": 451,
+      "units_capped_out": 75913.0,
+      "units_in_spike_months_uncapped": 102539.5,
+      "units_in_spike_months_capped": 26626.5,
+      "rule": "anomalies.SPIKE_RATIO = 4.0: units > 4.0 x median of the previous 12 orders, next order back to normal; target = min(units, 1.5 x that median)",
+      "baseline_total_mean_units": 2724240.044506248,
+      "scenario_total_mean_units": 2713277.731426022,
+      "change_units": -10962.313080226071,
+      "change_pct": -0.40239894066357307,
+      "change_median_pct": -0.016814773129969485,
+      "audit_quoted_change_pct": 0.515,
+      "method": "measured with the generative model, the cheap half of the ensemble"
+    },
+    "lost_row_vs_zero": {
+      "cells": 925,
+      "units_imputed_total": 47092.083333333336,
+      "total_mean_units_imputed": 2724240.044506248,
+      "total_mean_units_zero": 2713958.3644857015,
+      "change_units": -10281.68002054654,
+      "change_pct": -0.3774146129773226
+    },
+    "stockout_months_missing": {
+      "rows_with_carried_in": 315,
+      "rows_prior_month_missing_in_file": 64,
+      "carried_in_units_total": 3948.0,
+      "carried_in_units_in_those_rows": 679.0,
+      "share_of_carried_in_rows": 0.20317460317460317,
+      "examples": [
+        {
+          "SKU_ID": "PTC-011",
+          "Region": "North America",
+          "Date": "2019-05",
+          "prior_month": "2019-04",
+          "Carried_In_Units": 36.0,
+          "Requested_Units": 165.0,
+          "Shipped_Units": 139.0,
+          "Reason": "Tooling breakdown"
+        },
+        {
+          "SKU_ID": "CSS-020",
+          "Region": "Asia Pacific",
+          "Date": "2021-01",
+          "prior_month": "2020-12",
+          "Carried_In_Units": 30.0,
+          "Requested_Units": 99.0,
+          "Shipped_Units": 52.0,
+          "Reason": "Logistics delay"
+        },
+        {
+          "SKU_ID": "HYD-006",
+          "Region": "Europe",
+          "Date": "2026-04",
+          "prior_month": "2026-03",
+          "Carried_In_Units": 28.0,
+          "Requested_Units": 0.0,
+          "Shipped_Units": 14.0,
+          "Reason": "Supplier quality hold"
+        },
+        {
+          "SKU_ID": "BSS-043",
+          "Region": "North America",
+          "Date": "2024-04",
+          "prior_month": "2024-03",
+          "Carried_In_Units": 27.0,
+          "Requested_Units": 60.0,
+          "Shipped_Units": 31.0,
+          "Reason": "Supplier quality hold"
+        },
+        {
+          "SKU_ID": "PMP-004",
+          "Region": "Latin America",
+          "Date": "2019-08",
+          "prior_month": "2019-07",
+          "Carried_In_Units": 24.0,
+          "Requested_Units": 107.0,
+          "Shipped_Units": 29.0,
+          "Reason": "Capacity constraint"
+        },
+        {
+          "SKU_ID": "CSS-001",
+          "Region": "Asia Pacific",
+          "Date": "2020-04",
+          "prior_month": "2020-03",
+          "Carried_In_Units": 24.0,
+          "Requested_Units": 66.0,
+          "Shipped_Units": 17.0,
+          "Reason": "Logistics delay"
+        },
+        {
+          "SKU_ID": "PTC-045",
+          "Region": "India",
+          "Date": "2020-12",
+          "prior_month": "2020-11",
+          "Carried_In_Units": 23.0,
+          "Requested_Units": 47.0,
+          "Shipped_Units": 31.0,
+          "Reason": "Capacity constraint"
+        },
+        {
+          "SKU_ID": "CSS-076",
+          "Region": "Asia Pacific",
+          "Date": "2024-03",
+          "prior_month": "2024-02",
+          "Carried_In_Units": 22.0,
+          "Requested_Units": 0.0,
+          "Shipped_Units": 12.0,
+          "Reason": "Capacity constraint"
+        }
+      ],
+      "reading": "A backorder carried into month t was left over from t-1, so t-1 had a stockout, yet the file has no row for it. Those earlier months are not corrected (their shipped units stay as demand). The count is a floor: a carried-in row is the only trace of the missing month."
+    },
+    "unlisted_ela_estimate": {
+      "units": 23283.800000000003,
+      "rows": 1925,
+      "first_month": "2021-03",
+      "last_month": "2022-09",
+      "families": "ELA",
+      "listed_rows_among_these_series_months": 0,
+      "validation_row_wape_on_hidden_listed_rows": 0.08272938351055258,
+      "validation_rows": 4314,
+      "extension_rows": 1516,
+      "extension_overall_wape": 0.36971231185269965,
+      "testable": false,
+      "why_untestable": "None of these series-months has a row in the stockout file, so there is no listed value to hide and re-estimate. The 0.083 WAPE was measured on listed months only, where the fill rate is observed; for the unlisted months the fill rate is borrowed from the listed ones, which is an assumption. The same estimator scores much worse on the other listed months (the extension), so its accuracy does not carry over."
+    },
+    "off_phase_lost_rows": {
+      "lost_rows": 925,
+      "off_phase_rows": 125,
+      "off_phase_units_imputed": 2644.5000000000005,
+      "share_of_imputed_units": 0.05615593562258342,
+      "why_not_changed": "in_phase comes from the series' ordering cycle estimated on the full history (cycle_k, cycle_mask). Using it to zero or move these imputations would let information from after a backtest origin into the training data, so the backtest would no longer be causal. The imputation feeds lag features only, never the target."
+    },
+    "recoverable_regions": {
+      "unresolved_rows": 14,
+      "rows_with_unique_series_by_sku_customer_channel": 14,
+      "units": 609.0,
+      "rows_with_zero_units": 3,
+      "rows_before_series_start": 9,
+      "rows_after_series_end": 5,
+      "rows_inside_span_with_row_already_present": 0,
+      "series_gap_at_end_register_rows": 21,
+      "series_gap_at_end_matched_by_an_unresolved_row_computed_here": 5,
+      "series_gap_at_end_labelled_recoverable_in_register": 5,
+      "why_not_applied": "The production rule (clean.recover_regions) assigns a region only to a hole inside the series' first-to-last span. These rows sit outside that span (before the first row or after the last row), so assigning them would extend a series. The SKU-customer-channel match is unique but it is an inference, not a recorded region, and a customer can ship the same SKU to several regions. The panel is frozen, so they stay in the unresolved bucket."
+    },
+    "europe_oem_price": {
+      "rows_in_audit_log": 498,
+      "rows_in_panel_with_flag": 498,
+      "units": 31025.0,
+      "first_month": "2022-01",
+      "last_month": "2022-03",
+      "revenue_recorded_usd": 19652043.9,
+      "revenue_at_list_price_usd": 22080943.86,
+      "revenue_difference_usd": 2428899.960000001,
+      "recorded_over_list": 0.8900001750196923,
+      "units_changed": 0,
+      "rule": "clean.py T11 (business rule 4: one list price per SKU and price period) and decision D06 in docs/DECISIONS.md; each recorded price is the list price x0.89 within 0.2%.",
+      "why": "The clean data prices these rows at the list price, so revenue is higher than recorded. The x0.89 may be a real discount (no event in events.csv lists one). Units are untouched, so the forecast does not move; only revenue changes."
     }
   }
 }

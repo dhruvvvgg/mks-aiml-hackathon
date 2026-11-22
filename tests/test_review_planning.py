@@ -31,12 +31,35 @@ def test_files_exist(summary):
     assert {"landing", "top5_decisions_for_tomorrow", "definitions", "p90_demand_exposure"} <= set(summary)
 
 
-def test_ev_flat_scenario_is_forecast_p50(summary, fc):
+def test_ev_base_is_forecast_p50_and_hold_is_switch_on(summary, fc):
     sc = pd.read_parquet(REV / "plan_ev_scenarios.parquet")
-    assert abs(sc.p50_flat.sum() - fc[fc.Powertrain_Application == "EV"].p50.sum()) < 1e-6
-    assert summary["ev_scenarios"]["flat_equals_forecast_p50"]
-    assert sc.p50_decline.sum() < sc.p50_flat.sum() < sc.p50_recovery.sum()
-    assert (sc[["p50_decline", "p50_flat", "p50_recovery"]] >= 0).all().all()
+    ev = fc[fc.Powertrain_Application == "EV"]
+    assert abs(sc.p50_base.sum() - ev.p50.sum()) < 1e-6
+    assert abs(sc.p50_hold.sum() - ev.p50_ev_switch_on.sum()) < 1e-6
+    assert abs(summary["ev_scenarios"]["units"]["hold"] - ev.p50_ev_switch_on.sum()) < 1e-6
+    assert summary["ev_scenarios"]["base_equals_forecast_p50"]
+    assert sc.p50_decline.sum() < sc.p50_base.sum() < sc.p50_recovery.sum()
+    assert (sc[["p50_decline", "p50_base", "p50_hold", "p50_recovery", "p50_3m"]] >= 0).all().all()
+    assert set(summary["ev_scenarios"]["p90_cover"]["by_scenario"]) == {"base", "hold", "decline", "recovery", "path_3m"}
+
+
+def test_upswing_base_equals_forecast_p50_by_month(summary, fc):
+    u = pd.read_parquet(REV / "plan_upswing_scenario.parquet")
+    assert list(u.columns) == ["Date", "base", "scenario", "delta"]
+    p50 = fc.groupby("Date").p50.sum()
+    assert np.allclose(u.set_index("Date").base, p50.reindex(u.Date).to_numpy(), atol=1e-6)
+    assert np.allclose(u.delta, u.scenario - u.base)
+    s = summary["upswing_persists"]
+    assert {"units", "total_p90_covers", "backtest_record"} <= set(s)
+    assert {"before_abs_error_pct", "after_fixed_rule_abs_error_pct"} <= set(s["backtest_record"]["held_out"])
+
+
+def test_nov_jan_yoy_stored(summary, fc):
+    nj = summary["forecast_yoy_nov_jan"]
+    assert nj["forecast_months"] == ["2026-11", "2026-12", "2027-01"]
+    exp = fc[fc.Date.isin(nj["forecast_months"])].p50.sum()
+    assert abs(nj["total"]["forecast_p50"] - exp) < 1e-6
+    assert {r["key"] for r in nj["by_powertrain"]} == set(fc.Powertrain_Application.unique())
 
 
 def test_action_table_sorted_by_value_at_risk():

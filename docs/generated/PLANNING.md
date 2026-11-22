@@ -10,7 +10,7 @@ Series-level actions only, ranked by value at risk (units at risk x price assume
 |---|---|---|---|---|---|---|
 | 1 | PTC-005 / North America | end of life | 1,235 | 3,095,176 | product management | medium |
 | 2 | PTC-005 / India | end of life | 1,018 | 2,550,847 | product management | medium |
-| 3 | PMP-019 / Europe | EV growth regime | 1,300 | 2,100,565 | demand planner | medium |
+| 3 | PMP-019 / Europe | EV growth regime | 1,367 | 2,209,024 | demand planner | medium |
 | 4 | PTC-002 / North America | lost account / reactivation risk | 2,104 | 2,056,190 | sales | medium |
 | 5 | PTC-003 / Europe | lost account / reactivation risk | 2,171 | 1,965,299 | sales | medium |
 
@@ -26,11 +26,11 @@ Portfolio decisions (groups that overlap the series above; not part of the ranki
 
 ## Landing numbers
 
-- Forecast P50 2026-11 to 2028-05: 2,754,902 units (1,742,967 in the first 12 months); revenue P50 $2,468,521,482.
-- First 12 months against the last 12 months of reconstructed demand: +2.3% (the last 12 months were -0.6% against the 12 before).
-- Next month (2026-11): P10 129,808, P50 146,268, P90 164,815. Sum of monthly P10 to P90 over 12 months: 1,568,297 to 1,937,207. Note: the range is the sum of the monthly total-level P10 and P90 from forecast_hierarchy; monthly errors partly offset, so a true 12 or 19 month interval is narrower.
+- Forecast P50 2026-11 to 2028-05: 2,764,167 units (1,748,798 in the first 12 months); revenue P50 $2,480,420,701.
+- First 12 months against the last 12 months of reconstructed demand: +2.6% (the last 12 months were -0.6% against the 12 before).
+- Next month (2026-11): P10 130,239, P50 146,754, P90 165,363. Sum of monthly P10 to P90 over 12 months: 1,573,544 to 1,943,688. Note: the range is the sum of the monthly total-level P10 and P90 from forecast_hierarchy; monthly errors partly offset, so a true 12 or 19 month interval is narrower.
 - Backtest reliability (past accuracy, rolling-origin backtest, clean rows, 5 origins 2023-04..2025-03; this is past accuracy, not the future forecast): row WAPE 0.276, monthly total WAPE 0.054, 80% interval coverage 0.813.
-- Value at risk on exception series: $51,426,939. Revenue P90 minus P50 (hierarchy total): $275,312,567.
+- Value at risk on exception series: $52,026,458. Revenue P90 minus P50 (hierarchy total): $276,639,844.
 
 Upcoming, with dates (from the SKU master and the event file):
 
@@ -50,51 +50,53 @@ Upcoming, with dates (from the SKU master and the event file):
 
 ## 4.1 EV scenarios
 
-EV series level = mean of its last 12 months of demand (demand_panel) x (1+g)^(h/12), h = months ahead (1..19); the monthly shape of the switch-off forecast (p50_ev_switch_off) is kept by one factor per series that makes the series total equal that level path. decline: g = 12-month same-store growth; recovery: g = 6-month growth (both from ev_switch.json forecast_origin_growth_by_window, read as annual rates); flat: the forecast P50, unchanged. Dormant, new-launch and lifecycle-flagged EV rows keep the base in all three.
+EV series level = mean of its last 12 months of demand (demand_panel) x (1+g)^(h/12), h = months ahead (1..19); the monthly shape of the forecast P50 (equal to p50_ev_switch_off) is kept by one factor per series that makes the series total equal that level path. decline: g = 12-month same-store growth; recovery: g = 6-month growth (both from ev_switch.json forecast_origin_growth_by_window, read as annual rates); 3m path: g = 3-month growth, same method. base: the forecast P50 (no hold, D64); hold: p50_ev_switch_on, the EV switch on as a scenario. Dormant, new-launch and lifecycle-flagged EV rows keep the base in all three.
 
 Growth rates read from `ev_switch.json`: 12 months -0.037, 6 months +0.108 (3 months +0.217). 341 EV series; the scenarios are applied to 334 of them.
 
-| scenario | EV units | vs flat | share of company P50 |
-|---|---|---|---|
-| decline | 263,436 | -11,566 | 0.096 |
-| flat | 275,002 | 0 | 0.100 |
-| recovery | 296,156 | 21,155 | 0.107 |
+| scenario | EV units | vs base | share of company P50 | months inside aggregate P90 | total inside P90 |
+|---|---|---|---|---|---|
+| base | 284,255 | 0 | 0.103 | 19 of 19 | yes |
+| hold | 275,002 | -9,253 | 0.099 | 19 of 19 | yes |
+| decline | 263,436 | -20,819 | 0.095 | 19 of 19 | yes |
+| recovery | 296,156 | 11,901 | 0.107 | 19 of 19 | yes |
+| path_3m | 320,921 | 36,666 | 0.116 | 17 of 19 | yes |
 
 
-The flat series is the stored forecast P50 (check: True). The same level method at 0% growth gives 271,778 units, which is how far the base sits from a plain trailing-12-month level; the switch-off forecast is 284,255.
+The base is the stored forecast P50 with no hold (check: True; D64: the hold fires only when 3, 6 and 12-month same-store EV growth are all below +10%, and at the forecast origin they are +21.7%, +10.8% and -3.7%). The hold is shown as a scenario: `p50_ev_switch_on` (check: True). `p50_ev_switch_off` equals the base (True: 284,255 units). The same level method at 0% growth gives 271,778 units, which is how far the base sits from a plain trailing-12-month level.
 
 Top 10 SKUs driving the decline difference from base:
 
 | SKU | units vs base |
 |---|---|
-| THM-011 | -1,204 |
-| ELA-017 | -960 |
-| BSS-071 | -660 |
-| PMP-019 | -646 |
-| THM-061 | -554 |
-| PMP-070 | -469 |
-| BSS-070 | -458 |
-| CSS-070 | -441 |
-| ELA-005 | -401 |
-| PMP-006 | -392 |
+| THM-011 | -1,306 |
+| ELA-017 | -1,073 |
+| THM-061 | -842 |
+| PMP-070 | -713 |
+| PMP-019 | -709 |
+| THM-064 | -674 |
+| PMP-072 | -641 |
+| CSS-070 | -635 |
+| PMP-006 | -613 |
+| BSS-071 | -589 |
 
 Top 10 SKUs driving the recovery difference from base:
 
 | SKU | units vs base |
 |---|---|
-| THM-011 | -1,041 |
-| PMP-071 | 960 |
-| BSS-069 | 903 |
-| ELA-013 | 901 |
-| PTC-027 | 869 |
-| THM-059 | 850 |
-| THM-010 | 836 |
-| CSS-072 | 827 |
-| THM-057 | 796 |
-| ELA-017 | -745 |
+| THM-011 | -1,143 |
+| BSS-069 | 1,006 |
+| ELA-017 | -857 |
+| PTC-027 | 769 |
+| BSS-068 | 732 |
+| PMP-071 | 676 |
+| CSS-072 | 668 |
+| PMP-019 | -637 |
+| THM-057 | 618 |
+| ELA-013 | 589 |
 
 
-**Does EV P90 cover the recovery case?** Aggregate EV P90 317,292 against recovery 296,156: covers the total, and covers the recovery path in 19 of 19 months. aggregate EV P90 = EV P50 x the family-level aggregate P90 ratio by horizon bucket (outputs/aggregate_interval_ratios.parquet); forecast_hierarchy has no powertrain level. The ratio comes from the whole backtest; EV bias swung more than average across origins, so this band may be narrow for EV.
+**Does EV P90 cover the recovery case?** Aggregate EV P90 327,969 against recovery 296,156: covers the total, and covers the recovery path in 19 of 19 months. aggregate EV P90 = EV P50 x the family-level aggregate P90 ratio by horizon bucket (outputs/aggregate_interval_ratios.parquet); forecast_hierarchy has no powertrain level. The ratio comes from the whole backtest; EV bias swung more than average across origins, so this band may be narrow for EV.
 
 **Is the 12-month EV decline customer-specific or SKU-concentrated?** SKU-concentrated and broad across customers. 2025-11 to 2026-10 against 2024-11 to 2025-10: EV demand changed by -4,830 units across 66 SKUs, 41 down. The five largest falls total -3,502 (73% of the net fall; 33% of all declines). By customer: 9 of 12 customers fell, the largest customer fall is 25% of the net fall; the customers behind the five biggest SKUs changed by Apex Tier One -727, Orion Driveline -480, Quantum Drive Systems -477 (total -3,502). Same-store series only (both years active): 320 series, -0.035, -5,998 units. Rule: SKU-concentrated if the five largest falling SKUs are >= 50% of the net fall; broad across customers if at least half of the customers also fell.
 
@@ -112,6 +114,57 @@ Top 10 SKUs driving the recovery difference from base:
 | Nexon Motor Group | 13,731 | 13,594 | 137 |
 | Vantara Auto | 16,629 | 16,465 | 164 |
 | Kestrel Mobility | 6,768 | 6,305 | 463 |
+
+
+## 4.2 Upswing persists (company scenario)
+
+company total, by month: forecast_full p50 x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); halving every 3 months, chosen once. Stored in `plan_upswing_scenario.parquet` (Date, base, scenario, delta). The P50 is unchanged; this is a what-if only. Trailing-3-month YoY at 2026-10: +13.5%. The base equals the forecast P50 by month (True).
+
+- Units over the window: base 2,764,198, scenario 2,856,759, difference 92,561 (+3.35%).
+- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? 18 of 19 months (no); highest scenario / P90 ratio 1.008.
+
+| Date | base | scenario | delta |
+|---|---|---|---|
+| 2026-11 | 146,772 | 166,625 | 19,854 |
+| 2026-12 | 130,352 | 144,347 | 13,995 |
+| 2027-01 | 138,460 | 150,258 | 11,799 |
+| 2027-02 | 131,517 | 140,412 | 8,895 |
+| 2027-03 | 157,828 | 166,301 | 8,472 |
+| 2027-04 | 156,071 | 162,721 | 6,650 |
+| 2027-05 | 157,084 | 162,397 | 5,312 |
+| 2027-06 | 143,518 | 147,370 | 3,852 |
+| 2027-07 | 145,173 | 148,265 | 3,093 |
+| 2027-08 | 132,517 | 134,758 | 2,241 |
+| 2027-09 | 156,881 | 158,987 | 2,105 |
+| 2027-10 | 152,705 | 154,332 | 1,627 |
+| 2027-11 | 145,638 | 146,869 | 1,231 |
+| 2027-12 | 130,310 | 131,184 | 874 |
+| 2028-01 | 134,733 | 135,451 | 718 |
+| 2028-02 | 133,664 | 134,229 | 565 |
+| 2028-03 | 159,066 | 159,599 | 534 |
+| 2028-04 | 155,303 | 155,716 | 414 |
+| 2028-05 | 156,605 | 156,936 | 331 |
+
+
+**Backtest record of the same rule.** factor_h = 1 + g3 x decay^(h-1); decay = 0.5^(1/3) = 0.7937 per month (overlay halves every 3 months), stated once and not tuned for the headline; the fitted variant is shown beside it. Measure: company-total (sum over clean backtest rows of hybrid vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel. Fit origins 2024-04, 2024-10; held-out origin 2025-03 (g3 +12.3%).
+
+- Held-out 2025-03, h1-3 company-total absolute error: before 2.4% (10,168 of 427,747 units), after the fixed rule 11.0% (47,245 units): worse at the held-out origin. Signed error before +1.0%, after +11.0%.
+- Fitted variant (half-life chosen on the two fit origins from [1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 9.0, 12.0] months): chosen 2 months; fit-origin error 7.2% without overlay, 4.2% with; held-out 10.2%.
+- Fit origins, before / after (fixed rule): 2024-04 g3 +10.1%: 2.8% / 5.2%; 2024-10 g3 +16.3%: 11.6% / 3.7%.
+
+One held-out origin is thin evidence either way; the record is a caution about how fast a trailing YoY fades, not a calibrated test.
+
+## 4.2b Is the forecast flat? Nov-Jan year on year
+
+forecast_full p50 for 2026-11..2027-01 against reconstructed demand (demand_panel) for 2025-11..2026-01.
+
+| series | forecast P50 Nov-Jan | demand a year earlier | YoY |
+|---|---|---|---|
+| Total | 415,584 | 384,259 | 0.082 |
+| EV | 42,481 | 36,592 | 0.161 |
+| ICE | 53,202 | 51,137 | 0.040 |
+| Universal | 319,900 | 296,530 | 0.079 |
+
 
 
 ## 4.3 Macro as a monitoring signal
@@ -164,22 +217,22 @@ scenario = base P50 x (1 + 2023 channel effect as a percent change, exp(log exce
 
 | Date | channel | month_role | rise_pct | effect_2023 | base | scenario | delta |
 |---|---|---|---|---|---|---|---|
-| 2026-12 | Aftermarket | december before | 4.500 | 0.441 | 19,632 | 23,959 | 4,327 |
-| 2026-12 | Direct OEM | december before | 4.500 | 0 | 52,943 | 52,943 | 0 |
-| 2026-12 | Export | december before | 4.500 | 0 | 14,403 | 14,403 | 0 |
-| 2026-12 | Tier-1 Distributor | december before | 4.500 | 0.420 | 42,915 | 51,918 | 9,003 |
-| 2027-01 | Aftermarket | january of rise | 4.500 | -0.261 | 21,976 | 19,107 | -2,868 |
-| 2027-01 | Direct OEM | january of rise | 4.500 | 0 | 58,366 | 58,366 | 0 |
-| 2027-01 | Export | january of rise | 4.500 | 0 | 15,226 | 15,226 | 0 |
-| 2027-01 | Tier-1 Distributor | january of rise | 4.500 | -0.225 | 42,445 | 37,668 | -4,777 |
-| 2027-12 | Aftermarket | december before | 4.000 | 0.441 | 19,762 | 23,634 | 3,872 |
-| 2027-12 | Direct OEM | december before | 4.000 | 0 | 52,741 | 52,741 | 0 |
-| 2027-12 | Export | december before | 4.000 | 0 | 14,460 | 14,460 | 0 |
-| 2027-12 | Tier-1 Distributor | december before | 4.000 | 0.420 | 42,885 | 50,883 | 7,997 |
-| 2028-01 | Aftermarket | january of rise | 4.000 | -0.261 | 21,683 | 19,168 | -2,516 |
-| 2028-01 | Direct OEM | january of rise | 4.000 | 0 | 56,557 | 56,557 | 0 |
-| 2028-01 | Export | january of rise | 4.000 | 0 | 14,825 | 14,825 | 0 |
-| 2028-01 | Tier-1 Distributor | january of rise | 4.000 | -0.225 | 41,232 | 37,107 | -4,125 |
+| 2026-12 | Aftermarket | december before | 4.500 | 0.441 | 19,685 | 24,025 | 4,339 |
+| 2026-12 | Direct OEM | december before | 4.500 | 0 | 53,122 | 53,122 | 0 |
+| 2026-12 | Export | december before | 4.500 | 0 | 14,486 | 14,486 | 0 |
+| 2026-12 | Tier-1 Distributor | december before | 4.500 | 0.420 | 43,059 | 52,093 | 9,033 |
+| 2027-01 | Aftermarket | january of rise | 4.500 | -0.261 | 22,058 | 19,179 | -2,879 |
+| 2027-01 | Direct OEM | january of rise | 4.500 | 0 | 58,543 | 58,543 | 0 |
+| 2027-01 | Export | january of rise | 4.500 | 0 | 15,290 | 15,290 | 0 |
+| 2027-01 | Tier-1 Distributor | january of rise | 4.500 | -0.225 | 42,568 | 37,777 | -4,791 |
+| 2027-12 | Aftermarket | december before | 4.000 | 0.441 | 19,817 | 23,700 | 3,883 |
+| 2027-12 | Direct OEM | december before | 4.000 | 0 | 52,920 | 52,920 | 0 |
+| 2027-12 | Export | december before | 4.000 | 0 | 14,544 | 14,544 | 0 |
+| 2027-12 | Tier-1 Distributor | december before | 4.000 | 0.420 | 43,030 | 51,054 | 8,024 |
+| 2028-01 | Aftermarket | january of rise | 4.000 | -0.261 | 21,765 | 19,240 | -2,525 |
+| 2028-01 | Direct OEM | january of rise | 4.000 | 0 | 56,730 | 56,730 | 0 |
+| 2028-01 | Export | january of rise | 4.000 | 0 | 14,889 | 14,889 | 0 |
+| 2028-01 | Tier-1 Distributor | january of rise | 4.000 | -0.225 | 41,350 | 37,213 | -4,137 |
 
 
 ## 4.5 Orion shutdown depth (customer-side, demand)
@@ -188,21 +241,21 @@ customer-side (demand): Orion is the customer, so its orders fall. forecast.py m
 
 | what_if | retained_share_of_normal | depth | Date | orion_na_units_p50 | change_vs_base_p50 | stored_p10_units | stored_p90_units |
 |---|---|---|---|---|---|---|---|
-| no effect | 1.000 | 0 | 2027-07 | 2,170 | 1,148 | 295 | 2,996 |
-| no effect | 1.000 | 0 | 2027-08 | 3,760 | 1,988 | 531 | 5,155 |
-| no effect | 1.000 | 0 | Jul+Aug 2027 | 5,930 | 3,136 | 826 | 8,151 |
-| three quarters of normal | 0.750 | 0.250 | 2027-07 | 1,628 | 605 | 295 | 2,996 |
-| three quarters of normal | 0.750 | 0.250 | 2027-08 | 2,820 | 1,048 | 531 | 5,155 |
-| three quarters of normal | 0.750 | 0.250 | Jul+Aug 2027 | 4,448 | 1,653 | 826 | 8,151 |
-| base P50 factor (geometric midpoint) | 0.471 | 0.529 | 2027-07 | 1,023 | 0 | 295 | 2,996 |
-| base P50 factor (geometric midpoint) | 0.471 | 0.529 | 2027-08 | 1,772 | 0 | 531 | 5,155 |
-| base P50 factor (geometric midpoint) | 0.471 | 0.529 | Jul+Aug 2027 | 2,795 | 0 | 826 | 8,151 |
-| analogue (EV-038 strike) | 0.222 | 0.778 | 2027-07 | 482 | -541 | 295 | 2,996 |
-| analogue (EV-038 strike) | 0.222 | 0.778 | 2027-08 | 835 | -937 | 531 | 5,155 |
-| analogue (EV-038 strike) | 0.222 | 0.778 | Jul+Aug 2027 | 1,317 | -1,478 | 826 | 8,151 |
-| no orders | 0 | 1.000 | 2027-07 | 0 | -1,023 | 295 | 2,996 |
-| no orders | 0 | 1.000 | 2027-08 | 0 | -1,772 | 531 | 5,155 |
-| no orders | 0 | 1.000 | Jul+Aug 2027 | 0 | -2,795 | 826 | 8,151 |
+| no effect | 1.000 | 0 | 2027-07 | 2,183 | 1,154 | 297 | 3,014 |
+| no effect | 1.000 | 0 | 2027-08 | 3,773 | 1,995 | 533 | 5,173 |
+| no effect | 1.000 | 0 | Jul+Aug 2027 | 5,957 | 3,150 | 829 | 8,187 |
+| three quarters of normal | 0.750 | 0.250 | 2027-07 | 1,637 | 609 | 297 | 3,014 |
+| three quarters of normal | 0.750 | 0.250 | 2027-08 | 2,830 | 1,052 | 533 | 5,173 |
+| three quarters of normal | 0.750 | 0.250 | Jul+Aug 2027 | 4,467 | 1,660 | 829 | 8,187 |
+| base P50 factor (geometric midpoint) | 0.471 | 0.529 | 2027-07 | 1,029 | 0 | 297 | 3,014 |
+| base P50 factor (geometric midpoint) | 0.471 | 0.529 | 2027-08 | 1,778 | 0 | 533 | 5,173 |
+| base P50 factor (geometric midpoint) | 0.471 | 0.529 | Jul+Aug 2027 | 2,807 | 0 | 829 | 8,187 |
+| analogue (EV-038 strike) | 0.222 | 0.778 | 2027-07 | 485 | -544 | 297 | 3,014 |
+| analogue (EV-038 strike) | 0.222 | 0.778 | 2027-08 | 838 | -940 | 533 | 5,173 |
+| analogue (EV-038 strike) | 0.222 | 0.778 | Jul+Aug 2027 | 1,323 | -1,484 | 829 | 8,187 |
+| no orders | 0 | 1.000 | 2027-07 | 0 | -1,029 | 297 | 3,014 |
+| no orders | 0 | 1.000 | 2027-08 | 0 | -1,778 | 533 | 5,173 |
+| no orders | 0 | 1.000 | Jul+Aug 2027 | 0 | -2,807 | 829 | 8,187 |
 
 
 ## 4.6 Lost versus dormant accounts
@@ -237,56 +290,56 @@ Reactivation: 0 of 155 backtest origin-series cases resumed (0 series). Upper bo
 
 `plan_actions.parquet`: one row per exception-headline series, plus EV, launch and lost-account groups, sorted by value at risk. Rules: confidence = worst backtest WAPE (final model hybrid, clean) over the series' family, intermittency class and, where it applies, EV or the launch backtest: high < 0.25, medium < 0.4, else low. Value at risk = units_at_risk (exception_headline) x the series' mean price_assumed over the 19 months. Group rows overlap the series rows; never add the two together.
 
-56 series rows, value at risk $51,426,939; by owner: demand planner $13,268,709, procurement $360,921, product management $15,375,850, sales $22,421,459. Confidence: medium 53, low 3.
+56 series rows, value at risk $52,026,458; by owner: demand planner $13,784,749, procurement $360,921, product management $15,375,850, sales $22,504,938. Confidence: medium 53, low 3.
 
 | rank | series | row_type | expected_demand_p50_19m | p90_19m_row_sum | risk_type | units_at_risk | value_at_risk_usd | owner | confidence |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | All EV parts (341 series) | group | 275,002 | 387,384 | EV growth regime (recovery minus decline scenario) | 32,720 | 38,579,596 | demand planner | medium |
+| 1 | All EV parts (341 series) | group | 284,255 | 400,664 | EV growth regime (recovery minus decline scenario) | 32,720 | 38,579,596 | demand planner | medium |
 | 2 | All lost / dormant accounts (16 series) | group | 0 | 19,361 | reactivation risk (P90 units, P50 = 0) | 19,361 | 16,388,515 | sales | low |
 | 3 | All new launches (10 series) | group | 3,727 | 6,626 | launch without history (P90 minus P50) | 2,898 | 4,726,281 | product management | low |
 | 4 | PTC-005 / North America | series | 519 | 737 | end of life | 1,235 | 3,095,176 | product management | medium |
 | 5 | PTC-005 / India | series | 437 | 577 | end of life | 1,018 | 2,550,847 | product management | medium |
-| 6 | PMP-019 / Europe | series | 416 | 1,716 | EV growth regime | 1,300 | 2,100,565 | demand planner | medium |
+| 6 | PMP-019 / Europe | series | 437 | 1,804 | EV growth regime | 1,367 | 2,209,024 | demand planner | medium |
 | 7 | PTC-002 / North America | series | 0 | 2,104 | lost account / reactivation risk | 2,104 | 2,056,190 | sales | medium |
 | 8 | PTC-003 / Europe | series | 0 | 2,171 | lost account / reactivation risk | 2,171 | 1,965,299 | sales | medium |
 | 9 | PTC-005 / Asia Pacific | series | 246 | 343 | end of life | 774 | 1,938,452 | product management | medium |
 | 10 | ELA-055 / Latin America | series | 0 | 747 | lost account / reactivation risk | 747 | 1,903,245 | sales | medium |
 | 11 | PTC-038 / North America | series | 0 | 912 | lost account / reactivation risk | 912 | 1,812,279 | sales | medium |
-| 12 | PTC-005 / Middle East & Africa | series | 190 | 313 | end of life | 671 | 1,680,590 | product management | medium |
-| 13 | THM-061 / Europe | series | 1,842 | 2,553 | EV growth regime | 711 | 1,650,163 | demand planner | medium |
+| 12 | THM-061 / Europe | series | 1,917 | 2,658 | EV growth regime | 740 | 1,717,631 | demand planner | medium |
+| 13 | PTC-005 / Middle East & Africa | series | 190 | 313 | end of life | 671 | 1,680,590 | product management | medium |
 | 14 | PTC-029 / Asia Pacific | series | 565 | 1,004 | launch without history | 564 | 1,423,434 | product management | low |
 | 15 | PMP-003 / India | series | 696 | 1,048 | end of life | 978 | 1,300,286 | product management | medium |
 | 16 | PMP-003 / Asia Pacific | series | 600 | 845 | end of life | 897 | 1,192,880 | product management | medium |
 | 17 | PTC-029 / Latin America | series | 463 | 823 | launch without history | 464 | 1,171,052 | product management | low |
-| 18 | PMP-071 / Latin America | series | 2,008 | 2,989 | EV growth regime | 981 | 1,032,060 | demand planner | medium |
+| 18 | PMP-071 / Latin America | series | 2,111 | 3,152 | EV growth regime | 1,041 | 1,095,091 | demand planner | medium |
 | 19 | THM-015 / North America | series | 0 | 876 | lost account / reactivation risk | 876 | 1,014,613 | sales | medium |
-| 20 | PMP-048 / North America | series | 1,715 | 2,550 | planned customer shutdown (demand) | 835 | 958,310 | sales | medium |
+| 20 | THM-059 / North America | series | 2,375 | 3,409 | planned customer shutdown (demand) | 1,034 | 989,194 | sales | medium |
 
 
 ## 5.2 Money view
 
 | key | revenue_p50_usd | revenue_p90_minus_p50_hierarchy_usd | revenue_p90_minus_p50_row_sum_usd |
 |---|---|---|---|
-| BSS | 283,689,697 | 43,602,049 | 114,202,918 |
-| CSS | 257,321,316 | 39,547,330 | 102,659,711 |
-| ELA | 423,453,050 | 65,099,123 | 177,087,483 |
+| BSS | 283,521,388 | 43,576,173 | 114,121,013 |
+| CSS | 258,380,187 | 39,709,928 | 103,119,014 |
+| ELA | 428,843,389 | 65,928,179 | 179,389,619 |
 | HYD | 335,515,229 | 51,590,665 | 134,529,542 |
-| PMP | 348,203,185 | 53,533,626 | 139,138,899 |
-| PTC | 435,994,019 | 67,041,244 | 179,852,242 |
-| THM | 384,344,987 | 59,068,212 | 150,396,022 |
-| Total | 2,468,521,482 | 275,312,567 | 997,866,818 |
+| PMP | 350,285,153 | 53,853,970 | 140,111,059 |
+| PTC | 436,822,913 | 67,168,338 | 180,191,151 |
+| THM | 387,052,443 | 59,484,449 | 151,494,875 |
+| Total | 2,480,420,701 | 276,639,844 | 1,002,956,274 |
 
 
 Revenue P90 minus P50 from the hierarchy multiplies the monthly (P90 - P50) by the month's average price and sums months; the row-sum column uses row P90s, which do not add, so treat it as an upper-bound caveat. Family figures also do not sum to the total (diversification).
 
-Holding against shortage, backtest ratios applied to forecast volume (holding 1 per unit over, shortage r per unit under; r = 2, 4, 9). Average price assumed $896.05.
+Holding against shortage, backtest ratios applied to forecast volume (holding 1 per unit over, shortage r per unit under; r = 2, 4, 9). Average price assumed $897.35.
 
 | metric | plan on P50 | plan on P90 |
 |---|---|---|
 | cost_ratio_2 | 0.415 | 0.534 |
 | cost_ratio_4 | 0.693 | 0.607 |
-| cost_ratio_4_on_forecast_volume | 1,908,291 | 1,672,049 |
-| cost_ratio_4_usd_equivalent | 1,709,918,684 | 1,498,234,169 |
+| cost_ratio_4_on_forecast_volume | 1,914,701 | 1,677,665 |
+| cost_ratio_4_usd_equivalent | 1,718,153,902 | 1,505,449,883 |
 | cost_ratio_9 | 1.388 | 0.790 |
 | holding_units_per_actual_unit | 0.137 | 0.475 |
 | shortage_units_per_actual_unit | 0.139 | 0.034 |
@@ -304,8 +357,8 @@ P90 demand exposure: the high-case demand by family, region and month. It is not
 - **Customers that changed ordering cycle** in the window: 25 entries over 25 series; most affected: Vantara Auto (5), Helios Auto Parts (5), Quantum Drive Systems (4), Crestline Manufacturing (3), Falcon Gulf Motors (2). Their forecast P50 is 12,135 units.
 - **Reactivation risk**: 16 series, 19,361 P90 units (section 4.6).
 - **Launches without good analogues**: 0 of 10 launch series have no usable predecessor (12+ months of the replaced SKU in the same region); the weak spot is method error, not a missing analogue: launch backtest WAPE by method {'blend with predecessor': 0.35437680538061767, 'family-region reference': 0.6621797469212997}. Launch P50 3,727, P90 6,626.
-- **P90 exposure by family** (hierarchy P90 minus P50, months summed): BSS 80,422, CSS 64,143, ELA 42,230, HYD 51,059, PMP 65,645, PTC 56,479, THM 63,670.
-- **Price rises that may pull demand forward** (scenario total over the four months, by channel): Aftermarket +2,816, Direct OEM +0, Export +0, Tier-1 Distributor +8,098.
+- **P90 exposure by family** (hierarchy P90 minus P50, months summed): BSS 80,376, CSS 64,355, ELA 42,697, HYD 51,059, PMP 65,973, PTC 56,557, THM 64,055.
+- **Price rises that may pull demand forward** (scenario total over the four months, by channel): Aftermarket +2,818, Direct OEM +0, Export +0, Tier-1 Distributor +8,130.
 - **Master data still unreliable**: 14 rows with unresolved region (609 units), 723 rows with a recovered region over 630 series, 506 SKUs with 1,792 price-anomaly rows (zero price on a blank or zero line counted as benign).
 
 ## Filter context and the three series

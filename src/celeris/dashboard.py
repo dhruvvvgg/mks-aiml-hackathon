@@ -61,16 +61,16 @@ def _grain(name: str, keys: list[str], level: str | None, hist: pd.DataFrame, fc
         q["p90"] = np.nan
     q["kind"] = "forecast"
     # both EV switch versions at every grain, so the dashboard can show them side by side
-    off = fc.groupby(keys + ["Date"], as_index=False).p50_ev_switch_off.sum() if keys else \
-        fc.groupby(["Date"], as_index=False).p50_ev_switch_off.sum()
+    off = fc.groupby(keys + ["Date"], as_index=False)[["p50_ev_switch_off", "p50_ev_switch_on"]].sum() if keys else \
+        fc.groupby(["Date"], as_index=False)[["p50_ev_switch_off", "p50_ev_switch_on"]].sum()
     q = q.merge(off, on=keys + ["Date"], how="left", validate="1:1")
     t = pd.concat([h, q], ignore_index=True)
     t["grain"] = name
     for k in KEYS:
         if k not in t:
             t[k] = pd.Series(pd.NA, index=t.index, dtype="string")
-    cols = COLS + ["p50_ev_switch_off"]
-    for c in ["demand", "shipped_units", "p10", "p50", "p90", "p50_ev_switch_off"]:
+    cols = COLS + ["p50_ev_switch_off", "p50_ev_switch_on"]
+    for c in ["demand", "shipped_units", "p10", "p50", "p90", "p50_ev_switch_off", "p50_ev_switch_on"]:
         if c not in t:
             t[c] = np.nan
     return t[cols].sort_values(KEYS + ["Date"]).reset_index(drop=True)

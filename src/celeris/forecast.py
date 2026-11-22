@@ -94,14 +94,17 @@ def run() -> dict:
     comb = hybrid.ensemble_with_generative(comb, gen, dorm)
     p_order = comb[["sid", "h"]].merge(gen[["sid", "h", "p_order"]], on=["sid", "h"], how="left").p_order.fillna(0.0)
     ev_growth = hybrid.ev_same_store_growth(D, O)
+    ev_fires, ev_growth_windows = hybrid.ev_switch_fires(D, O)
     p50_pre_switch = comb.p50.to_numpy()
-    mix, _ = hybrid.ev_plateau_rescale(comb, D.keys, ev_growth, dorm, ev_only=False)   # rejected design (D57)
-    comb, ev_switch = hybrid.ev_plateau_rescale(comb, D.keys, ev_growth, dorm)
-    ev_mix_ratio = np.where(comb.p50.to_numpy() > 0, mix.p50.to_numpy() / np.where(comb.p50.to_numpy() > 0,
-                                                                                comb.p50.to_numpy(), 1.0), 1.0)
-    # switch-off series: every later step scales or zeroes P50, so the ratio carries through
-    ev_off_ratio = np.where(comb.p50.to_numpy() > 0, p50_pre_switch / np.where(comb.p50.to_numpy() > 0,
-                                                                               comb.p50.to_numpy(), 1.0), 1.0)
+    mix, _ = hybrid.ev_plateau_rescale(comb, D.keys, ev_growth, dorm, ev_only=False, fires=True)   # rejected design (D57)
+    on, _ = hybrid.ev_plateau_rescale(comb, D.keys, ev_growth, dorm, fires=True)   # EV hold, kept as a scenario (D64)
+    comb, ev_switch = hybrid.ev_plateau_rescale(comb, D.keys, ev_growth, dorm, fires=ev_fires)
+
+    def _ratio(x):
+        c = comb.p50.to_numpy()
+        return np.where(c > 0, np.asarray(x) / np.where(c > 0, c, 1.0), 1.0)
+    # every later step scales or zeroes P50, so these ratios carry the alternative versions through
+    ev_mix_ratio, ev_off_ratio, ev_on_ratio = _ratio(mix.p50), _ratio(p50_pre_switch), _ratio(on.p50)
     comb["p10"], comb["p90"] = hybrid.apply_calibration_groups(comb.p50, comb.q10, comb.q90, fr.cyc_k.to_numpy(), calib)
     comb["p10"], comb["p90"] = hybrid.apply_top_decile(comb.p50, comb.p10, comb.p90, calib.get("top_decile"))
     comb.loc[dorm, ["p10", "p90"]] = 0.0
@@ -114,7 +117,7 @@ def run() -> dict:
                         "dormant": fr.dormant.to_numpy().astype(bool), "cyc_k": fr.cyc_k.to_numpy(),
                         "cust_shutdown": fr.cust_shutdown.to_numpy(),
                         "hybrid_lgb": comb.hybrid_lgb.to_numpy(), "generative": comb.generative.to_numpy(),
-                        "ev_off_ratio": ev_off_ratio, "ev_mix_ratio": ev_mix_ratio, "p_order": np.where(dorm, 0.0, p_order.to_numpy())})
+                        "ev_off_ratio": ev_off_ratio, "ev_on_ratio": ev_on_ratio, "ev_mix_ratio": ev_mix_ratio, "p_order": np.where(dorm, 0.0, p_order.to_numpy())})
     out["model"] = "ensemble: 0.5 lightgbm hybrid + 0.5 generative, family cycle level" + (
         ", EV plateau rescale" if ev_switch else "")
     out["SKU_ID"] = k.SKU_ID.to_numpy()[out.sid]
@@ -157,7 +160,7 @@ def run() -> dict:
     out = pd.concat([out, lf], ignore_index=True)
 
     # lifecycle rules (rule 5, EOL run-down)
-    out = hybrid.apply_lifecycle(out, master, lp)
+    out = hybrid.apply_lifecycle(out, master, lp, successors_with_rows=test.SKU_ID.unique())
 
     # attach test attributes and check keys
     t = test[["Date", "SKU_ID", "Region", "Product_Family", "Business_Unit", "SKU_Description",
@@ -174,6 +177,7 @@ def run() -> dict:
     full["point_forecast"] = np.floor(full.p50 + 0.5).astype(int)
     full["p50_ev_switch_off"] = full.p50 * full.ev_off_ratio.fillna(1.0)
     full["p50_ev_switch_mix_shift"] = full.p50 * full.ev_mix_ratio.fillna(1.0)
+    full["p50_ev_switch_on"] = full.p50 * full.ev_on_ratio.fillna(1.0)
     # order timing from the generative model (best order-timing score, D55); launches have no fitted
     # cycle and follow the launch curve's monthly orders
     lc_zero = full.lifecycle_flag.isin(["eol_zero", "pre_launch_zero"])
@@ -199,7 +203,7 @@ def run() -> dict:
             "Customer_Name", "Sales_Channel", "Powertrain_Application", "h", "p10", "p50", "p90",
             "point_forecast", "model", "eol_zeroed", "lifecycle_flag", "new_launch", "event_adjusted",
             "dormant", "cyc_k", "cycle", "lgb_l1", "lgb_tweedie", "anchor", "lgb_with_shutdown_flag", "hybrid_lgb", "generative",
-            "p50_ev_switch_off", "p50_ev_switch_mix_shift", "p_order", "expected_order_month", "series_status", "price_assumed", "revenue_p50_usd"]
+            "p50_ev_switch_off", "p50_ev_switch_on", "p50_ev_switch_mix_shift", "p_order", "expected_order_month", "series_status", "price_assumed", "revenue_p50_usd"]
     full = full[cols].sort_values(["SKU_ID", "Region", "Date"]).reset_index(drop=True)
     full.to_parquet(OUT / "forecast_full.parquet", index=False)
 
@@ -211,6 +215,7 @@ def run() -> dict:
     hier, checks = hierarchy(full)
     hier.to_parquet(OUT / "forecast_hierarchy.parquet", index=False)
     checks.update({"ev_same_store_growth_12m": ev_growth, "ev_plateau_switch": bool(ev_switch),
+                   "ev_same_store_growth_by_window": {str(k): float(v) for k, v in ev_growth_windows.items()},
                    "price_increases_assumed": incs, "shutdown_effect_analogue": eff, "shutdown_effect_p50": mid,
                    "rows": int(len(sub)), "units_total_p50": float(full.point_forecast.sum())})
     with open(OUT / "forecast_checks.json", "w") as fh:
