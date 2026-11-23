@@ -8,7 +8,7 @@ render() writes docs/generated/PLANNING.md from those files
 
 Files
 - plan_ev_scenarios.parquet        4.1  base (forecast P50, no hold) / hold (EV switch on) / decline / recovery / 3m-path P50 for EV parts at SKU x region x month
-- plan_upswing_scenario.parquet    4.7  company-total upswing-persists overlay on the forecast P50 (Date, base, scenario, delta)
+- plan_upswing_scenario.parquet    4.7  company-total upswing-persists gap scenario above the forecast P50 (Date, base, same_month_year_earlier, target, scenario, delta)
 - plan_ev_decline_drivers.parquet  4.1  top SKUs per scenario and the history decomposition of the 12-month EV fall
 - plan_macro_interval_test.parquet 4.3  macro-based interval widening, fitted on early origins, scored on late
 - plan_price_scenario.parquet       4.4  pull-forward scenario by channel (Date, channel, base, scenario)
@@ -829,8 +829,9 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
                              for k, (a, b) in {"h1_3": (1, 3), "h4_6": (4, 6), "h7_12": (7, 12), "h13_19": (13, 19)}.items()},
         "months_with_uplift": int((df.delta > 0).sum()),
         "months_p50_below_year_earlier": int((df.base < df.same_month_year_earlier).sum()),
-        "note_on_later_months": ("By month 7 the decayed growth is below 1%, so later uplift is not the upswing itself: it is where P50 "
-                                 "sits below the same month a year earlier and the target (last year's level x a small growth) floors it."),
+        "note_on_later_months": (f"The decayed growth is {(fac.iloc[6] - 1):.1%} in month 7, {(fac.iloc[11] - 1):.1%} in month 12 and under 1% from month 13, "
+                                 "so most of the later uplift is not the upswing itself: it is where P50 sits below the same month a year "
+                                 "earlier and the target (last year's level x a small growth) floors it."),
         "base_equals_forecast_p50": bool(abs(df.base.sum() - float(fc.p50.sum())) < 1e-6),
         "total_p90_covers": {"months": int(len(df)), "months_covered": int(covered.sum()), "all_months": bool(covered.all()),
                              "max_scenario_to_p90": float((df.scenario.to_numpy() / p90).max()), "scenario_sum": float(df.scenario.sum()),
@@ -1023,7 +1024,7 @@ def render() -> str:
     rec = ups["backtest_record"]
     ho, fv = rec["held_out"], rec["fitted_variant"]
     w("\n## 4.2 Upswing persists (company scenario)\n")
-    w(f"{ups['method']} Stored in `plan_upswing_scenario.parquet` (Date, base, scenario, delta). The P50 is unchanged; this is a what-if only. "
+    w(f"{ups['method']} Stored in `plan_upswing_scenario.parquet` (Date, base, same_month_year_earlier, target, scenario, delta). The P50 is unchanged; this is a what-if only. "
       f"Trailing-3-month YoY at {ups['origin']}: {ups['g3']:+.1%}. The base equals the forecast P50 by month ({ups['base_equals_forecast_p50']}).\n")
     uu = ups["units"]
     pc = ups["total_p90_covers"]

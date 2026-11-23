@@ -118,7 +118,7 @@ Top 10 SKUs driving the recovery difference from base:
 
 ## 4.2 Upswing persists (company scenario)
 
-company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once. Stored in `plan_upswing_scenario.parquet` (Date, base, scenario, delta). The P50 is unchanged; this is a what-if only. Trailing-3-month YoY at 2026-10: +13.5%. The base equals the forecast P50 by month (True).
+company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once. Stored in `plan_upswing_scenario.parquet` (Date, base, same_month_year_earlier, target, scenario, delta). The P50 is unchanged; this is a what-if only. Trailing-3-month YoY at 2026-10: +13.5%. The base equals the forecast P50 by month (True).
 
 - Units over the window: base 2,764,198, scenario 2,835,880, difference 71,682 (+2.59%).
 - Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? 19 of 19 months (yes, all months); highest scenario / P90 ratio 0.978.

@@ -550,7 +550,7 @@
     },
     "months_with_uplift": 14,
     "months_p50_below_year_earlier": 10,
-    "note_on_later_months": "By month 7 the decayed growth is below 1%, so later uplift is not the upswing itself: it is where P50 sits below the same month a year earlier and the target (last year's level x a small growth) floors it.",
+    "note_on_later_months": "The decayed growth is 3.4% in month 7, 1.1% in month 12 and under 1% from month 13, so most of the later uplift is not the upswing itself: it is where P50 sits below the same month a year earlier and the target (last year's level x a small growth) floors it.",
     "base_equals_forecast_p50": true,
     "total_p90_covers": {
       "months": 19,
