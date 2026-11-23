@@ -118,10 +118,11 @@ Top 10 SKUs driving the recovery difference from base:
 
 ## 4.2 Upswing persists (company scenario)
 
-company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once. Stored in `plan_upswing_scenario.parquet` (Date, base, same_month_year_earlier, target, scenario, delta). The P50 is unchanged; this is a what-if only. Trailing-3-month YoY at 2026-10: +13.5%. The base equals the forecast P50 by month (True).
+company total, months 1-6 only (later months equal P50): target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once. Stored in `plan_upswing_scenario.parquet` (Date, base, same_month_year_earlier, target, scenario, delta). The P50 is unchanged; this is a what-if only. Trailing-3-month YoY at 2026-10: +13.5%. The base equals the forecast P50 by month (True).
 
-- Units over the window: base 2,764,198, scenario 2,835,880, difference 71,682 (+2.59%).
-- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? 19 of 19 months (yes, all months); highest scenario / P90 ratio 0.978.
+- Units over the window: base 2,764,198, scenario 2,775,078, difference 10,880 (+0.39%); uplift only in months 1-6.
+- Why P50 is below the same month a year earlier in 10 of 19 months: of the 41,676-unit gap in those months, lost accounts 0, end of life 7,052, Orion shutdown 3,323, EV parts 219, rest 20,201 (series-level split; 10,880 units of the company gap come from comparing months 13+ with the scenario a year earlier).
+- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? 19 of 19 months (yes, all months); highest scenario / P90 ratio 0.930.
 
 | Date | base | same_month_year_earlier | target | scenario | delta |
 |---|---|---|---|---|---|
@@ -131,19 +132,19 @@ company total, by month: target = demand in the same month a year earlier (the s
 | 2027-02 | 131,517 | 121,372 | 129,581 | 131,517 | 0 |
 | 2027-03 | 157,828 | 141,490 | 149,085 | 157,828 | 0 |
 | 2027-04 | 156,071 | 148,534 | 154,863 | 156,071 | 0 |
-| 2027-05 | 157,084 | 152,986 | 158,160 | 158,160 | 1,075 |
-| 2027-06 | 143,518 | 145,371 | 149,273 | 149,273 | 5,755 |
-| 2027-07 | 145,173 | 149,092 | 152,268 | 152,268 | 7,095 |
-| 2027-08 | 132,517 | 136,643 | 138,953 | 138,953 | 6,436 |
-| 2027-09 | 156,881 | 160,941 | 163,101 | 163,101 | 6,220 |
-| 2027-10 | 152,705 | 163,393 | 165,133 | 165,133 | 12,428 |
-| 2027-11 | 145,638 | 153,765 | 155,065 | 155,065 | 9,427 |
-| 2027-12 | 130,310 | 134,011 | 134,910 | 134,910 | 4,600 |
-| 2028-01 | 134,733 | 138,687 | 139,426 | 139,426 | 4,692 |
+| 2027-05 | 157,084 | 152,986 | 158,160 | 157,084 | 0 |
+| 2027-06 | 143,518 | 145,371 | 149,273 | 143,518 | 0 |
+| 2027-07 | 145,173 | 149,092 | 152,268 | 145,173 | 0 |
+| 2027-08 | 132,517 | 136,643 | 138,953 | 132,517 | 0 |
+| 2027-09 | 156,881 | 160,941 | 163,101 | 156,881 | 0 |
+| 2027-10 | 152,705 | 163,393 | 165,133 | 152,705 | 0 |
+| 2027-11 | 145,638 | 153,765 | 155,065 | 145,638 | 0 |
+| 2027-12 | 130,310 | 134,011 | 134,910 | 130,310 | 0 |
+| 2028-01 | 134,733 | 138,687 | 139,426 | 134,733 | 0 |
 | 2028-02 | 133,664 | 131,517 | 132,073 | 133,664 | 0 |
 | 2028-03 | 159,066 | 157,828 | 158,358 | 159,066 | 0 |
-| 2028-04 | 155,303 | 156,071 | 156,487 | 156,487 | 1,184 |
-| 2028-05 | 156,605 | 158,160 | 158,494 | 158,494 | 1,889 |
+| 2028-04 | 155,303 | 156,071 | 156,487 | 155,303 | 0 |
+| 2028-05 | 156,605 | 157,084 | 157,416 | 156,605 | 0 |
 
 
 **Backtest record of the same rule.** gap rule: target_h = same month a year earlier x (1 + g3 x decay^(h-1)); scenario = max(P50, target); decay = 0.5^(1/3) = 0.7937 per month (overlay halves every 3 months), stated once and not tuned for the headline; the fitted variant is shown beside it. Measure: company-total (sum over clean backtest rows of the final ensemble P50, column hybrid, vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel. Fit origins 2024-04, 2024-10; held-out origin 2025-03 (g3 +12.3%).

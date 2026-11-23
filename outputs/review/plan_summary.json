@@ -538,17 +538,17 @@
     },
     "units": {
       "base": 2764198.274375936,
-      "scenario": 2835880.2312959703,
-      "delta": 71681.95692003456,
-      "delta_pct": 0.025932277573763395
+      "scenario": 2775077.9346775394,
+      "delta": 10879.660301603159,
+      "delta_pct": 0.003935918925374275
     },
     "delta_by_horizon": {
       "h1_3": 10879.660301603159,
       "h4_6": 0.0,
-      "h7_12": 39009.21713267089,
-      "h13_19": 21793.079485760507
+      "h7_12": 0.0,
+      "h13_19": 0.0
     },
-    "months_with_uplift": 14,
+    "months_with_uplift": 3,
     "months_p50_below_year_earlier": 10,
     "note_on_later_months": "The decayed growth is 3.4% in month 7, 1.1% in month 12 and under 1% from month 13, so most of the later uplift is not the upswing itself: it is where P50 sits below the same month a year earlier and the target (last year's level x a small growth) floors it.",
     "base_equals_forecast_p50": true,
@@ -556,8 +556,8 @@
       "months": 19,
       "months_covered": 19,
       "all_months": true,
-      "max_scenario_to_p90": 0.9780033081846347,
-      "scenario_sum": 2835880.2312959703,
+      "max_scenario_to_p90": 0.9298657643889359,
+      "scenario_sum": 2775077.9346775394,
       "p90_sum": 3072606.2139302227,
       "source": "forecast_hierarchy level total p90"
     },
@@ -670,7 +670,34 @@
       "verdict": "worse at the held-out origin",
       "note": "P50 is unchanged; the overlay is a scenario only."
     },
-    "method": "company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once."
+    "method": "company total, months 1-6 only (later months equal P50): target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once.",
+    "max_horizon": 6,
+    "p50_below_year_earlier_breakdown": {
+      "months": [
+        "2027-06",
+        "2027-07",
+        "2027-08",
+        "2027-09",
+        "2027-10",
+        "2027-11",
+        "2027-12",
+        "2028-01",
+        "2028-04",
+        "2028-05"
+      ],
+      "months_count": 10,
+      "gap_total": 41675.50613692799,
+      "by_group": {
+        "lost accounts": 0.0,
+        "end of life": 7052.038754298042,
+        "Orion shutdown": 3323.2537568455664,
+        "EV parts": 219.42596400046398,
+        "rest": 20201.127360180548
+      },
+      "series_level_total": 30795.84583532462,
+      "difference_to_company_gap": 10879.660301603366,
+      "note": "series-level split; the company year-earlier level for months 13+ is the scenario a year earlier, so a small difference to the series-level total remains (difference_to_company_gap)"
+    }
   },
   "forecast_yoy_nov_jan": {
     "forecast_months": [

@@ -730,6 +730,7 @@ def _save(df: pd.DataFrame, name: str) -> None:
 # ---------------------------------------------------------------------------------------------- 4.7
 HALF_LIFE_M = 3.0                              # stated once: the overlay halves every 3 months
 DECAY = 0.5 ** (1 / HALF_LIFE_M)               # per-month decay, factor_h = 1 + g3 * DECAY^(h-1)
+UPSWING_MAX_H = 6                              # the scenario adds uplift only in months 1-6 (D66)
 UPSWING_FIT_ORIGINS = ["2024-04", "2024-10"]
 UPSWING_HELD_OUT = "2025-03"
 UPSWING_HALF_LIVES = [1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 9.0, 12.0]   # grid for the fitted variant
@@ -784,7 +785,7 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
         prev = _shift(d, -12)
         ly[d] = float(hist[prev]) if prev in hist.index else scen[prev]
         target[d] = ly[d] * float(fac[d])
-        scen[d] = max(float(base[d]), target[d])
+        scen[d] = max(float(base[d]), target[d]) if int(h.loc[d, "min"]) <= UPSWING_MAX_H else float(base[d])
     df = pd.DataFrame({"Date": base.index, "base": base.to_numpy(), "same_month_year_earlier": [ly[d] for d in base.index],
                        "target": [target[d] for d in base.index], "scenario": [scen[d] for d in base.index]})
     df["delta"] = df.scenario - df.base
@@ -837,10 +838,55 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
                              "max_scenario_to_p90": float((df.scenario.to_numpy() / p90).max()), "scenario_sum": float(df.scenario.sum()),
                              "p90_sum": float(np.nansum(p90)), "source": "forecast_hierarchy level total p90"},
         "backtest_record": record,
-        "method": f"company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x {DECAY:.4f}^(h-1)), g3 = trailing-3-month YoY of total demand at {origin} ({g3:+.1%}); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; "
+        "method": f"company total, months 1-{UPSWING_MAX_H} only (later months equal P50): target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x {DECAY:.4f}^(h-1)), g3 = trailing-3-month YoY of total demand at {origin} ({g3:+.1%}); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; "
                   f"halving every {HALF_LIFE_M:g} months, chosen once.",
     }
+    summary["max_horizon"] = UPSWING_MAX_H
+    summary["p50_below_year_earlier_breakdown"] = gap_breakdown(L, df)
     return df, summary
+
+
+def gap_breakdown(L: dict, up: pd.DataFrame) -> dict:
+    """Why P50 is below the same month a year earlier: over the months where it is, split the gap
+    (year-earlier level - P50) by series group. Year-earlier level per series = its demand in the same
+    month a year earlier (history) or its P50 then (months 13+). Groups, first match wins: lost accounts,
+    end of life (EOL, EOL run-down, and series of discontinued SKUs with no forecast rows), Orion shutdown
+    rows, EV parts, rest (everything else, including new launches, which add P50 with no history)."""
+    fc, panel = L["fc"], L["panel"]
+    months = up.loc[up.base < up.same_month_year_earlier, "Date"].tolist()
+    key = ["SKU_ID", "Region"]
+    hist = panel.groupby(key + ["Date"]).demand.sum()
+    p50 = fc.set_index(key + ["Date"]).p50
+    rows = []
+    for d in months:
+        prev = _shift(d, -12)
+        cur = fc[fc.Date == d].set_index(key)
+        if prev in set(panel.Date):
+            ly = hist.xs(prev, level="Date")
+        else:
+            ly = p50.xs(prev, level="Date")
+        allk = cur.index.union(ly.index)
+        g = pd.DataFrame(index=allk)
+        g["ly"] = ly.reindex(allk).fillna(0.0)
+        g["p50"] = cur.p50.reindex(allk).fillna(0.0)
+        st = cur.series_status.reindex(allk)
+        ev = cur.event_adjusted.reindex(allk).fillna("")
+        pt = cur.Powertrain_Application.reindex(allk)
+        grp = np.select([st.eq("lost account"), st.isin(["EOL", "EOL run-down"]) | st.isna(), ev.ne(""), pt.eq("EV")],
+                        ["lost accounts", "end of life", "Orion shutdown", "EV parts"], "rest")
+        g["group"] = grp
+        g["gap"] = g.ly - g.p50
+        for name, v in g.groupby("group").gap.sum().items():
+            rows.append({"Date": d, "group": name, "gap": float(v)})
+    t = pd.DataFrame(rows)
+    by = t.groupby("group").gap.sum().reindex(["lost accounts", "end of life", "Orion shutdown", "EV parts", "rest"]).fillna(0.0)
+    total = float(up.loc[up.Date.isin(months), "same_month_year_earlier"].sum() - up.loc[up.Date.isin(months), "base"].sum())
+    return {"months": months, "months_count": len(months), "gap_total": total,
+            "by_group": {k: float(v) for k, v in by.items()},
+            "series_level_total": float(by.sum()),
+            "difference_to_company_gap": float(total - by.sum()),
+            "note": ("series-level split; the company year-earlier level for months 13+ is the scenario a year earlier, so a small "
+                     "difference to the series-level total remains (difference_to_company_gap)")}
 
 
 def novjan_yoy(L: dict) -> tuple[pd.DataFrame, dict]:
@@ -1028,7 +1074,11 @@ def render() -> str:
       f"Trailing-3-month YoY at {ups['origin']}: {ups['g3']:+.1%}. The base equals the forecast P50 by month ({ups['base_equals_forecast_p50']}).\n")
     uu = ups["units"]
     pc = ups["total_p90_covers"]
-    w(f"- Units over the window: base {uu['base']:,.0f}, scenario {uu['scenario']:,.0f}, difference {uu['delta']:,.0f} ({uu['delta_pct']:+.2%}).")
+    w(f"- Units over the window: base {uu['base']:,.0f}, scenario {uu['scenario']:,.0f}, difference {uu['delta']:,.0f} ({uu['delta_pct']:+.2%}); uplift only in months 1-{ups['max_horizon']}.")
+    gb = ups["p50_below_year_earlier_breakdown"]
+    w(f"- Why P50 is below the same month a year earlier in {gb['months_count']} of {pc['months']} months: of the {gb['gap_total']:,.0f}-unit gap in those months, "
+      + ", ".join(f"{k} {v:,.0f}" for k, v in gb["by_group"].items())
+      + f" (series-level split; {gb['difference_to_company_gap']:,.0f} units of the company gap come from comparing months 13+ with the scenario a year earlier).")
     w(f"- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? {pc['months_covered']} of {pc['months']} months "
       f"({'yes, all months' if pc['all_months'] else 'no'}); highest scenario / P90 ratio {pc['max_scenario_to_p90']:.3f}.\n")
     w(_md(rd("plan_upswing_scenario.parquet")))

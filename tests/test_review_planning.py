@@ -92,3 +92,14 @@ def test_orion_base_row_matches_stored_forecast(fc):
 def test_render_writes_md(summary):
     path = RP.render()
     assert "Top 5 decisions" in open(path).read()
+
+
+def test_upswing_only_in_months_1_to_6():
+    import json
+    from celeris.paths import OUT
+    u = pd.read_parquet(OUT / "review" / "plan_upswing_scenario.parquet").reset_index(drop=True)
+    assert (u.delta.iloc[6:].abs() < 1e-9).all()
+    s = json.load(open(OUT / "review" / "plan_summary.json"))["upswing_persists"]
+    assert s["max_horizon"] == 6
+    gb = s["p50_below_year_earlier_breakdown"]
+    assert abs(sum(gb["by_group"].values()) + gb["difference_to_company_gap"] - gb["gap_total"]) < 1e-6
