@@ -1103,7 +1103,8 @@ def render() -> str:
       f"(level test: flat level WAPE {fl['level_test_wape_flat']:.3f} against {fl['level_test_wape_momentum']:.3f} for momentum, `{fl['level_test_source']}`). "
       + (f"The unexplained remainder is negative ({gb['by_group']['rest, months 1-12: unexplained']:,.0f}): the flat-level measure is larger than the whole months 1-12 rest gap "
          f"({gb['rest_months_1_12']:,.0f}), so it accounts for all of it; the excess is not attributed to anything." if gb["by_group"]["rest, months 1-12: unexplained"] < 0
-         else f"The remainder of {gb['by_group']['rest, months 1-12: unexplained']:,.0f} units is unexplained."))
+         else f"The remainder of {gb['by_group']['rest, months 1-12: unexplained']:,.0f} units is unexplained.")
+      + " The flat-level estimate compares a May-Oct 2026 average with the gap months, so seasonal mix is not separated, which is why the remainder is negative.")
     w(f"- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? {pc['months_covered']} of {pc['months']} months "
       f"({'yes, all months' if pc['all_months'] else 'no'}); highest scenario / P90 ratio {pc['max_scenario_to_p90']:.3f}.\n")
     w(_md(rd("plan_upswing_scenario.parquet")))

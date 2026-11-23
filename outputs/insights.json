@@ -1636,7 +1636,7 @@
         "wape_month_total": 0.05333591648958805,
         "exception_series": 56
       },
-      "insight": "The 19-month forecast totals 2,764,167 units (about $2,480M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one."
+      "insight": "The 19-month forecast totals 2,764,167 units (about $2,480M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one. Some later months fall below the same month a year earlier, mainly because of end of life, the Orion shutdown, and P50 not carrying the 2026 high forward (a tested flat-level choice)."
     },
     "data_health": {
       "inputs": [

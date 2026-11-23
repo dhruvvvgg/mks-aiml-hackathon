@@ -272,7 +272,8 @@ def views_section(o: dict, f: pd.DataFrame) -> dict:
         "insight": (f"The 19-month forecast totals {n0(n['forecast_total_units'])} units (about ${n['forecast_revenue_usd'] / 1e6:,.0f}M at the assumed prices); "
                     f"January-October 2026 demand is {pct(abs(n['jan_oct_2026_vs_2025']))} {'above' if n['jan_oct_2026_vs_2025'] >= 0 else 'below'} the same months of 2025. "
                     f"Individual series are hard to call (row WAPE {pct(n['wape_row'])}) but monthly company totals are close (WAPE {pct(n['wape_month_total'])}), "
-                    f"so plan volumes at total level and review the {n['exception_series']} flagged series one by one.")}
+                    f"so plan volumes at total level and review the {n['exception_series']} flagged series one by one. "
+                    "Some later months fall below the same month a year earlier, mainly because of end of life, the Orion shutdown, and P50 not carrying the 2026 high forward (a tested flat-level choice).")}
     # data health
     dh = pd.read_parquet(D / "data_health.parquet")
     act = dh[(dh.rows_affected > 0) & ~dh.rule.isin(["T00", "T17", "T18"])]   # load / table counts, not repairs
