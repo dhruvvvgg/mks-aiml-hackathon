@@ -120,5 +120,31 @@
       "mismatch": 0,
       "unsourced": 0
     }
+  },
+  "freeze_check": {
+    "description": "Final check before backend freeze: every line of every jury-facing doc rechecked against stored outputs by three independent auditors; generated docs re-rendered and diffed (identical).",
+    "passes": [
+      {
+        "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, WALKTHROUGH, CASE_STUDY, PROGRESS",
+        "mismatch": 4,
+        "unsourced": 1
+      },
+      {
+        "scope": "METHODS, DISCOVERY, DECISIONS D01-D67",
+        "mismatch": 4,
+        "unsourced": 4,
+        "citation": 1
+      },
+      {
+        "scope": "SPRINT1-4, generated docs",
+        "mismatch": 4,
+        "unsourced": 0
+      }
+    ],
+    "after_fixes": {
+      "mismatch": 0,
+      "unsourced": 0
+    },
+    "note": "The PLANNING flat-level sentence was corrected: it compares the May-Oct 2026 average with the 12-month P50 average, and the seasonal ratio and adjusted split are now stored and quoted. plan_money P90 costs now read the scorecard."
   }
 }

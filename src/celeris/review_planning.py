@@ -507,8 +507,8 @@ def money_view(L: dict, actions: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         add("cost_view", f"plan on {plan}", "holding_units_on_forecast_volume", hs * vol, "units", "ratio x forecast P50 volume")
         add("cost_view", f"plan on {plan}", "shortage_units_on_forecast_volume", ss * vol, "units", "ratio x forecast P50 volume")
         for k in (2, 4, 9):
-            c = float(fin[f"cost_p50_r{k}"]) if plan == "P50" else float(a[f"cost_p90_r{k}"])
-            src = "scorecard.parquet" if plan == "P50" else "quantile_choice.parquet"
+            c = float(fin[f"cost_p{plan[1:]}_r{k}"])   # both plans from the scorecard (final intervals, after D62)
+            src = "scorecard.parquet"
             add("cost_view", f"plan on {plan}", f"cost_ratio_{k}", c, "cost units per actual unit",
                 f"holding 1 per unit over, shortage {k} per unit under, from {src}")
             add("cost_view", f"plan on {plan}", f"cost_ratio_{k}_on_forecast_volume", c * vol, "cost units",

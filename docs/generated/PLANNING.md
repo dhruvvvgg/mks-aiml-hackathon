@@ -337,11 +337,11 @@ Holding against shortage, backtest ratios applied to forecast volume (holding 1 
 
 | metric | plan on P50 | plan on P90 |
 |---|---|---|
-| cost_ratio_2 | 0.415 | 0.534 |
-| cost_ratio_4 | 0.693 | 0.607 |
-| cost_ratio_4_on_forecast_volume | 1,914,701 | 1,677,665 |
-| cost_ratio_4_usd_equivalent | 1,718,153,902 | 1,505,449,883 |
-| cost_ratio_9 | 1.388 | 0.790 |
+| cost_ratio_2 | 0.415 | 0.544 |
+| cost_ratio_4 | 0.693 | 0.613 |
+| cost_ratio_4_on_forecast_volume | 1,914,701 | 1,693,271 |
+| cost_ratio_4_usd_equivalent | 1,718,153,902 | 1,519,453,726 |
+| cost_ratio_9 | 1.388 | 0.784 |
 | holding_units_per_actual_unit | 0.137 | 0.475 |
 | shortage_units_per_actual_unit | 0.139 | 0.034 |
 
