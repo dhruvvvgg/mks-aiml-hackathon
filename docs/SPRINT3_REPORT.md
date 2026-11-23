@@ -45,7 +45,7 @@ Level and bias are unchanged by design: both models are rescaled to the same fam
 |---|---|---|
 | Generative customer-level model | 0.280 | Kept, as half of the ensemble |
 | Equal-weight ensemble with the LightGBM hybrid | 0.276 | Final model |
-| Two-part model (order probability x size; best of the nine variants, med_l1log_rs) | 0.283 | Rejected (D48) |
+| Two-part model (order probability x size; best of the ten variants, med_l1log_rs) | 0.283 | Rejected (D48) |
 | Temporal aggregation (ADIDA, best variant adida_q_mask_ses), TSB, IMAPA | 0.319 / 0.496 / 0.503 | Rejected (D49) |
 | Segment-weighted ensembles (weights fitted on early windows) | worse than equal weights on both late windows | Rejected (D50) |
 | Feature additions (phase, order statistics, hierarchy, macro lags, Poisson, one-off weighting) | at most -0.0006 inside the ensemble | Rejected (D51) |

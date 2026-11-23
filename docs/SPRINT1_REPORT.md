@@ -60,7 +60,7 @@ is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
 - **Two origins where the hybrid loses on rows**: 2023-04 (raw LightGBM 0.283 vs hybrid 0.286) and
   2024-04 (0.268 vs 0.269).
 - **Middle East & Africa** (WAPE 0.365), **Latin America** (0.308), **EV SKUs** (0.372, bias +9.5%).
-- **Lumpy and erratic series** (0.374 and 0.384) and series with no ordering pattern (0.87, 0.3% of volume).
+- **Lumpy and erratic series** (0.374 and 0.384) and series with no ordering pattern (0.86, 0.3% of volume; `outputs/backtest_segments.parquet`, cycle k = 0).
 - **New launches**: 230 cold-start series, WAPE 0.648, bias -7.5%. The P10 of a launch row is 0
   because many early months have no order.
 - **One-off orders** (about 5x normal; 451 flagged in the current pipeline, median 5.28x the trailing
@@ -97,7 +97,7 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
   `outputs/insights.json` forecast_by_year), about $2.48B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
 - 3.8% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +8.1%,
   ICE -1.9% (`outputs/insights.json`; current pipeline). The forecast carries EV parts at the model level; the EV hold
-  of sprint 3 no longer applies (D64, see section 4 of the sprint 4 report).
+  of sprint 3 no longer applies (D64, see section 1 of the sprint 4 report).
 - Rule 5: 156 rows after EOL are zero; launches are zero before their launch month.
 - North America July 2027 and Europe August 2027 dips present (0.57 and 0.44 of the April-May / October-November level, `outputs/forecast_sanity.json`); the Orion shutdown is
   applied on top.

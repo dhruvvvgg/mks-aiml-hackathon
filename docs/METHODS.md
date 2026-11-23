@@ -38,7 +38,7 @@ We forecast unconstrained demand: what customers asked for in each month, for ea
 
 How shipments become demand. In the months the stockout file lists, demand is the quantity the customer requested. Units that were unmet in those months total 95,150; 81,827 of them were never shipped later. In shortage months the file does not list, demand is estimated from the shipped units and the month's fill rate (shipped divided by requested), adding 23,284 units. Backorders are shipped later, so the carried-in part is removed from the month it ships in; this removes 13,321 units of double counting. Source: `outputs/unconstrained_validation.json`, repeated in the taxonomy file. Over the 94 history months, reconstructed demand is 11,828,232 units against 11,723,504 shipped, 104,728 more (`outputs/review/plan_three_series.parquet`).
 
-How a missing row is classified. The split between observed, zero, lost row and ERP gap uses whether a row exists and the ERP dates; it does not use the order cycle (`clean.build_panel`). A row with units above 0 is observed, a row with 0 units is a zero month, and a month with no row inside the series' life is a lost row, or an ERP gap if it falls in Latin America, March to May 2023. The order cycle enters later, in forecasting. As a check that lost rows are not hidden quiet months: 86.5% of lost rows fall in an expected order month, against 99.9% of positive months and 15.5% of zero months (`outputs/review/data_missing_rules.parquet`, `docs/generated/DATA_EVIDENCE.md` section 2.4). Setting the 925 lost-row months to zero instead of imputing them would change the 19-month total by -10,282 units (-0.377%), measured with the generative model only (`outputs/review/data_sensitivity.parquet`).
+How a missing row is classified. The split between observed, zero, lost row and ERP gap uses whether a row exists and the ERP dates; it does not use the order cycle (`clean.build_panel`). A row with units above 0 is observed, a row with 0 units is a zero month, and a month with no row inside the series' life is a lost row, or an ERP gap if it falls in Latin America, March to May 2023. The order cycle enters later, in forecasting. As a check that lost rows are not hidden quiet months: 86.5% of lost rows fall in an expected order month, against 99.9% of positive months and 15.5% of zero months (`outputs/review/data_summary.json` missing.lost_rows_vs_cycle, `docs/generated/DATA_EVIDENCE.md` section 2.4). Setting the 925 lost-row months to zero instead of imputing them would change the 19-month total by -10,282 units (-0.377%), measured with the generative model only (`outputs/review/data_sensitivity.parquet`).
 
 ## 1. Pipeline
 
@@ -155,8 +155,8 @@ size; sample weight = scale, so the loss is in units.
 
 Feature importance (gain, `outputs/feature_importance.parquet`): at every origin the
 expected-order-month flag and same month last year dominate, followed by the cycle model's mean
-forecast and same month two years back. The regional calendar index is top five at 2024-10 but
-not at 2025-03.
+forecast and same month two years back. The regional calendar index is in the top five for the L1 model at 2024-10 but
+not at 2025-03 (`outputs/feature_importance.parquet`).
 
 ## 6. Models compared
 

@@ -37,7 +37,7 @@ signature, which is why they can be repaired rather than dropped:
 The India 2021 case was found only by combining sources: the price looked x10 against the
 SKU-year price, and the stockout file's `Shipped_Units` was exactly 10x train units for the same
 rows. Units had been stored at 1/10 precision (for example ELA-014, India, 2021-07: recorded 2, stockout file shipped 18), so x10 repair is exact
-only to +-5 units; where the stockout file lists the month, `Shipped_Units` replaces it.
+only to the nearest ten units; where the stockout file lists the month, `Shipped_Units` replaces it.
 
 ## 3. Prices are a clean schedule
 

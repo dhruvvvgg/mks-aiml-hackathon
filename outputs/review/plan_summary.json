@@ -672,6 +672,12 @@
     },
     "method": "company total, months 1-6 only (later months equal P50): target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once.",
     "max_horizon": 6,
+    "all_horizons_version": {
+      "delta": 71681.95692003425,
+      "delta_months_1_6": 10879.660301603159,
+      "delta_months_7_19": 60802.29661843109,
+      "note": "same gap rule over all 19 months (the version before the months 1-6 limit)"
+    },
     "p50_below_year_earlier_breakdown": {
       "months": [
         "2027-06",
@@ -707,6 +713,9 @@
         "rest_series_p50_monthly_level_h1_12": 130519.69416280859,
         "gap_months_1_12": 5,
         "units": 24326.529185957043,
+        "may_oct_to_year_ratio_2023_25": 1.018361304397905,
+        "units_seasonally_adjusted": 12121.405203069153,
+        "remainder_seasonally_adjusted": 4696.897240007464,
         "level_test_wape_flat": 0.06382118110474817,
         "level_test_wape_momentum": 0.14515515537163728,
         "level_test_source": "outputs/level_model_test.parquet (WAPE of 19-month family totals)"

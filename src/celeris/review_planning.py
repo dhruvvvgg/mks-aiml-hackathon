@@ -786,6 +786,13 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
         ly[d] = float(hist[prev]) if prev in hist.index else scen[prev]
         target[d] = ly[d] * float(fac[d])
         scen[d] = max(float(base[d]), target[d]) if int(h.loc[d, "min"]) <= UPSWING_MAX_H else float(base[d])
+    # the earlier all-horizon version (no month 1-6 limit), kept for the record in D66
+    sc_all = {}
+    for d in base.index:
+        prev = _shift(d, -12)
+        lyv = float(hist[prev]) if prev in hist.index else sc_all[prev]
+        sc_all[d] = max(float(base[d]), lyv * float(fac[d]))
+    all_h_delta = float(sum(sc_all.values()) - base.sum())
     df = pd.DataFrame({"Date": base.index, "base": base.to_numpy(), "same_month_year_earlier": [ly[d] for d in base.index],
                        "target": [target[d] for d in base.index], "scenario": [scen[d] for d in base.index]})
     df["delta"] = df.scenario - df.base
@@ -842,6 +849,9 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
                   f"halving every {HALF_LIFE_M:g} months, chosen once.",
     }
     summary["max_horizon"] = UPSWING_MAX_H
+    summary["all_horizons_version"] = {"delta": all_h_delta, "delta_months_1_6": float(df.delta.sum()),
+                                       "delta_months_7_19": all_h_delta - float(df.delta.sum()),
+                                       "note": "same gap rule over all 19 months (the version before the months 1-6 limit)"}
     summary["p50_below_year_earlier_breakdown"] = gap_breakdown(L, df)
     return df, summary
 
@@ -894,6 +904,12 @@ def gap_breakdown(L: dict, up: pd.DataFrame) -> dict:
     lvl_p50 = float(f12.p50.groupby(level=key).sum().reindex(rk).fillna(0.0).sum() / 12)
     n12 = int(sum(1 for d in sel if hz[d] <= 12))
     flat = (lvl6 - lvl_p50) * n12
+    # seasonal mix: how far May-Oct runs above the yearly mean for the same series, in the last three full years
+    pm = panel[panel.Date.str[:4].isin(["2023", "2024", "2025"])].groupby(key + ["Date"]).demand.sum()
+    pm = pm[pm.index.droplevel("Date").isin(rk)].groupby(level="Date").sum()
+    mo = pm.index.str[5:7].astype(int)
+    season = float(pm[(mo >= 5) & (mo <= 10)].mean() / pm.mean())
+    flat_adj = (lvl6 / season - lvl_p50) * n12
     lt = pd.read_parquet(OUT / "level_model_test.parquet").set_index("candidate").wape_family_19m_total
     out = {k: v for k, v in by.items()}
     out.update({"rest, months 1-12: flat-level choice": flat, "rest, months 1-12: unexplained": r12 - flat,
@@ -902,6 +918,8 @@ def gap_breakdown(L: dict, up: pd.DataFrame) -> dict:
             "rest_months_1_12": r12, "rest_months_13_plus": r13,
             "flat_level": {"last6_months": [last6[0], last6[-1]], "rest_series_last6_monthly_level": lvl6,
                            "rest_series_p50_monthly_level_h1_12": lvl_p50, "gap_months_1_12": n12, "units": flat,
+                           "may_oct_to_year_ratio_2023_25": season, "units_seasonally_adjusted": flat_adj,
+                           "remainder_seasonally_adjusted": r12 - flat_adj,
                            "level_test_wape_flat": float(lt["flat (cycle level)"]), "level_test_wape_momentum": float(lt["momentum"]),
                            "level_test_source": "outputs/level_model_test.parquet (WAPE of 19-month family totals)"},
             "note": ("year earlier = actual demand for months 1-12 and the base P50 a year earlier for months 13+ (never the scenario); "
@@ -1104,7 +1122,9 @@ def render() -> str:
       + (f"The unexplained remainder is negative ({gb['by_group']['rest, months 1-12: unexplained']:,.0f}): the flat-level measure is larger than the whole months 1-12 rest gap "
          f"({gb['rest_months_1_12']:,.0f}), so it accounts for all of it; the excess is not attributed to anything." if gb["by_group"]["rest, months 1-12: unexplained"] < 0
          else f"The remainder of {gb['by_group']['rest, months 1-12: unexplained']:,.0f} units is unexplained.")
-      + " The flat-level estimate compares a May-Oct 2026 average with the gap months, so seasonal mix is not separated, which is why the remainder is negative.")
+      + (f" The flat-level estimate compares a May-Oct 2026 average with the P50 average over the first 12 months, so seasonal mix is not separated: "
+         f"for the same series May-Oct ran {fl['may_oct_to_year_ratio_2023_25']:.3f} times the yearly mean in 2023-25, which is why the remainder is negative. "
+         f"Adjusted for that, the flat-level part is {fl['units_seasonally_adjusted']:,.0f} units and the unexplained remainder {fl['remainder_seasonally_adjusted']:+,.0f}."))
     w(f"- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? {pc['months_covered']} of {pc['months']} months "
       f"({'yes, all months' if pc['all_months'] else 'no'}); highest scenario / P90 ratio {pc['max_scenario_to_p90']:.3f}.\n")
     w(_md(rd("plan_upswing_scenario.parquet")))
