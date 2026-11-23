@@ -538,23 +538,32 @@
     },
     "units": {
       "base": 2764198.274375936,
-      "scenario": 2856758.985057747,
-      "delta": 92560.71068181047,
-      "delta_pct": 0.03348555403562995
+      "scenario": 2835880.2312959703,
+      "delta": 71681.95692003456,
+      "delta_pct": 0.025932277573763395
     },
+    "delta_by_horizon": {
+      "h1_3": 10879.660301603159,
+      "h4_6": 0.0,
+      "h7_12": 39009.21713267089,
+      "h13_19": 21793.079485760507
+    },
+    "months_with_uplift": 14,
+    "months_p50_below_year_earlier": 10,
+    "note_on_later_months": "By month 7 the decayed growth is below 1%, so later uplift is not the upswing itself: it is where P50 sits below the same month a year earlier and the target (last year's level x a small growth) floors it.",
     "base_equals_forecast_p50": true,
     "total_p90_covers": {
       "months": 19,
-      "months_covered": 18,
-      "all_months": false,
-      "max_scenario_to_p90": 1.0076342660269273,
-      "scenario_sum": 2856758.985057747,
+      "months_covered": 19,
+      "all_months": true,
+      "max_scenario_to_p90": 0.9780033081846347,
+      "scenario_sum": 2835880.2312959703,
       "p90_sum": 3072606.2139302227,
       "source": "forecast_hierarchy level total p90"
     },
     "backtest_record": {
-      "rule": "factor_h = 1 + g3 x decay^(h-1); decay = 0.5^(1/3) = 0.7937 per month (overlay halves every 3 months), stated once and not tuned for the headline; the fitted variant is shown beside it",
-      "measure": "company-total (sum over clean backtest rows of hybrid vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel",
+      "rule": "gap rule: target_h = same month a year earlier x (1 + g3 x decay^(h-1)); scenario = max(P50, target); decay = 0.5^(1/3) = 0.7937 per month (overlay halves every 3 months), stated once and not tuned for the headline; the fitted variant is shown beside it",
+      "measure": "company-total (sum over clean backtest rows of the final ensemble P50, column hybrid, vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel",
       "fit_origins": [
         "2024-04",
         "2024-10"
@@ -564,10 +573,10 @@
         "g3": 0.12291117367345006,
         "before_abs_error_pct": 0.023770192479496254,
         "before_signed_pct": 0.009798954272355078,
-        "after_fixed_rule_abs_error_pct": 0.11045094966011561,
-        "after_fixed_rule_signed_pct": 0.11045094966011561,
+        "after_fixed_rule_abs_error_pct": 0.10510112029936561,
+        "after_fixed_rule_signed_pct": 0.10510112029936561,
         "before_abs_error_units": 10167.628522527084,
-        "after_fixed_rule_abs_error_units": 47245.06236426547,
+        "after_fixed_rule_abs_error_units": 44956.68890469274,
         "actual_units": 427747.0
       },
       "fit_origins_detail": {
@@ -593,18 +602,18 @@
           {
             "origin": "2024-04",
             "g3": 0.10112196342253976,
-            "abs_error_units": 21886.418370202475,
+            "abs_error_units": 8034.649299893994,
             "actual_units": 420054.0,
-            "abs_error_pct": 0.05210382086637069,
-            "signed_pct": 0.05210382086637069
+            "abs_error_pct": 0.01912765811037151,
+            "signed_pct": 0.018701440711619104
           },
           {
             "origin": "2024-10",
             "g3": 0.16319769664838724,
-            "abs_error_units": 15570.136362029181,
+            "abs_error_units": 5902.688956655358,
             "actual_units": 426092.0,
-            "abs_error_pct": 0.03654172423333266,
-            "signed_pct": 0.001317829548036495
+            "abs_error_pct": 0.013853085616851193,
+            "signed_pct": -0.005970926331511729
           }
         ]
       },
@@ -613,55 +622,55 @@
           {
             "half_life_months": 1.0,
             "decay": 0.5,
-            "fit_abs_error_pct": 0.04984277381584619
+            "fit_abs_error_pct": 0.033421328891604256
           },
           {
             "half_life_months": 1.5,
             "decay": 0.6299605249474366,
-            "fit_abs_error_pct": 0.043091534064177914
+            "fit_abs_error_pct": 0.026647042088347395
           },
           {
             "half_life_months": 2.0,
             "decay": 0.7071067811865476,
-            "fit_abs_error_pct": 0.041862198883203146
+            "fit_abs_error_pct": 0.0219911433326025
           },
           {
             "half_life_months": 3.0,
             "decay": 0.7937005259840998,
-            "fit_abs_error_pct": 0.044322772549851674
+            "fit_abs_error_pct": 0.016490371863611353
           },
           {
             "half_life_months": 4.0,
             "decay": 0.8408964152537145,
-            "fit_abs_error_pct": 0.045617986697175275
+            "fit_abs_error_pct": 0.017475344322772528
           },
           {
             "half_life_months": 6.0,
             "decay": 0.8908987181403393,
-            "fit_abs_error_pct": 0.046954916906189234
+            "fit_abs_error_pct": 0.01870524163229986
           },
           {
             "half_life_months": 9.0,
             "decay": 0.9258747122872905,
-            "fit_abs_error_pct": 0.047868494642365034
+            "fit_abs_error_pct": 0.020500382814147126
           },
           {
             "half_life_months": 12.0,
             "decay": 0.9438743126816935,
-            "fit_abs_error_pct": 0.048331720663780775
+            "fit_abs_error_pct": 0.022532677354398754
           }
         ],
-        "chosen_half_life_months": 2.0,
-        "chosen_decay": 0.7071067811865476,
+        "chosen_half_life_months": 3.0,
+        "chosen_decay": 0.7937005259840998,
         "fit_abs_error_pct_no_overlay": 0.07187870180082816,
-        "fit_abs_error_pct_chosen": 0.041862198883203146,
-        "held_out_after_abs_error_pct": 0.10161146448078172,
-        "held_out_after_signed_pct": 0.10161146448078172
+        "fit_abs_error_pct_chosen": 0.016490371863611353,
+        "held_out_after_abs_error_pct": 0.10510112029936561,
+        "held_out_after_signed_pct": 0.10510112029936561
       },
       "verdict": "worse at the held-out origin",
       "note": "P50 is unchanged; the overlay is a scenario only."
     },
-    "method": "company total, by month: forecast_full p50 x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); halving every 3 months, chosen once."
+    "method": "company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once."
   },
   "forecast_yoy_nov_jan": {
     "forecast_months": [

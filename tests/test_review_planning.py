@@ -45,7 +45,8 @@ def test_ev_base_is_forecast_p50_and_hold_is_switch_on(summary, fc):
 
 def test_upswing_base_equals_forecast_p50_by_month(summary, fc):
     u = pd.read_parquet(REV / "plan_upswing_scenario.parquet")
-    assert list(u.columns) == ["Date", "base", "scenario", "delta"]
+    assert list(u.columns) == ["Date", "base", "same_month_year_earlier", "target", "scenario", "delta"]
+    assert (u.scenario >= u.base - 1e-9).all() and (u.delta >= -1e-9).all()   # gap rule: never below P50
     p50 = fc.groupby("Date").p50.sum()
     assert np.allclose(u.set_index("Date").base, p50.reindex(u.Date).to_numpy(), atol=1e-6)
     assert np.allclose(u.delta, u.scenario - u.base)

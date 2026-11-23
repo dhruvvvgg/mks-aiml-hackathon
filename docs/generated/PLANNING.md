@@ -118,39 +118,39 @@ Top 10 SKUs driving the recovery difference from base:
 
 ## 4.2 Upswing persists (company scenario)
 
-company total, by month: forecast_full p50 x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); halving every 3 months, chosen once. Stored in `plan_upswing_scenario.parquet` (Date, base, scenario, delta). The P50 is unchanged; this is a what-if only. Trailing-3-month YoY at 2026-10: +13.5%. The base equals the forecast P50 by month (True).
+company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x 0.7937^(h-1)), g3 = trailing-3-month YoY of total demand at 2026-10 (+13.5%); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; halving every 3 months, chosen once. Stored in `plan_upswing_scenario.parquet` (Date, base, scenario, delta). The P50 is unchanged; this is a what-if only. Trailing-3-month YoY at 2026-10: +13.5%. The base equals the forecast P50 by month (True).
 
-- Units over the window: base 2,764,198, scenario 2,856,759, difference 92,561 (+3.35%).
-- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? 18 of 19 months (no); highest scenario / P90 ratio 1.008.
+- Units over the window: base 2,764,198, scenario 2,835,880, difference 71,682 (+2.59%).
+- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? 19 of 19 months (yes, all months); highest scenario / P90 ratio 0.978.
 
-| Date | base | scenario | delta |
-|---|---|---|---|
-| 2026-11 | 146,772 | 166,625 | 19,854 |
-| 2026-12 | 130,352 | 144,347 | 13,995 |
-| 2027-01 | 138,460 | 150,258 | 11,799 |
-| 2027-02 | 131,517 | 140,412 | 8,895 |
-| 2027-03 | 157,828 | 166,301 | 8,472 |
-| 2027-04 | 156,071 | 162,721 | 6,650 |
-| 2027-05 | 157,084 | 162,397 | 5,312 |
-| 2027-06 | 143,518 | 147,370 | 3,852 |
-| 2027-07 | 145,173 | 148,265 | 3,093 |
-| 2027-08 | 132,517 | 134,758 | 2,241 |
-| 2027-09 | 156,881 | 158,987 | 2,105 |
-| 2027-10 | 152,705 | 154,332 | 1,627 |
-| 2027-11 | 145,638 | 146,869 | 1,231 |
-| 2027-12 | 130,310 | 131,184 | 874 |
-| 2028-01 | 134,733 | 135,451 | 718 |
-| 2028-02 | 133,664 | 134,229 | 565 |
-| 2028-03 | 159,066 | 159,599 | 534 |
-| 2028-04 | 155,303 | 155,716 | 414 |
-| 2028-05 | 156,605 | 156,936 | 331 |
+| Date | base | same_month_year_earlier | target | scenario | delta |
+|---|---|---|---|---|---|
+| 2026-11 | 146,772 | 135,444 | 153,765 | 153,765 | 6,994 |
+| 2026-12 | 130,352 | 121,018 | 134,011 | 134,011 | 3,659 |
+| 2027-01 | 138,460 | 127,797 | 138,687 | 138,687 | 228 |
+| 2027-02 | 131,517 | 121,372 | 129,581 | 131,517 | 0 |
+| 2027-03 | 157,828 | 141,490 | 149,085 | 157,828 | 0 |
+| 2027-04 | 156,071 | 148,534 | 154,863 | 156,071 | 0 |
+| 2027-05 | 157,084 | 152,986 | 158,160 | 158,160 | 1,075 |
+| 2027-06 | 143,518 | 145,371 | 149,273 | 149,273 | 5,755 |
+| 2027-07 | 145,173 | 149,092 | 152,268 | 152,268 | 7,095 |
+| 2027-08 | 132,517 | 136,643 | 138,953 | 138,953 | 6,436 |
+| 2027-09 | 156,881 | 160,941 | 163,101 | 163,101 | 6,220 |
+| 2027-10 | 152,705 | 163,393 | 165,133 | 165,133 | 12,428 |
+| 2027-11 | 145,638 | 153,765 | 155,065 | 155,065 | 9,427 |
+| 2027-12 | 130,310 | 134,011 | 134,910 | 134,910 | 4,600 |
+| 2028-01 | 134,733 | 138,687 | 139,426 | 139,426 | 4,692 |
+| 2028-02 | 133,664 | 131,517 | 132,073 | 133,664 | 0 |
+| 2028-03 | 159,066 | 157,828 | 158,358 | 159,066 | 0 |
+| 2028-04 | 155,303 | 156,071 | 156,487 | 156,487 | 1,184 |
+| 2028-05 | 156,605 | 158,160 | 158,494 | 158,494 | 1,889 |
 
 
-**Backtest record of the same rule.** factor_h = 1 + g3 x decay^(h-1); decay = 0.5^(1/3) = 0.7937 per month (overlay halves every 3 months), stated once and not tuned for the headline; the fitted variant is shown beside it. Measure: company-total (sum over clean backtest rows of hybrid vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel. Fit origins 2024-04, 2024-10; held-out origin 2025-03 (g3 +12.3%).
+**Backtest record of the same rule.** gap rule: target_h = same month a year earlier x (1 + g3 x decay^(h-1)); scenario = max(P50, target); decay = 0.5^(1/3) = 0.7937 per month (overlay halves every 3 months), stated once and not tuned for the headline; the fitted variant is shown beside it. Measure: company-total (sum over clean backtest rows of the final ensemble P50, column hybrid, vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel. Fit origins 2024-04, 2024-10; held-out origin 2025-03 (g3 +12.3%).
 
-- Held-out 2025-03, h1-3 company-total absolute error: before 2.4% (10,168 of 427,747 units), after the fixed rule 11.0% (47,245 units): worse at the held-out origin. Signed error before +1.0%, after +11.0%.
-- Fitted variant (half-life chosen on the two fit origins from [1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 9.0, 12.0] months): chosen 2 months; fit-origin error 7.2% without overlay, 4.2% with; held-out 10.2%.
-- Fit origins, before / after (fixed rule): 2024-04 g3 +10.1%: 2.8% / 5.2%; 2024-10 g3 +16.3%: 11.6% / 3.7%.
+- Held-out 2025-03, h1-3 company-total absolute error: before 2.4% (10,168 of 427,747 units), after the fixed rule 10.5% (44,957 units): worse at the held-out origin. Signed error before +1.0%, after +10.5%.
+- Fitted variant (half-life chosen on the two fit origins from [1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 9.0, 12.0] months): chosen 3 months; fit-origin error 7.2% without overlay, 1.6% with; held-out 10.5%.
+- Fit origins, before / after (fixed rule): 2024-04 g3 +10.1%: 2.8% / 1.9%; 2024-10 g3 +16.3%: 11.6% / 1.4%.
 
 One held-out origin is thin evidence either way; the record is a caution about how fast a trailing YoY fades, not a calibrated test.
 

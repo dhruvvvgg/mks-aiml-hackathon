@@ -746,14 +746,25 @@ def _g3(panel: pd.DataFrame, origin: str) -> float:
     return float(d.reindex(ms).sum() / d.reindex(ps).sum() - 1)
 
 
+def _shift(month: str, k: int) -> str:
+    i = int(month[:4]) * 12 + int(month[5:]) - 1 + k
+    return f"{i // 12}-{i % 12 + 1:02d}"
+
+
 def _h13_error(bt: pd.DataFrame, panel: pd.DataFrame, origin: str, decay: float | None) -> dict:
-    """Company-total h1-3 absolute error at one origin; decay None = no overlay."""
+    """Company-total h1-3 absolute error at one origin, scored on the final ensemble P50 (backtest column
+    `hybrid`, the final model; `hybrid_lgb` is the sprint 2 model). decay None = no overlay. The overlay is
+    the gap rule: target = demand in the same month a year earlier x (1 + g3 x decay^(h-1)); the scenario
+    is max(P50, target), so it only adds where P50 is below the target (no double counting)."""
     t = bt[(bt.origin == origin) & bt.h.isin([1, 2, 3])]
     g = _g3(panel, origin)
     pred = t.groupby("h").hybrid.sum()
     act = t.groupby("h").y.sum()
     if decay is not None:
-        pred = pred * pd.Series({h: 1 + g * decay ** (h - 1) for h in pred.index})
+        d = panel.groupby("Date").demand.sum()
+        ly = pd.Series({h: float(d.get(_shift(origin, h - 12), np.nan)) for h in pred.index})
+        target = ly * pd.Series({h: 1 + g * decay ** (h - 1) for h in pred.index})
+        pred = np.maximum(pred, target)
     return {"origin": origin, "g3": g, "abs_error_units": float((pred - act).abs().sum()), "actual_units": float(act.sum()),
             "abs_error_pct": float((pred - act).abs().sum() / act.sum()), "signed_pct": float((pred - act).sum() / act.sum())}
 
@@ -765,10 +776,17 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
     g3 = _g3(panel, origin)
     h = fc.groupby("Date").h.agg(["min", "max"])
     assert (h["min"] == h["max"]).all()
-    fac = 1 + g3 * DECAY ** (h["min"] - 1)
+    fac = 1 + g3 * DECAY ** (h["min"] - 1)          # target year-over-year factor by month
     base = fc.groupby("Date").p50.sum()
-    sc = base * fac.reindex(base.index)
-    df = pd.DataFrame({"Date": base.index, "base": base.to_numpy(), "scenario": sc.to_numpy()})
+    hist = panel.groupby("Date").demand.sum()
+    scen, target, ly = {}, {}, {}
+    for d in base.index:                              # in date order; months 13+ compare with the scenario a year earlier
+        prev = _shift(d, -12)
+        ly[d] = float(hist[prev]) if prev in hist.index else scen[prev]
+        target[d] = ly[d] * float(fac[d])
+        scen[d] = max(float(base[d]), target[d])
+    df = pd.DataFrame({"Date": base.index, "base": base.to_numpy(), "same_month_year_earlier": [ly[d] for d in base.index],
+                       "target": [target[d] for d in base.index], "scenario": [scen[d] for d in base.index]})
     df["delta"] = df.scenario - df.base
     p90 = hier[hier.level == "total"].set_index("Date").p90.reindex(df.Date).to_numpy()
     covered = df.scenario.to_numpy() <= p90
@@ -786,9 +804,9 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
     fit_none = float(np.mean([r["abs_error_pct"] for r in before[:2]]))
     held_fit = _h13_error(bt, panel, UPSWING_HELD_OUT, best["decay"])
     record = {
-        "rule": f"factor_h = 1 + g3 x decay^(h-1); decay = 0.5^(1/{HALF_LIFE_M:g}) = {DECAY:.4f} per month (overlay halves every {HALF_LIFE_M:g} months), "
+        "rule": f"gap rule: target_h = same month a year earlier x (1 + g3 x decay^(h-1)); scenario = max(P50, target); decay = 0.5^(1/{HALF_LIFE_M:g}) = {DECAY:.4f} per month (overlay halves every {HALF_LIFE_M:g} months), "
                 "stated once and not tuned for the headline; the fitted variant is shown beside it",
-        "measure": "company-total (sum over clean backtest rows of hybrid vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; "
+        "measure": "company-total (sum over clean backtest rows of the final ensemble P50, column hybrid, vs y), h1-3, sum over h of |predicted total - actual total| / sum of actual; "
                    "g3 = demand in the 3 months to the origin / the same 3 months a year earlier - 1, total demand_panel",
         "fit_origins": UPSWING_FIT_ORIGINS, "held_out_origin": UPSWING_HELD_OUT,
         "held_out": {"g3": before[2]["g3"], "before_abs_error_pct": before[2]["abs_error_pct"], "before_signed_pct": before[2]["signed_pct"],
@@ -807,12 +825,18 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
         "overlay_factor_by_month": {d: float(f) for d, f in fac.items()},
         "units": {"base": float(df.base.sum()), "scenario": float(df.scenario.sum()), "delta": float(df.delta.sum()),
                   "delta_pct": float(df.delta.sum() / df.base.sum())},
+        "delta_by_horizon": {k: float(df.delta[(df.index + 1 >= a) & (df.index + 1 <= b)].sum())
+                             for k, (a, b) in {"h1_3": (1, 3), "h4_6": (4, 6), "h7_12": (7, 12), "h13_19": (13, 19)}.items()},
+        "months_with_uplift": int((df.delta > 0).sum()),
+        "months_p50_below_year_earlier": int((df.base < df.same_month_year_earlier).sum()),
+        "note_on_later_months": ("By month 7 the decayed growth is below 1%, so later uplift is not the upswing itself: it is where P50 "
+                                 "sits below the same month a year earlier and the target (last year's level x a small growth) floors it."),
         "base_equals_forecast_p50": bool(abs(df.base.sum() - float(fc.p50.sum())) < 1e-6),
         "total_p90_covers": {"months": int(len(df)), "months_covered": int(covered.sum()), "all_months": bool(covered.all()),
                              "max_scenario_to_p90": float((df.scenario.to_numpy() / p90).max()), "scenario_sum": float(df.scenario.sum()),
                              "p90_sum": float(np.nansum(p90)), "source": "forecast_hierarchy level total p90"},
         "backtest_record": record,
-        "method": f"company total, by month: forecast_full p50 x (1 + g3 x {DECAY:.4f}^(h-1)), g3 = trailing-3-month YoY of total demand at {origin} ({g3:+.1%}); "
+        "method": f"company total, by month: target = demand in the same month a year earlier (the scenario itself from month 13) x (1 + g3 x {DECAY:.4f}^(h-1)), g3 = trailing-3-month YoY of total demand at {origin} ({g3:+.1%}); scenario = max(P50, target), so the uplift is only the gap above P50, which already carries its own growth; "
                   f"halving every {HALF_LIFE_M:g} months, chosen once.",
     }
     return df, summary

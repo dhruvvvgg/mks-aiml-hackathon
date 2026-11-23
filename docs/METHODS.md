@@ -423,7 +423,7 @@ We override the model only for structural breaks backed by a full year of eviden
 | Lost accounts (16 series): P50 = 0 | Six or more empty months after a history of orders; 0 of 155 backtest cases resumed (`outputs/review/plan_dormant.parquet`) | P90 is the earlier monthly level, an "account returns" case |
 | EOL run-down: predecessor at 0.58 of normal between the successor's launch and the EOL date | Dated launch and EOL in the SKU master; the share is the mean over six past replacements | Range of the six past replacements, 0.35 to 0.90; no separate scenario table is stored for it yet |
 
-EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12-month fall is contradicted by 6-month growth of +10.8% and 3-month growth of +21.7%; the hold, decline, recovery and 3-month path are shown as scenarios beside the base. The forecast is not flat overall: November 2026 to January 2027 is 8.2% above the same months a year earlier (`outputs/review/plan_summary.json`, `forecast_yoy_nov_jan`); an upswing-persists scenario adds 92,561 units and is not in P50 (D66).
+EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12-month fall is contradicted by 6-month growth of +10.8% and 3-month growth of +21.7%; the hold, decline, recovery and 3-month path are shown as scenarios beside the base. The forecast is not flat overall: November 2026 to January 2027 is 8.2% above the same months a year earlier (`outputs/review/plan_summary.json`, `forecast_yoy_nov_jan`); an upswing-persists scenario adds 71,682 units, only the gap above P50, and is not in P50 (D66).
 
 ## 7. Intervals
 
