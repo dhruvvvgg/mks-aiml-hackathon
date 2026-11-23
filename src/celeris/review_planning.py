@@ -847,46 +847,65 @@ def upswing_scenario(L: dict) -> tuple[pd.DataFrame, dict]:
 
 
 def gap_breakdown(L: dict, up: pd.DataFrame) -> dict:
-    """Why P50 is below the same month a year earlier: over the months where it is, split the gap
-    (year-earlier level - P50) by series group. Year-earlier level per series = its demand in the same
-    month a year earlier (history) or its P50 then (months 13+). Groups, first match wins: lost accounts,
-    end of life (EOL, EOL run-down, and series of discontinued SKUs with no forecast rows), Orion shutdown
-    rows, EV parts, rest (everything else, including new launches, which add P50 with no history)."""
+    """Why P50 is below the same month a year earlier. Year-earlier level per series: its demand in that month
+    (months 1-12, history) or its base P50 then (months 13+; never the scenario). Months counted: those where the
+    company base P50 is below that year-earlier level. Groups, first match wins: lost accounts, end of life (EOL,
+    EOL run-down, and series of discontinued SKUs with no forecast rows), Orion shutdown rows, EV parts, rest.
+    The rest is split into months 1-12 and 13+. For months 1-12 the part from P50 not carrying forward the
+    recent high is measured as (last-6-month demand level - P50 level) of the rest series, times the gap months:
+    the flat-level choice (level test). What is left is reported as unexplained."""
     fc, panel = L["fc"], L["panel"]
-    months = up.loc[up.base < up.same_month_year_earlier, "Date"].tolist()
     key = ["SKU_ID", "Region"]
+    hist_months = set(panel.Date)
     hist = panel.groupby(key + ["Date"]).demand.sum()
     p50 = fc.set_index(key + ["Date"]).p50
-    rows = []
-    for d in months:
+    hz = fc.groupby("Date").h.min()
+    rows, sel = [], []
+    for d in up.Date:
         prev = _shift(d, -12)
         cur = fc[fc.Date == d].set_index(key)
-        if prev in set(panel.Date):
-            ly = hist.xs(prev, level="Date")
-        else:
-            ly = p50.xs(prev, level="Date")
+        ly = hist.xs(prev, level="Date") if prev in hist_months else p50.xs(prev, level="Date")
         allk = cur.index.union(ly.index)
         g = pd.DataFrame(index=allk)
         g["ly"] = ly.reindex(allk).fillna(0.0)
         g["p50"] = cur.p50.reindex(allk).fillna(0.0)
+        if g.ly.sum() <= g.p50.sum():
+            continue
+        sel.append(d)
         st = cur.series_status.reindex(allk)
         ev = cur.event_adjusted.reindex(allk).fillna("")
         pt = cur.Powertrain_Application.reindex(allk)
-        grp = np.select([st.eq("lost account"), st.isin(["EOL", "EOL run-down"]) | st.isna(), ev.ne(""), pt.eq("EV")],
-                        ["lost accounts", "end of life", "Orion shutdown", "EV parts"], "rest")
-        g["group"] = grp
+        g["group"] = np.select([st.eq("lost account"), st.isin(["EOL", "EOL run-down"]) | st.isna(), ev.ne(""), pt.eq("EV")],
+                               ["lost accounts", "end of life", "Orion shutdown", "EV parts"], "rest")
         g["gap"] = g.ly - g.p50
-        for name, v in g.groupby("group").gap.sum().items():
-            rows.append({"Date": d, "group": name, "gap": float(v)})
-    t = pd.DataFrame(rows)
-    by = t.groupby("group").gap.sum().reindex(["lost accounts", "end of life", "Orion shutdown", "EV parts", "rest"]).fillna(0.0)
-    total = float(up.loc[up.Date.isin(months), "same_month_year_earlier"].sum() - up.loc[up.Date.isin(months), "base"].sum())
-    return {"months": months, "months_count": len(months), "gap_total": total,
-            "by_group": {k: float(v) for k, v in by.items()},
-            "series_level_total": float(by.sum()),
-            "difference_to_company_gap": float(total - by.sum()),
-            "note": ("series-level split; the company year-earlier level for months 13+ is the scenario a year earlier, so a small "
-                     "difference to the series-level total remains (difference_to_company_gap)")}
+        g["Date"], g["h"] = d, int(hz[d])
+        rows.append(g.reset_index())
+    t = pd.concat(rows, ignore_index=True)
+    names = ["lost accounts", "end of life", "Orion shutdown", "EV parts"]
+    by = {k: float(t.loc[t.group == k, "gap"].sum()) for k in names}
+    rest = t[t.group == "rest"]
+    r12, r13 = float(rest.loc[rest.h <= 12, "gap"].sum()), float(rest.loc[rest.h >= 13, "gap"].sum())
+    # flat-level choice: rest series' last-6-month demand level vs their P50 level over months 1-12
+    last6 = sorted(hist_months)[-6:]
+    rk = rest.loc[rest.h <= 12, key].drop_duplicates()
+    rk = pd.MultiIndex.from_frame(rk)
+    lvl6 = float(panel[panel.Date.isin(last6)].groupby(key).demand.sum().reindex(rk).fillna(0.0).sum() / 6)
+    f12 = fc[fc.h <= 12].set_index(key)
+    lvl_p50 = float(f12.p50.groupby(level=key).sum().reindex(rk).fillna(0.0).sum() / 12)
+    n12 = int(sum(1 for d in sel if hz[d] <= 12))
+    flat = (lvl6 - lvl_p50) * n12
+    lt = pd.read_parquet(OUT / "level_model_test.parquet").set_index("candidate").wape_family_19m_total
+    out = {k: v for k, v in by.items()}
+    out.update({"rest, months 1-12: flat-level choice": flat, "rest, months 1-12: unexplained": r12 - flat,
+                "rest, months 13+ (year earlier = P50)": r13})
+    return {"months": sel, "months_count": len(sel), "gap_total": float(t.gap.sum()), "by_group": out,
+            "rest_months_1_12": r12, "rest_months_13_plus": r13,
+            "flat_level": {"last6_months": [last6[0], last6[-1]], "rest_series_last6_monthly_level": lvl6,
+                           "rest_series_p50_monthly_level_h1_12": lvl_p50, "gap_months_1_12": n12, "units": flat,
+                           "level_test_wape_flat": float(lt["flat (cycle level)"]), "level_test_wape_momentum": float(lt["momentum"]),
+                           "level_test_source": "outputs/level_model_test.parquet (WAPE of 19-month family totals)"},
+            "note": ("year earlier = actual demand for months 1-12 and the base P50 a year earlier for months 13+ (never the scenario); "
+                     "the flat-level part is (last-6-month demand level - P50 level) of the rest series times the gap months in 1-12")}
 
 
 def novjan_yoy(L: dict) -> tuple[pd.DataFrame, dict]:
@@ -1076,9 +1095,15 @@ def render() -> str:
     pc = ups["total_p90_covers"]
     w(f"- Units over the window: base {uu['base']:,.0f}, scenario {uu['scenario']:,.0f}, difference {uu['delta']:,.0f} ({uu['delta_pct']:+.2%}); uplift only in months 1-{ups['max_horizon']}.")
     gb = ups["p50_below_year_earlier_breakdown"]
-    w(f"- Why P50 is below the same month a year earlier in {gb['months_count']} of {pc['months']} months: of the {gb['gap_total']:,.0f}-unit gap in those months, "
-      + ", ".join(f"{k} {v:,.0f}" for k, v in gb["by_group"].items())
-      + f" (series-level split; {gb['difference_to_company_gap']:,.0f} units of the company gap come from comparing months 13+ with the scenario a year earlier).")
+    fl = gb["flat_level"]
+    w(f"- Why P50 is below the same month a year earlier in {gb['months_count']} of {pc['months']} months (year earlier = 2026 demand for months 1-12, the base P50 for months 13+): "
+      f"of the {gb['gap_total']:,.0f}-unit gap, " + ", ".join(f"{k} {v:,.0f}" for k, v in gb["by_group"].items())
+      + f". The flat-level part is the rest series' last-6-month demand level ({fl['rest_series_last6_monthly_level']:,.0f} a month, {fl['last6_months'][0]} to {fl['last6_months'][1]}) "
+      f"against their P50 level ({fl['rest_series_p50_monthly_level_h1_12']:,.0f} a month) over {fl['gap_months_1_12']} gap months: P50 does not carry the 2026 high forward, by choice "
+      f"(level test: flat level WAPE {fl['level_test_wape_flat']:.3f} against {fl['level_test_wape_momentum']:.3f} for momentum, `{fl['level_test_source']}`). "
+      + (f"The unexplained remainder is negative ({gb['by_group']['rest, months 1-12: unexplained']:,.0f}): the flat-level measure is larger than the whole months 1-12 rest gap "
+         f"({gb['rest_months_1_12']:,.0f}), so it accounts for all of it; the excess is not attributed to anything." if gb["by_group"]["rest, months 1-12: unexplained"] < 0
+         else f"The remainder of {gb['by_group']['rest, months 1-12: unexplained']:,.0f} units is unexplained."))
     w(f"- Does total P90 (forecast_hierarchy, level total) cover the scenario month by month? {pc['months_covered']} of {pc['months']} months "
       f"({'yes, all months' if pc['all_months'] else 'no'}); highest scenario / P90 ratio {pc['max_scenario_to_p90']:.3f}.\n")
     w(_md(rd("plan_upswing_scenario.parquet")))

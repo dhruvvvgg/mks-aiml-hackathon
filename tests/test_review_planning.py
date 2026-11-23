@@ -102,4 +102,7 @@ def test_upswing_only_in_months_1_to_6():
     s = json.load(open(OUT / "review" / "plan_summary.json"))["upswing_persists"]
     assert s["max_horizon"] == 6
     gb = s["p50_below_year_earlier_breakdown"]
-    assert abs(sum(gb["by_group"].values()) + gb["difference_to_company_gap"] - gb["gap_total"]) < 1e-6
+    assert abs(sum(gb["by_group"].values()) - gb["gap_total"]) < 1e-6
+    assert not any("scenario" in k for k in gb["by_group"])
+    assert abs(gb["rest_months_1_12"] - gb["by_group"]["rest, months 1-12: flat-level choice"]
+               - gb["by_group"]["rest, months 1-12: unexplained"]) < 1e-6

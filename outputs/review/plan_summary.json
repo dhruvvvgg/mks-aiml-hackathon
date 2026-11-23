@@ -686,17 +686,32 @@
         "2028-05"
       ],
       "months_count": 10,
-      "gap_total": 41675.50613692799,
+      "gap_total": 30795.84583532462,
       "by_group": {
         "lost accounts": 0.0,
-        "end of life": 7052.038754298042,
-        "Orion shutdown": 3323.2537568455664,
-        "EV parts": 219.42596400046398,
-        "rest": 20201.127360180548
+        "end of life": 7052.0387542980425,
+        "Orion shutdown": 3323.253756845566,
+        "EV parts": 219.42596400046364,
+        "rest, months 1-12: flat-level choice": 24326.529185957043,
+        "rest, months 1-12: unexplained": -7508.226742880426,
+        "rest, months 13+ (year earlier = P50)": 3382.824917103929
       },
-      "series_level_total": 30795.84583532462,
-      "difference_to_company_gap": 10879.660301603366,
-      "note": "series-level split; the company year-earlier level for months 13+ is the scenario a year earlier, so a small difference to the series-level total remains (difference_to_company_gap)"
+      "rest_months_1_12": 16818.302443076616,
+      "rest_months_13_plus": 3382.824917103929,
+      "flat_level": {
+        "last6_months": [
+          "2026-05",
+          "2026-10"
+        ],
+        "rest_series_last6_monthly_level": 135385.0,
+        "rest_series_p50_monthly_level_h1_12": 130519.69416280859,
+        "gap_months_1_12": 5,
+        "units": 24326.529185957043,
+        "level_test_wape_flat": 0.06382118110474817,
+        "level_test_wape_momentum": 0.14515515537163728,
+        "level_test_source": "outputs/level_model_test.parquet (WAPE of 19-month family totals)"
+      },
+      "note": "year earlier = actual demand for months 1-12 and the base P50 a year earlier for months 13+ (never the scenario); the flat-level part is (last-6-month demand level - P50 level) of the rest series times the gap months in 1-12"
     }
   },
   "forecast_yoy_nov_jan": {
