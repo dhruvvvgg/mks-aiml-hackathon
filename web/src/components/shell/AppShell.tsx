@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { NavListConnected } from './NavList';
 import { FilterBar } from './FilterBar';
+import { ContextBarConnected } from './ContextBar';
+import { SelectionProvider } from '@/lib/useSelection';
 import { findNavItem } from '@/lib/nav';
 
 function Brand({ compact }: { compact?: boolean }) {
@@ -46,7 +48,7 @@ function MobileBar() {
 
 /**
  * Left rail (208 px, icons only below the wide breakpoint, a bottom-sheet menu below the narrow one),
- * filter bar, then the page. The context bar and page header are rendered by each page.
+ * filter bar, context bar (fed by useSelection), then the page. Pages do not render the context bar.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -63,12 +65,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileBar />
-        <Suspense fallback={<div className="h-14 border-b border-rule bg-surface" aria-hidden />}>
-          <FilterBar />
+        <Suspense
+          fallback={
+            <>
+              <div className="h-14 border-b border-rule bg-surface" aria-hidden />
+              <main id="main" className="flex min-w-0 flex-1 flex-col" aria-busy="true" />
+            </>
+          }
+        >
+          <SelectionProvider>
+            <FilterBar />
+            <ContextBarConnected />
+            <main id="main" className="flex min-w-0 flex-1 flex-col">
+              {children}
+            </main>
+          </SelectionProvider>
         </Suspense>
-        <main id="main" className="flex min-w-0 flex-1 flex-col">
-          {children}
-        </main>
       </div>
     </div>
   );

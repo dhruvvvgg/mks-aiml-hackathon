@@ -1,27 +1,21 @@
-import { Suspense } from 'react';
-import { ContextBar, ContextBarLive, type ContextBarProps } from '@/components/shell/ContextBar';
 import { PageHeader } from '@/components/PageHeader';
+import type { ContextBarProps } from '@/components/shell/ContextBar';
 
 interface PageFrameProps {
   title: string;
-  /** Context bar data; omitted fields show as not loaded yet. */
+  /** Ignored: the AppShell renders the context bar from useSelection() for every page. Kept so old callers compile. */
   context?: Omit<ContextBarProps, 'filters'>;
-  /** The insight sentence slot. */
+  /** The insight sentence slot (usually <Insight view="..." />). */
   insight?: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** Context bar, page title with insight, then the page body. Every page uses this. */
-export function PageFrame({ title, context, insight, children }: PageFrameProps) {
+/** Page title with insight, then the page body. The context bar sits above it, in the AppShell. */
+export function PageFrame({ title, insight, children }: PageFrameProps) {
   return (
-    <>
-      <Suspense fallback={<ContextBar filters={{}} {...context} />}>
-        <ContextBarLive {...context} />
-      </Suspense>
-      <div className="flex flex-col gap-4 p-4">
-        <PageHeader title={title}>{insight}</PageHeader>
-        {children}
-      </div>
-    </>
+    <div className="flex flex-col gap-4 p-4">
+      <PageHeader title={title}>{insight}</PageHeader>
+      {children}
+    </div>
   );
 }

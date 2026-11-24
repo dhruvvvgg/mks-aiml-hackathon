@@ -2,6 +2,7 @@
 
 import { TriangleAlert, CircleCheck, CircleAlert } from 'lucide-react';
 import { FILTER_KEYS, FILTER_LABELS, useFilters, type FilterState } from '@/lib/filters';
+import { useSelection } from '@/lib/useSelection';
 import { formatInt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -16,6 +17,8 @@ export interface ContextBarProps {
   reliable?: boolean | null;
   /** Plain-words warnings that an aggregate is not comparable (e.g. revenue across a price-rise year). */
   nonComparable?: string[];
+  /** Worst backtest reliability of the active dimensions: "high" | "medium" | "low". */
+  confidence?: string | null;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -28,7 +31,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /** Active filters, months covered, series and rows behind the view, reliability flag and warnings. */
-export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable, nonComparable = [] }: ContextBarProps) {
+export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable, nonComparable = [], confidence }: ContextBarProps) {
   const active = FILTER_KEYS.filter((k) => filters[k]);
   return (
     <section aria-label="Context for this view" className="border-b border-rule bg-surface px-4 py-2 text-label">
@@ -48,6 +51,7 @@ export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable
         <Stat label="Months" value={monthsCovered ?? '-'} />
         <Stat label="Series" value={formatInt(seriesCount)} />
         <Stat label="Rows" value={formatInt(rows)} />
+        {confidence ? <Stat label="Backtest reliability" value={confidence} /> : null}
         {reliable === true ? (
           <span className="inline-flex items-center gap-1 text-good">
             <CircleCheck className="size-4" aria-hidden />
@@ -80,4 +84,21 @@ export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable
 export function ContextBarLive(props: Omit<ContextBarProps, 'filters'>) {
   const { filters } = useFilters();
   return <ContextBar filters={filters} {...props} />;
+}
+
+/** The context bar fed by useSelection(): rendered once by the AppShell, so every page shows it. */
+export function ContextBarConnected() {
+  const sel = useSelection();
+  const ready = sel.status === 'ready';
+  return (
+    <ContextBar
+      filters={sel.filters}
+      monthsCovered={ready ? sel.monthsCovered : null}
+      seriesCount={ready ? sel.seriesCount : null}
+      rows={ready ? sel.rows : null}
+      reliable={ready ? sel.reliable : null}
+      confidence={ready ? sel.confidence : null}
+      nonComparable={ready ? sel.nonComparable : []}
+    />
+  );
 }

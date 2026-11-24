@@ -15,6 +15,8 @@ export const colors = {
   shipments: '#8AA4BD',
   forecast: '#0E7C6B',
   band: 'rgba(14, 124, 107, 0.14)',
+  /** Legend swatch for the band (the band itself is too faint to read as a swatch). */
+  bandSwatch: 'rgba(14, 124, 107, 0.4)',
   scenario: '#8A5A00',
   risk: '#B42318',
   good: '#1A7F37',
@@ -44,6 +46,10 @@ export const chartSizes = {
   lineWidth: 2,
   hatchTile: 8,
 } as const;
+
+/** Grid for combined charts: room on top for a legend that may wrap on narrow screens. */
+export const timelineGrid = { top: 64, left: 8, right: 16, bottom: 8, containLabel: true } as const;
+export const timelineGridWithAxis = { ...timelineGrid, right: 8 } as const;
 
 /** Inline style that makes the chart fill its wrapper. */
 export const chartFillStyle = { height: '100%', width: '100%' } as const;

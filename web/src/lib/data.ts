@@ -2,10 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { config } from '@/config';
+import type { FiltersFile, LandingFile, ManifestFile } from '@/lib/dataTypes';
+import { tableObjects } from '@/lib/dataTypes';
+import { monthRange, monthsBetween } from '@/lib/months';
 
 /**
  * Static-JSON loader. Every file lives under /public/data (written by the export step) and is
  * fetched once per page load: the cache holds the promise, so concurrent callers share one request.
+ *
+ * Public API (stable):
+ *   loadJson(file), loadSeries(family), useJson(file)         generic loaders
+ *   useForecastStart()  -> AsyncState<string>                 manifest.json forecast_start
+ *   useMonths()         -> AsyncState<MonthAxis>              history/forecast months + thresholds, manifest.json
+ *   useManifest()       -> AsyncState<Manifest>
+ *   useFilterOptions()  -> AsyncState<FilterOptions>          built from filters.json
  */
 
 export class DataError extends Error {
@@ -59,24 +69,12 @@ export function clearDataCache(): void {
   cache.clear();
 }
 
-/* Shapes the shell needs from the export. Everything else is typed by the view that reads it. */
+/* Shapes the shell needs from the export. Everything else is typed in lib/dataTypes.ts. */
 
-export interface Manifest {
-  /** First forecast month, "YYYY-MM". */
-  forecast_start?: string;
-  /** Last history month, "YYYY-MM". */
-  history_end?: string;
-  files?: Record<string, unknown> | unknown[];
-  [key: string]: unknown;
-}
+export type Manifest = ManifestFile;
 
-export interface Landing {
-  forecast_start?: string;
-  history_end?: string;
-  /** Overrides config.reliability when the export finds thresholds in plan_filter_context. */
-  reliability?: { minSeries?: number; minRows?: number; minMonths?: number };
-  [key: string]: unknown;
-}
+/** landing.json: the Today page's headline numbers (never the source of the forecast start). */
+export type Landing = LandingFile;
 
 export interface FilterOption {
   value: string;
@@ -87,26 +85,73 @@ export type FilterOptions = Partial<Record<'family' | 'sku' | 'region' | 'channe
 export const loadManifest = () => loadJson<Manifest>('manifest');
 export const loadLanding = () => loadJson<Landing>('landing');
 
-/** Option lists for the five filter comboboxes. Empty until the export provides filters.json. */
+/**
+ * Option lists for the five filter comboboxes, built from filters.json
+ * (families and skus are TABLEs; regions, channels and customers are plain lists).
+ * Empty when the file is missing.
+ */
 export async function loadFilterOptions(): Promise<FilterOptions> {
   try {
-    return await loadJson<FilterOptions>('filters');
+    const f = await loadJson<FiltersFile>('filters');
+    return {
+      family: tableObjects<{ Family_Code: string; Product_Family: string }>(f.families).map((r) => ({
+        value: r.Family_Code,
+        label: `${r.Family_Code} ${r.Product_Family}`,
+      })),
+      sku: tableObjects<{ SKU_ID: string; SKU_Description: string }>(f.skus).map((r) => ({
+        value: r.SKU_ID,
+        label: `${r.SKU_ID} ${r.SKU_Description}`,
+      })),
+      region: f.regions.map((value) => ({ value })),
+      channel: f.channels.map((value) => ({ value })),
+      customer: f.customers.map((value) => ({ value })),
+    };
   } catch {
     return {};
   }
 }
 
-/** Forecast start month ("YYYY-MM") from the manifest, else the landing JSON. Never typed in. */
+/** Forecast start month ("YYYY-MM") from manifest.json. Never typed in, never read from landing.json. */
 export async function loadForecastStart(): Promise<string> {
-  for (const load of [loadManifest, loadLanding]) {
-    try {
-      const doc = await load();
-      if (typeof doc.forecast_start === 'string' && doc.forecast_start) return doc.forecast_start;
-    } catch {
-      /* try the next source */
-    }
+  try {
+    const doc = await loadManifest();
+    if (typeof doc.forecast_start === 'string' && doc.forecast_start) return doc.forecast_start;
+  } catch {
+    /* fall through to the error below */
   }
-  throw new DataError('Forecast start month not found in manifest.json or landing.json', 'manifest');
+  throw new DataError('Forecast start month not found in manifest.json', 'manifest');
+}
+
+export interface MonthAxis {
+  historyStart: string;
+  historyEnd: string;
+  forecastStart: string;
+  forecastEnd: string;
+  historyMonths: string[];
+  forecastMonths: string[];
+  /** History then forecast, the axis every monthly file uses. */
+  months: string[];
+  thresholds: ManifestFile['thresholds'];
+}
+
+/** Month axis and thresholds from manifest.json. */
+export async function loadMonths(): Promise<MonthAxis> {
+  const m = await loadManifest();
+  const historyMonths = monthRange(m.history_start, m.history_end);
+  const forecastMonths = monthRange(m.forecast_start, m.forecast_end);
+  if (historyMonths.length === 0 || forecastMonths.length === 0 || monthsBetween(m.history_end, m.forecast_start) !== 1) {
+    throw new DataError('manifest.json: history and forecast months do not join', 'manifest');
+  }
+  return {
+    historyStart: m.history_start,
+    historyEnd: m.history_end,
+    forecastStart: m.forecast_start,
+    forecastEnd: m.forecast_end,
+    historyMonths,
+    forecastMonths,
+    months: [...historyMonths, ...forecastMonths],
+    thresholds: m.thresholds,
+  };
 }
 
 export interface AsyncState<T> {
@@ -134,5 +179,9 @@ export function useLoaded<T>(key: string, load: () => Promise<T>): AsyncState<T>
 }
 
 export const useJson = <T,>(file: string) => useLoaded<T>(file, () => loadJson<T>(file));
+/** Forecast start month from manifest.json. */
 export const useForecastStart = () => useLoaded<string>('forecast_start', loadForecastStart);
+/** History and forecast month axes plus thresholds, all from manifest.json. */
+export const useMonths = () => useLoaded<MonthAxis>('months', loadMonths);
+export const useManifest = () => useLoaded<Manifest>('manifest', loadManifest);
 export const useFilterOptions = () => useLoaded<FilterOptions>('filters', loadFilterOptions);

@@ -13,7 +13,7 @@ export function InsightSentence({ text, source, reliable = true }: InsightSenten
   return (
     <p className="max-w-[72ch] text-body text-ink">
       {text}
-      {source ? <span className="ml-2 whitespace-nowrap text-caption text-ink-2">Source: {source}</span> : null}
+      {source ? <span className="ml-2 break-words text-caption text-ink-2 [overflow-wrap:anywhere]">Source: {source}</span> : null}
     </p>
   );
 }

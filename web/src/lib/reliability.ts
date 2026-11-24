@@ -12,7 +12,7 @@ export interface SelectionSize {
   months?: number | null;
 }
 
-/** Thresholds from the landing JSON when the export supplies them, else the defaults in config. */
+/** Thresholds: defaults from config, overridden by the manifest (thin_series_below becomes minSeries; see selectionCore.thresholdsFromManifest). */
 export function resolveThresholds(override?: Partial<Thresholds> | null): Thresholds {
   return { ...config.reliability, ...(override ?? {}) };
 }
