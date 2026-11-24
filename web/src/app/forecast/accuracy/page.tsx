@@ -1,8 +1,13 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/components/PlaceholderPage';
+import { AccuracyView } from '@/components/forecast/AccuracyView';
 
 export const metadata: Metadata = { title: 'Forecast and accuracy' };
 
 export default function Page() {
-  return <PlaceholderPage title="Forecast and accuracy" purpose="The forecast against history with its P10 to P90 band, and backtest accuracy next to seasonal naive." />;
+  return (
+    <Suspense>
+      <AccuracyView />
+    </Suspense>
+  );
 }

@@ -1,8 +1,13 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/components/PlaceholderPage';
+import { P90View } from '@/components/forecast/P90View';
 
 export const metadata: Metadata = { title: 'P90 demand exposure' };
 
 export default function Page() {
-  return <PlaceholderPage title="P90 demand exposure" purpose="What covering the high case would take. This is not a procurement plan." />;
+  return (
+    <Suspense>
+      <P90View />
+    </Suspense>
+  );
 }

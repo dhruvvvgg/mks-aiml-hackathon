@@ -1,0 +1,186 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/EmptyState';
+import { config } from '@/config';
+import { downloadCsv, toCsv, type CsvValue } from '@/lib/csv';
+import { cn } from '@/lib/utils';
+
+export interface ExColumn<T> {
+  key: string;
+  header: string;
+  value: (row: T) => string | number | null | undefined;
+  render?: (row: T) => React.ReactNode;
+  numeric?: boolean;
+}
+
+interface ExceptionTableProps<T> {
+  caption: string;
+  columns: ExColumn<T>[];
+  rows: T[];
+  csvName: string;
+  rowKey: (row: T, index: number) => string;
+  /** Rows to mark as the series passed in the URL. */
+  highlight?: (row: T) => boolean;
+  /** Extra controls (selects) shown beside the text filter. */
+  toolbar?: React.ReactNode;
+  initialSort?: { key: string; dir: 'asc' | 'desc' };
+  emptyTitle: string;
+  emptyHint: string;
+}
+
+type Sort = { key: string; dir: 'asc' | 'desc' } | null;
+
+function compare(a: string | number | null | undefined, b: string | number | null | undefined): number {
+  if (a == null && b == null) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b), undefined, { numeric: true });
+}
+
+/** Sortable, text-filterable table that marks highlighted rows and downloads exactly the rows on screen. */
+export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, highlight, toolbar, initialSort, emptyTitle, emptyHint }: ExceptionTableProps<T>) {
+  const [filter, setFilter] = useState('');
+  const [sort, setSort] = useState<Sort>(initialSort ?? null);
+  const [shown, setShown] = useState<number>(config.table.pageSize);
+  const firstMarked = useRef<HTMLTableRowElement | null>(null);
+
+  const processed = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    let out = needle ? rows.filter((r) => columns.some((c) => String(c.value(r) ?? '').toLowerCase().includes(needle))) : rows;
+    if (sort) {
+      const col = columns.find((c) => c.key === sort.key);
+      if (col) {
+        const sign = sort.dir === 'asc' ? 1 : -1;
+        out = [...out].sort((a, b) => sign * compare(col.value(a), col.value(b)));
+      }
+    }
+    // A marked series always sorts into view first on the first page.
+    if (highlight) out = [...out.filter(highlight), ...out.filter((r) => !highlight(r))];
+    return out;
+  }, [rows, columns, filter, sort, highlight]);
+
+  const marked = highlight ? processed.filter(highlight).length : 0;
+  useEffect(() => {
+    firstMarked.current?.scrollIntoView({ block: 'nearest' });
+  }, [marked, rows]);
+
+  const toggleSort = (key: string) => setSort((s) => (s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null));
+  const download = () =>
+    downloadCsv(`${csvName}.csv`, toCsv(columns.map((c) => c.header), processed.map((r) => columns.map((c): CsvValue => c.value(r)))));
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+          <label className="relative flex min-w-0 flex-1 items-center sm:max-w-xs">
+            <span className="sr-only">Filter {caption}</span>
+            <Search className="pointer-events-none absolute left-2 size-4 text-ink-2" aria-hidden />
+            <input
+              type="search"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setShown(config.table.pageSize);
+              }}
+              placeholder="Filter rows"
+              className="min-h-10 w-full rounded-control border border-rule bg-surface pl-8 pr-2 text-label text-ink placeholder:text-ink-2 max-lg:min-h-11"
+            />
+          </label>
+          {toolbar}
+        </div>
+        <Button variant="outline" onClick={download} disabled={processed.length === 0}>
+          <Download aria-hidden />
+          Download CSV
+        </Button>
+      </div>
+      {rows.length === 0 ? (
+        <EmptyState title={emptyTitle} hint={emptyHint} />
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-control border border-rule">
+            <table className="w-full border-collapse text-label tabular-nums">
+              <caption className="sr-only">{caption}</caption>
+              <thead className="bg-paper">
+                <tr>
+                  {columns.map((c) => {
+                    const state = sort?.key === c.key ? sort.dir : null;
+                    const Icon = state === 'asc' ? ArrowUp : state === 'desc' ? ArrowDown : ArrowUpDown;
+                    return (
+                      <th key={c.key} scope="col" aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'} className={cn('border-b border-rule p-0 font-semibold', c.numeric ? 'text-right' : 'text-left')}>
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(c.key)}
+                          className={cn('flex min-h-10 w-full items-center gap-1 px-2 text-ink transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11', c.numeric && 'justify-end')}
+                        >
+                          {c.header}
+                          <Icon className={cn('size-3.5 shrink-0', state ? 'text-ink' : 'text-ink-3')} aria-hidden />
+                        </button>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {processed.slice(0, shown).map((row, i) => {
+                  const mark = highlight ? highlight(row) : false;
+                  return (
+                    <tr
+                      key={rowKey(row, i)}
+                      ref={mark && !firstMarked.current ? firstMarked : undefined}
+                      data-highlight={mark ? 'true' : undefined}
+                      aria-current={mark ? 'true' : undefined}
+                      className={cn('border-b border-rule last:border-b-0 hover:bg-paper', mark && 'bg-accent shadow-[inset_3px_0_0_var(--color-focus)]')}
+                    >
+                      {columns.map((c, ci) => (
+                        <td key={c.key} className={cn('px-2 py-2 align-top', c.numeric && 'text-right')}>
+                          {ci === 0 && mark ? <span className="mr-1 rounded-control border border-focus px-1 text-caption text-focus">Selected</span> : null}
+                          {c.render ? c.render(row) : (c.value(row) ?? '-')}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {processed.length === 0 ? <EmptyState title="No rows match" hint="Shorten the search text or reset the selects above." /> : null}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-label text-ink-2" aria-live="polite">
+            <span>
+              Showing {Math.min(shown, processed.length).toLocaleString(config.format.locale)} of {processed.length.toLocaleString(config.format.locale)} rows
+            </span>
+            {shown < processed.length ? (
+              <Button variant="ghost" onClick={() => setShown((n) => n + config.table.pageSize)}>
+                Show more rows
+              </Button>
+            ) : null}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A labelled native select for table filters; empty value means all. */
+export function SelectFilter({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  return (
+    <label className="flex flex-col gap-0.5 text-caption text-ink-2">
+      {label}
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-10 max-w-52 rounded-control border border-rule bg-surface px-2 text-label text-ink max-lg:min-h-11"
+      >
+        <option value="">All</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
