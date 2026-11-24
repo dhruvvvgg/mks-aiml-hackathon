@@ -1,8 +1,13 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { StockoutsView } from '@/components/history/StockoutsView';
 
 export const metadata: Metadata = { title: 'Stockouts and lost sales' };
 
 export default function Page() {
-  return <PlaceholderPage title="Stockouts and lost sales" purpose="Estimated lost demand, kept apart from confirmed backorders, by family, month and reason." />;
+  return (
+    <Suspense fallback={null}>
+      <StockoutsView />
+    </Suspense>
+  );
 }

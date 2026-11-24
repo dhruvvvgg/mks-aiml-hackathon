@@ -1,8 +1,13 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { LifecycleView } from '@/components/history/LifecycleView';
 
 export const metadata: Metadata = { title: 'Lifecycle: history side' };
 
 export default function Page() {
-  return <PlaceholderPage title="Lifecycle: history side" purpose="Launches and end-of-life run-downs as they happened." />;
+  return (
+    <Suspense fallback={null}>
+      <LifecycleView />
+    </Suspense>
+  );
 }
