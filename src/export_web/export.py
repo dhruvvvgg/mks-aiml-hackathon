@@ -20,7 +20,7 @@ SUMMARY = REV + "plan_summary.json"
 
 HIST_MONTHS = months("2019-01", C.LAST_HISTORY)
 FC_MONTHS = months(C.FIRST_FORECAST, "2028-05")
-MONTHLY_FIELDS = ["demand", "shipped_units", "p10", "p50", "p90", "p50_ev_switch_off", "p50_ev_switch_on"]
+MONTHLY_FIELDS = ["demand", "shipped_units", "p10", "p50", "p90", "p50_ev_switch_off", "p50_ev_switch_on", "revenue_usd"]
 GRAINS = {  # grain -> (file, key column or None)
     "total": ("total", None), "family": ("family", "Family_Code"), "region": ("region", "Region"),
     "channel": ("channel", "Sales_Channel"), "customer": ("customer", "Customer_Name"),
@@ -73,11 +73,21 @@ def b_monthly(R, E):
                 df["key"] = df[kc]
             ms = sorted(df.Date.unique())
             assert ms == HIST_MONTHS + FC_MONTHS, grain
+            # revenue: recorded revenue of the cleaned sales rows for history, forecast revenue (P50 x assumed price) after
+            sa = R.parquet("data/clean/sales_clean.parquet")
+            fc = R.parquet(OUT + "forecast_full.parquet")
+            rev = []
+            for src, col in ((sa, "Revenue_USD"), (fc, "revenue_p50_usd")):
+                x = src.copy()
+                x["key"] = "Total" if grain == "total" else (x.Family_Code + "|" + x.Region if grain == "family_region" else x[kc])
+                rev.append(x.groupby(["key", "Date"], as_index=False)[col].sum().rename(columns={col: "revenue_usd"}))
+            rev = pd.concat(rev, ignore_index=True)
+            df = df.merge(rev, on=["key", "Date"], how="left")
             groups = _pivot(df, "key", MONTHLY_FIELDS, "Date", ms)
             E.json(f"monthly/{fn}.json", {
                 "grain": grain, "key_column": kc or ("Family_Code|Region" if grain == "family_region" else None),
                 "months": ms, "n_history": len(HIST_MONTHS), "fields": MONTHLY_FIELDS, "groups": groups,
-                "note": "history months carry demand (reconstructed) and shipped_units; forecast months carry p10/p50/p90 and the EV switch variants; "
+                "note": "history months carry demand (reconstructed), shipped_units and revenue_usd (recorded revenue of the cleaned sales rows); forecast months carry p10/p50/p90, the EV switch variants and revenue_usd (P50 x assumed price); "
                         "p10/p90 are the file's own interval for that level (they do not add up across groups)"}, len(df), used)
 
 
