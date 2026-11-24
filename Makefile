@@ -41,3 +41,12 @@ verify:
 # slow (about 1.5 h): reruns every experiment quoted in the docs; not part of `all`
 experiments:
 	$(PY) -m experiments.run_all
+
+# dashboard: export the frozen outputs to web/public/data, then run or build the static Next.js app
+.PHONY: app app-build
+
+app:
+	PYTHONPATH=src $(PY) -m export_web && cd web && npm ci && npm run dev
+
+app-build:
+	PYTHONPATH=src $(PY) -m export_web && cd web && npm ci && npm run build

@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+
+/* Design tokens: web/DESIGN.md is binding. Light theme only. */
+@theme {
+  --color-paper: #f7f9fb;
+  --color-surface: #ffffff;
+  --color-ink: #16212b;
+  --color-ink-2: #4a5866;
+  --color-ink-3: #7b8794;
+  --color-rule: #dde3e9;
+  --color-history: #2e5e8c;
+  --color-shipments: #8aa4bd;
+  --color-forecast: #0e7c6b;
+  --color-band: rgb(14 124 107 / 0.14);
+  --color-scenario: #8a5a00;
+  --color-risk: #b42318;
+  --color-good: #1a7f37;
+  --color-focus: #1f6feb;
+
+  /* Family palette, fixed on every page, ordered by family code */
+  --color-fam-bss: #2e5e8c;
+  --color-fam-css: #c26a1b;
+  --color-fam-ela: #3b8e5a;
+  --color-fam-hyd: #7a4fa0;
+  --color-fam-pmp: #b8455c;
+  --color-fam-ptc: #3a8fa3;
+  --color-fam-thm: #7c6a2e;
+
+  /* shadcn semantic aliases */
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-ink-2);
+  --color-border: var(--color-rule);
+  --color-ring: var(--color-focus);
+  --color-accent: #eef2f6;
+
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: caption, table/label, body, section, page title, KPI figure */
+  --text-caption: 12px;
+  --text-label: 13px;
+  --text-body: 14px;
+  --text-section: 16px;
+  --text-title: 20px;
+  --text-kpi: 32px;
+
+  --radius-panel: 6px;
+  --radius-control: 4px;
+
+  /* Layout widths */
+  --spacing-rail: 208px;
+  --spacing-rail-icon: 56px;
+
+  /* Elevation only for menus and popovers: layered, transparent */
+  --shadow-float: 0 1px 2px rgb(22 33 43 / 0.06), 0 4px 12px rgb(22 33 43 / 0.08);
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-paper);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Motion only answers an action; honour reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Sheet and popover enter/leave: transform and opacity only */
+[data-state='open'][data-sheet] {
+  animation: sheet-in 200ms ease-out;
+}
+[data-state='closed'][data-sheet] {
+  animation: sheet-out 150ms ease-in;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}

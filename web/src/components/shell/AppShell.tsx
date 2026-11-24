@@ -1,0 +1,75 @@
+'use client';
+
+import { Suspense, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { Menu } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { NavListConnected } from './NavList';
+import { FilterBar } from './FilterBar';
+import { findNavItem } from '@/lib/nav';
+
+function Brand({ compact }: { compact?: boolean }) {
+  return (
+    <div className="flex min-h-10 items-center gap-2 px-2">
+      <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-control bg-history font-display text-label font-bold text-white">
+        C
+      </span>
+      <span className={compact ? 'max-xl:sr-only' : ''}>
+        <span className="block font-display text-section font-semibold leading-tight">Celeris</span>
+        <span className="block text-caption leading-tight text-ink-2">Demand plan</span>
+      </span>
+    </div>
+  );
+}
+
+function MobileBar() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const current = findNavItem(pathname);
+  return (
+    <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-rule bg-surface px-2 py-1 lg:hidden">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Open menu">
+            <Menu aria-hidden />
+          </Button>
+        </SheetTrigger>
+        <SheetContent title="Menu" aria-describedby={undefined}>
+          <NavListConnected variant="sheet" onNavigate={() => setOpen(false)} />
+        </SheetContent>
+      </Sheet>
+      <span className="font-display text-section font-semibold">{current?.label ?? 'Celeris'}</span>
+    </header>
+  );
+}
+
+/**
+ * Left rail (208 px, icons only below the wide breakpoint, a bottom-sheet menu below the narrow one),
+ * filter bar, then the page. The context bar and page header are rendered by each page.
+ */
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-dvh lg:flex">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2 focus:text-ink focus:shadow-float"
+      >
+        Skip to content
+      </a>
+      <aside className="sticky top-0 hidden h-dvh w-rail-icon shrink-0 flex-col gap-2 overflow-y-auto border-r border-rule bg-surface p-2 lg:flex xl:w-rail">
+        <Brand compact />
+        <NavListConnected variant="rail" />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <MobileBar />
+        <Suspense fallback={<div className="h-14 border-b border-rule bg-surface" aria-hidden />}>
+          <FilterBar />
+        </Suspense>
+        <main id="main" className="flex min-w-0 flex-1 flex-col">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
