@@ -25,6 +25,31 @@ make all        # pipeline + test
 Steps can be run one at a time: `make clean-data`, `make anomalies`, `make features`,
 `make backtest`, `make forecast`, `make report` (see `Makefile`).
 
+## How to use this dashboard
+
+A static web app in `web/` reads the frozen forecast outputs and shows them on one timeline, with the forecast marked at 2026-11. It needs Python 3.13 and Node 20.9 or newer.
+
+```bash
+make setup       # Python packages
+make app         # export the data to web/public/data, npm ci, then the dev server on http://localhost:3000
+make app-build   # the same export, then the production build in web/out
+```
+
+![Today page at 1440 px wide](docs/screenshots/today-1440.png)
+
+The rail on the left has four sections:
+
+- **Today**: what to plan next, how far to trust it, and the top actions.
+- **History**: data health, demand explorer, anomalies, stockouts and lost sales, lifecycle.
+- **Forecast**: forecast and accuracy, lifecycle, P90 demand exposure, what-if scenarios, macro lead and lag.
+- **Act**: the exception list and the data downloads.
+
+The five filters (family, SKU, region, channel, customer) are in the address bar, for example `/?family=PTC&region=Asia%20Pacific`. They stay when you move between pages. To share a view, copy the link from the address bar.
+
+More: [docs/DASHBOARD.md](docs/DASHBOARD.md) (view map, data flow, tests, Lighthouse, known limits), [docs/DEPLOY.md](docs/DEPLOY.md) (Vercel settings) and [docs/WALKTHROUGH_DASHBOARD.md](docs/WALKTHROUGH_DASHBOARD.md) (a two-minute click path).
+
+AI coding assistants were used to build this dashboard.
+
 ## Layout
 
 - `data/raw/` the seven input files and the problem statement
