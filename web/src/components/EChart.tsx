@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { CELERIS_THEME, chartFillStyle, echartsTheme } from '@/lib/chartTheme';
 import { EmptyState } from '@/components/EmptyState';
@@ -22,6 +22,9 @@ interface EChartProps {
 /** ECharts with the Celeris theme registered once. An option with no series shows an empty state. */
 export function EChart({ option, label, className }: EChartProps) {
   const [ready, setReady] = useState(false);
+  /** Counts completed renders; tests and the filter-timing script read it from data-render-seq. */
+  const [seq, setSeq] = useState(0);
+  const events = useMemo(() => ({ rendered: () => setSeq((n) => n + 1) }), []);
   useEffect(() => {
     let live = true;
     import('echarts').then((echarts) => {
@@ -39,8 +42,8 @@ export function EChart({ option, label, className }: EChartProps) {
     return <EmptyState title="Nothing to chart for this selection" hint="Broaden the filters: clear the SKU or customer first." />;
   }
   return (
-    <div role="img" aria-label={label} className={className ?? 'h-72 w-full'}>
-      {ready ? <ReactECharts option={option} theme={CELERIS_THEME} style={chartFillStyle} notMerge /> : null}
+    <div role="img" aria-label={label} data-render-seq={seq} className={className ?? 'h-72 w-full'}>
+      {ready ? <ReactECharts option={option} theme={CELERIS_THEME} style={chartFillStyle} notMerge onEvents={events} /> : null}
     </div>
   );
 }

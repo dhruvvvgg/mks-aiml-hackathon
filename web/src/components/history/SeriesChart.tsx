@@ -6,6 +6,7 @@ import { EChart } from '@/components/EChart';
 import { bandSeries, colors, forecastSeam, seriesStyle } from '@/lib/chartTheme';
 import { formatInt, formatMonthLabel } from '@/lib/format';
 import { SIZE } from './consts';
+import { seamOf } from '@/lib/timelineSeam';
 import { monthNumber, yearOf, type Aggregate } from './seriesData';
 
 export interface Marker {
@@ -117,5 +118,15 @@ export function SeriesChart({ agg, forecastStart, label, markers = [], extraHove
     } as EChartsOption;
   }, [agg, forecastStart, markers, extraHover]);
 
-  return <EChart option={option} label={label} className={className ?? 'h-80 w-full max-sm:h-72'} />;
+  const seam = useMemo(() => seamOf(agg.months, [{ series: { history: agg.demand, shipments: agg.shipped, forecast: agg.p50 } }]), [agg]);
+  return (
+    <div
+      data-testid="series-chart"
+      data-history-end={seam.lastHistory ?? ''}
+      data-forecast-start={seam.firstForecast ?? ''}
+      data-expected-forecast-start={forecastStart}
+    >
+      <EChart option={option} label={label} className={className ?? 'h-80 w-full max-sm:h-72'} />
+    </div>
+  );
 }

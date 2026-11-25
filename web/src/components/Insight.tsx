@@ -37,6 +37,8 @@ export function Insight({ view, ids, scope = 'portfolio', className }: InsightPr
   const sel = useSelection();
   if (sel.reliable === false) return null;
   if (scope === 'portfolio' && sel.active) return null;
+  // reserve the sentences' height while insights.json loads, so the page below does not jump
+  if (!data) return <div aria-hidden className="min-h-[5.5rem]" />;
   const rows = pickInsights(data, view, ids);
   if (rows.length === 0) return null;
   return (

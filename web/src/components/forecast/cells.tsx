@@ -1,4 +1,4 @@
-import { colors } from '@/lib/chartTheme';
+import { colors, heatStyle } from '@/lib/chartTheme';
 import { formatSignedPct } from '@/lib/format';
 import { config } from '@/config';
 
@@ -17,12 +17,11 @@ export function tint(color: string, strength: number): string {
 export function BiasCell({ value, limit }: { value: number | null | undefined; limit: number }) {
   if (value === null || value === undefined) return <span>-</span>;
   const strength = limit > 0 ? Math.abs(value) / limit : 0;
-  const bg = tint(value < 0 ? colors.risk : colors.history, strength);
-  const dark = strength > 1 / 2;
+  const heat = heatStyle(value < 0 ? colors.risk : colors.history, strength);
   return (
     <span
       className="inline-block min-w-16 rounded-control px-2 py-0.5 text-right font-medium tabular-nums"
-      style={{ background: bg, color: dark ? white : colors.ink }}
+      style={heat}
     >
       {formatSignedPct(value)}
     </span>

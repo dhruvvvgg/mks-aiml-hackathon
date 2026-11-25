@@ -1,0 +1,175 @@
+{
+  "tool": "lighthouse (desktop preset), headless chromium, local static server, 3 runs per page",
+  "lighthouse": {
+    "/": {
+      "median_run": {
+        "performance": 99,
+        "accessibility": 100,
+        "best_practices": 100,
+        "lcp_ms": 936,
+        "fcp_ms": 373,
+        "tbt_ms": 17,
+        "cls": 0.051,
+        "transfer_kb": 908
+      },
+      "runs": [
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 936,
+          "fcp_ms": 373,
+          "tbt_ms": 17,
+          "cls": 0.051,
+          "transfer_kb": 908
+        },
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 921,
+          "fcp_ms": 371,
+          "tbt_ms": 15,
+          "cls": 0.051,
+          "transfer_kb": 908
+        },
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 960,
+          "fcp_ms": 369,
+          "tbt_ms": 15,
+          "cls": 0.051,
+          "transfer_kb": 908
+        }
+      ]
+    },
+    "/forecast/accuracy/": {
+      "median_run": {
+        "performance": 99,
+        "accessibility": 100,
+        "best_practices": 100,
+        "lcp_ms": 784,
+        "fcp_ms": 367,
+        "tbt_ms": 20,
+        "cls": 0.042,
+        "transfer_kb": 901
+      },
+      "runs": [
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 875,
+          "fcp_ms": 370,
+          "tbt_ms": 39,
+          "cls": 0.042,
+          "transfer_kb": 901
+        },
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 784,
+          "fcp_ms": 367,
+          "tbt_ms": 20,
+          "cls": 0.042,
+          "transfer_kb": 901
+        },
+        {
+          "performance": 98,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 776,
+          "fcp_ms": 377,
+          "tbt_ms": 33,
+          "cls": 0.087,
+          "transfer_kb": 901
+        }
+      ]
+    },
+    "/history/demand-explorer/": {
+      "median_run": {
+        "performance": 99,
+        "accessibility": 100,
+        "best_practices": 100,
+        "lcp_ms": 745,
+        "fcp_ms": 373,
+        "tbt_ms": 78,
+        "cls": 0.006,
+        "transfer_kb": 1966
+      },
+      "runs": [
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 784,
+          "fcp_ms": 369,
+          "tbt_ms": 51,
+          "cls": 0.006,
+          "transfer_kb": 1966
+        },
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 745,
+          "fcp_ms": 373,
+          "tbt_ms": 78,
+          "cls": 0.006,
+          "transfer_kb": 1966
+        },
+        {
+          "performance": 98,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 759,
+          "fcp_ms": 377,
+          "tbt_ms": 109,
+          "cls": 0.01,
+          "transfer_kb": 1966
+        }
+      ]
+    }
+  },
+  "filter_change": {
+    "/": {
+      "family_first_visit_ms": [
+        23,
+        15,
+        28,
+        11,
+        13
+      ],
+      "family_cached_ms": [
+        23,
+        21,
+        18,
+        19,
+        13
+      ],
+      "median_first_visit_ms": 15,
+      "median_cached_ms": 19
+    },
+    "/history/demand-explorer/": {
+      "family_first_visit_ms": [
+        74,
+        22,
+        15,
+        14,
+        13
+      ],
+      "family_cached_ms": [
+        68,
+        13,
+        14,
+        15,
+        11
+      ],
+      "median_first_visit_ms": 15,
+      "median_cached_ms": 14
+    }
+  }
+}

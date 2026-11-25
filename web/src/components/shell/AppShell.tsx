@@ -59,9 +59,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-dvh w-rail-icon shrink-0 flex-col gap-2 overflow-y-auto border-r border-rule bg-surface p-2 lg:flex xl:w-rail">
-        <Brand compact />
-        <NavListConnected variant="rail" />
+      <aside className="hidden w-rail-icon shrink-0 border-r border-rule bg-surface lg:block xl:w-rail">
+        <div className="sticky top-0 flex h-dvh flex-col gap-2 overflow-y-auto p-2">
+          <Brand compact />
+          <NavListConnected variant="rail" />
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileBar />

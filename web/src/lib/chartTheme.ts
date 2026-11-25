@@ -205,3 +205,41 @@ export function bandSeries(name: string, p10: number[], p90: number[]) {
     },
   ];
 }
+
+const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+const linear = (v: number) => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (rgb: number[]) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const AA = 4.5;
+const STEPS = 100;
+
+const mixed = (color: string, s: number) => [0, 1, 2].map((i) => channel(color, i) * s + 255 * (1 - s));
+const inkLum = luminance([0, 1, 2].map((i) => channel(colors.ink, i)));
+const inkOk = (color: string, s: number) => contrast(luminance(mixed(color, s)), inkLum) >= AA;
+const whiteOk = (color: string, s: number) => contrast(luminance(mixed(color, s)), 1) >= AA;
+
+/**
+ * Heat-cell style for `color` mixed into white at `strength` (0 to 1): the background and a text colour that
+ * reaches WCAG AA (4.5:1). Mid shades read badly with both ink and white text, so the scale skips that band:
+ * the lower half of the strength range maps onto the shades where ink text passes, the upper half onto the
+ * shades where white text passes. Cells carry their number, so the skipped band loses no information.
+ */
+export function heatStyle(color: string, strength: number): { background: string; color: string } {
+  const s = Math.min(1, Math.max(0, strength));
+  let inkMax = 0;
+  while (inkMax < STEPS && inkOk(color, (inkMax + 1) / STEPS)) inkMax += 1;
+  let whiteMin = STEPS;
+  while (whiteMin > 0 && whiteOk(color, (whiteMin - 1) / STEPS)) whiteMin -= 1;
+  const lowTop = inkMax / STEPS;
+  const highBottom = whiteMin / STEPS;
+  const half = 1 / 2;
+  const dark = s > half;
+  const mapped = dark ? highBottom + ((s - half) / half) * (1 - highBottom) : (s / half) * lowTop;
+  return {
+    background: `color-mix(in srgb, ${color} ${Math.round(mapped * STEPS)}%, #FFFFFF)`,
+    color: dark ? '#FFFFFF' : colors.ink,
+  };
+}

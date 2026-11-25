@@ -13,7 +13,8 @@ import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors, familyColors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
-import { formatInt, formatPct } from '@/lib/format';
+import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
+import { tableObjects, type Table } from '@/lib/dataTypes';
 import { FILTER_LABELS } from '@/lib/filters';
 import { cn } from '@/lib/utils';
 import { ErrorBlock, LoadingBlock, NoMatch } from './common';
@@ -136,6 +137,7 @@ export function DemandExplorerView() {
             <ZeroPanel refs={refs} cut={cut} />
             <CyclePanel refs={refs} />
           </div>
+          <OrderTimingPanel family={filters.family} region={filters.region} narrowed={Boolean(filters.sku || filters.customer || filters.channel)} />
         </>
       )}
     </PageFrame>
@@ -389,3 +391,59 @@ function CyclePanel({ refs }: { refs: Ref[] }) {
   );
 }
 
+
+interface OrderTimingRow {
+  Family_Code: string;
+  Region: string;
+  Date: string;
+  series: number;
+  expected_orders: number;
+}
+
+/** Expected orders per forecast month for the selected family and region (outputs/dashboard/order_timing_family_region). */
+function OrderTimingPanel({ family, region, narrowed }: { family?: string; region?: string; narrowed: boolean }) {
+  const file = useJson<{ months: string[]; table: Table }>('order_timing');
+  const rows = useMemo(() => tableObjects<OrderTimingRow>(file.data?.table), [file.data]);
+  const byMonth = useMemo(() => {
+    const map = new Map<string, { orders: number; series: number }>();
+    for (const r of rows) {
+      if ((family && r.Family_Code !== family) || (region && r.Region !== region)) continue;
+      const cell = map.get(r.Date) ?? { orders: 0, series: 0 };
+      cell.orders += r.expected_orders;
+      cell.series += r.series;
+      map.set(r.Date, cell);
+    }
+    return (file.data?.months ?? []).filter((m) => map.has(m)).map((m) => ({ month: m, ...(map.get(m) as { orders: number; series: number }) }));
+  }, [rows, family, region, file.data]);
+  const option = useMemo<EChartsOption>(() => {
+    const base = barOption(
+      byMonth.map((b) => b.month),
+      byMonth.map((b) => b.orders),
+      colors.forecast,
+      undefined,
+      'Expected orders',
+    );
+    (base as { xAxis: { axisLabel: Record<string, unknown> } }).xAxis.axisLabel = { interval: 0, hideOverlap: true, formatter: (v: string) => formatMonthLabel(v) };
+    (base as { tooltip: { valueFormatter: (v: number) => string } }).tooltip.valueFormatter = (v: number) => `${formatInt(v)} series`;
+    return base;
+  }, [byMonth]);
+  const scope = [family, region].filter(Boolean).join(' in ') || 'all families and regions';
+  const series = byMonth[0]?.series;
+  return (
+    <Panel
+      title="Expected orders per month"
+      description={`Forecast months for ${scope}: how many of the ${series != null ? formatInt(series) : ''} series are expected to place an order.${narrowed ? ' Shown for the family and region only; SKU, customer and channel are not split further.' : ''}`}
+      actions={<Hint label="expected orders">A series that orders every few months has no order in most months. This counts the series expected to order in each forecast month, from each series order cycle. Months with fewer orders carry the zeros in the forecast.</Hint>}
+    >
+      {file.error ? (
+        <ErrorBlock what="the order timing file" error={file.error} />
+      ) : byMonth.length ? (
+        <EChart option={option} label={`Series expected to order in each forecast month for ${scope}`} className="h-52 w-full" />
+      ) : file.loading ? (
+        <LoadingBlock what="order timing" />
+      ) : (
+        <EmptyState title="No forecast orders for this family and region" hint="Broaden the filters." />
+      )}
+    </Panel>
+  );
+}

@@ -5,6 +5,7 @@ import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
 import { chartSizes, colors, forecastSeam, seriesStyle } from '@/lib/chartTheme';
 import { formatInt } from '@/lib/format';
+import { seamOf } from '@/lib/timelineSeam';
 
 type Nums = Array<number | null>;
 
@@ -70,6 +71,7 @@ export function TimelineLines({ months, lines, band, forecastStart, label, unit 
     });
 
     return {
+      grid: { top: 64 }, // check-numbers: allow room for a legend that wraps to two rows on a phone, px
       legend: { data: [...lines.map((l) => l.name), ...(hasBand && band ? [band.name] : [])] },
       tooltip: {
         trigger: 'axis',
@@ -95,5 +97,15 @@ export function TimelineLines({ months, lines, band, forecastStart, label, unit 
     } as EChartsOption;
   }, [months, lines, band, forecastStart, unit]);
 
-  return <EChart option={option} label={label} className={className ?? 'h-72 w-full max-sm:h-64'} />;
+  const seam = useMemo(() => seamOf(months, [{ series: { history: lines.filter((l) => l.kind === 'history' || l.kind === 'shipments').flatMap((l) => [l.data]).reduce<Nums>((a, d) => a.map((v, i) => v ?? d[i] ?? null), months.map(() => null)), forecast: lines.filter((l) => l.kind === 'forecast' || l.kind === 'scenario').reduce<Nums>((a, l) => a.map((v, i) => v ?? l.data[i] ?? null), months.map(() => null)) } }]), [months, lines]);
+  return (
+    <div
+      data-testid="timeline-lines"
+      data-history-end={seam.lastHistory ?? ''}
+      data-forecast-start={seam.firstForecast ?? ''}
+      data-expected-forecast-start={forecastStart ?? ''}
+    >
+      <EChart option={option} label={label} className={className ?? 'h-72 w-full max-sm:h-64'} />
+    </div>
+  );
 }

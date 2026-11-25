@@ -42,7 +42,7 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
     };
     return {
       legend: { data: series.map((s) => s.name) },
-      ...(series.length > 2 ? { grid: { top: 72 } } : {}), // check-numbers: allow room for a wrapped legend, px
+      grid: { right: 24, ...(series.length > 2 ? { top: 72 } : {}) }, // check-numbers: allow room for a wrapped legend and the reference label, px
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
@@ -66,7 +66,7 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
                 silent: true,
                 symbol: 'none',
                 lineStyle: { color: colors.ink2, type: 'dashed', width: 1 },
-                label: { formatter: reference.label, position: 'insideEndTop', color: colors.ink2, fontSize: 12 }, // check-numbers: allow font size in px
+                label: { formatter: reference.label, position: 'insideEndTop', align: 'right', color: colors.ink2, fontSize: 12, padding: [0, 4, 0, 0] }, // check-numbers: allow font size in px
                 data: [horizontal ? { xAxis: reference.value } : { yAxis: reference.value }],
               },
             }

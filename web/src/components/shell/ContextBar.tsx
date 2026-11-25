@@ -34,7 +34,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable, nonComparable = [], confidence }: ContextBarProps) {
   const active = FILTER_KEYS.filter((k) => filters[k]);
   return (
-    <section aria-label="Context for this view" className="border-b border-rule bg-surface px-4 py-2 text-label">
+    <section aria-label="Context for this view" className="min-h-[5.25rem] border-b border-rule bg-surface px-4 py-2 text-label">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="flex flex-wrap items-center gap-1">
           {active.length === 0 ? (

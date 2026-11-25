@@ -6,14 +6,14 @@ import { Panel } from '@/components/Panel';
 import { KpiTile } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
-import { colors } from '@/lib/chartTheme';
+import { colors, heatStyle } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { useFilters } from '@/lib/filters';
 import { formatInt } from '@/lib/format';
 import { Insights } from './insights';
 import { Loadable } from './Loadable';
 import { Segmented } from './Segmented';
-import { Note, tint } from './cells';
+import { Note } from './cells';
 import { records } from './data';
 import { ALL_FAMILIES } from './series';
 import type { Table } from './data';
@@ -128,7 +128,7 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
   return (
     <div className="min-w-0">
       <h3 className="mb-1 text-label font-semibold">{title}</h3>
-      <div className="overflow-x-auto rounded-control border border-rule">
+      <div tabIndex={0} role="region" aria-label={title} className="overflow-x-auto rounded-control border border-rule focus-visible:outline-2 focus-visible:outline-focus">
         <table className="w-full border-collapse text-caption tabular-nums">
           <caption className="sr-only">{`Correlation of each indicator with the family's growth by lag in months, ${title}`}</caption>
           <thead className="bg-paper">
@@ -159,7 +159,7 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
                         key={l}
                         title={`${indicatorName(ind)}, lag ${l}: correlation ${signed(c.corr)}, ${formatInt(c.n)} months${c.is_best_lag ? ', best lag' : ''}`}
                         className={cn('min-w-9 px-1 py-1.5 text-center', c.is_best_lag && 'font-bold outline-2 -outline-offset-2 outline-ink')}
-                        style={{ background: tint(colors.history, strength), color: strength > 1 / 2 ? '#FFFFFF' : colors.ink }}
+                        style={heatStyle(colors.history, strength)}
                       >
                         {signed(c.corr)}
                       </td>

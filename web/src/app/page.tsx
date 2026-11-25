@@ -40,7 +40,7 @@ export default function TodayPage() {
       {landing.error ? (
         <EmptyState title="Could not load the headline numbers" hint={`${landing.error.message}. Run the export step so the data files exist, then reload.`} />
       ) : !l ? (
-        <div role="status" className="min-h-40 text-label text-ink-2">
+        <div role="status" className="min-h-[34rem] text-label text-ink-2">
           Loading the headline numbers
         </div>
       ) : (

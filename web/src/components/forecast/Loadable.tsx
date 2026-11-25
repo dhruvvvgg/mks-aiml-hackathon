@@ -15,7 +15,7 @@ export function Loadable<T>({
 }) {
   if (state.loading) {
     return (
-      <p role="status" className="p-2 text-label text-ink-2">
+      <p role="status" className="min-h-[24rem] p-2 text-label text-ink-2">
         Loading {what}
       </p>
     );

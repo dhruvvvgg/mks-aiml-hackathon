@@ -258,6 +258,16 @@ def b_anomaly_top(R, E):
         E.json("anomaly_top.json", o, len(o["top"]["rows"]), used)
 
 
+def b_order_timing(R, E):
+    """Expected orders per forecast month for every family and region (demand explorer, order cycle panel)."""
+    with R.track() as used:
+        t = R.parquet(DASH + "order_timing_family_region.parquet").sort_values(["Family_Code", "Region", "Date"])
+        assert sorted(t.Date.unique()) == FC_MONTHS
+        E.json("order_timing.json", {"months": FC_MONTHS, "table": table(t),
+                                     "note": "expected_orders is the number of series expected to order in that month; expected_order_share is that count over the series in the family and region"},
+               len(t), used)
+
+
 # ------------------------------------------------------------------------------------------------ filters
 def _panel_keys(R):
     p = R.parquet(PANEL, columns=["SKU_ID", "Region", "Date", "Family_Code", "Customer_Name", "Sales_Channel", "Powertrain_Application", "SKU_Description", "Product_Family", "Business_Unit"])
@@ -428,7 +438,7 @@ def run(out_dir=None, root=None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     E = Emitter(out, R)
     for b in (b_monthly, b_hierarchy, b_accuracy, b_data_health, b_scenarios, b_actions, b_landing, b_lifecycle, b_stockouts, b_macro, b_p90,
-              b_anomaly_top, b_filters, b_series, b_anomalies, b_downloads):
+              b_anomaly_top, b_order_timing, b_filters, b_series, b_anomalies, b_downloads):
         b(R, E)
     from .insights import build_insights
     with R.track() as used:
