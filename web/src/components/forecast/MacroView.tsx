@@ -77,7 +77,7 @@ export function MacroView() {
           const lags = Array.from(new Set(mine.map((c) => c.lag))).sort((a, b) => a - b);
           return (
             <>
-              <Note tone="amber" title="Correlational, used for monitoring. Not part of the forecast level.">
+              <Note tone="amber">
                 {m.note}
               </Note>
               <div className={`${kpiGrid} md:grid-cols-3`}>
@@ -100,7 +100,7 @@ export function MacroView() {
                       )
                     }
                   >
-                    <div className="grid gap-4 xl:grid-cols-2">
+                    <div className="grid gap-4">
                       <Heatmap title={PERIOD_LABEL.first_half} cells={mine} indicators={indicators} lags={lags} period="first_half" />
                       <Heatmap title={PERIOD_LABEL.second_half} cells={mine} indicators={indicators} lags={lags} period="second_half" />
                     </div>

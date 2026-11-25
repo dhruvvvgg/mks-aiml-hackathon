@@ -13,7 +13,7 @@ import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { config } from '@/config';
 import { ROUTES } from '@/lib/links';
-import { bandSeries, colors, familyColors, seriesStyle } from '@/lib/chartTheme';
+import { bandSeries, colors, lineHues, seriesStyle } from '@/lib/chartTheme';
 import { useJson, useMonths, type MonthAxis } from '@/lib/data';
 import { tableObjects } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
@@ -137,13 +137,13 @@ function EolPanel({ hist, eols, stats }: { hist: string[]; eols: LifecycleSku[];
   const option = useMemo<EChartsOption>(() => {
     const lines = eols
       .filter((s) => stats.has(s.sku))
-      .map((s) => ({
+      .map((s, i) => ({
         ...seriesStyle.history,
         type: 'line' as const,
         name: s.sku,
         data: offsets.map((o) => valueAtOffset(hist, stats.get(s.sku)?.monthly ?? [], s.eol as string, o)),
-        lineStyle: { color: familyColors[s.family] ?? colors.history, width: config.calendar.yearDigits / YEAR + 1 },
-        itemStyle: { color: familyColors[s.family] ?? colors.history },
+        lineStyle: { color: lineHues[i % lineHues.length], width: config.calendar.yearDigits / YEAR + 1, type: i < lineHues.length ? 'solid' : 'dashed' },
+        itemStyle: { color: lineHues[i % lineHues.length] },
       }));
     if (lines.length) {
       (lines[0] as Record<string, unknown>).markLine = {

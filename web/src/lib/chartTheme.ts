@@ -65,14 +65,14 @@ export type ColorKey = keyof (typeof palettes)['light'];
 
 /** Fixed family palette per theme, ordered by family code; each at least 3:1 on that theme's surface. */
 export const familyPalettes: Record<ThemeName, Record<string, string>> = {
-  light: { BSS: '#004788', CSS: '#B85C00', ELA: '#2E7D4F', HYD: '#6B7075', PMP: '#B03A55', PTC: '#117A8B', THM: '#7A6A00' },
-  dark: { BSS: '#5E9EDC', CSS: '#F09A4A', ELA: '#5CC088', HYD: '#A7ADB3', PMP: '#EE7C94', PTC: '#4DC3D8', THM: '#CDB650' },
+  light: { BSS: '#004788', CSS: '#BF6A00', ELA: '#1E8449', HYD: '#707070', PMP: '#C2185B', PTC: '#00829B', THM: '#857000' },
+  dark: { BSS: '#5E9EDC', CSS: '#F5A020', ELA: '#4CC27A', HYD: '#A8A8A8', PMP: '#F2689F', PTC: '#3FD0D0', THM: '#D8D040' },
 };
 
 /** Colours for the flagged-point types on the history pages, per theme. */
 export const typePalettes: Record<ThemeName, readonly string[]> = {
-  light: ['#B84F00', '#7A4FA0', '#B85C00', '#B03A55', '#2A7D90', '#8A5A00', '#882255', '#2E7D6E', '#4B3AA8', '#117733', '#B5498A', '#1F78B4'],
-  dark: ['#F08A4B', '#B293E6', '#E8A04A', '#EE7C94', '#4DC3D8', '#C9B458', '#D96BA0', '#5CC0A8', '#9A8CF0', '#5CC27A', '#E58AC0', '#6FB5E8'],
+  light: ['#B84F00', '#5B7F00', '#B85C00', '#B03A55', '#2A7D90', '#8A5A00', '#882255', '#2E7D6E', '#6A6A6A', '#117733', '#B5498A', '#1F78B4'],
+  dark: ['#F08A4B', '#A6CF4A', '#E8A04A', '#EE7C94', '#4DC3D8', '#C9B458', '#D96BA0', '#5CC0A8', '#C0C0C0', '#5CC27A', '#E58AC0', '#6FB5E8'],
 };
 
 /** CSS variable name for a palette key: ink2 becomes --ink-2, onHistory becomes --on-history. */
@@ -86,6 +86,9 @@ export const colors = Object.fromEntries((Object.keys(palettes.light) as ColorKe
 
 /** Family colours as CSS variable references, ordered by family code. */
 export const familyColors: Record<string, string> = Object.fromEntries(Object.keys(familyPalettes.light).map((f) => [f, `var(--fam-${f.toLowerCase()})`]));
+
+/** The family hues in an order that keeps neighbours apart: for charts that need one distinct line per series (a legend to match by eye), not a family code. */
+export const lineHues: readonly string[] = ['BSS', 'CSS', 'ELA', 'PMP', 'PTC', 'THM', 'HYD'].map((f) => familyColors[f]);
 
 /** Flagged-point type colours as CSS variable references. */
 export const typeColors: readonly string[] = typePalettes.light.map((_, i) => `var(--type-${i})`);
@@ -177,8 +180,18 @@ export const adapt = {
   legendPad: 10,
   /** Room kept right of the plot on narrow charts so the last axis label is not clipped. */
   narrowRight: 28,
-  /** Share of a narrow chart that horizontal-bar category labels may take. */
-  labelShare: 0.3,
+  /** Share of a narrow chart that horizontal-bar category labels may take; labels wrap inside it (two lines, three at most) before anything is cut. */
+  labelShare: 0.4,
+  /** Wrapped label lines: px per line, the most lines a row is sized for, and px of padding around them. */
+  labelLine: 15,
+  labelLines: 3,
+  labelRowPad: 5,
+  /** Room kept right of the plot on a month axis so the last label (centred on the final tick) is not clipped. */
+  edgeLabel: 32,
+  /** Room left of the plot for the value axis labels, px: used to estimate how wide the hatched forecast field is. */
+  leftAxis: 48,
+  /** Padding of the seam label inside the hatched field, left and right, px. */
+  seamPad: 10,
   /** Share of the chart width the x-axis category labels share, and the narrowest a label may be cut to, px. Labels are cut with an ellipsis and never rotated. */
   labelSlotShare: 0.78,
   labelMin: 36,
@@ -357,18 +370,32 @@ export function adaptOption<T extends object>(option: T, width: number, height =
       extra += legendNeed - original;
     }
     if (narrow) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, adapt.narrowRight);
+    if (asList(o.xAxis).some((ax) => ax.type === 'category' && Array.isArray(ax.data) && isMonthAxis(ax.data.map((d: unknown) => String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d))))) {
+      g.right = Math.max(typeof g.right === 'number' ? g.right : 0, adapt.edgeLabel);
+    }
     if (direct) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, directMargin);
     g.containLabel = true;
     o.grid = g;
   }
 
-  /* "Forecast starts" in a narrow field: two short lines, so the text stays inside the right margin. */
-  if (narrow) {
-    if (series.length) setSeries(
-      series.map((s) =>
-        s?.markArea?.label?.formatter === SEAM_LABEL ? { ...s, markArea: { ...s.markArea, label: { ...s.markArea.label, formatter: SEAM_LABEL.replace(' ', '\n') } } } : s,
-      ),
-    );
+  /*
+   * "Forecast starts" must sit inside the hatched field: two short lines when the chart is narrow, and dropped (the line and
+   * the hatch stay) when the field is too narrow to hold even that.
+   */
+  {
+    const monthsOn = asList(o.xAxis).find((ax) => ax.type === 'category' && Array.isArray(ax.data))?.data as unknown[] | undefined;
+    const rightRoom = typeof (o.grid as Loose | undefined)?.right === 'number' ? ((o.grid as Loose).right as number) : 0;
+    const fit = (s: Loose): Loose => {
+      if (s?.markArea?.label?.formatter !== SEAM_LABEL || !monthsOn?.length) return s;
+      const start = s.markArea.data?.[0]?.[0]?.xAxis;
+      const at = monthsOn.findIndex((d) => String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d) === start);
+      const text = narrow ? SEAM_LABEL.replace(' ', '\n') : SEAM_LABEL;
+      if (at < 0) return s;
+      const field = ((monthsOn.length - 1 - at) / Math.max(monthsOn.length - 1, 1)) * (width - adapt.leftAxis - rightRoom);
+      const need = Math.max(...text.split('\n').map((l) => l.length)) * adapt.legendChar + adapt.seamPad;
+      return { ...s, markArea: { ...s.markArea, label: { ...s.markArea.label, show: field >= need, formatter: text } } };
+    };
+    if (series.length) setSeries(series.map(fit));
   }
 
   const fixX = (ax: Loose): Loose => {
@@ -379,7 +406,7 @@ export function adaptOption<T extends object>(option: T, width: number, height =
     const label = { ...(ax.axisLabel ?? {}), hideOverlap: true, rotate: 0 };
     if (names.length > 1 && label.formatter === undefined) {
       label.width = Math.max(adapt.labelMin, Math.floor((width * adapt.labelSlotShare) / names.length));
-      label.overflow = 'truncate';
+      label.overflow = 'break'; // wrap at spaces inside the slot; the full text is also in the tooltip
       label.interval = 0;
       label.hideOverlap = false; // each label already fits its own slot
     }
@@ -393,9 +420,9 @@ export function adaptOption<T extends object>(option: T, width: number, height =
     if (narrow) {
       const cap = Math.floor(width * adapt.labelShare);
       label.width = typeof label.width === 'number' ? Math.min(label.width, cap) : cap;
-      label.overflow = 'truncate';
       label.interval = 0;
     }
+    if (typeof label.width === 'number' && (label.overflow === undefined || label.overflow === 'truncate')) label.overflow = 'break';
     return { ...ax, axisLabel: label, triggerEvent: true, tooltip: { show: true, ...(ax.tooltip ?? {}) } };
   };
   if (o.yAxis) o.yAxis = Array.isArray(o.yAxis) ? (o.yAxis as Loose[]).map(fixY) : fixY(o.yAxis as Loose);
@@ -405,7 +432,11 @@ export function adaptOption<T extends object>(option: T, width: number, height =
   const bars = series.filter((s) => s.type === 'bar');
   if (height && yAxes.length === 1 && yAxes[0].type === 'category' && bars.length && Array.isArray(yAxes[0].data)) {
     const stacked = bars.some((s) => s.stack !== undefined);
-    const perCategory = (stacked ? 1 : bars.length) * adapt.categoryRow;
+    const labelWidth = (yAxes[0].axisLabel as Loose | undefined)?.width;
+    const longest = yAxes[0].data.reduce((m: number, d: unknown) => Math.max(m, String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d).length), 0);
+    const lines = typeof labelWidth === 'number' ? Math.min(adapt.labelLines, Math.max(1, Math.ceil((longest * adapt.legendChar) / labelWidth))) : 1;
+    const wrapped = lines > 1 ? lines * adapt.labelLine + adapt.labelRowPad : 0;
+    const perCategory = Math.max((stacked ? 1 : bars.length) * adapt.categoryRow, wrapped);
     const grid = o.grid as Loose;
     const need = yAxes[0].data.length * perCategory + adapt.plotPad + (typeof grid.top === 'number' ? grid.top : 0);
     extra = Math.max(extra, need - height);

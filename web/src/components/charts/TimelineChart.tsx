@@ -19,9 +19,9 @@ import { seamOf } from '@/lib/timelineSeam';
  *   forecastStart   first forecast month from manifest.json   } month and first forecast month are exactly these
  *   modes           one or more value modes. Two or more shows a toggle (for example Units / Revenue).
  *     mode.series   arrays aligned with `months` (null where nothing is recorded):
- *                     history     solid steel-blue line (reconstructed demand)
+ *                     history     solid history-navy line (reconstructed demand)
  *                     shipments   optional lighter line (recorded shipments)
- *                     forecast    dashed teal line (P50)
+ *                     forecast    dashed forecast-green line (P50)
  *                     p10, p90    P10 to P90 band (draw only when both exist)
  *                     scenarios   dotted amber lines [{ name, data }]
  *     mode.secondary  optional second axis line { name, data, unit, format } (right-hand axis)

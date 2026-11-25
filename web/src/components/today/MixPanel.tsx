@@ -92,7 +92,7 @@ export function MixPanel() {
   return (
     <Panel
       title="Mix by family, region and channel"
-      description={`Units in the last ${w} months of history (steel blue bar) against the P50 forecast for the next ${w} months (teal bar). Bars show share of the total.`}
+      description={`Units in the last ${w} months of history against the P50 forecast for the next ${w} months. In each row the upper bar is history and the lower bar is forecast; bar length is share of the total.`}
     >
       <div className="grid gap-6 md:grid-cols-3 md:gap-4">
         {GRAINS.map((g) => (

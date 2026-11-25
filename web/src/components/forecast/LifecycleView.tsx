@@ -246,9 +246,9 @@ function LaunchBandPanel({ life }: { life: LifecycleJson }) {
         { ...band, name: 'Launch band base', data: curve.map((c) => c.band_p10), areaStyle: { opacity: 0 } },
         { ...band, name: 'Launch band (P10 to P90)', data: curve.map((c) => c.band_p90 - c.band_p10), areaStyle: { color: colors.band }, tooltip: { show: false } },
         { type: 'line', name: 'Modelled curve', data: curve.map((c) => c.curve), symbol: 'none', lineStyle: { color: colors.forecast, type: 'dashed', width: 2 }, itemStyle: { color: colors.forecast } }, // check-numbers: allow line width in px
-        { type: 'line', name: 'Realised mean', data: curve.map((c) => c.realised_mean_ratio_to_level), symbol: 'circle', symbolSize: 6, lineStyle: { color: colors.history, width: 1 }, itemStyle: { color: colors.history } }, // check-numbers: allow marker size in px
-        { type: 'line', name: 'Realised P10 to P90', data: curve.map((c) => c.realised_p90), symbol: 'none', lineStyle: { color: colors.shipments, type: 'dotted', width: 1 }, itemStyle: { color: colors.shipments } },
-        { type: 'line', name: 'Realised P10', data: curve.map((c) => c.realised_p10), symbol: 'none', lineStyle: { color: colors.shipments, type: 'dotted', width: 1 }, itemStyle: { color: colors.shipments }, tooltip: { show: false } },
+        { type: 'line', name: 'Realised mean', data: curve.map((c) => c.realised_mean_ratio_to_level), symbol: 'circle', symbolSize: 6, lineStyle: { color: colors.history, width: 2 }, itemStyle: { color: colors.history } }, // check-numbers: allow marker size in px
+        { type: 'line', name: 'Realised P10 to P90', data: curve.map((c) => c.realised_p90), symbol: 'none', lineStyle: { color: colors.scenario, type: 'dashed', width: 2 }, itemStyle: { color: colors.scenario } },
+        { type: 'line', name: 'Realised P10', data: curve.map((c) => c.realised_p10), symbol: 'none', lineStyle: { color: colors.scenario, type: 'dashed', width: 2 }, itemStyle: { color: colors.scenario }, tooltip: { show: false } },
       ],
     } as EChartsOption;
   }, [curve]);

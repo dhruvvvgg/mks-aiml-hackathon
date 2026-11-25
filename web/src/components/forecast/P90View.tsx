@@ -194,7 +194,7 @@ function FamilyPanel({ money, filterFamily }: { money: Money[]; filterFamily?: s
             format={(v) => formatInt(v)}
             label="Extra units at P90 above P50 by family"
             className="h-64 w-full"
-            worst="max"
+            categoryColors={rows.map((r) => familyColors[r.family] ?? colors.ink3)}
             series={[{ name: 'Extra units at P90', data: rows.map((r) => r.gap), color: colors.risk }]}
           />
           <p className="mt-1 flex flex-wrap gap-2 text-caption text-ink-2">

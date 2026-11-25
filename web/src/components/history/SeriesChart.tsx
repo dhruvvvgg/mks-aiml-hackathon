@@ -13,6 +13,11 @@ export interface Marker {
   name: string;
   color: string;
   symbol: string;
+  /**
+   * Legend group. Markers that share a group are drawn as one series with one legend entry (the symbol shows the group;
+   * each point keeps its own colour, and the hover names the type). Without it, every marker has its own legend entry.
+   */
+  group?: string;
   /** One point per month; y sits on the recorded line so the flag reads against the series. */
   points: { month: string; y: number }[];
 }
@@ -41,7 +46,7 @@ export const yearAxisLabel = (value: string) => (monthNumber(value) === 1 ? year
 
 /**
  * The three distinct series on one timeline: recorded shipments (pale, wide, underneath), reconstructed
- * demand (solid), forecast (dashed, teal) with the "Forecast starts" line and hatched field.
+ * demand (solid), forecast (dashed, forecast green) with the "Forecast starts" line and hatched field.
  */
 export function SeriesChart({ agg, forecastStart, label, markers = [], extraHover, className }: SeriesChartProps) {
   const option = useMemo<EChartsOption>(() => {
@@ -72,8 +77,15 @@ export function SeriesChart({ agg, forecastStart, label, markers = [], extraHove
         legend.push(NAMES.band);
       }
     }
+    const glyph: Record<string, string> = { circle: '\u25CF', diamond: '\u25C6', triangle: '\u25B2', rect: '\u25A0' };
+    const groupName = (m: Marker) => `${glyph[m.symbol] ?? ''} ${m.group}`.trim();
+    const grouped = new Map<string, Marker[]>();
     for (const m of markers) {
       if (!m.points.length) continue;
+      if (m.group) {
+        grouped.set(groupName(m), [...(grouped.get(groupName(m)) ?? []), m]);
+        continue;
+      }
       series.push({
         type: 'scatter',
         name: m.name,
@@ -85,8 +97,20 @@ export function SeriesChart({ agg, forecastStart, label, markers = [], extraHove
       });
       legend.push(m.name);
     }
+    for (const [group, list] of grouped) {
+      series.push({
+        type: 'scatter',
+        name: group,
+        data: list.flatMap((m) => m.points.map((p) => ({ value: [p.month, p.y], itemStyle: { color: m.color, borderColor: colors.surface, borderWidth: 1 } }))),
+        symbol: list[0].symbol,
+        symbolSize: SIZE.markerLarge,
+        itemStyle: { color: colors.ink2 },
+        z: SIZE.zMarker,
+      });
+      legend.push(group);
+    }
     return {
-      legend: { type: 'scroll', data: legend, top: 0, left: 0, right: 0, itemGap: SIZE.legendGap },
+      legend: { type: 'scroll', data: legend.map((n) => (grouped.has(n) ? { name: n, icon: 'none' } : n)), top: 0, left: 0, right: 0, itemGap: SIZE.legendGap },
       grid: { top: markers.length > SIZE.manyMarkers ? SIZE.gridTopTall : SIZE.gridTop },
       tooltip: {
         trigger: 'axis',

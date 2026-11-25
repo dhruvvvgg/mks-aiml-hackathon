@@ -88,6 +88,35 @@ describe.each(['light', 'dark'] as const)('%s family colours', (theme) => {
   });
 });
 
+const lab = (hex: string) => {
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const [r, g, b] = [0, 1, 2].map((i) => lin(channel(hex, i)));
+  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+};
+const distance = (a: string, b: string) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
+const purple = (hex: string) => {
+  const h = hue(hex);
+  return h !== null && h >= 250 && h <= 310; // violet and indigo; wine and pink sit above this
+};
+
+describe.each(['light', 'dark'] as const)('%s distinct colours', (theme) => {
+  it('the seven family colours are far apart and none is near risk red', () => {
+    const fam = Object.entries(familyPalettes[theme]);
+    fam.forEach(([a, ha]) => {
+      expect(distance(ha, palettes[theme].risk), `${a} against risk`).toBeGreaterThanOrEqual(30);
+      fam.forEach(([b, hb]) => {
+        if (a < b) expect(distance(ha, hb), `${a} against ${b}`).toBeGreaterThanOrEqual(26);
+      });
+    });
+  });
+  it('no flagged-point type colour is purple or indigo', () => {
+    typePalettes[theme].forEach((hex, i) => expect(purple(hex), `type ${i} ${hex}`).toBe(false));
+  });
+});
+
 describe('month axis', () => {
   const short = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10', '2027-11'];
   it('recognises month categories only', () => {
@@ -128,14 +157,35 @@ describe('adaptOption', () => {
     expect(option.legend.show).not.toBe(false);
     expect(option.series[0].endLabel).toBeUndefined();
   });
-  it('never rotates category labels: it cuts them to their slot', () => {
+  it('never rotates category labels: it wraps them inside their slot', () => {
     const cats = ['0.0% to 20.0%', '20.0% to 40.0%', 'No fixed cycle', 'Every two months'];
     const opt = { xAxis: { type: 'category', data: cats, axisLabel: { rotate: 45 } }, series: [{ type: 'bar', data: [1, 2, 3, 4] }] };
     const { option } = adaptOption(opt, 300, 200) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(option.xAxis.axisLabel.rotate).toBe(0);
-    expect(option.xAxis.axisLabel.overflow).toBe('truncate');
+    expect(option.xAxis.axisLabel.overflow).toBe('break');
     expect(option.xAxis.axisLabel.width).toBeGreaterThan(0);
     expect(option.xAxis.triggerEvent).toBe(true);
+  });
+  it('keeps the month axis clear of a clipped last label', () => {
+    const opt = { grid: { right: 8 }, xAxis: { type: 'category', data: months }, series: [line('A', [1, 2, 3, 4])] };
+    const { option } = adaptOption(opt, 900, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(option.grid.right).toBeGreaterThanOrEqual(32);
+  });
+  it('drops the seam label when the hatched field is too narrow for it, and keeps the line and hatch', () => {
+    const many = Array.from({ length: 48 }, (_, i) => `${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
+    const opt = { xAxis: { type: 'category', data: many }, series: [{ type: 'line', data: many.map(() => 1), ...forecastSeam('2026-11', '2026-12') }] };
+    const { option } = adaptOption(opt, 390, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(option.series[0].markArea.label.show).toBe(false);
+    expect(option.series[0].markLine).toBeDefined();
+    const wide = adaptOption({ ...opt, series: [{ type: 'line', data: many.map(() => 1), ...forecastSeam('2026-01', '2026-12') }] }, 1200, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(wide.option.series[0].markArea.label.show).toBe(true);
+  });
+  it('wraps long horizontal-bar labels and gives each wrapped row room', () => {
+    const cats = ['product manager at the customer', 'Sales', 'Ops'];
+    const opt = { grid: { top: 16 }, xAxis: { type: 'value' }, yAxis: { type: 'category', data: cats }, series: [{ type: 'bar', data: [3, 2, 1] }] };
+    const { option, extra } = adaptOption(opt, 390, 100) as { option: any; extra: number }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(option.yAxis.axisLabel.overflow).toBe('break');
+    expect(extra).toBeGreaterThan(0);
   });
   it('sets the seam label horizontally inside the hatched field, not along the line', () => {
     const seam = forecastSeam('2026-11', '2028-05');

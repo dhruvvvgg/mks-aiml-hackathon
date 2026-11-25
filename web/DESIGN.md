@@ -37,17 +37,19 @@ taken from the mks.com homepage HTML; the site could not be read in full.
 | `good` | `#1A7F37` | `#4CC26E` | better than baseline (not in the MKS set; derived) |
 | `focus` | `#0E519F` | `#6BB0FF` | focus ring |
 
-Family palette (fixed on every page, ordered by family code, each at least 3:1 on surface in its theme; no purple, a test checks the hue. HYD is a neutral grey, replacing the earlier purple):
+Family palette (fixed on every page, ordered by family code, each at least 3:1 on surface in its theme; no purple, a test checks the hue. HYD is a neutral grey. Every pair is at least 26 CIELAB units apart and every family
+at least 30 from `risk`, so no family dot reads as risk red; a test checks both. Flagged-point type colours are also
+never violet or indigo):
 
 | Family | Light | Dark |
 |---|---|---|
 | BSS | `#004788` | `#5E9EDC` |
-| CSS | `#B85C00` | `#F09A4A` |
-| ELA | `#2E7D4F` | `#5CC088` |
-| HYD | `#6B7075` | `#A7ADB3` |
-| PMP | `#B03A55` | `#EE7C94` |
-| PTC | `#117A8B` | `#4DC3D8` |
-| THM | `#7A6A00` | `#CDB650` |
+| CSS | `#BF6A00` | `#F5A020` |
+| ELA | `#1E8449` | `#4CC27A` |
+| HYD | `#707070` | `#A8A8A8` |
+| PMP | `#C2185B` | `#F2689F` |
+| PTC | `#00829B` | `#3FD0D0` |
+| THM | `#857000` | `#D8D040` |
 
 The heatmap blends from the theme's `surface` to `history`; bias runs `risk` to `surface` to `history`. Heat text is
 `ink` on the pale half and `on-history` on the strong half, with the mid band skipped so every cell reaches 4.5:1.
@@ -106,13 +108,19 @@ changes. DOM styles and tooltip HTML use the references directly.
 
 - History solid 2 px; forecast dashed 2 px; P10 to P90 as a filled band; scenarios dotted.
 - A vertical seam line at 2026-11 with a hatched background over the forecast months on every combined chart; the words
-  "Forecast starts" sit horizontally inside the top of the hatched field (two short lines on a phone).
+  "Forecast starts" sit horizontally inside the top of the hatched field (two short lines on a phone; dropped when the
+  field is too narrow to hold them, the line and hatch stay).
 - Gridlines horizontal only, dashed, `rule` colour; axis labels 12 px `ink-2`, never rotated. Month axes read "Jan 2027"
   (every sixth month) or, over more than three years, the year at each January; one formatter, `monthAxisLabel`, applied
-  by `adaptOption`. Category labels are cut with an ellipsis and carry a tooltip.
+  by `adaptOption`, which also keeps 32 px free right of a month axis so the last label is not clipped. Category labels wrap
+  inside their slot (never rotated, never cut to a stub) and carry a tooltip; horizontal-bar rows grow to fit wrapped labels.
 - Three lines or fewer: labelled at the line ends, no legend (phones keep the legend). More than three: legend top-left,
   never overlapping data.
-- Bars: red only for the bar the text calls the worst; the rest take the quiet `shipments` tint.
+- Bars: red only for the bar the text calls the worst; the rest take the quiet `shipments` tint. A chart whose bars are
+  families takes the family colours, so a family legend beside it matches (P90 exposure by family).
+- Charts with several lines that a reader must match to a legend (the end-of-life run-down, the EV scenarios, the launch
+  band) give each line its own hue from the family palette (`lineHues`) and, where lines sit close, its own dash.
+- Many marker types are legended by effect (shape), not by type: colour is the type, named in the hover.
 - Tooltips list the month, every series with units, and P10 to P90 when shown.
 - Backtest charts and future-forecast charts sit in separate panels with titles that say which they are.
 

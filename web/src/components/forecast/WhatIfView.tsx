@@ -8,7 +8,7 @@ import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
-import { colors } from '@/lib/chartTheme';
+import { colors, familyColors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { useFilters, type FilterState } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct, formatSignedPct } from '@/lib/format';
@@ -101,6 +101,7 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
     key: 'p50_hold',
     name: 'EV switch on (hold)',
     kind: 'scenario',
+    color: familyColors.PTC,
     dash: 'dotted',
     assumption: () => 'The EV switch is turned on: EV series follow the stored EV-switch forecast instead of the base.',
   },
@@ -124,7 +125,7 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
     key: 'p50_3m',
     name: 'EV 3-month path',
     kind: 'scenario',
-    color: colors.ink2,
+    color: familyColors.CSS,
     dash: 'dashDot',
     assumption: (s) => `EV level grows at ${formatSignedPct(s.growth.path_3m)} a year, the latest 3-month rate.`,
   },

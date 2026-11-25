@@ -86,6 +86,7 @@ export function AnomalyView() {
       const first = [...per.values()][0][0];
       return {
         name: type,
+        group: EFFECT_LABEL[first.effect] ?? first.effect,
         color: typeColor(type),
         symbol: EFFECT_SYMBOL[first.effect] ?? 'circle',
         points: [...per.keys()].map((month) => {
@@ -163,7 +164,7 @@ export function AnomalyView() {
             <Panel variant="primary"
               className="xl:col-span-8"
               title="Flagged points on the series"
-              description={`Each marker is a type in a month, drawn on the recorded line. Colour is the type; shape is the effect (circle data, diamond supply, triangle demand). Hover a month for type, reason, action and confidence.${undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}`}
+              description={`Each marker is a type in a month, drawn on the recorded line. Shape is the effect (circle data, diamond supply, triangle demand, square no effect) and is what the legend lists; colour is the type, named in the hover and in the chart beside this one. Hover a month for type, reason, action and confidence.${undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}`}
             >
               {markers.length ? (
                 <SeriesChart
