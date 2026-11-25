@@ -7,6 +7,7 @@ import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { colors, heatStyle } from '@/lib/chartTheme';
+import { useActiveTheme } from '@/lib/theme';
 import { useJson } from '@/lib/data';
 import { useFilters } from '@/lib/filters';
 import { formatInt } from '@/lib/format';
@@ -125,6 +126,7 @@ export function MacroView() {
 
 function Heatmap({ title, cells, indicators, lags, period }: { title: string; cells: Cell[]; indicators: string[]; lags: number[]; period: string }) {
   const grid = useMemo(() => cells.filter((c) => c.period === period), [cells, period]);
+  const theme = useActiveTheme();
   return (
     <div className="min-w-0">
       <h3 className="mb-1 text-label font-semibold">{title}</h3>
@@ -159,7 +161,7 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
                         key={l}
                         title={`${indicatorName(ind)}, lag ${l}: correlation ${signed(c.corr)}, ${formatInt(c.n)} months${c.is_best_lag ? ', best lag' : ''}`}
                         className={cn('min-w-9 px-1 py-1.5 text-center', c.is_best_lag && 'font-bold outline-2 -outline-offset-2 outline-ink')}
-                        style={heatStyle(colors.history, strength)}
+                        style={heatStyle(colors.history, strength, theme)}
                       >
                         {signed(c.corr)}
                       </td>
@@ -178,9 +180,9 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
 
 function Scale() {
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-ink-2" aria-label="Colour scale: white is no link, dark blue is a strong link">
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-ink-2" aria-label="Colour scale: empty is no link, solid blue is a strong link">
       <span>No link</span>
-      <span className="h-3 w-40 rounded-control border border-rule" style={{ background: `linear-gradient(to right, #FFFFFF, ${colors.history})` }} aria-hidden />
+      <span className="h-3 w-40 rounded-control border border-rule" style={{ background: `linear-gradient(to right, ${colors.surface}, ${colors.history})` }} aria-hidden />
       <span>Strong link (absolute correlation)</span>
       <span className="ml-2 inline-flex items-center gap-1">
         <span className="inline-block size-4 rounded-control outline-2 -outline-offset-2 outline-ink" aria-hidden />

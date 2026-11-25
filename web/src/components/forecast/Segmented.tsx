@@ -23,7 +23,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
             onClick={() => onChange(o.value)}
             className={cn(
               'min-h-10 rounded-control border px-3 text-label font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
-              on ? 'border-history bg-history text-white' : 'border-rule bg-surface text-ink hover:bg-accent',
+              on ? 'border-history bg-history text-on-history' : 'border-rule bg-surface text-ink hover:bg-accent',
             )}
           >
             {o.label}

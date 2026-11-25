@@ -1,3 +1,5 @@
+import { typeColors } from '@/lib/chartTheme';
+
 /**
  * Layout and chart constants for the History views. Only sizes and colours live here, never data.
  * Each numeric line carries the allow marker, because the no-numbers check applies to this folder.
@@ -32,20 +34,7 @@ export const SIZE = {
 } as const;
 
 /** Colour for each flagged-point type. Shapes mark the effect (data, supply, demand), colours the type. */
-export const TYPE_PALETTE = [
-  '#D55E00',
-  '#7A4FA0',
-  '#C26A1B',
-  '#B8455C',
-  '#3A8FA3',
-  '#8A5A00',
-  '#882255',
-  '#44AA99',
-  '#332288',
-  '#117733',
-  '#CC79A7',
-  '#56B4E9',
-] as const;
+export const TYPE_PALETTE = typeColors;
 
 export const EFFECT_SYMBOL: Record<string, string> = {
   observation: 'circle',

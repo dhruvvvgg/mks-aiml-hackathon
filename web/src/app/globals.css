@@ -1,30 +1,175 @@
 @import 'tailwindcss';
 
-/* Design tokens: web/DESIGN.md is binding. Light theme only. */
-@theme {
-  --color-paper: #f7f9fb;
-  --color-surface: #ffffff;
-  --color-ink: #16212b;
-  --color-ink-2: #4a5866;
-  --color-ink-3: #7b8794;
-  --color-rule: #dde3e9;
-  --color-history: #2e5e8c;
-  --color-shipments: #8aa4bd;
-  --color-forecast: #0e7c6b;
-  --color-band: rgb(14 124 107 / 0.14);
-  --color-scenario: #8a5a00;
-  --color-risk: #b42318;
-  --color-good: #1a7f37;
-  --color-focus: #1f6feb;
+/*
+ * Design tokens: web/DESIGN.md is binding. Light is the default; dark is chosen by
+ * :root[data-theme="dark"], or by the system setting when no theme is chosen
+ * (:root:not([data-theme="light"])). src/lib/chartTheme.ts holds the same values for the
+ * charts; src/lib/chartTheme.test.ts fails if the two drift apart.
+ * Families and flagged-point types each reach 3:1 against surface in both themes.
+ */
+:root {
+  color-scheme: light;
+  --paper: #f4f6f8;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --accent: #e8edf2;
+  --ink: #14293a;
+  --ink-2: #4a5964;
+  --ink-3: #75838f;
+  --rule: #d8dee4;
+  --history: #004788;
+  --on-history: #ffffff;
+  --shipments: #6691b8;
+  --forecast: #3f7a12;
+  --band: rgba(63, 122, 18, 0.14);
+  --band-swatch: rgba(63, 122, 18, 0.4);
+  --hatch: rgba(63, 122, 18, 0.22);
+  --scenario: #8a5a00;
+  --risk: #d12c23;
+  --good: #1a7f37;
+  --focus: #0e519f;
+  --scrim: rgba(20, 41, 58, 0.4);
+  --shadow-a: rgba(20, 41, 58, 0.06);
+  --shadow-b: rgba(20, 41, 58, 0.08);
+  --fam-bss: #004788;
+  --fam-css: #b85c00;
+  --fam-ela: #2e7d4f;
+  --fam-hyd: #6b3fa0;
+  --fam-pmp: #b03a55;
+  --fam-ptc: #117a8b;
+  --fam-thm: #7a6a00;
+  --type-0: #b84f00;
+  --type-1: #7a4fa0;
+  --type-2: #b85c00;
+  --type-3: #b03a55;
+  --type-4: #2a7d90;
+  --type-5: #8a5a00;
+  --type-6: #882255;
+  --type-7: #2e7d6e;
+  --type-8: #4b3aa8;
+  --type-9: #117733;
+  --type-10: #b5498a;
+  --type-11: #1f78b4;
+}
 
-  /* Family palette, fixed on every page, ordered by family code */
-  --color-fam-bss: #2e5e8c;
-  --color-fam-css: #c26a1b;
-  --color-fam-ela: #3b8e5a;
-  --color-fam-hyd: #7a4fa0;
-  --color-fam-pmp: #b8455c;
-  --color-fam-ptc: #3a8fa3;
-  --color-fam-thm: #7c6a2e;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0d1821;
+  --surface: #13222e;
+  --raised: #1a2c3a;
+  --accent: #1a2c3a;
+  --ink: #e4ebf1;
+  --ink-2: #a2b1be;
+  --ink-3: #7a8c9b;
+  --rule: #263847;
+  --history: #5e9edc;
+  --on-history: #0d1821;
+  --shipments: #4879a8;
+  --forecast: #8cc63f;
+  --band: rgba(140, 198, 63, 0.14);
+  --band-swatch: rgba(140, 198, 63, 0.4);
+  --hatch: rgba(140, 198, 63, 0.22);
+  --scenario: #e0a84a;
+  --risk: #f07a72;
+  --good: #4cc26e;
+  --focus: #6bb0ff;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-a: rgba(0, 0, 0, 0.3);
+  --shadow-b: rgba(0, 0, 0, 0.4);
+  --fam-bss: #5e9edc;
+  --fam-css: #f09a4a;
+  --fam-ela: #5cc088;
+  --fam-hyd: #b293e6;
+  --fam-pmp: #ee7c94;
+  --fam-ptc: #4dc3d8;
+  --fam-thm: #cdb650;
+  --type-0: #f08a4b;
+  --type-1: #b293e6;
+  --type-2: #e8a04a;
+  --type-3: #ee7c94;
+  --type-4: #4dc3d8;
+  --type-5: #c9b458;
+  --type-6: #d96ba0;
+  --type-7: #5cc0a8;
+  --type-8: #9a8cf0;
+  --type-9: #5cc27a;
+  --type-10: #e58ac0;
+  --type-11: #6fb5e8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #0d1821;
+    --surface: #13222e;
+    --raised: #1a2c3a;
+    --accent: #1a2c3a;
+    --ink: #e4ebf1;
+    --ink-2: #a2b1be;
+    --ink-3: #7a8c9b;
+    --rule: #263847;
+    --history: #5e9edc;
+    --on-history: #0d1821;
+    --shipments: #4879a8;
+    --forecast: #8cc63f;
+    --band: rgba(140, 198, 63, 0.14);
+    --band-swatch: rgba(140, 198, 63, 0.4);
+    --hatch: rgba(140, 198, 63, 0.22);
+    --scenario: #e0a84a;
+    --risk: #f07a72;
+    --good: #4cc26e;
+    --focus: #6bb0ff;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --shadow-a: rgba(0, 0, 0, 0.3);
+    --shadow-b: rgba(0, 0, 0, 0.4);
+    --fam-bss: #5e9edc;
+    --fam-css: #f09a4a;
+    --fam-ela: #5cc088;
+    --fam-hyd: #b293e6;
+    --fam-pmp: #ee7c94;
+    --fam-ptc: #4dc3d8;
+    --fam-thm: #cdb650;
+    --type-0: #f08a4b;
+    --type-1: #b293e6;
+    --type-2: #e8a04a;
+    --type-3: #ee7c94;
+    --type-4: #4dc3d8;
+    --type-5: #c9b458;
+    --type-6: #d96ba0;
+    --type-7: #5cc0a8;
+    --type-8: #9a8cf0;
+    --type-9: #5cc27a;
+    --type-10: #e58ac0;
+    --type-11: #6fb5e8;
+  }
+}
+
+@theme {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-history: var(--history);
+  --color-on-history: var(--on-history);
+  --color-shipments: var(--shipments);
+  --color-forecast: var(--forecast);
+  --color-band: var(--band);
+  --color-scenario: var(--scenario);
+  --color-risk: var(--risk);
+  --color-good: var(--good);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
+  --color-fam-bss: var(--fam-bss);
+  --color-fam-css: var(--fam-css);
+  --color-fam-ela: var(--fam-ela);
+  --color-fam-hyd: var(--fam-hyd);
+  --color-fam-pmp: var(--fam-pmp);
+  --color-fam-ptc: var(--fam-ptc);
+  --color-fam-thm: var(--fam-thm);
 
   /* shadcn semantic aliases */
   --color-background: var(--color-paper);
@@ -32,7 +177,7 @@
   --color-muted-foreground: var(--color-ink-2);
   --color-border: var(--color-rule);
   --color-ring: var(--color-focus);
-  --color-accent: #eef2f6;
+  --color-accent: var(--accent);
 
   --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
@@ -53,7 +198,7 @@
   --spacing-rail-icon: 56px;
 
   /* Elevation only for menus and popovers: layered, transparent */
-  --shadow-float: 0 1px 2px rgb(22 33 43 / 0.06), 0 4px 12px rgb(22 33 43 / 0.08);
+  --shadow-float: 0 1px 2px var(--shadow-a), 0 4px 12px var(--shadow-b);
 }
 
 html {

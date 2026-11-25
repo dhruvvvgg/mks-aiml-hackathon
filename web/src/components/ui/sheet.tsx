@@ -15,7 +15,7 @@ export const SheetContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { title: string }
 >(({ className, children, title, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim" />
     <DialogPrimitive.Content
       ref={ref}
       data-sheet=""

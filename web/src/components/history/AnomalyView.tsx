@@ -10,6 +10,7 @@ import { Insight } from '@/components/Insight';
 import { KpiTile } from '@/components/KpiTile';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { colors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { ErrorBlock, FilterNote, LoadingBlock, NoMatch, Segmented } from './common';
@@ -111,7 +112,7 @@ export function AnomalyView() {
         })
         .join('');
       const more = entries.length > cut.length ? `<div style="margin-top:6px">and ${formatInt(entries.length - cut.length)} more types</div>` : '';
-      return `<div style="margin-top:6px;border-top:1px solid #DDE3E9">${html}${more}</div>`;
+      return `<div style="margin-top:6px;border-top:1px solid ${colors.rule}">${html}${more}</div>`;
     },
     [byMonth],
   );

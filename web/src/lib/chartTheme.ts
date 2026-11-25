@@ -4,40 +4,149 @@
  * they got from the data manifest/landing JSON (see lib/data.ts, useForecastStart).
  */
 
-export const colors = {
-  paper: '#F7F9FB',
-  surface: '#FFFFFF',
-  ink: '#16212B',
-  ink2: '#4A5866',
-  ink3: '#7B8794',
-  rule: '#DDE3E9',
-  history: '#2E5E8C',
-  shipments: '#8AA4BD',
-  forecast: '#0E7C6B',
-  band: 'rgba(14, 124, 107, 0.14)',
-  /** Legend swatch for the band (the band itself is too faint to read as a swatch). */
-  bandSwatch: 'rgba(14, 124, 107, 0.4)',
-  scenario: '#8A5A00',
-  risk: '#B42318',
-  good: '#1A7F37',
-  focus: '#1F6FEB',
+export type ThemeName = 'light' | 'dark';
+
+/** The two themes' colours. src/app/globals.css declares the same values as CSS variables (a test keeps them equal). */
+export const palettes = {
+  light: {
+    paper: '#F4F6F8',
+    surface: '#FFFFFF',
+    raised: '#FFFFFF',
+    accent: '#E8EDF2',
+    ink: '#14293A',
+    ink2: '#4A5964',
+    ink3: '#75838F',
+    rule: '#D8DEE4',
+    history: '#004788',
+    onHistory: '#FFFFFF',
+    shipments: '#6691B8',
+    forecast: '#3F7A12',
+    band: 'rgba(63, 122, 18, 0.14)',
+    /** Legend swatch for the band (the band itself is too faint to read as a swatch). */
+    bandSwatch: 'rgba(63, 122, 18, 0.4)',
+    hatch: 'rgba(63, 122, 18, 0.22)',
+    scenario: '#8A5A00',
+    risk: '#D12C23',
+    good: '#1A7F37',
+    focus: '#0E519F',
+    scrim: 'rgba(20, 41, 58, 0.4)',
+    shadowA: 'rgba(20, 41, 58, 0.06)',
+    shadowB: 'rgba(20, 41, 58, 0.08)',
+  },
+  dark: {
+    paper: '#0D1821',
+    surface: '#13222E',
+    raised: '#1A2C3A',
+    accent: '#1A2C3A',
+    ink: '#E4EBF1',
+    ink2: '#A2B1BE',
+    ink3: '#7A8C9B',
+    rule: '#263847',
+    history: '#5E9EDC',
+    onHistory: '#0D1821',
+    shipments: '#4879A8',
+    forecast: '#8CC63F',
+    band: 'rgba(140, 198, 63, 0.14)',
+    bandSwatch: 'rgba(140, 198, 63, 0.4)',
+    hatch: 'rgba(140, 198, 63, 0.22)',
+    scenario: '#E0A84A',
+    risk: '#F07A72',
+    good: '#4CC26E',
+    focus: '#6BB0FF',
+    scrim: 'rgba(0, 0, 0, 0.6)',
+    shadowA: 'rgba(0, 0, 0, 0.3)',
+    shadowB: 'rgba(0, 0, 0, 0.4)',
+  },
 } as const;
 
-/** Fixed family palette, ordered by family code. */
-export const familyColors: Record<string, string> = {
-  BSS: '#2E5E8C',
-  CSS: '#C26A1B',
-  ELA: '#3B8E5A',
-  HYD: '#7A4FA0',
-  PMP: '#B8455C',
-  PTC: '#3A8FA3',
-  THM: '#7C6A2E',
+export type ColorKey = keyof (typeof palettes)['light'];
+
+/** Fixed family palette per theme, ordered by family code; each at least 3:1 on that theme's surface. */
+export const familyPalettes: Record<ThemeName, Record<string, string>> = {
+  light: { BSS: '#004788', CSS: '#B85C00', ELA: '#2E7D4F', HYD: '#6B3FA0', PMP: '#B03A55', PTC: '#117A8B', THM: '#7A6A00' },
+  dark: { BSS: '#5E9EDC', CSS: '#F09A4A', ELA: '#5CC088', HYD: '#B293E6', PMP: '#EE7C94', PTC: '#4DC3D8', THM: '#CDB650' },
 };
 
-/** Single-hue sequential scale (white to history) for the heatmap. */
-export const sequentialScale = ['#FFFFFF', colors.history] as const;
-/** Diverging scale for bias: risk to white to history. */
-export const divergingScale = [colors.risk, '#FFFFFF', colors.history] as const;
+/** Colours for the flagged-point types on the history pages, per theme. */
+export const typePalettes: Record<ThemeName, readonly string[]> = {
+  light: ['#B84F00', '#7A4FA0', '#B85C00', '#B03A55', '#2A7D90', '#8A5A00', '#882255', '#2E7D6E', '#4B3AA8', '#117733', '#B5498A', '#1F78B4'],
+  dark: ['#F08A4B', '#B293E6', '#E8A04A', '#EE7C94', '#4DC3D8', '#C9B458', '#D96BA0', '#5CC0A8', '#9A8CF0', '#5CC27A', '#E58AC0', '#6FB5E8'],
+};
+
+/** CSS variable name for a palette key: ink2 becomes --ink-2, onHistory becomes --on-history. */
+const cssName = (key: string) => `--${key.replace(/([A-Z]|\d+)/g, (m) => `-${m.toLowerCase()}`)}`;
+
+/**
+ * Colours as CSS variable references. Use them in DOM styles directly; in chart options they stay as written and
+ * EChart swaps them for the active theme's value (resolveTokens), so an option never goes stale on a theme change.
+ */
+export const colors = Object.fromEntries((Object.keys(palettes.light) as ColorKey[]).map((k) => [k, `var(${cssName(k)})`])) as Record<ColorKey, string>;
+
+/** Family colours as CSS variable references, ordered by family code. */
+export const familyColors: Record<string, string> = Object.fromEntries(Object.keys(familyPalettes.light).map((f) => [f, `var(--fam-${f.toLowerCase()})`]));
+
+/** Flagged-point type colours as CSS variable references. */
+export const typeColors: readonly string[] = typePalettes.light.map((_, i) => `var(--type-${i})`);
+
+/** Every variable's concrete value in a theme, by CSS name. */
+function tokenTable(theme: ThemeName): Record<string, string> {
+  const t: Record<string, string> = {};
+  (Object.keys(palettes[theme]) as ColorKey[]).forEach((k) => {
+    t[cssName(k)] = palettes[theme][k];
+  });
+  Object.entries(familyPalettes[theme]).forEach(([f, v]) => {
+    t[`--fam-${f.toLowerCase()}`] = v;
+  });
+  typePalettes[theme].forEach((v, i) => {
+    t[`--type-${i}`] = v;
+  });
+  return t;
+}
+const tables: Record<ThemeName, Record<string, string>> = { light: tokenTable('light'), dark: tokenTable('dark') };
+
+/** A colour written as a variable reference, as a concrete colour in the theme; other strings pass through. */
+export function resolveColor(color: string, theme: ThemeName): string {
+  return color.replace(/var\((--[a-z0-9-]+)\)/g, (whole, name: string) => tables[theme][name] ?? whole);
+}
+
+/** Stands in for the hatch fill in an option; resolveTokens swaps it for the theme's canvas pattern. */
+export const HATCH_FILL = 'var(--hatch-pattern)';
+
+/**
+ * Copy of a chart option with every variable reference replaced by the theme's concrete colour (canvas cannot read
+ * CSS variables). Only plain objects and arrays are walked; anything else, such as a canvas pattern, passes through.
+ */
+export function resolveTokens<T>(node: T, theme: ThemeName): T {
+  if (typeof node === 'string') {
+    if (node === HATCH_FILL) return (hatchPattern(theme) ?? palettes[theme].band) as unknown as T;
+    return (node.includes('var(--') ? resolveColor(node, theme) : node) as unknown as T;
+  }
+  if (Array.isArray(node)) {
+    let changed = false;
+    const out = node.map((v) => {
+      const r = resolveTokens(v, theme);
+      if (r !== v) changed = true;
+      return r;
+    });
+    return (changed ? out : node) as unknown as T;
+  }
+  if (node && typeof node === 'object' && Object.getPrototypeOf(node) === Object.prototype) {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(node)) {
+      const r = resolveTokens(v, theme);
+      if (r !== v) changed = true;
+      out[k] = r;
+    }
+    return (changed ? out : node) as T;
+  }
+  return node;
+}
+
+/** Two-stop sequential scale for the heatmap: surface to history, in the theme. */
+export const sequentialScale = (theme: ThemeName) => [palettes[theme].surface, palettes[theme].history] as const;
+/** Diverging scale for bias: risk to surface to history, in the theme. */
+export const divergingScale = (theme: ThemeName) => [palettes[theme].risk, palettes[theme].surface, palettes[theme].history] as const;
 
 export const chartSizes = {
   axisLabel: 12,
@@ -131,7 +240,7 @@ export function adaptOption<T extends object>(option: T, width: number, height =
   const grids = asList(o.grid);
   if (grids.length <= 1) {
     const g = { ...(grids[0] ?? {}) };
-    const original = typeof g.top === 'number' ? g.top : echartsTheme.grid.top;
+    const original = typeof g.top === 'number' ? g.top : baseGrid.top;
     if (legendNeed > original) {
       g.top = legendNeed;
       extra += legendNeed - original;
@@ -184,79 +293,72 @@ export function adaptOption<T extends object>(option: T, width: number, height =
 /** Inline style that makes the chart fill its wrapper. */
 export const chartFillStyle = { height: '100%', width: '100%' } as const;
 
-export const CELERIS_THEME = 'celeris';
-
 const fontFamily = "Barlow, ui-sans-serif, system-ui, sans-serif";
 
-/** Theme object for echarts.registerTheme(CELERIS_THEME, echartsTheme). */
-export const echartsTheme = {
-  color: [colors.history, colors.forecast, colors.scenario, colors.risk, colors.shipments, colors.good],
-  backgroundColor: 'transparent',
-  animation: false,
-  textStyle: { fontFamily, color: colors.ink2, fontSize: chartSizes.axisLabel },
-  title: { textStyle: { color: colors.ink, fontFamily } },
-  legend: {
-    left: 0,
-    top: 0,
-    icon: 'roundRect',
-    itemWidth: 16,
-    itemHeight: 3,
-    textStyle: { color: colors.ink2, fontSize: chartSizes.legend, fontFamily },
-  },
-  grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
-  categoryAxis: {
-    axisLine: { lineStyle: { color: colors.rule } },
-    axisTick: { show: false },
-    axisLabel: { color: colors.ink2, fontSize: chartSizes.axisLabel },
-    splitLine: { show: false },
-  },
-  timeAxis: {
-    axisLine: { lineStyle: { color: colors.rule } },
-    axisTick: { show: false },
-    axisLabel: { color: colors.ink2, fontSize: chartSizes.axisLabel },
-    splitLine: { show: false },
-  },
-  valueAxis: {
-    axisLine: { show: false },
-    axisTick: { show: false },
-    axisLabel: { color: colors.ink2, fontSize: chartSizes.axisLabel },
-    splitLine: { show: true, lineStyle: { color: colors.rule } },
-  },
-  line: { symbol: 'none', smooth: false, lineStyle: { width: chartSizes.lineWidth } },
-  tooltip: {
-    trigger: 'axis',
-    backgroundColor: colors.surface,
-    borderColor: colors.rule,
-    borderWidth: 1,
-    textStyle: { color: colors.ink, fontSize: chartSizes.tooltip, fontFamily },
-    extraCssText: 'box-shadow: 0 1px 2px rgba(22,33,43,.06), 0 4px 12px rgba(22,33,43,.08); border-radius: 6px;',
-  },
-};
+const baseGrid = { left: 8, right: 16, top: 40, bottom: 8, containLabel: true } as const;
+
+/** Name a theme is registered under. */
+export const chartThemeId = (theme: ThemeName) => `celeris-${theme}`;
+
+/** Theme object for echarts.registerTheme(chartThemeId(theme), echartsThemeFor(theme)); real colours, since canvas cannot read CSS variables. */
+export function echartsThemeFor(theme: ThemeName) {
+  const c = palettes[theme];
+  const axis = { axisLine: { lineStyle: { color: c.rule } }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: false } };
+  return {
+    color: [c.history, c.forecast, c.scenario, c.risk, c.shipments, c.good],
+    backgroundColor: 'transparent',
+    animation: false,
+    textStyle: { fontFamily, color: c.ink2, fontSize: chartSizes.axisLabel },
+    title: { textStyle: { color: c.ink, fontFamily } },
+    legend: {
+      left: 0,
+      top: 0,
+      icon: 'roundRect',
+      itemWidth: 16,
+      itemHeight: 3,
+      textStyle: { color: c.ink2, fontSize: chartSizes.legend, fontFamily },
+    },
+    grid: baseGrid,
+    categoryAxis: axis,
+    timeAxis: axis,
+    valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: true, lineStyle: { color: c.rule } } },
+    line: { symbol: 'none', smooth: false, lineStyle: { width: chartSizes.lineWidth } },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: c.raised,
+      borderColor: c.rule,
+      borderWidth: 1,
+      textStyle: { color: c.ink, fontSize: chartSizes.tooltip, fontFamily },
+      extraCssText: `box-shadow: 0 1px 2px ${c.shadowA}, 0 4px 12px ${c.shadowB}; border-radius: 6px;`,
+    },
+  };
+}
 
 /* ---- Forecast seam: mark line and hatched field ---- */
 
-let hatchCache: HTMLCanvasElement | null = null;
+const hatchCache: Partial<Record<ThemeName, HTMLCanvasElement>> = {};
 
-/** Diagonal hatch tile as a canvas pattern source; null on the server. */
-export function hatchPattern(): { image: HTMLCanvasElement; repeat: 'repeat' } | null {
+/** Diagonal hatch tile as a canvas pattern source, in the theme's forecast colour; null on the server. */
+export function hatchPattern(theme: ThemeName): { image: HTMLCanvasElement; repeat: 'repeat' } | null {
   if (typeof document === 'undefined') return null;
-  if (!hatchCache) {
+  let tile = hatchCache[theme];
+  if (!tile) {
     const size = chartSizes.hatchTile;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
+    tile = document.createElement('canvas');
+    tile.width = size;
+    tile.height = size;
+    const ctx = tile.getContext('2d');
     if (ctx) {
-      ctx.strokeStyle = 'rgba(14, 124, 107, 0.22)';
+      ctx.strokeStyle = palettes[theme].hatch;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, size);
       ctx.lineTo(size, 0);
       ctx.stroke();
     }
-    hatchCache = canvas;
+    hatchCache[theme] = tile;
   }
-  return { image: hatchCache, repeat: 'repeat' };
+  return { image: tile, repeat: 'repeat' };
 }
 
 /** Vertical "Forecast starts" line at the given category-axis month. */
@@ -281,11 +383,10 @@ export function forecastStartMarkLine(month: string, label: string | false = SEA
 
 /** Hatched field behind the forecast months (start month to last month). */
 export function forecastHatchedArea(startMonth: string, endMonth: string) {
-  const pattern = hatchPattern();
   return {
     silent: true,
     animation: false,
-    itemStyle: { color: pattern ?? 'rgba(14, 124, 107, 0.06)' },
+    itemStyle: { color: HATCH_FILL },
     data: [[{ xAxis: startMonth }, { xAxis: endMonth }]],
   };
 }
@@ -342,34 +443,40 @@ const linear = (v: number) => {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
 const luminance = (rgb: number[]) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+const hexLum = (hex: string) => luminance([0, 1, 2].map((i) => channel(hex, i)));
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-const AA = 4.5;
+/** WCAG AA for text is 4.5:1; the scan asks a little more so 8-bit rounding in the browser cannot land under it. */
+const AA = 4.55;
 const STEPS = 100;
 
-const mixed = (color: string, s: number) => [0, 1, 2].map((i) => channel(color, i) * s + 255 * (1 - s));
-const inkLum = luminance([0, 1, 2].map((i) => channel(colors.ink, i)));
-const inkOk = (color: string, s: number) => contrast(luminance(mixed(color, s)), inkLum) >= AA;
-const whiteOk = (color: string, s: number) => contrast(luminance(mixed(color, s)), 1) >= AA;
+/** `color` mixed into `base` at `s` (0 to 1), as RGB channels. */
+const mixed = (color: string, base: string, s: number) => [0, 1, 2].map((i) => channel(color, i) * s + channel(base, i) * (1 - s));
 
 /**
- * Heat-cell style for `color` mixed into white at `strength` (0 to 1): the background and a text colour that
- * reaches WCAG AA (4.5:1). Mid shades read badly with both ink and white text, so the scale skips that band:
- * the lower half of the strength range maps onto the shades where ink text passes, the upper half onto the
- * shades where white text passes. Cells carry their number, so the skipped band loses no information.
+ * Heat-cell style for `color` mixed into the theme's surface at `strength` (0 to 1): the background and a text colour
+ * that reaches WCAG AA (4.5:1). `color` is a hex colour or a `colors.*` reference. Mid shades read badly with both the
+ * body text and the on-colour text, so the scale skips that band: the lower half of the strength range maps onto the
+ * shades where body text (ink) passes, the upper half onto the shades where on-colour text passes (white in the light
+ * theme, the paper colour in the dark one). Cells carry their number, so the skipped band loses no information.
  */
-export function heatStyle(color: string, strength: number): { background: string; color: string } {
+export function heatStyle(color: string, strength: number, theme: ThemeName): { background: string; color: string } {
+  const p = palettes[theme];
+  const hex = resolveColor(color, theme);
+  const inkLum = hexLum(p.ink);
+  const onLum = hexLum(p.onHistory);
+  const lum = (s: number) => luminance(mixed(hex, p.surface, s));
   const s = Math.min(1, Math.max(0, strength));
   let inkMax = 0;
-  while (inkMax < STEPS && inkOk(color, (inkMax + 1) / STEPS)) inkMax += 1;
-  let whiteMin = STEPS;
-  while (whiteMin > 0 && whiteOk(color, (whiteMin - 1) / STEPS)) whiteMin -= 1;
+  while (inkMax < STEPS && contrast(lum((inkMax + 1) / STEPS), inkLum) >= AA) inkMax += 1;
+  let onMin = STEPS;
+  while (onMin > 0 && contrast(lum((onMin - 1) / STEPS), onLum) >= AA) onMin -= 1;
   const lowTop = inkMax / STEPS;
-  const highBottom = whiteMin / STEPS;
+  const highBottom = onMin / STEPS;
   const half = 1 / 2;
-  const dark = s > half;
-  const mapped = dark ? highBottom + ((s - half) / half) * (1 - highBottom) : (s / half) * lowTop;
+  const strong = s > half;
+  const mapped = strong ? highBottom + ((s - half) / half) * (1 - highBottom) : (s / half) * lowTop;
   return {
-    background: `color-mix(in srgb, ${color} ${Math.round(mapped * STEPS)}%, #FFFFFF)`,
-    color: dark ? '#FFFFFF' : colors.ink,
+    background: `color-mix(in srgb, ${hex} ${Math.round(mapped * STEPS)}%, ${p.surface})`,
+    color: strong ? p.onHistory : p.ink,
   };
 }

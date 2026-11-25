@@ -6,6 +6,7 @@ import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { NavListConnected } from './NavList';
+import { ThemeToggle } from './ThemeToggle';
 import { FilterBar } from './FilterBar';
 import { ContextBarConnected } from './ContextBar';
 import { SelectionProvider } from '@/lib/useSelection';
@@ -13,10 +14,7 @@ import { findNavItem } from '@/lib/nav';
 
 function Brand({ compact }: { compact?: boolean }) {
   return (
-    <div className="flex min-h-10 items-center gap-2 px-2">
-      <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-control bg-history font-display text-label font-bold text-white">
-        C
-      </span>
+    <div className="flex min-h-10 items-center border-l-2 border-transparent px-2 max-xl:min-h-0">
       <span className={compact ? 'max-xl:sr-only' : ''}>
         <span className="block font-display text-section font-semibold leading-tight">Celeris</span>
         <span className="block text-caption leading-tight text-ink-2">Demand plan</span>
@@ -42,6 +40,7 @@ function MobileBar() {
         </SheetContent>
       </Sheet>
       <span className="font-display text-section font-semibold">{current?.label ?? 'Celeris'}</span>
+      <ThemeToggle variant="bar" />
     </header>
   );
 }
@@ -63,6 +62,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="sticky top-0 flex h-dvh flex-col gap-2 overflow-y-auto p-2">
           <Brand compact />
           <NavListConnected variant="rail" />
+          <div className="mt-auto border-t border-rule pt-2">
+            <ThemeToggle variant="rail" />
+          </div>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">

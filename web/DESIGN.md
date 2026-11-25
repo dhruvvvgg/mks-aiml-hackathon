@@ -4,33 +4,58 @@ Subject: monthly demand planning for an automotive parts maker (7 product famili
 SKU-region series). Audience: a jury and the demand planners they stand in for. Primary job: show, in two
 minutes, what to plan, how far to trust it and what to act on, then let the reader drill down.
 
-Direction: an instrument panel for a parts plant, not a marketing page. Cool paper, graphite ink, one steel-blue
-for the past and one deep teal for the forecast. The memorable element is the timeline seam: every combined chart
+Direction: an instrument panel for a parts plant, not a marketing page. Cool paper, graphite ink, MKS navy
+for the past and a green for the forecast. The memorable element is the timeline seam: every combined chart
 has the same "forecast starts" line at 2026-11 and a faint hatched field behind the forecast months. Everything
 else stays quiet and dense.
 
-## Colour roles (light theme only)
+## Colour roles (light and dark themes, MKS Inc colours)
 
-| Token | Hex | Role |
+Two themes share one set of token names. Light is the default; dark applies when the reader picks it, or when the
+system is set to dark and no choice is saved. The toggle (System, Light, Dark) sits in the rail footer and the
+mobile header; the choice is kept in `localStorage` (`celeris-theme`) and a head script applies it before first
+paint. Values live in `src/app/globals.css` (CSS variables, mapped into Tailwind by `@theme`) and in
+`src/lib/chartTheme.ts` (the charts' copy); `src/lib/chartTheme.test.ts` fails if they differ. The values were
+taken from the mks.com homepage HTML; the site could not be read in full.
+
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| `paper` | `#F4F6F8` | `#0D1821` | app background |
+| `surface` | `#FFFFFF` | `#13222E` | panels |
+| `raised` | `#FFFFFF` | `#1A2C3A` | chart tooltips; `accent` (hover fill) uses the same step in dark |
+| `ink` | `#14293A` | `#E4EBF1` | primary text |
+| `ink-2` | `#4A5964` | `#A2B1BE` | secondary text, axis labels |
+| `ink-3` | `#75838F` | `#7A8C9B` | icons and rules of emphasis only; below 4.5:1 in light, so never body text |
+| `rule` | `#D8DEE4` | `#263847` | borders and gridlines |
+| `history` | `#004788` | `#5E9EDC` | history lines, primary accents (MKS navy) |
+| `on-history` | `#FFFFFF` | `#0D1821` | text on a `history` fill |
+| `shipments` | `#6691B8` | `#4879A8` | recorded shipments; a tint of `history`, 3:1 on surface |
+| `forecast` | `#3F7A12` | `#8CC63F` | P50 forecast (dashed) |
+| `band` | forecast at 14% | forecast at 14% | P10 to P90 band |
+| `scenario` | `#8A5A00` | `#E0A84A` | scenario lines (dotted) |
+| `risk` | `#D12C23` | `#F07A72` | shortage, value at risk |
+| `good` | `#1A7F37` | `#4CC26E` | better than baseline (not in the MKS set; derived) |
+| `focus` | `#0E519F` | `#6BB0FF` | focus ring |
+
+Family palette (fixed on every page, ordered by family code, each at least 3:1 on surface in its theme):
+
+| Family | Light | Dark |
 |---|---|---|
-| `paper` | `#F7F9FB` | app background (cool, not cream) |
-| `surface` | `#FFFFFF` | panels |
-| `ink` | `#16212B` | primary text, axis labels |
-| `ink-2` | `#4A5866` | secondary text |
-| `ink-3` | `#7B8794` | tertiary text, gridline labels (only on white, >= 4.5:1 at 13 px semibold; use `ink-2` for body) |
-| `rule` | `#DDE3E9` | structural borders and gridlines |
-| `history` | `#2E5E8C` | recorded and reconstructed history (steel blue) |
-| `shipments` | `#8AA4BD` | recorded shipments when shown next to demand |
-| `forecast` | `#0E7C6B` | P50 forecast line (dashed), deep teal |
-| `band` | `#0E7C6B` at 14% | P10 to P90 band |
-| `scenario` | `#8A5A00` | scenario lines (amber-brown, dotted) |
-| `risk` | `#B42318` | shortage, value at risk, worse-than-baseline |
-| `good` | `#1A7F37` | better than baseline |
-| `focus` | `#1F6FEB` | keyboard focus ring |
+| BSS | `#004788` | `#5E9EDC` |
+| CSS | `#B85C00` | `#F09A4A` |
+| ELA | `#2E7D4F` | `#5CC088` |
+| HYD | `#6B3FA0` | `#B293E6` |
+| PMP | `#B03A55` | `#EE7C94` |
+| PTC | `#117A8B` | `#4DC3D8` |
+| THM | `#7A6A00` | `#CDB650` |
 
-Family palette (fixed on every page, colour-blind-checked, ordered by family code): BSS `#2E5E8C`, CSS `#C26A1B`,
-ELA `#3B8E5A`, HYD `#7A4FA0`, PMP `#B8455C`, PTC `#3A8FA3`, THM `#7C6A2E`. The heatmap uses a single-hue sequential
-scale (white to `history`); bias uses a diverging scale (`risk` to white to `history`). No rainbow scales.
+The heatmap blends from the theme's `surface` to `history`; bias runs `risk` to `surface` to `history`. Heat text is
+`ink` on the pale half and `on-history` on the strong half, with the mid band skipped so every cell reaches 4.5:1.
+No rainbow scales.
+
+Charts: `colors.*` in `chartTheme.ts` are CSS variable references. `EChart` swaps them for the active theme's real
+colours before drawing, registers one ECharts theme per mode, and redraws when `data-theme` or the system setting
+changes. DOM styles and tooltip HTML use the references directly.
 
 ## Type
 

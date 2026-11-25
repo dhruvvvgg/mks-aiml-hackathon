@@ -1,23 +1,16 @@
 import { colors, heatStyle } from '@/lib/chartTheme';
+import { useActiveTheme } from '@/lib/theme';
 import { formatSignedPct } from '@/lib/format';
-import { config } from '@/config';
-
-const white = '#FFFFFF';
-
-/** Mix of a colour into white by a 0 to 1 strength, as a CSS colour. */
-export function tint(color: string, strength: number): string {
-  const pct = Math.min(1, Math.max(0, strength)) * config.format.percentScale;
-  return `color-mix(in srgb, ${color} ${pct}%, ${white})`;
-}
 
 /**
- * Bias cell on the diverging scale: risk (forecast below actual) through white to history (forecast above).
+ * Bias cell on the diverging scale: risk (forecast below actual) through the surface colour to history (forecast above).
  * `limit` is the largest absolute bias on the table, so the strongest cell is fully coloured.
  */
 export function BiasCell({ value, limit }: { value: number | null | undefined; limit: number }) {
+  const theme = useActiveTheme();
   if (value === null || value === undefined) return <span>-</span>;
   const strength = limit > 0 ? Math.abs(value) / limit : 0;
-  const heat = heatStyle(value < 0 ? colors.risk : colors.history, strength);
+  const heat = heatStyle(value < 0 ? colors.risk : colors.history, strength, theme);
   return (
     <span
       className="inline-block min-w-16 rounded-control px-2 py-0.5 text-right font-medium tabular-nums"
@@ -37,7 +30,7 @@ export function BiasLegend() {
         Negative bias: forecast below actual (short)
       </span>
       <span className="inline-flex items-center gap-1">
-        <span className="inline-block size-3 rounded-control border border-rule" style={{ background: white }} aria-hidden />
+        <span className="inline-block size-3 rounded-control border border-rule" style={{ background: colors.surface }} aria-hidden />
         Near zero
       </span>
       <span className="inline-flex items-center gap-1">

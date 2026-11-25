@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-history text-white hover:bg-ink active:bg-ink',
+        default: 'bg-history text-on-history hover:bg-ink active:bg-ink',
         outline: 'border border-rule bg-surface text-ink hover:bg-accent active:bg-rule',
         ghost: 'text-ink-2 hover:bg-accent hover:text-ink active:bg-rule',
       },

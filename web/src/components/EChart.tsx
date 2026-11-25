@@ -3,7 +3,8 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EChartsOption } from 'echarts';
-import { CELERIS_THEME, adaptOption, chartFillStyle, echartsTheme } from '@/lib/chartTheme';
+import { adaptOption, chartFillStyle, chartThemeId, echartsThemeFor, resolveTokens } from '@/lib/chartTheme';
+import { useActiveTheme } from '@/lib/theme';
 import { EmptyState } from '@/components/EmptyState';
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), {
@@ -19,7 +20,7 @@ interface EChartProps {
   className?: string;
 }
 
-/** ECharts with the Celeris theme registered once. An option with no series shows an empty state. */
+/** ECharts with the Celeris themes registered once; the chart follows the active theme. An option with no series shows an empty state. */
 export function EChart({ option, label, className }: EChartProps) {
   const [ready, setReady] = useState(false);
   /** Counts completed renders; tests and the filter-timing script read it from data-render-seq. */
@@ -44,12 +45,15 @@ export function EChart({ option, label, className }: EChartProps) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [empty]);
+  const theme = useActiveTheme();
   const { option: adapted, extra } = useMemo(() => adaptOption(option, size.width, size.height), [option, size]);
+  const themed = useMemo(() => resolveTokens(adapted, theme), [adapted, theme]);
   const events = useMemo(() => ({ rendered: () => setSeq((n) => n + 1) }), []);
   useEffect(() => {
     let live = true;
     import('echarts').then((echarts) => {
-      echarts.registerTheme(CELERIS_THEME, echartsTheme);
+      echarts.registerTheme(chartThemeId('light'), echartsThemeFor('light'));
+      echarts.registerTheme(chartThemeId('dark'), echartsThemeFor('dark'));
       if (live) setReady(true);
     });
     return () => {
@@ -62,7 +66,7 @@ export function EChart({ option, label, className }: EChartProps) {
   }
   return (
     <div ref={box} role="img" aria-label={label} data-render-seq={seq} className={`${className ?? 'h-72 w-full'} box-content`} style={extra ? { paddingBottom: extra } : undefined}>
-      {ready ? <ReactECharts option={adapted} theme={CELERIS_THEME} style={extra ? { ...chartFillStyle, height: `calc(100% + ${extra}px)` } : chartFillStyle} notMerge onEvents={events} /> : null}
+      {ready ? <ReactECharts option={themed} theme={chartThemeId(theme)} style={extra ? { ...chartFillStyle, height: `calc(100% + ${extra}px)` } : chartFillStyle} notMerge onEvents={events} /> : null}
     </div>
   );
 }
