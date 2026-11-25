@@ -61,6 +61,8 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
   const [filter, setFilter] = useState('');
   const [sort, setSort] = useState<SortState>(null);
   const [shown, setShown] = useState<number>(config.table.pageSize);
+  /** Rows from this index on were added by the last "Show more rows" and fade in. */
+  const [fresh, setFresh] = useState<number>(Number.POSITIVE_INFINITY);
   /** Per column: prose gets a minimum width, short text never wraps. */
   const fit = useMemo(
     () =>
@@ -115,6 +117,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
             onChange={(e) => {
               setFilter(e.target.value);
               setShown(config.table.pageSize);
+              setFresh(Number.POSITIVE_INFINITY);
             }}
             placeholder="Filter rows"
             className="interactive min-h-10 w-full rounded-control border border-rule bg-surface pl-8 pr-2 text-label text-ink placeholder:text-ink-2 hover:border-ink-3 max-lg:min-h-11"
@@ -166,7 +169,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
           </thead>
           <tbody>
             {processed.slice(0, shown).map((row, i) => (
-              <tr key={rowKey ? rowKey(row, i) : i} className="interactive group border-b border-rule/60 last:border-b-0 hover:bg-accent">
+              <tr key={rowKey ? rowKey(row, i) : i} className={cn('interactive group border-b border-rule/60 last:border-b-0 hover:bg-accent', i >= fresh && 'row-in')}>
                 {columns.map((c, ci) => (
                   <td
                     key={c.key}
@@ -188,6 +191,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
       </ScrollCue>
       {processed.length === 0 ? (
         <EmptyState
+          inline
           title="No rows match this search"
           action={
             <Button variant="outline" onClick={() => setFilter('')}>
@@ -201,9 +205,16 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
           Showing {Math.min(shown, processed.length).toLocaleString(config.format.locale)} of {processed.length.toLocaleString(config.format.locale)} rows
         </span>
         {shown < processed.length ? (
-          <Button variant="ghost" onClick={() => setShown((n) => n + config.table.pageSize)}>
+          <button
+            type="button"
+            onClick={() => {
+              setFresh(shown);
+              setShown((n) => n + config.table.pageSize);
+            }}
+            className="interactive -my-1 inline-flex min-h-10 items-center rounded-control px-2 text-label font-medium text-history hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
+          >
             Show more rows
-          </Button>
+          </button>
         ) : null}
       </div>
     </div>

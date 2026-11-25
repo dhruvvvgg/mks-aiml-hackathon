@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { Download } from 'lucide-react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { Reveal } from '@/components/Reveal';
 import { ScrollCue } from '@/components/ScrollCue';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
@@ -41,7 +42,7 @@ export function DownloadView() {
   const manifest = useJson<Manifest>('manifest');
   return (
     <PageFrame title="Data download" insight={<Insights view="download" />}>
-      <Loadable state={manifest} what="the file list">
+      <Loadable state={manifest} what="the file list" shape="table">
         {(m) => (
           <>
             <Panel variant="primary" title="Files for the whole forecast" description="Exported from the frozen pipeline outputs. Row counts and sizes come from the export manifest.">
@@ -145,31 +146,33 @@ function FilteredPanel({ m }: { m: Manifest }) {
       title="Filtered history and forecast"
       description={`Built in your browser from the series files for the current filters (${label}). History runs ${m.history_start} to ${m.history_end}; the forecast runs ${m.forecast_start} to ${m.forecast_end}.`}
     >
-      {files.loading ? (
-        <LoadingState what="series files" shape="table" />
-      ) : files.error || !files.data ? (
+      {!files.loading && (files.error || !files.data) ? (
         <EmptyState title="Could not load the series files" hint="Run the export step (make app) so the data files exist, then reload this page." kind="error" />
-      ) : matched.length === 0 ? (
-        <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-2 rounded-panel border border-rule bg-paper p-3">
-            <p className="font-semibold">History: recorded shipments and reconstructed demand</p>
-            <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.hist)} rows from {formatInt(matched.length)} series, with the data-quality flag of each month.</p>
-            <Button variant="default" onClick={history} className="self-start">
-              <Download aria-hidden />
-              Download history_filtered.csv
-            </Button>
-          </div>
-          <div className="flex min-w-0 flex-col gap-2 rounded-panel border border-rule bg-paper p-3">
-            <p className="font-semibold">Forecast with P10, P50 and P90</p>
-            <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(counts.fcSeries)} series. Row P10 and P90 do not add up across rows.</p>
-            <Button variant="default" onClick={forecast} className="self-start">
-              <Download aria-hidden />
-              Download forecast_filtered.csv
-            </Button>
-          </div>
-        </div>
+        <Reveal ready={!files.loading} placeholder={<LoadingState what="series files" shape="table" />}>
+          {matched.length === 0 ? (
+            <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 md:[&>*+*]:border-l md:[&>*+*]:border-rule/70 md:[&>*+*]:pl-6">
+              <div className="flex min-w-0 flex-col items-start gap-2">
+                <p className="font-semibold">History: recorded shipments and reconstructed demand</p>
+                <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.hist)} rows from {formatInt(matched.length)} series, with the data-quality flag of each month.</p>
+                <Button variant="default" onClick={history} className="mt-1">
+                  <Download aria-hidden />
+                  Download history_filtered.csv
+                </Button>
+              </div>
+              <div className="flex min-w-0 flex-col items-start gap-2">
+                <p className="font-semibold">Forecast with P10, P50 and P90</p>
+                <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(counts.fcSeries)} series. Row P10 and P90 do not add up across rows.</p>
+                <Button variant="default" onClick={forecast} className="mt-1">
+                  <Download aria-hidden />
+                  Download forecast_filtered.csv
+                </Button>
+              </div>
+            </div>
+          )}
+        </Reveal>
       )}
       <div className="mt-2">
         <Caption>A channel filter works here because the series files carry the channel of each series.</Caption>

@@ -2,6 +2,7 @@
 
 import { Panel } from '@/components/Panel';
 import { LoadingState } from '@/components/LoadingState';
+import { Reveal } from '@/components/Reveal';
 import { colors, familyColors } from '@/lib/chartTheme';
 import type { MonthlyFile } from '@/lib/dataTypes';
 import { formatInt, formatSignedPct } from '@/lib/format';
@@ -82,19 +83,23 @@ function MixTable({ title, rows, windowMonths, family }: { title: string; rows: 
 function MixGrain({ file, title }: { file: string; title: string }) {
   const { data, error, loading } = useJson<MonthlyFile>(file);
   const w = config.windows.mixMonths;
-  if (loading) return <LoadingState what={title.toLowerCase()} shape="table" />;
-  if (error || !data) return <p className="text-label text-risk">Could not load {file}.json</p>;
-  return <MixTable title={title} rows={mixFromMonthly(data, w)} windowMonths={w} family={file === 'monthly/family'} />;
+  if (error || (!loading && !data)) return <p className="text-label text-risk">Could not load {file}.json</p>;
+  return (
+    <Reveal ready={!loading && Boolean(data)} placeholder={<LoadingState what={title.toLowerCase()} shape="table" />}>
+      {data ? <MixTable title={title} rows={mixFromMonthly(data, w)} windowMonths={w} family={file === 'monthly/family'} /> : null}
+    </Reveal>
+  );
 }
 
 export function MixPanel() {
   const w = config.windows.mixMonths;
   return (
     <Panel
+      collapsible
       title="Mix by family, region and channel"
       description={`Units in the last ${w} months of history against the P50 forecast for the next ${w} months. In each row the upper bar is history and the lower bar is forecast; bar length is share of the total.`}
     >
-      <div className="grid gap-6 md:grid-cols-3 md:gap-4">
+      <div className="grid items-start gap-6 md:grid-cols-3 md:gap-6">
         {GRAINS.map((g) => (
           <MixGrain key={g.file} file={g.file} title={g.title} />
         ))}

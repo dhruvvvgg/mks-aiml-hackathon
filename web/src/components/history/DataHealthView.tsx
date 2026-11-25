@@ -7,14 +7,15 @@ import { EChart } from '@/components/EChart';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { tableObjects, type Table } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
+import { Disclosure } from '@/components/ui/disclosure';
 import { cn } from '@/lib/utils';
-import { ErrorBlock, FilterNote, LoadingBlock } from './common';
+import { FilterNote, Gate } from './common';
 import { SIZE } from './consts';
 
 type Cell = string | number | null;
@@ -87,15 +88,14 @@ const CORRECTED_OVERLAYS = ['sign error (negative units)', 'scale error (x10, x1
 export function DataHealthView() {
   const state = useJson<DataHealth>('data_health');
   return (
-    <PageFrame title="Data health" insight={<Insight view="data_health" scope="always" />}>
-      <FilterNote>Data health describes the whole dataset: the filters above do not narrow it.</FilterNote>
-      {state.error ? (
-        <ErrorBlock what="data_health.json" error={state.error} />
-      ) : !state.data ? (
-        <LoadingBlock what="the data health tables" />
-      ) : (
-        <Body dh={state.data} />
-      )}
+    <PageFrame
+      title="Data health"
+      insight={<Insight view="data_health" scope="always" />}
+      note={<FilterNote>Data health describes the whole dataset: the filters above do not narrow it.</FilterNote>}
+    >
+      <Gate loading={!state.data} error={state.error} what="the data health tables">
+        {state.data ? <Body dh={state.data} /> : null}
+      </Gate>
     </PageFrame>
   );
 }
@@ -126,42 +126,41 @@ function Body({ dh }: { dh: DataHealth }) {
     <>
       <div className={`${kpiGrid} lg:grid-cols-5`}>
         <KpiTile label="Product-region-months" value={formatInt(dh.summary.taxonomy.panel_rows)} detail="in the cleaned history" source="data_taxonomy" />
-        <KpiTile label="Corrected in place" value={formatInt(shares.corrected)} detail={`${formatPct(shares.corrected / shares.total)} of rows: sign, scale, recovered units`} />
-        <KpiTile label="Demand reconstructed" value={formatInt(shares.sums.reconstructed)} detail={`${formatPct(shares.sums.reconstructed / shares.total)} of rows: stockouts and backorders`} />
-        <KpiTile label="Left out of the target" value={formatInt(shares.sums.excluded)} detail={`${formatPct(shares.sums.excluded / shares.total)} of rows: lost rows and ERP gap`} />
-        <KpiTile label="Still uncertain" value={formatInt(shares.sums.uncertain)} detail={`${formatPct(shares.sums.uncertain / shares.total)} of rows: estimated stockouts`} tone="risk" />
+        <KpiTile label="Corrected in place" value={formatInt(shares.corrected)} detail={`${formatPct(shares.corrected / shares.total)} of rows: sign, scale, recovered units`} source="data_taxonomy" />
+        <KpiTile label="Demand reconstructed" value={formatInt(shares.sums.reconstructed)} detail={`${formatPct(shares.sums.reconstructed / shares.total)} of rows: stockouts and backorders`} source="data_taxonomy" />
+        <KpiTile label="Left out of the target" value={formatInt(shares.sums.excluded)} detail={`${formatPct(shares.sums.excluded / shares.total)} of rows: lost rows and ERP gap`} source="data_taxonomy" />
+        <KpiTile label="Still uncertain" value={formatInt(shares.sums.uncertain)} detail={`${formatPct(shares.sums.uncertain / shares.total)} of rows: estimated stockouts`} tone="risk" source="data_taxonomy" />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <PageGrid>
         <IssuesChart className="xl:col-span-7" issues={issues} />
         <SharesPanel className="xl:col-span-5" shares={shares} decisions={decisions} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <UnitsBeforeAfter className="xl:col-span-5" taxonomy={taxonomy} />
-        <Panel variant="plain"
+        <Panel
+          variant="plain"
           className="xl:col-span-7"
           title="Target taxonomy: what each row became"
           description="Every product-region-month falls in exactly one partition row; overlays are repairs or events on top of those rows."
         >
           <TaxonomyTable taxonomy={taxonomy} />
         </Panel>
-      </div>
+      </PageGrid>
 
-      <Panel variant="plain" title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did. Before and after are shown where the rule records them.">
-        <IssuesTable issues={issues} />
-      </Panel>
+      <Section title="Every check, in full" description="What the cleaning ran, and what was tested and ruled out.">
+        <Panel variant="plain" title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did. Before and after are shown where the rule records them.">
+          <IssuesTable issues={issues} />
+        </Panel>
+        <Panel variant="plain" title="Checked and ruled out" description="Hypotheses that were tested and did not hold, or were already handled. Nothing here changes the data.">
+          <RuledOut dh={dh} />
+        </Panel>
+      </Section>
 
-      <Panel title="Checked and ruled out" description="Hypotheses that were tested and did not hold, or were already handled. Nothing here changes the data.">
-        <RuledOut dh={dh} />
-      </Panel>
-
-      <section aria-labelledby="open-items" className="flex flex-col gap-2">
-        <h2 id="open-items" className="text-section font-semibold">
-          Open items ({formatInt(openCount)}): known, measured and left as they are
-        </h2>
+      <Section
+        title={`Open items (${formatInt(openCount)}): known, measured and left as they are`}
+        description="Each card says what was measured and why it was not changed."
+      >
         <OpenItems dh={dh} />
-      </section>
+      </Section>
     </>
   );
 }
@@ -372,10 +371,10 @@ function Fig({ label, value }: { label: string; value: string }) {
 
 function OpenCard({ title, figures, why, children, className }: { title: string; figures: [string, string][]; why: string; children?: React.ReactNode; className?: string }) {
   return (
-    <article className={cn('flex min-w-0 flex-col gap-2 rounded-panel border border-rule bg-surface p-3', className)}>
+    <article data-panel="default" className={cn('group/panel flex min-w-0 flex-col gap-2 rounded-panel border border-rule/70 bg-surface p-4 shadow-card', className)}>
       <header className="flex items-start justify-between gap-2">
         <h3 className="text-section font-semibold">{title}</h3>
-        <span className="shrink-0 rounded-control border border-rule bg-paper px-2 py-0.5 text-caption text-ink-2">Open</span>
+        <span className="shrink-0 text-caption text-ink-2">Open</span>
       </header>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1">{figures.map(([l, v]) => <Fig key={l} label={l} value={v} />)}</dl>
       <p className="text-label text-ink-2">{why}</p>
@@ -384,12 +383,12 @@ function OpenCard({ title, figures, why, children, className }: { title: string;
   );
 }
 
+/** A closed table inside an open-item card: the card grows to the table's height and the cards below it move with it. */
 function Detail({ summary, children }: { summary: string; children: React.ReactNode }) {
   return (
-    <details className="group rounded-control border border-rule bg-paper p-2">
-      <summary className="min-h-8 cursor-pointer text-label font-semibold text-history max-lg:min-h-11">{summary}</summary>
-      <div className="mt-2">{children}</div>
-    </details>
+    <Disclosure summary={summary} className="-ml-1.5" buttonClassName="font-medium text-history" bodyClassName="pt-2">
+      {children}
+    </Disclosure>
   );
 }
 
@@ -408,7 +407,7 @@ function OpenItems({ dh }: { dh: DataHealth }) {
     return <DataTable caption={name} columns={cols} rows={rows} csvName={name.toLowerCase().replace(/\W+/g, '-')} />;
   };
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
       <OpenCard
         title={`${formatInt(d.recoverable_regions.unresolved_rows)} rows with a recoverable region`}
         figures={[

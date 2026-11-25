@@ -80,38 +80,39 @@ export function MacroView() {
               <Note tone="amber">
                 {m.note}
               </Note>
-              <div className={`${kpiGrid} md:grid-cols-3`}>
-                <KpiTile label="Family and indicator pairs tested" value={formatInt(m.stable.n_pairs)} source="macro.json" />
-                <KpiTile label="Pairs whose lag holds in both halves" value={formatInt(m.stable.n_stable)} tone="risk" source="macro.json" />
+              <div className={`${kpiGrid} lg:grid-cols-3`}>
+                <KpiTile label="Family and indicator pairs tested" value={formatInt(m.stable.n_pairs)} detail="each family against each indicator" source="macro.json" />
+                <KpiTile label="Pairs whose lag holds in both halves" value={formatInt(m.stable.n_stable)} detail="pass the stability check" tone="risk" source="macro.json" />
                 <KpiTile label="Pairs where the best lag shifts" value={formatInt(m.stable.n_pairs - m.stable.n_stable)} detail="The lag found in one half is not the lag in the other" source="macro.json" />
               </div>
               {filters.family && !families.includes(filters.family) ? (
                 <EmptyState title="No macro data for this family" hint="Clear the family filter or pick another family." />
               ) : (
                 <>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    {filters.family ? (
+                      <span className="text-label text-ink-2">Family: {family} (from the filter)</span>
+                    ) : (
+                      <>
+                        <span className="text-label font-medium text-ink-2">Family</span>
+                        <Segmented label="Family" value={family} options={families.map((f) => ({ value: f, label: f }))} onChange={setPicked} className="max-sm:overflow-x-auto" />
+                      </>
+                    )}
+                  </div>
                   <Panel
-                    title="Stability finding: the best lag does not hold in the second half"
-                    description={m.stable.statement}
-                    actions={
-                      filters.family ? (
-                        <span className="text-label text-ink-2">Family: {family} (from the filter)</span>
-                      ) : (
-                        <Segmented label="Family" value={family} options={families.map((f) => ({ value: f, label: f }))} onChange={setPicked} />
-                      )
-                    }
-                  >
-                    <div className="grid gap-4">
-                      <Heatmap title={PERIOD_LABEL.first_half} cells={mine} indicators={indicators} lags={lags} period="first_half" />
-                      <Heatmap title={PERIOD_LABEL.second_half} cells={mine} indicators={indicators} lags={lags} period="second_half" />
-                    </div>
-                    <Scale />
-                  </Panel>
-                  <Panel variant="primary"
+                    variant="primary"
                     title={`Correlation by lag, ${family}`}
                     description="Months of lead between the indicator and the family's year-on-year growth. Darker means a stronger link; the sign is printed in the cell."
                     actions={<Segmented label="Period" value={wide} options={[{ value: 'full', label: 'Full' }, { value: 'ex_covid', label: 'Without Covid' }]} onChange={setWide} />}
                   >
                     <Heatmap title={PERIOD_LABEL[wide]} cells={mine} indicators={indicators} lags={lags} period={wide} />
+                    <Scale />
+                  </Panel>
+                  <Panel title="Stability finding: the best lag does not hold in the second half" description={m.stable.statement}>
+                    <div className="grid gap-6">
+                      <Heatmap title={PERIOD_LABEL.first_half} cells={mine} indicators={indicators} lags={lags} period="first_half" />
+                      <Heatmap title={PERIOD_LABEL.second_half} cells={mine} indicators={indicators} lags={lags} period="second_half" />
+                    </div>
                   </Panel>
                   <BestLagTable cells={mine} indicators={indicators} family={family} />
                 </>
@@ -130,7 +131,7 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
   return (
     <div className="min-w-0">
       <h3 className="mb-1 text-label font-semibold">{title}</h3>
-      <div tabIndex={0} role="region" aria-label={title} className="overflow-x-auto rounded-control border border-rule focus-visible:outline-2 focus-visible:outline-focus">
+      <div tabIndex={0} role="region" aria-label={title} className="overflow-x-auto rounded-control focus-visible:outline-2 focus-visible:outline-focus">
         <table className="w-full border-collapse text-caption tabular-nums">
           <caption className="sr-only">{`Correlation of each indicator with the family's growth by lag in months, ${title}`}</caption>
           <thead className="bg-paper">

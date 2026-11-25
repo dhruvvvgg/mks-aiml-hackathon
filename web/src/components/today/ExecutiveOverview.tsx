@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Insight } from '@/components/Insight';
 import { Panel } from '@/components/Panel';
+import { Reveal } from '@/components/Reveal';
 import { TimelineChart, type TimelineMode } from '@/components/charts/TimelineChart';
 import { MixPanel } from '@/components/today/MixPanel';
 import { formatInt, formatUsd } from '@/lib/format';
@@ -77,28 +78,29 @@ export function ExecutiveOverview() {
             : 'All products, regions and customers. History is reconstructed demand; the forecast is P50 with its P10 to P90 band.'
         }
       >
-        {sel.status === 'loading' || !axis ? (
-          <LoadingState what="the selection" shape="chart" className="h-[300px] lg:h-[340px]" />
-        ) : sel.empty || !data ? (
-          <EmptyState
-            title="No series match these filters"
-            hint="Broaden the selection: clear the SKU or customer first, or pick a different region."
-            action={
-              <Button variant="outline" onClick={reset}>
-                <RotateCcw aria-hidden />
-                Reset filters
-              </Button>
-            }
-          />
-        ) : (
-          <TimelineChart
-            months={axis.months}
-            historyEnd={axis.historyEnd}
-            forecastStart={axis.forecastStart}
-            modes={modes}
-            label="Timeline of monthly demand from the first history month into the forecast, with the forecast start marked"
-          />
-        )}
+        <Reveal ready={sel.status !== 'loading' && Boolean(axis)} placeholder={<LoadingState what="the selection" shape="chart" className="h-[300px] lg:h-[340px]" />}>
+          {sel.empty || !data || !axis ? (
+            <EmptyState
+              className="min-h-[300px] justify-center lg:min-h-[340px]"
+              title="No series match these filters"
+              hint="Broaden the selection: clear the SKU or customer first, or pick a different region."
+              action={
+                <Button variant="outline" onClick={reset}>
+                  <RotateCcw aria-hidden />
+                  Reset filters
+                </Button>
+              }
+            />
+          ) : (
+            <TimelineChart
+              months={axis.months}
+              historyEnd={axis.historyEnd}
+              forecastStart={axis.forecastStart}
+              modes={modes}
+              label="Timeline of monthly demand from the first history month into the forecast, with the forecast start marked"
+            />
+          )}
+        </Reveal>
       </Panel>
       <MixPanel />
     </section>

@@ -6,10 +6,12 @@ import type { EChartsOption } from 'echarts';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
+import { Reveal } from '@/components/Reveal';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors, familyColors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
@@ -17,7 +19,7 @@ import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { tableObjects, type Table } from '@/lib/dataTypes';
 import { FILTER_LABELS } from '@/lib/filters';
 import { cn } from '@/lib/utils';
-import { ErrorBlock, LoadingBlock, NoMatch } from './common';
+import { ErrorBlock, Gate, NoMatch } from './common';
 import { SIZE } from './consts';
 import { SeriesChart, esc, type Marker } from './SeriesChart';
 import { aggregate, groupBy, median, seasonalIndex, selectSeries, sum, useSeriesFiles, type Ref } from './seriesData';
@@ -95,20 +97,15 @@ export function DemandExplorerView() {
   const cut = Number(insights.data?.insights.find((i) => i.id === 'demand_explorer.zero_months')?.numbers.cut ?? Number.NaN);
 
   return (
-    <PageFrame title="Demand explorer" insight={<Insight view="demand_explorer" />}>
-      <Breadcrumbs />
-      {err ? (
-        <ErrorBlock what="the series files" error={err} />
-      ) : loading ? (
-        <LoadingBlock what="series for this selection" />
-      ) : !agg || !axis || !forecastStart.data ? (
-        <NoMatch filters={filters} reset={reset} />
-      ) : (
-        <>
-          <Kpis agg={agg} />
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <Panel variant="primary"
-              className="xl:col-span-8"
+    <PageFrame title="Demand explorer" insight={<Insight view="demand_explorer" />} note={<Breadcrumbs />}>
+      <Gate loading={loading} error={err} what="series for this selection">
+        {!agg || !axis || !forecastStart.data ? (
+          <NoMatch filters={filters} reset={reset} />
+        ) : (
+          <>
+            <Kpis agg={agg} />
+            <Panel
+              variant="primary"
               title="Recorded shipments, reconstructed demand and forecast"
               description="Units per month for the selection. Pale line: what shipped. Solid line: demand once stockouts and backorders are added back. Dashed line: the forecast P50."
               actions={
@@ -130,16 +127,18 @@ export function DemandExplorerView() {
                 </p>
               ) : null}
             </Panel>
-            <DrillPanel className="xl:col-span-4" refs={refs} level={level} setMany={setMany} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <SeasonalityPanel refs={refs} histMonths={axis.historyMonths} />
-            <ZeroPanel refs={refs} cut={cut} />
-            <CyclePanel refs={refs} />
-          </div>
-          <OrderTimingPanel family={filters.family} region={filters.region} narrowed={Boolean(filters.sku || filters.customer || filters.channel)} />
-        </>
-      )}
+            <DrillPanel refs={refs} level={level} setMany={setMany} />
+            <Section title="Profile of the selection" description="How seasonal it is, how often it sits at zero, how often it orders, and when orders are expected.">
+              <PageGrid className="lg:grid-cols-3 xl:grid-cols-3">
+                <SeasonalityPanel refs={refs} histMonths={axis.historyMonths} />
+                <ZeroPanel refs={refs} cut={cut} />
+                <CyclePanel refs={refs} />
+              </PageGrid>
+              <OrderTimingPanel family={filters.family} region={filters.region} narrowed={Boolean(filters.sku || filters.customer || filters.channel)} />
+            </Section>
+          </>
+        )}
+      </Gate>
     </PageFrame>
   );
 }
@@ -271,6 +270,7 @@ function DrillPanel({
 
   return (
     <Panel
+      variant="plain"
       className={className}
       title={level ? `Drill into ${LEVEL_PLURAL[level]}` : 'Customers in this series'}
       description={level ? `Pick a ${LEVEL_LABEL[level].toLowerCase()} to narrow the chart. The path above writes the URL filters.` : 'Every filter level is fixed.'}
@@ -326,7 +326,7 @@ function SeasonalityPanel({ refs, histMonths }: { refs: Ref[]; histMonths: strin
       description={peak ? `Average month = 1. Strongest month: ${monthShort(peak.month, 'en-US')} (${peak.index.toFixed(2)}).` : 'Average month = 1.'}
       actions={<Hint label="the seasonal index">Each series is divided by its own average, then the selection is averaged. A bar above the dashed line is a month that usually runs above a normal month.</Hint>}
     >
-      {idx.length ? <EChart option={option} label="Seasonal index by calendar month" className="h-52 w-full" /> : <EmptyState title="No history to profile" hint="Broaden the filters." />}
+      {idx.length ? <EChart option={option} label="Seasonal index by calendar month" className="h-52 w-full" /> : <EmptyState className="h-52" title="No history to profile" hint="Broaden the filters." />}
     </Panel>
   );
 }
@@ -355,7 +355,7 @@ function ZeroPanel({ refs, cut }: { refs: Ref[]; cut: number }) {
       description={`Share of months with no order. Median ${formatPct(med)}; ${formatInt(lumpy)} of ${formatInt(shares.length)} series with a zero-month share on record sit above ${formatPct(cut)}.`}
       actions={<Hint label="zero months">A zero month is a month with no order from that customer. In lumpy series it is normal ordering, so it is kept as zero demand and never treated as an error.</Hint>}
     >
-      {shares.length ? <EChart option={option} label="Number of series by share of zero months" className="h-52 w-full" /> : <EmptyState title="No series" hint="Broaden the filters." />}
+      {shares.length ? <EChart option={option} label="Number of series by share of zero months" className="h-52 w-full" /> : <EmptyState className="h-52" title="No series" hint="Broaden the filters." />}
     </Panel>
   );
 }
@@ -391,7 +391,7 @@ function CyclePanel({ refs }: { refs: Ref[] }) {
       description={`${formatInt(monthly)} of ${formatInt(total)} series with an ordering cycle on record order every month${peakMonths ? `; most often the peak month is ${monthShort(peakMonths[0], 'en-US')}` : ''}.`}
       actions={<Hint label="the order cycle">Some customers order every few months, not monthly. The cycle is how many months pass between orders, found from each series history. The forecast puts its orders in the expected months only.</Hint>}
     >
-      {cycles.length ? <EChart option={option} label="Number of series by ordering cycle" className="h-52 w-full" /> : <EmptyState title="No cycle data" hint="Broaden the filters." />}
+      {cycles.length ? <EChart option={option} label="Number of series by ordering cycle" className="h-52 w-full" /> : <EmptyState className="h-52" title="No cycle data" hint="Broaden the filters." />}
     </Panel>
   );
 }
@@ -442,12 +442,14 @@ function OrderTimingPanel({ family, region, narrowed }: { family?: string; regio
     >
       {file.error ? (
         <ErrorBlock what="the order timing file" error={file.error} />
-      ) : byMonth.length ? (
-        <EChart option={option} label={`Series expected to order in each forecast month for ${scope}`} className="h-52 w-full" />
-      ) : file.loading ? (
-        <LoadingBlock what="order timing" shape="chart" />
       ) : (
-        <EmptyState title="No forecast orders for this family and region" hint="Broaden the filters." />
+        <Reveal ready={!file.loading} placeholder={<LoadingState what="order timing" shape="chart" className="h-52" />}>
+          {byMonth.length ? (
+            <EChart option={option} label={`Series expected to order in each forecast month for ${scope}`} className="h-52 w-full" />
+          ) : (
+            <EmptyState className="h-52" title="No forecast orders for this family and region" hint="Broaden the filters." />
+          )}
+        </Reveal>
       )}
     </Panel>
   );

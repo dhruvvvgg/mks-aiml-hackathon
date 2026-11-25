@@ -2,12 +2,25 @@
 
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
+import { Reveal } from '@/components/Reveal';
 import { Button } from '@/components/ui/button';
 import { FILTER_KEYS, FILTER_LABELS, type FilterState } from '@/lib/filters';
-import { cn } from '@/lib/utils';
 
 export function LoadingBlock({ what, shape = 'page' }: { what: string; shape?: 'page' | 'chart' | 'table' }) {
   return <LoadingState what={what} shape={shape} />;
+}
+
+/**
+ * A page's data gate: the error, or a placeholder in the shape of the page that cross-fades into the content once it is
+ * ready. The children are only drawn when ready, but they are built each render, so guard what may still be null.
+ */
+export function Gate({ loading, error, what, shape = 'page', children }: { loading: boolean; error?: Error | null; what: string; shape?: 'page' | 'chart' | 'table'; children: React.ReactNode }) {
+  if (error) return <ErrorBlock what={what} error={error} />;
+  return (
+    <Reveal ready={!loading} placeholder={<LoadingBlock what={what} shape={shape} />}>
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
+    </Reveal>
+  );
 }
 
 export function ErrorBlock({ what, error }: { what: string; error: Error }) {
@@ -30,37 +43,8 @@ export function NoMatch({ filters, reset }: { filters: FilterState; reset: () =>
   );
 }
 
-/** Two-option or multi-option segmented control used for the anomaly toggle and chart switches. */
-export function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-control border border-rule bg-paper p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            'min-h-9 rounded-control px-3 text-label transition-colors duration-150 max-lg:min-h-11',
-            o.value === value ? 'bg-surface font-semibold text-ink shadow-[0_0_0_1px_var(--color-rule)]' : 'text-ink-2 hover:text-ink',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** Two-option or multi-option segmented control used for the anomaly toggle and chart switches: the shared sliding pill (ui/segmented). */
+export { Segmented } from '@/components/ui/segmented';
 
 /** Small note that says which filters do not narrow this view. */
 export function FilterNote({ children }: { children: React.ReactNode }) {

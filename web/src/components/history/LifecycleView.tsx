@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { config } from '@/config';
 import { ROUTES } from '@/lib/links';
@@ -17,7 +17,7 @@ import { bandSeries, colors, lineHues, seriesStyle } from '@/lib/chartTheme';
 import { useJson, useMonths, type MonthAxis } from '@/lib/data';
 import { tableObjects } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
-import { ErrorBlock, FilterNote, LoadingBlock, NoMatch } from './common';
+import { FilterNote, Gate, NoMatch } from './common';
 import { SIZE } from './consts';
 import { launchPairs, lifecycleSkus, monthsBetween, quantile, valueAtOffset, type LifecycleFile, type LifecycleSku } from './lifecycleData';
 import { NAMES, esc, yearAxisLabel } from './SeriesChart';
@@ -72,17 +72,18 @@ export function LifecycleView() {
   const loading = life.loading || series.loading || months.loading;
 
   return (
-    <PageFrame title="Lifecycle: history side" insight={<Insight view="lifecycle" />}>
-      <FilterNote>Family, SKU, region, channel and customer all narrow the series behind these tables and charts.</FilterNote>
-      {err ? (
-        <ErrorBlock what="the lifecycle data" error={err} />
-      ) : loading || !axis || !life.data ? (
-        <LoadingBlock what="lifecycle and series data" />
-      ) : skus.length === 0 ? (
-        <NoMatch filters={filters} reset={reset} />
-      ) : (
-        <Body axis={axis} file={life.data} skus={skus} stats={stats} forecastHref={hrefFor(ROUTES.lifecycleForecast)} />
-      )}
+    <PageFrame
+      title="Lifecycle: history side"
+      insight={<Insight view="lifecycle" />}
+      note={<FilterNote>Family, SKU, region, channel and customer all narrow the series behind these tables and charts.</FilterNote>}
+    >
+      <Gate loading={loading || !axis || !life.data} error={err} what="lifecycle and series data">
+        {!axis || !life.data ? null : skus.length === 0 ? (
+          <NoMatch filters={filters} reset={reset} />
+        ) : (
+          <Body axis={axis} file={life.data} skus={skus} stats={stats} forecastHref={hrefFor(ROUTES.lifecycleForecast)} />
+        )}
+      </Gate>
     </PageFrame>
   );
 }
@@ -102,12 +103,12 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
     <>
       <div className={`${kpiGrid} lg:grid-cols-5`}>
         <KpiTile label="Launches in the history" value={formatInt(launches.length)} detail="SKUs first sold after the history began" source="sku_master" />
-        <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" />
-        <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" />
-        <KpiTile label="Launches still to come" value={formatInt(plannedLaunch)} detail="planned, in the forecast window" />
-        <KpiTile label="Ends still to come" value={formatInt(plannedEol)} detail="announced, in the forecast window" />
+        <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" source="sku_master" />
+        <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" source="sku_master" />
+        <KpiTile label="Launches still to come" value={formatInt(plannedLaunch)} detail="planned, in the forecast window" source="sku_master" />
+        <KpiTile label="Ends still to come" value={formatInt(plannedEol)} detail="announced, in the forecast window" source="sku_master" />
       </div>
-      <p className="text-label text-ink-2">
+      <p className="-mt-1 text-label text-ink-2">
         Planned launches and announced ends of life look forward, so they are on{' '}
         <Link className="font-semibold text-history underline-offset-2 hover:underline" href={forecastHref}>
           Lifecycle: forecast side
@@ -115,19 +116,21 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
         .
       </p>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <PageGrid className="xl:grid-cols-2">
         <EolPanel hist={hist} eols={eols} stats={stats} />
         <RampPanel hist={hist} launches={launches} stats={stats} file={file} />
-      </div>
+      </PageGrid>
 
       <PairsPanel hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />
 
-      <Panel variant="plain" title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
-        <EolTable eols={eols} stats={stats} all={skus} />
-      </Panel>
-      <Panel title="Past launches" description="SKUs launched inside the history, with the first month an order arrived and the units in their first year.">
-        <LaunchTable launches={launches} stats={stats} hist={hist} />
-      </Panel>
+      <Section title="Detail" description="Every SKU that ended and every SKU that launched inside the history.">
+        <Panel variant="plain" title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
+          <EolTable eols={eols} stats={stats} all={skus} />
+        </Panel>
+        <Panel variant="plain" title="Past launches" description="SKUs launched inside the history, with the first month an order arrived and the units in their first year.">
+          <LaunchTable launches={launches} stats={stats} hist={hist} />
+        </Panel>
+      </Section>
     </>
   );
 }
@@ -177,7 +180,7 @@ function EolPanel({ hist, eols, stats }: { hist: string[]; eols: LifecycleSku[];
       {eols.some((s) => stats.has(s.sku)) ? (
         <EChart option={option} label="Monthly demand of each ended SKU relative to its end-of-life month" className="h-72 w-full" />
       ) : (
-        <EmptyState title="No ended SKUs in this selection" hint="Broaden the family or region filter." />
+        <EmptyState className="h-72" title="No ended SKUs in this selection" hint="Broaden the family or region filter." />
       )}
     </Panel>
   );
@@ -221,7 +224,7 @@ function RampPanel({ hist, launches, stats, file }: { hist: string[]; launches: 
       {ramp.n ? (
         <EChart option={option} label="Median monthly units by months since launch with a P10 to P90 spread" className="h-72 w-full" />
       ) : (
-        <EmptyState title="No launch has a full window here" hint="Broaden the filters: a launch needs the whole ramp inside the history." />
+        <EmptyState className="h-72" title="No launch has a full window here" hint="Broaden the filters: a launch needs the whole ramp inside the history." />
       )}
     </Panel>
   );

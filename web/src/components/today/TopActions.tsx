@@ -13,13 +13,13 @@ import { cn } from '@/lib/utils';
 
 const firstStep = (action: string) => action.split('; also:')[0] ?? action;
 
-export function TopActions({ decisions, totalSeries }: { decisions: Decision[]; totalSeries: number }) {
+export function TopActions({ decisions, totalSeries, className }: { decisions: Decision[]; totalSeries: number; className?: string }) {
   const shown = decisions.slice(0, config.windows.topActions);
   return (
-    <Panel variant="default"
+    <Panel
       title="Top planner actions"
       description="Ranked by value at risk (units at risk times the assumed price). Select one to open it in the exception list."
-      className="flex flex-col"
+      className={className}
     >
       <ol className="flex flex-col divide-y divide-rule">
         {shown.map((d) => (
@@ -27,7 +27,7 @@ export function TopActions({ decisions, totalSeries }: { decisions: Decision[]; 
             <Link
               href={exceptionHref(d.series)}
               className={cn(
-                'group -mx-2 grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 rounded-control px-2 py-2 transition-colors duration-150 hover:bg-accent',
+                'group -mx-2 grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 rounded-control px-2 py-2 interactive hover:bg-accent',
               )}
             >
               <span className="mt-0.5 grid size-6 place-items-center rounded-control bg-paper text-label font-semibold tabular-nums text-ink-2">{d.rank}</span>

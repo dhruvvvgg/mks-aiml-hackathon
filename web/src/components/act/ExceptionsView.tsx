@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PageFrame } from '@/components/PageFrame';
+import { PageGrid, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { EmptyState } from '@/components/EmptyState';
@@ -205,10 +206,10 @@ export function ExceptionsView() {
         {(d) =>
           !parsed || !model || !counts ? null : (
             <>
-              <div className={`${kpiGrid} md:grid-cols-4`}>
+              <div className={`${kpiGrid} lg:grid-cols-4`}>
                 <KpiTile label="Series flagged for action" value={formatInt(kpiRows.length)} detail={scoped ? 'Matching your filters' : 'All series-level actions'} source="actions.json" />
                 <KpiTile label="Value at risk" value={formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))} detail="Units at risk times assumed price" tone="risk" source="actions.json" />
-                <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} source="actions.json" />
+                <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} detail="Across the flagged series" source="actions.json" />
                 <KpiTile
                   label="Low-confidence actions"
                   value={formatInt(kpiRows.filter((r) => r.confidence === 'low').length)}
@@ -217,16 +218,8 @@ export function ExceptionsView() {
                 />
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Value at risk by owner" description="Who has to act, from the series-level actions in view.">
-                  <GroupBars rows={kpiRows} by={(r) => r.owner} label="Value at risk by owner" />
-                </Panel>
-                <Panel variant="primary" title="Value at risk by risk type" description="What kind of risk it is. Group rows are left out so nothing is counted twice.">
-                  <GroupBars rows={kpiRows} by={(r) => r.risk_type} label="Value at risk by risk type" />
-                </Panel>
-              </div>
-
               <Panel
+                variant="primary"
                 title="Exceptions"
                 description="Sortable, filterable and downloadable. The shared filters apply; the series in the URL is marked."
                 actions={
@@ -240,6 +233,7 @@ export function ExceptionsView() {
               >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <Segmented
+                    className="max-sm:overflow-x-auto"
                     label="Exception table"
                     value={active}
                     onChange={(v) => setTab(v)}
@@ -257,6 +251,7 @@ export function ExceptionsView() {
                   ) : null}
                 </div>
 
+                <div className="min-h-[24rem]">
                 {active === 'actions' ? (
                   <ActionsTable
                     rows={actionRows}
@@ -281,8 +276,19 @@ export function ExceptionsView() {
                   />
                 ) : null}
                 {active === 'ev' ? <DriversTable rows={parsed.drivers.filter((r) => (apply ? model.matchDriver(r) : true)).filter((r) => !view || r.view === view)} all={parsed.drivers} view={view} setView={setView} /> : null}
-                {!hasSelection && scoped && apply && counts[active] === 0 ? null : null}
+                </div>
               </Panel>
+
+              <Section title="Where the value at risk sits" description="By owner and by kind of risk, from the series-level actions in view.">
+                <PageGrid className="lg:grid-cols-2 xl:grid-cols-2">
+                  <Panel title="Value at risk by owner" description="Who has to act, from the series-level actions in view.">
+                    <GroupBars rows={kpiRows} by={(r) => r.owner} label="Value at risk by owner" />
+                  </Panel>
+                  <Panel title="Value at risk by risk type" description="What kind of risk it is. Group rows are left out so nothing is counted twice.">
+                    <GroupBars rows={kpiRows} by={(r) => r.risk_type} label="Value at risk by risk type" />
+                  </Panel>
+                </PageGrid>
+              </Section>
 
               <Panel variant="plain" title="Portfolio groups" description="Group rows cover many series at once. They overlap the series rows above, so never add the two together.">
                 <div className="grid gap-3 md:grid-cols-3">
@@ -314,7 +320,7 @@ export function ExceptionsView() {
 function GroupBars({ rows, by, label }: { rows: Action[]; by: (r: Action) => string; label: string }) {
   const names = Array.from(new Set(rows.map(by)));
   const totals = names.map((n) => ({ n, v: sumAll(rows.filter((r) => by(r) === n).map((r) => r.value_at_risk_usd)) })).sort((a, b) => b.v - a.v);
-  if (totals.length === 0) return <EmptyState title="No actions in this selection" hint="Broaden the filters: clear the SKU or customer first." />;
+  if (totals.length === 0) return <EmptyState className="h-56" title="No actions in this selection" hint="Broaden the filters: clear the SKU or customer first." />;
   return (
     <BarCompare
       categories={totals.map((t) => t.n)}

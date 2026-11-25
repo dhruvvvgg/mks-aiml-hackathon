@@ -47,5 +47,5 @@ export function KpiTile({ label, value, detail, tone = 'neutral', source, footno
   );
 }
 
-/** Grid for a row of KpiTiles: tiles share the row height and push their footers to the bottom; a lone last tile on two columns spans the row. */
-export const kpiGrid = 'grid grid-cols-2 items-stretch gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
+/** Grid for a row of KpiTiles: tiles share the row height and push their footers to the bottom; a lone last tile on two columns spans the row. Use `lg:grid-cols-N` for N tiles. */
+export const kpiGrid = 'grid grid-cols-2 items-stretch gap-4 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2';

@@ -74,7 +74,7 @@ export function Panel({
     <section
       aria-labelledby={id}
       data-panel={variant}
-      className={cn('isolate min-w-0', fill && open ? 'flex h-full flex-col' : 'h-fit', variantClass[variant], className)}
+      className={cn('group/panel isolate min-w-0', fill && open ? 'flex h-full flex-col' : 'h-fit', variantClass[variant], className)}
     >
       <header
         className={cn(

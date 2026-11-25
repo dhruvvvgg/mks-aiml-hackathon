@@ -3,7 +3,8 @@
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Insight } from '@/components/Insight';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, PageGrid } from '@/components/PageFrame';
+import { Reveal } from '@/components/Reveal';
 import { ExecutiveOverview } from '@/components/today/ExecutiveOverview';
 import { Headline } from '@/components/today/Headline';
 import { TopActions } from '@/components/today/TopActions';
@@ -33,24 +34,31 @@ export default function TodayPage() {
 
   const l = landing.data;
   return (
-    <PageFrame title="Today" insight={<Insight view="today" />}>
-      {sel.active ? (
-        <p className="text-label text-ink-2">
-          The headline tiles follow the filters where the export has that slice; a tile tagged as portfolio shows all data. The top actions and events cover all data. The executive overview below follows the filters.
-        </p>
-      ) : null}
+    <PageFrame
+      title="Today"
+      insight={<Insight view="today" />}
+      note={
+        sel.active ? (
+          <p className="mt-1 max-w-[72ch] text-label text-ink-2">
+            The headline tiles follow the filters where the export has that slice; a tile tagged as portfolio shows all data. The top actions and events cover all data. The executive overview below follows the filters.
+          </p>
+        ) : null
+      }
+    >
       {landing.error ? (
         <EmptyState title="Could not load the headline numbers" hint={`${landing.error.message}. Run the export step so the data files exist, then reload.`} kind="error" />
-      ) : !l ? (
-        <LoadingState what="the headline numbers" className="min-h-[34rem]" />
       ) : (
-        <>
-          <Headline landing={l} accuracy={accuracy.data} actions={actions.data} forecastMonths={months.data?.forecastMonths.length ?? null} />
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <TopActions decisions={l.top5_decisions_for_tomorrow} totalSeries={l.actions.series_rows} />
-            <UpcomingEvents upcoming={l.landing.upcoming} skuNames={skuNames} forecastStart={months.data?.forecastStart ?? null} />
-          </div>
-        </>
+        <Reveal ready={Boolean(l)} placeholder={<LoadingState what="the headline numbers" className="min-h-[34rem]" />}>
+          {l ? (
+            <div className="flex min-w-0 flex-col gap-4">
+              <Headline landing={l} accuracy={accuracy.data} actions={actions.data} forecastMonths={months.data?.forecastMonths.length ?? null} />
+              <PageGrid>
+                <TopActions className="xl:col-span-7" decisions={l.top5_decisions_for_tomorrow} totalSeries={l.actions.series_rows} />
+                <UpcomingEvents className="xl:col-span-5" upcoming={l.landing.upcoming} skuNames={skuNames} forecastStart={months.data?.forecastStart ?? null} />
+              </PageGrid>
+            </div>
+          ) : null}
+        </Reveal>
       )}
       <ExecutiveOverview />
     </PageFrame>

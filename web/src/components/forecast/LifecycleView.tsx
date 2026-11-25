@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, Section } from '@/components/PageFrame';
+import { Reveal } from '@/components/Reveal';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -98,34 +99,40 @@ export function LifecycleView() {
       }}
       insight={<Insights view="lifecycle" reliable={files.data ? reliable : null} />}
     >
-      {loading ? (
-        <LoadingState what="lifecycle data" />
-      ) : files.error || !files.data || !life.data || !first ? (
+      {!loading && (files.error || !files.data || !life.data || !first) ? (
         <EmptyState title="Could not load lifecycle data" hint="Run the export step (make app) so the data files exist, then reload this page." kind="error" />
-      ) : matched.length === 0 ? (
-        <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
       ) : (
-        <>
-          <p className="text-label text-ink-2">
-            Each series is counted once, under its most specific status (lost account, then new launch, then end of life, then plain active), so the tiles add up to the {formatInt(statuses.reduce((a, s) => a + s.series, 0))} forecast series in this selection.
-          </p>
-          <div className={`${kpiGrid} md:grid-cols-3 xl:grid-cols-5`}>
-            {statuses.map((s) => (
-              <KpiTile
-                key={s.name}
-                label={`Series with status: ${s.name}`}
-                value={formatInt(s.series)}
-                detail={`${formatInt(s.rows)} forecast rows`}
-                tone={s.name === 'lost account' ? 'risk' : 'neutral'}
-                source="lifecycle.json (series_status_exclusive)"
-              />
-            ))}
+        <Reveal ready={!loading} placeholder={<LoadingState what="lifecycle data" />}>
+          <div className="flex min-w-0 flex-col gap-4">
+            {!files.data || !life.data || !first ? null : matched.length === 0 ? (
+              <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
+            ) : (
+              <>
+                <div className={`${kpiGrid} lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]`} style={{ '--n': statuses.length } as React.CSSProperties}>
+                  {statuses.map((s) => (
+                    <KpiTile
+                      key={s.name}
+                      label={`Series with status: ${s.name}`}
+                      value={formatInt(s.series)}
+                      detail={`${formatInt(s.rows)} forecast rows`}
+                      tone={s.name === 'lost account' ? 'risk' : 'neutral'}
+                      source="lifecycle.json (series_status_exclusive)"
+                    />
+                  ))}
+                </div>
+                <p className="-mt-1 text-label text-ink-2">
+                  Each series is counted once, under its most specific status (lost account, then new launch, then end of life, then plain active), so the tiles add up to the {formatInt(statuses.reduce((a, s) => a + s.series, 0))} forecast series in this selection.
+                </p>
+                <StatusPanel statuses={statuses} matched={matched} fLen={fLen} months={first.fc_months} />
+                <EolPanel matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
+                <Section title="Launches" description="How new launches are modelled, and the launches planned inside the forecast window.">
+                  <LaunchBandPanel life={life.data} />
+                  <LaunchMapPanel life={life.data} loose={loose} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} skuFilter={filters.sku} />
+                </Section>
+              </>
+            )}
           </div>
-          <StatusPanel statuses={statuses} matched={matched} fLen={fLen} months={first.fc_months} />
-          <EolPanel matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
-          <LaunchBandPanel life={life.data} />
-          <LaunchMapPanel life={life.data} loose={loose} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} skuFilter={filters.sku} />
-        </>
+        </Reveal>
       )}
     </PageFrame>
   );
@@ -197,7 +204,7 @@ function EolPanel({ matched, life, first, hLen, fLen, forecastStart }: { matched
       description="Series with an announced end of life: history, then the P50 run-down to zero. Sum of the series shown in the table."
     >
       {eol.length === 0 ? (
-        <EmptyState title="No end-of-life series in this selection" hint="Clear the SKU, region or customer filter, or pick a family with an announced end of life." />
+        <EmptyState className="h-72" title="No end-of-life series in this selection" hint="Clear the SKU, region or customer filter, or pick a family with an announced end of life." />
       ) : (
         <>
           <TimelineLines

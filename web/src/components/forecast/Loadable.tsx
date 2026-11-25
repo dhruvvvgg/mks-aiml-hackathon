@@ -2,24 +2,22 @@
 
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
+import { Reveal } from '@/components/Reveal';
 import type { AsyncState } from '@/lib/data';
 
-/** Renders children once data has loaded; says so when it has not. Never a blank panel. */
+/** Renders children once data has loaded, cross-fading in from a placeholder of the same shape; says so when it has not loaded. Never a blank panel. */
 export function Loadable<T>({
   state,
   what,
+  shape = 'page',
   children,
 }: {
   state: AsyncState<T>;
   what: string;
+  shape?: 'page' | 'kpis' | 'chart' | 'table';
   children: (data: T) => React.ReactNode;
 }) {
-  if (state.loading) {
-    return (
-      <LoadingState what={what} className="h-[24rem] overflow-hidden" />
-    );
-  }
-  if (state.error || !state.data) {
+  if (!state.loading && (state.error || !state.data)) {
     return (
       <EmptyState
         title={`Could not load ${what}`}
@@ -28,5 +26,9 @@ export function Loadable<T>({
       />
     );
   }
-  return <>{children(state.data)}</>;
+  return (
+    <Reveal ready={!state.loading && Boolean(state.data)} placeholder={<LoadingState what={what} shape={shape} className="max-h-[24rem] overflow-hidden" />}>
+      {state.data ? <div className="flex min-w-0 flex-col gap-4">{children(state.data)}</div> : null}
+    </Reveal>
+  );
 }

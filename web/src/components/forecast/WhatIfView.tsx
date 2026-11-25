@@ -3,7 +3,7 @@
 import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -19,6 +19,7 @@ import { TimelineLines, type LineSpec } from './TimelineLines';
 import { Caption } from './cells';
 import { records, sumAll, sumOrNull, type Table } from './data';
 import { useSelection } from './selection';
+import { cn } from '@/lib/utils';
 
 interface EvSeries {
   customer: string[];
@@ -256,17 +257,17 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
   const months = rows.map((r) => r.Date);
   const q = u.summary;
   return (
-    <Panel
+    <Section
       title={`Upswing persists, months 1 to ${q.max_horizon}`}
       description="The assumption that changed: recent year-on-year growth carries on and fades by half every few months, applied to the company total for the first months only."
     >
-      <div className={`${kpiGrid} md:grid-cols-4`}>
+      <div className={`${kpiGrid} lg:grid-cols-4`}>
         <KpiTile label={`Extra units, months 1 to ${q.max_horizon}`} value={formatInt(q.units.delta)} detail={`${formatPct(q.units.delta_pct)} of the window total`} tone="good" source="scenarios.json" />
         <KpiTile label="Starting growth" value={formatSignedPct(q.g3)} detail="Latest quarter against the same quarter a year earlier" source="scenarios.json" />
         <KpiTile label="Fades by half every" value={`${formatInt(q.half_life_months)} months`} detail={`Limited to months 1 to ${formatInt(q.max_horizon)}`} source="scenarios.json" />
         <KpiTile label="Backtest of this rule" value={q.backtest_record.verdict} detail="Shown as a scenario only" tone="risk" source="scenarios.json" />
       </div>
-      <div className="mt-3">
+      <Panel title="Company total: base forecast against the upswing">
         <TimelineLines
           months={months}
           label="Company total base forecast against the upswing scenario"
@@ -276,12 +277,12 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
             { name: 'Same month a year earlier', data: rows.map((r) => r.target), kind: 'plain', color: colors.shipments, dash: 'solid' },
           ]}
         />
-      </div>
-      <div className="mt-2 flex flex-col gap-1">
-        <Caption>{q.method}</Caption>
-        {filtered ? <Caption>This scenario is stored for the company total only; your filters do not change it.</Caption> : null}
-      </div>
-    </Panel>
+        <div className="mt-2 flex flex-col gap-1">
+          <Caption>{q.method}</Caption>
+          {filtered ? <Caption>This scenario is stored for the company total only; your filters do not change it.</Caption> : null}
+        </div>
+      </Panel>
+    </Section>
   );
 }
 
@@ -322,7 +323,7 @@ function PricePanel({ s, channel }: { s: ScenariosJson; channel?: string }) {
         <EmptyState title="No price scenario rows for this channel" hint="Clear the channel filter to see every channel." />
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <div className="min-w-0">
               <h3 className="mb-1 text-label font-semibold">Unit effect by channel and month</h3>
               <BarCompare
@@ -377,12 +378,12 @@ function OrionPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) 
       description={`The assumption that changed: how much of normal ordering ${sum.customer} keeps during the planned shutdown (${sum.months.map(formatMonthLabel).join(' and ')}). ${sum.label}.`}
     >
       {!inScope ? (
-        <p className="mb-2 rounded-control border border-rule bg-paper p-2 text-label text-ink-2">
+        <Note tone="neutral" className="mb-3">
           Your filters leave out {sum.customer} in {sum.region}. The scenario below is shown for reference and does not change with them.
-        </p>
+        </Note>
       ) : null}
       {pt ? (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="grid items-start gap-4 lg:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-3 lg:col-span-5">
             <label className="flex flex-col gap-2 text-label">
               <span className="font-semibold">Depth point: {pt.what}</span>
@@ -401,16 +402,20 @@ function OrionPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) 
                 <span>{points[points.length - 1].what}</span>
               </span>
             </label>
-            <div className={kpiGrid}>
-              <KpiTile label="Orders kept" value={formatPct(pt.share)} detail={`Shutdown depth ${formatPct(pt.depth)}`} source="scenarios.json" />
-              <KpiTile
-                label="Effect against base P50"
-                value={total ? `${total.change_vs_base_p50 > 0 ? '+' : ''}${formatInt(total.change_vs_base_p50)}` : '-'}
-                detail={total ? `${formatInt(total.orion_na_units_p50)} units in both months` : undefined}
-                tone={total && total.change_vs_base_p50 < 0 ? 'risk' : total && total.change_vs_base_p50 > 0 ? 'good' : 'neutral'}
-                source="scenarios.json"
-              />
-            </div>
+            <dl className="grid grid-cols-2 gap-x-4 border-t border-rule/70 pt-3">
+              <div className="min-w-0">
+                <dt className="text-label text-ink-2">Orders kept</dt>
+                <dd className="mt-1 font-display text-section font-semibold tabular-nums">{formatPct(pt.share)}</dd>
+                <dd className="text-caption text-ink-2">Shutdown depth {formatPct(pt.depth)}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-label text-ink-2">Effect against base P50</dt>
+                <dd className={cn('mt-1 font-display text-section font-semibold tabular-nums', total && total.change_vs_base_p50 < 0 ? 'text-risk' : total && total.change_vs_base_p50 > 0 ? 'text-good' : undefined)}>
+                  {total ? `${total.change_vs_base_p50 > 0 ? '+' : ''}${formatInt(total.change_vs_base_p50)}` : '-'}
+                </dd>
+                {total ? <dd className="text-caption text-ink-2">{formatInt(total.orion_na_units_p50)} units in both months</dd> : null}
+              </div>
+            </dl>
           </div>
           <div className="min-w-0 lg:col-span-7">
             <BarCompare
@@ -462,9 +467,9 @@ function MacroPanel({ s }: { s: ScenariosJson }) {
         <DataTable caption="Macro pairs allowed in a what-if" columns={cols} rows={pairs} csvName="macro_stable_pairs" rowKey={(r) => `${r.Family_Code}-${r.indicator}`} />
         <div>
           <h3 className="mb-1 text-label font-semibold">Did macro-widened intervals help? {s.macro_interval_test.kept_any ? 'Some were kept.' : 'None was kept.'}</h3>
-          <ul className="grid gap-1 text-label sm:grid-cols-2">
+          <ul className="grid gap-x-6 text-label sm:grid-cols-2">
             {tests.map(([name, r]) => (
-              <li key={name} className="rounded-control border border-rule bg-paper px-3 py-2">
+              <li key={name} className="border-t border-rule/70 py-2 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
                 <span className="font-semibold">{name.replace(/_/g, ' ')}</span>: late pinball loss {r.late_pinball_sum_current.toFixed(4)} now, {r.late_pinball_sum_widened.toFixed(4)} widened. {r.keep ? 'Kept.' : 'Not kept.'}
               </li>
             ))}

@@ -8,13 +8,13 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors, familyColors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { tableObjects, type Table } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
-import { ErrorBlock, FilterNote, LoadingBlock, NoMatch } from './common';
+import { FilterNote, Gate, NoMatch } from './common';
 import { SIZE } from './consts';
 import { useHistFilters } from './selection';
 import { yearAxisLabel } from './SeriesChart';
@@ -94,17 +94,18 @@ export function StockoutsView() {
   const { filters, reset } = useHistFilters();
   const state = useJson<StockoutsFile>('stockouts');
   return (
-    <PageFrame title="Stockouts and lost sales" insight={<Insight view="stockouts" />}>
-      <FilterNote>
-        Stockout tables are kept by family, month and reason, so the family filter narrows everything; SKU and region narrow only the missing-months table. Channel and customer do not apply.
-      </FilterNote>
-      {state.error ? (
-        <ErrorBlock what="stockouts.json" error={state.error} />
-      ) : !state.data ? (
-        <LoadingBlock what="the stockout tables" />
-      ) : (
-        <Body file={state.data} family={filters.family ?? (filters.sku ? filters.sku.split('-')[0] : undefined)} sku={filters.sku} region={filters.region} reset={reset} />
-      )}
+    <PageFrame
+      title="Stockouts and lost sales"
+      insight={<Insight view="stockouts" />}
+      note={
+        <FilterNote>
+          Stockout tables are kept by family, month and reason, so the family filter narrows everything; SKU and region narrow only the missing-months table. Channel and customer do not apply.
+        </FilterNote>
+      }
+    >
+      <Gate loading={!state.data} error={state.error} what="the stockout tables">
+        {state.data ? <Body file={state.data} family={filters.family ?? (filters.sku ? filters.sku.split('-')[0] : undefined)} sku={filters.sku} region={filters.region} reset={reset} /> : null}
+      </Gate>
     </PageFrame>
   );
 }
@@ -154,46 +155,49 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
       <div className={`${kpiGrid} lg:grid-cols-5`}>
         <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} detail="units asked for and never shipped" tone="risk" source="stockout file" />
         <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} detail="units, for months missing from the file" source="estimate, not recorded" />
-        <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} detail="units owed, then shipped later" />
-        <KpiTile label="Backorders carried in" value={formatInt(totals.carried)} detail="units shipped late, already counted" />
+        <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} detail="units owed, then shipped later" source="stockout file" />
+        <KpiTile label="Backorders carried in" value={formatInt(totals.carried)} detail="units shipped late, already counted" source="stockout file" />
         <KpiTile
           label="Lost demand at list price"
           value={family ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)}
           detail="an estimate at list prices"
+          source="stockout file"
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <PageGrid>
         <MonthlyLost className="xl:col-span-8" listed={listed} est={est} />
         <ByFamily className="xl:col-span-4" listed={all.listed} est={all.est} selected={family} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <MonthlyBackorders className="xl:col-span-8" listed={listed} carried={carried} />
         <ByReason className="xl:col-span-4" listed={listed} />
-      </div>
+      </PageGrid>
 
-      <Panel variant="plain"
-        title="By family and reason"
-        description="Listed stockouts only: the reason is recorded in the stockout file. Estimated months carry no reason."
-      >
-        <ReasonTable listed={listed} />
-      </Panel>
+      <Section title="Detail" description="Where the lost demand sits, the months the stockout file misses, and how the reconstruction was tested.">
+        <Panel
+          variant="plain"
+          title="By family and reason"
+          description="Listed stockouts only: the reason is recorded in the stockout file. Estimated months carry no reason."
+        >
+          <ReasonTable listed={listed} />
+        </Panel>
 
-      <Panel variant="plain"
-        title="Stockout months missing from the stockout file"
-        description="A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region."
-      >
-        <MissingTable rows={missing} />
-      </Panel>
+        <Panel
+          variant="plain"
+          title="Stockout months missing from the stockout file"
+          description="A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region."
+        >
+          <MissingTable rows={missing} />
+        </Panel>
 
-      <Panel
-        title="How well the reconstruction was tested"
-        description={`Listed stockout rows were hidden and re-estimated. ${file.note}`}
-        actions={<Hint label="WAPE here">WAPE is the total miss in units divided by total units. A lower figure means the rebuilt demand was closer to the real demand on the rows hidden for the test.</Hint>}
-      >
-        <MethodTables file={file} />
-      </Panel>
+        <Panel
+          variant="plain"
+          title="How well the reconstruction was tested"
+          description={`Listed stockout rows were hidden and re-estimated. ${file.note}`}
+          actions={<Hint label="WAPE here">WAPE is the total miss in units divided by total units. A lower figure means the rebuilt demand was closer to the real demand on the rows hidden for the test.</Hint>}
+        >
+          <MethodTables file={file} />
+        </Panel>
+      </Section>
     </>
   );
 }
@@ -348,7 +352,7 @@ function ByReason({ listed, className }: { listed: Listed[]; className?: string 
   );
   return (
     <Panel className={className} title="Lost demand by reason" description="Listed stockouts only.">
-      {rows.length ? <EChart option={option} label="Units lost by stockout reason" className="h-72 w-full" /> : <EmptyState title="No listed stockouts here" hint="The estimated months carry no reason. Broaden the filters." />}
+      {rows.length ? <EChart option={option} label="Units lost by stockout reason" className="h-72 w-full" /> : <EmptyState className="h-72" title="No listed stockouts here" hint="The estimated months carry no reason. Broaden the filters." />}
     </Panel>
   );
 }
@@ -428,7 +432,7 @@ function MethodTables({ file }: { file: StockoutsFile }) {
     { key: 'flag', header: 'Above twice the overall error', value: (s) => (s.flag_above_2x ? 'Yes' : 'No') },
   ];
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <DataTable caption="Reconstruction methods compared on hidden stockout rows" columns={mcols} rows={methods} csvName="stockouts-methods" rowKey={(m) => m.key} />
       <DataTable caption="Reconstruction error by segment" columns={scols} rows={segs} csvName="stockouts-segments" rowKey={(s, i) => `${s.dimension}-${s.segment}-${i}`} />
     </div>

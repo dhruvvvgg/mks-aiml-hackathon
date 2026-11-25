@@ -231,6 +231,8 @@
   /* Layout widths */
   --spacing-rail: 208px;
   --spacing-rail-icon: 56px;
+  /* Widest the page content grows on very wide screens; it sits centred. */
+  --container-page: 1600px;
 
   /* Elevation only for menus and popovers: layered, transparent */
   --shadow-float: 0 1px 2px var(--shadow-a), 0 4px 12px var(--shadow-b);
@@ -438,6 +440,11 @@ details[open] > summary::after {
 }
 .reveal-out {
   animation: fade-out var(--dur-base) var(--ease-exit) forwards;
+}
+
+/* "Show more rows": the rows that were just added fade in; the rows already there do not move. */
+.row-in {
+  animation: fade-in var(--dur-base) var(--ease-standard);
 }
 
 /*

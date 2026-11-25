@@ -101,7 +101,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
           hint="A P90 does not add up across rows, so a finer selection (a SKU, or a mix of channel and region) has no honest P90. Remove a filter to see it."
         />
       ) : (
-        <div className={`${kpiGrid} md:grid-cols-4`}>
+        <div className={`${kpiGrid} lg:grid-cols-4`}>
           <KpiTile
             label="Central case (P50), units"
             value={formatInt(p50Sum)}
@@ -142,9 +142,9 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
       <CostPanel money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
 
       <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand.">
-        <ul className="grid gap-1 text-body sm:grid-cols-2">
+        <ul className="grid gap-x-6 text-body sm:grid-cols-2">
           {e.summary.p90_demand_exposure.inputs_a_real_plan_needs.map((i) => (
-            <li key={i} className="rounded-control border border-rule bg-paper px-3 py-2">
+            <li key={i} className="border-t border-rule/70 py-2 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
               {i}
             </li>
           ))}
@@ -186,7 +186,7 @@ function FamilyPanel({ money, filterFamily }: { money: Money[]; filterFamily?: s
   ];
   return (
     <Panel title="Where the exposure sits, by family" description="High-case demand above the central case. Family P90s come from the family's own interval, so rows do not add to the total.">
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid items-start gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <BarCompare
             categories={rows.map((r) => r.family)}
@@ -241,7 +241,7 @@ function CostPanel({ money, basis, before }: { money: Money[]; basis: ExposureJs
       title="Backtest: planning at P90 instead of P50, at stated shortage-to-holding cost ratios"
       description="Scored on past forecasts, not the future. One unit of holding cost is the unit; no currency is in the data, so the ratios are assumptions."
     >
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid items-start gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <BarCompare
             categories={rows.map((r) => `${r.ratio} to 1`)}

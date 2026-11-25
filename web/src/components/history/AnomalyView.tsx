@@ -8,12 +8,12 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
-import { ErrorBlock, FilterNote, LoadingBlock, NoMatch, Segmented } from './common';
+import { FilterNote, Gate, NoMatch, Segmented } from './common';
 import { EFFECT_LABEL, EFFECT_SHORT, EFFECT_SYMBOL, SIZE } from './consts';
 import { typeColor, useAnomalyRows } from './anomalyData';
 import { SeriesChart, esc, type Marker } from './SeriesChart';
@@ -128,12 +128,17 @@ export function AnomalyView() {
   const err = series.error ?? months.error ?? forecastStart.error ?? anomalies.error;
 
   return (
-    <PageFrame title="Anomaly monitor" insight={<Insight view="anomaly_monitor" />}>
+    <PageFrame
+      title="Anomaly monitor"
+      insight={<Insight view="anomaly_monitor" />}
+      note={<FilterNote>The register is keyed by SKU and region, so channel and customer filters narrow the chart totals but not the flags.</FilterNote>}
+    >
       <div className="flex flex-wrap items-center gap-3">
         <Segmented<Kind>
           label="Which flagged points to show"
           value={kind}
           onChange={setKind}
+          className="max-sm:overflow-x-auto"
           options={[
             { value: 'all', label: 'All flagged points' },
             { value: 'error', label: 'Row-level data errors' },
@@ -143,48 +148,48 @@ export function AnomalyView() {
         <Hint label="the two kinds of flag">
           A data error is a recording problem in one row (a scale slip, a sign, a missing value) that was corrected or flagged. An event is a real swing or a stockout: it stays in the history and is modelled. The Effect on label says what each flag changes: the recorded data, supply, or customer demand.
         </Hint>
-        <FilterNote>The register is keyed by SKU and region, so channel and customer filters narrow the chart totals but not the flags.</FilterNote>
       </div>
-      {err ? (
-        <ErrorBlock what="the anomaly files" error={err} />
-      ) : loading ? (
-        <LoadingBlock what="flagged points for this selection" />
-      ) : !agg || !forecastStart.data ? (
-        <NoMatch filters={filters} reset={reset} />
-      ) : (
-        <>
-          <div className={`${kpiGrid} lg:grid-cols-5`}>
-            <KpiTile label="Flagged points" value={formatInt(anomalies.all.length)} detail="in this selection" source="anomaly register" />
-            <KpiTile label="Data (recording)" value={formatInt(counts.observation)} detail={EFFECT_LABEL.observation} />
-            <KpiTile label="Supply events" value={formatInt(counts.supply)} detail={EFFECT_LABEL.supply} />
-            <KpiTile label="Demand events" value={formatInt(counts.demand)} detail={EFFECT_LABEL.demand} />
-            <KpiTile label="No effect" value={formatInt(counts.none)} detail="flagged, nothing changed" />
-          </div>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <Panel variant="primary"
-              className="xl:col-span-8"
-              title="Flagged points on the series"
-              description={`Each marker is a type in a month, drawn on the recorded line. Shape is the effect (circle data, diamond supply, triangle demand, square no effect) and is what the legend lists; colour is the type, named in the hover and in the chart beside this one. Hover a month for type, reason, action and confidence.${undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}`}
-            >
-              {markers.length ? (
-                <SeriesChart
-                  agg={agg}
-                  forecastStart={forecastStart.data}
-                  label="Monthly units for the selection with flagged points marked by type"
-                  markers={markers}
-                  extraHover={extraHover}
-                  className="h-96 w-full max-sm:h-80"
-                />
-              ) : (
-                <EmptyState title="No flagged points for this view" hint="Choose All flagged points, or broaden the filters." />
-              )}
-            </Panel>
-            <ImpactByType className="xl:col-span-4" top={top.data} kind={kind} />
-          </div>
-          <TopTable top={top.data} kind={kind} anomalies={anomalies.raw} />
-          <RegisterTable rows={shown} />
-        </>
-      )}
+      <Gate loading={loading} error={err} what="flagged points for this selection">
+        {!agg || !forecastStart.data ? (
+          <NoMatch filters={filters} reset={reset} />
+        ) : (
+          <>
+            <div className={`${kpiGrid} lg:grid-cols-5`}>
+              <KpiTile label="Flagged points" value={formatInt(anomalies.all.length)} detail="in this selection" source="anomaly register" />
+              <KpiTile label="Data (recording)" value={formatInt(counts.observation)} detail={EFFECT_LABEL.observation} source="anomaly register" />
+              <KpiTile label="Supply events" value={formatInt(counts.supply)} detail={EFFECT_LABEL.supply} source="anomaly register" />
+              <KpiTile label="Demand events" value={formatInt(counts.demand)} detail={EFFECT_LABEL.demand} source="anomaly register" />
+              <KpiTile label="No effect" value={formatInt(counts.none)} detail="flagged, nothing changed" source="anomaly register" />
+            </div>
+            <PageGrid>
+              <Panel
+                variant="primary"
+                className="xl:col-span-8"
+                title="Flagged points on the series"
+                description={`Each marker is a type in a month, drawn on the recorded line. Shape is the effect (circle data, diamond supply, triangle demand, square no effect) and is what the legend lists; colour is the type, named in the hover and in the chart beside this one. Hover a month for type, reason, action and confidence.${undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}`}
+              >
+                {markers.length ? (
+                  <SeriesChart
+                    agg={agg}
+                    forecastStart={forecastStart.data}
+                    label="Monthly units for the selection with flagged points marked by type"
+                    markers={markers}
+                    extraHover={extraHover}
+                    className="h-96 w-full max-sm:h-80"
+                  />
+                ) : (
+                  <EmptyState className="h-96 max-sm:h-80" title="No flagged points for this view" hint="Choose All flagged points, or broaden the filters." />
+                )}
+              </Panel>
+              <ImpactByType className="xl:col-span-4" top={top.data} kind={kind} />
+            </PageGrid>
+            <Section title="Registers" description="The largest flags first, then every flag in this selection.">
+              <TopTable top={top.data} kind={kind} anomalies={anomalies.raw} />
+              <RegisterTable rows={shown} />
+            </Section>
+          </>
+        )}
+      </Gate>
     </PageFrame>
   );
 }
@@ -226,7 +231,7 @@ function ImpactByType({ top, kind, className }: { top: TopFile | null; kind: Kin
       {rows.length ? (
         <EChart option={option} label="Total units affected by each type of flagged point" className="h-96 w-full max-sm:h-80" />
       ) : (
-        <EmptyState title="Nothing to rank" hint="Choose All flagged points." />
+        <EmptyState className="h-96 max-sm:h-80" title="Nothing to rank" hint="Choose All flagged points." />
       )}
     </Panel>
   );

@@ -5,8 +5,8 @@ import { cardSurface, cn } from '@/lib/utils';
 interface LoadingStateProps {
   /** What is loading, for a screen reader: "Loading the forecast". */
   what: string;
-  /** page: a row of figures, a chart and a table; chart or table: just that shape. */
-  shape?: 'page' | 'chart' | 'table';
+  /** page: a row of figures, a chart and a table; kpis, chart or table: just that shape. */
+  shape?: 'page' | 'kpis' | 'chart' | 'table';
   className?: string;
 }
 
@@ -15,19 +15,19 @@ export function LoadingState({ what, shape = 'page', className }: LoadingStatePr
   return (
     <div role="status" aria-busy="true" className={cn('flex min-w-0 flex-col gap-4', className)}>
       <span className="sr-only">Loading {what}</span>
-      {shape === 'page' ? (
-        <div aria-hidden className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {shape === 'page' || shape === 'kpis' ? (
+        <div aria-hidden className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: config.skeleton.tiles }, (_, i) => (
             <KpiSkeleton key={i} />
           ))}
         </div>
       ) : null}
-      {shape !== 'table' ? (
+      {shape === 'page' || shape === 'chart' ? (
         <div aria-hidden className={cn('h-72', shape === 'page' && cardSurface, shape === 'page' && 'p-4')}>
           <ChartSkeleton />
         </div>
       ) : null}
-      {shape !== 'chart' ? (
+      {shape === 'page' || shape === 'table' ? (
         <div aria-hidden className={cn(shape === 'page' && cardSurface, shape === 'page' && 'p-4')}>
           <TableSkeleton />
         </div>

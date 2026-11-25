@@ -67,7 +67,9 @@ export function UpcomingEvents({
   upcoming,
   skuNames,
   forecastStart,
+  className,
 }: {
+  className?: string;
   upcoming: LandingFile['landing']['upcoming'];
   skuNames: Record<string, string>;
   forecastStart: string | null;
@@ -75,6 +77,7 @@ export function UpcomingEvents({
   const items = buildEvents(upcoming, skuNames);
   return (
     <Panel
+      className={className}
       title="Upcoming events"
       description={forecastStart ? `Inside the forecast window, counted from ${formatMonthLabel(forecastStart)}.` : 'Inside the forecast window.'}
     >
@@ -85,7 +88,7 @@ export function UpcomingEvents({
             <li key={e.key} className="first:pt-0 last:pb-0">
               <Link
                 href={e.href}
-                className="-mx-2 flex min-h-11 flex-col gap-0.5 rounded-control px-2 py-2 transition-colors duration-150 hover:bg-accent"
+                className="-mx-2 flex min-h-11 flex-col gap-0.5 rounded-control px-2 py-2 interactive hover:bg-accent"
               >
                 <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-label">
                   <span className="font-semibold text-ink">
