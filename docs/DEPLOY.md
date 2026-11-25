@@ -9,17 +9,17 @@ Import the repository in Vercel (New Project), pick branch `build/main` or the b
 | Setting | Value |
 |---|---|
 | Root Directory | `web` |
-| Framework Preset | Next.js |
-| Build Command | `npm ci && npm run build` |
+| Framework Preset | Other (no framework: the site is plain static files) |
+| Install Command | `npm ci --include=dev` |
+| Build Command | `npm run build` |
 | Output Directory | `out` |
-| Install Command | leave as default (the build command already runs `npm ci`) |
-| Node.js Version | 20.x or newer (`web/package.json` `engines`: `>=20.9.0`; built locally on 22.23.5) |
+| Node.js Version | 22.x (`web/package.json` `engines`: `>=20.9.0`; built locally on 22.23.5) |
 | Environment Variables | none |
 
 Notes:
 
-- `next build` writes the static site to `web/out/` because `web/next.config.mjs` sets `output: 'export'`. That is why the output directory is `out`.
-- The site builds with only `npm ci && npm run build` inside `web/`. Versions are pinned in `web/package.json` and `web/package-lock.json`.
+- `next build` writes the static site to `web/out/` because `web/next.config.mjs` sets `output: 'export'`. Use the Other preset with output `out`. With the Next.js preset the deploy fails looking for `routes-manifest.json`, because a static export has no server routes.
+- Vercel installs with production settings, so a plain `npm ci` drops dev packages, TypeScript among them, and the build then cannot resolve the `@/` paths in `tsconfig.json`. Keep `--include=dev` on the install. Locally `npm ci && npm run build` inside `web/` is enough. Versions are pinned in `web/package.json` and `web/package-lock.json`.
 - Fonts are self-hosted (`@fontsource`), so the build makes no font requests.
 
 ## URLs
