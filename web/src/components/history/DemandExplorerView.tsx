@@ -197,7 +197,12 @@ function Kpis({ agg }: { agg: NonNullable<ReturnType<typeof aggregate>> }) {
         value={formatInt(demand)}
         detail={`${formatInt(demand - shipped)} more than shipped (${formatPct(shipped ? (demand - shipped) / shipped : null)})`}
       />
-      <KpiTile label="Forecast P50" value={formatInt(fc)} detail="units over the forecast months" />
+      <KpiTile
+        label="Forecast P50"
+        value={formatInt(fc)}
+        detail="units over the forecast months"
+        footnote="Sum of the P50 in the series files (each series month to one decimal). Today sums rounded point forecasts and the accuracy page sums unrounded P50, so the totals differ by a few units."
+      />
     </div>
   );
 }

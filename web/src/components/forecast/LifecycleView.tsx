@@ -23,6 +23,8 @@ import { familiesFor, statusAt, useMatchedSeries, useSeriesFiles, type SeriesFil
 interface LifecycleJson {
   launch_curve: Table;
   series_status: Table;
+  series_status_exclusive: Table;
+  series_status_precedence: string[];
   sku_lifecycle: Table;
   insight_detail: Table;
   upcoming: {
@@ -62,14 +64,24 @@ export function LifecycleView() {
   const hLen = first?.hist_months.length ?? 0;
   const fLen = first?.fc_months.length ?? 0;
 
+  // Each series gets one status: the first of the stored precedence list it ever has, so the counts sum to the series total.
+  // With no filter these are the stored counts (lifecycle.json series_status_exclusive); with filters the same rule runs on the matched series.
+  const precedence = life.data?.series_status_precedence;
   const statuses = useMemo(() => {
-    const names = first?.legend.series_status ?? [];
-    return names.map((name) => {
-      const mine = matched.filter((r) => Array.from({ length: fLen }, (_, m) => statusAt(r, m)).includes(name));
-      const rows = matched.reduce((a, r) => a + Array.from({ length: fLen }, (_, m) => statusAt(r, m)).filter((s) => s === name).length, 0);
-      return { name, series: mine.length, rows };
-    });
-  }, [matched, first, fLen]);
+    const names = precedence ?? first?.legend.series_status ?? [];
+    const one = (r: SeriesRef) => names.find((n) => Array.from({ length: fLen }, (_, m) => statusAt(r, m)).includes(n));
+    const own = new Map<SeriesRef, string | undefined>(matched.map((r) => [r, one(r)]));
+    const stored = records<{ series_status: string; rows: number; series: number }>(life.data?.series_status_exclusive);
+    const unfiltered = !Object.values(filters).some(Boolean);
+    return names
+      .map((name) => {
+        const mine = matched.filter((r) => own.get(r) === name);
+        const rows = mine.reduce((a, r) => a + Array.from({ length: fLen }, (_, m) => statusAt(r, m)).filter((s) => s !== null && s !== undefined).length, 0);
+        const st = unfiltered ? stored.find((x) => x.series_status === name) : undefined;
+        return { name, series: st ? st.series : mine.length, rows: st ? st.rows : rows };
+      })
+      .filter((s) => s.series > 0);
+  }, [matched, first, fLen, precedence, life.data, filters]);
 
   const reliable = isReliable({ series: matched.length }, resolveThresholds());
   const loading = files.loading || life.loading;
@@ -93,6 +105,9 @@ export function LifecycleView() {
         <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
       ) : (
         <>
+          <p className="text-label text-ink-2">
+            Each series is counted once, under its most specific status (lost account, then new launch, then end of life, then plain active), so the tiles add up to the {formatInt(statuses.reduce((a, s) => a + s.series, 0))} forecast series in this selection.
+          </p>
           <div className={`${kpiGrid} md:grid-cols-3 xl:grid-cols-5`}>
             {statuses.map((s) => (
               <KpiTile
@@ -101,7 +116,7 @@ export function LifecycleView() {
                 value={formatInt(s.series)}
                 detail={`${formatInt(s.rows)} forecast rows`}
                 tone={s.name === 'lost account' ? 'risk' : 'neutral'}
-                source="lifecycle.json (series_status)"
+                source="lifecycle.json (series_status_exclusive)"
               />
             ))}
           </div>
@@ -117,7 +132,8 @@ export function LifecycleView() {
 
 function StatusPanel({ statuses, matched, fLen, months }: { statuses: Array<{ name: string; series: number }>; matched: SeriesRef[]; fLen: number; months: string[] }) {
   const option = useMemo<EChartsOption>(() => {
-    const names = statuses.map((s) => s.name).filter((n) => n !== ACTIVE);
+    // month by month a series can sit in EOL run-down before EOL, so the bars list every month-level status except plain active
+    const names = Object.keys(STATUS_COLOR).filter((n) => n !== ACTIVE);
     return {
       legend: { data: names },
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true },

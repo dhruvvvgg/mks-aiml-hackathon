@@ -4,7 +4,9 @@ import { config } from '@/config';
 import { Hint } from '@/components/Hint';
 import { KpiTile } from '@/components/KpiTile';
 import { formatInt, formatMonthLabel, formatMonths, formatPct, formatSignedPct, formatUsd } from '@/lib/format';
-import { tableObjects, type AccuracyFile, type LandingFile } from '@/lib/dataTypes';
+import { tableObjects, type AccuracyFile, type ActionsFile, type LandingFile } from '@/lib/dataTypes';
+import { useSelection } from '@/lib/useSelection';
+import { changeFigure, forecastFigure, riskFigure, wapeFigure } from './figures';
 
 /**
  * Today: the four headline figures. Everything here is portfolio-level and comes from landing.json
@@ -19,50 +21,74 @@ export function seasonalNaiveWape(accuracy: AccuracyFile | null | undefined): nu
   return all?.wape_snaive ?? null;
 }
 
+const PORTFOLIO_TAG = 'Portfolio, filter not applied';
+
 export function Headline({
   landing,
   accuracy,
+  actions,
   forecastMonths,
 }: {
   landing: LandingFile;
   accuracy: AccuracyFile | null;
+  actions: ActionsFile | null;
   forecastMonths: number | null;
 }) {
+  const sel = useSelection();
   const l = landing.landing;
-  const naive = seasonalNaiveWape(accuracy);
-  const [lo, hi] = l.range_19m_sum_of_monthly_p10_p90;
+  const filtered = sel.active;
+  // With filters the first two tiles follow the selection (monthly grain or summed series); until it loads they wait.
+  const slice = filtered && sel.data && sel.plan && !sel.empty ? { f: forecastFigure(sel.data, sel.plan), c: changeFigure(sel.data, sel.plan) } : null;
+  const waiting = filtered && !slice;
+  const wape = wapeFigure(sel.filters, landing, accuracy);
+  const risk = riskFigure(sel.filters, landing, actions);
+  const naive = wape.naive;
+  const [lo, hi] = slice ? (slice.f.band ?? [null, null]) : l.range_19m_sum_of_monthly_p10_p90;
   const [from, to] = l.forecast_window;
-  const better = naive != null && l.backtest_reliability.row_wape < naive;
+  const better = naive != null && wape.wape < naive;
+  const p50 = slice ? slice.f.p50 : l.forecast_p50_19m_units;
+  const next12 = slice ? slice.c.next : l.forecast_p50_first12m_units;
+  const last12 = slice ? slice.c.last : l.history_last12_demand_units;
+  const change = slice ? slice.c.change : l.change_vs_last12_demand;
+  const waitText = sel.empty ? 'No series' : 'Loading';
+  const bandText = lo != null && hi != null ? `P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}` : 'No P10 to P90 for this combination: ranges do not add up across series';
   return (
     <section aria-label="Headline numbers" className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiTile
           className="col-span-2 lg:col-span-1"
           label={forecastMonths ? `Forecast demand, ${formatMonths(forecastMonths)} (P50)` : 'Forecast demand (P50)'}
-          value={formatInt(l.forecast_p50_19m_units)}
-          detail={`units, ${formatMonthLabel(from)} to ${formatMonthLabel(to)}. P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}`}
-          source="landing.json"
+          value={waiting ? waitText : formatInt(p50)}
+          detail={waiting ? undefined : `units, ${formatMonthLabel(from)} to ${formatMonthLabel(to)}. ${bandText}`}
+          source={slice ? slice.f.source : 'landing.json'}
+          footnote={
+            slice
+              ? 'Sum of the selection monthly P50 (unrounded). Today with no filter sums rounded point forecasts (landing.json), so the two differ by a few units.'
+              : 'Sum of rounded point forecasts (landing.json). The demand explorer sums the series files to one decimal and the accuracy page sums unrounded P50, so the totals differ by a few units. Next month differs the same way.'
+          }
         />
         <KpiTile
           label={`Next ${config.windows.mixMonths} months against the last ${config.windows.mixMonths}`}
-          value={formatSignedPct(l.change_vs_last12_demand)}
-          detail={`${formatInt(l.forecast_p50_first12m_units)} forecast against ${formatInt(l.history_last12_demand_units)} units of demand`}
-          source="landing.json"
+          value={waiting ? waitText : formatSignedPct(change)}
+          detail={waiting ? undefined : `${formatInt(next12)} forecast against ${formatInt(last12)} units of demand`}
+          source={slice ? slice.c.source : 'landing.json'}
         />
         <KpiTile
           label="Backtest error (WAPE)"
-          value={formatPct(l.backtest_reliability.row_wape)}
+          value={formatPct(wape.wape)}
           tone={better ? 'good' : 'neutral'}
+          tag={wape.portfolio ? PORTFOLIO_TAG : undefined}
           detail={naive != null ? `Seasonal naive: ${formatPct(naive)}. Lower is better.` : 'Seasonal naive figure not loaded.'}
-          source="landing.json, accuracy.json"
+          source={wape.source}
         />
         <KpiTile
           className="col-span-2 lg:col-span-1"
           label="Value at risk"
-          value={formatUsd(landing.actions.value_at_risk_exception_headline_usd)}
+          value={formatUsd(risk.usd)}
           tone="risk"
-          detail={`${formatInt(landing.actions.units_at_risk_exception_headline)} units across ${formatInt(landing.actions.series_rows)} flagged series`}
-          source="landing.json"
+          tag={risk.portfolio ? PORTFOLIO_TAG : undefined}
+          detail={`${formatInt(risk.units)} units across ${formatInt(risk.series)} flagged series`}
+          source={risk.source}
         />
       </div>
       <p className="flex flex-wrap items-center gap-x-1 text-label text-ink-2">

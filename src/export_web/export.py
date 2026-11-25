@@ -26,6 +26,7 @@ GRAINS = {  # grain -> (file, key column or None)
     "channel": ("channel", "Sales_Channel"), "customer": ("customer", "Customer_Name"),
     "powertrain": ("powertrain", "Powertrain_Application"), "family_region": ("family_region", None),
 }
+STATUS_PRECEDENCE = ["lost account", "new launch", "EOL", "EOL run-down", "active"]
 HIER_FIELDS = ["p10", "p50", "p90", "p50_raw", "revenue_p50_usd", "row_p10_sum", "row_p90_sum"]
 
 
@@ -193,6 +194,13 @@ def b_lifecycle(R, E):
         uniq = fc.drop_duplicates(["SKU_ID", "Region", "series_status"])
         st = fc.groupby("series_status").size().reset_index(name="rows").merge(
             uniq.groupby("series_status").size().reset_index(name="series"), on="series_status")
+        # one status per series (mutually exclusive, sums to the series total): the first of STATUS_PRECEDENCE the series ever has.
+        # Same forecast_full columns as above; "series_status" above counts a series in every status it has in any month.
+        sets = fc.groupby(["SKU_ID", "Region"]).series_status.agg(lambda s: set(s))
+        one = sets.map(lambda ss: next(p for p in STATUS_PRECEDENCE if p in ss))
+        rows_per = fc.groupby(["SKU_ID", "Region"]).size()
+        ex = pd.DataFrame({"series_status": one, "rows": rows_per}).groupby("series_status").agg(series=("rows", "size"), rows=("rows", "sum")).reset_index()
+        ex = ex.set_index("series_status").loc[[p for p in STATUS_PRECEDENCE if p in set(ex.series_status)]].reset_index()[["series_status", "rows", "series"]]
         by_month = fc.groupby(["Date", "series_status"]).size().unstack(fill_value=0)
         fam = uniq.groupby(["Family_Code", "series_status"]).size().reset_index(name="series")
         sm = R.parquet(SKU_MASTER)
@@ -200,7 +208,10 @@ def b_lifecycle(R, E):
         life = life[["SKU_ID", "Family_Code", "SKU_Description", "Powertrain_Application", "Launch_Date", "EOL_Date", "Replaces_SKU", "Lifecycle_Status"]]
         o = {"launch_curve": table(R.parquet(REV + "val_launch_curve.parquet")), "launch_pairs": table(R.parquet(REV + "val_launch_pairs.parquet")),
              "launch_headline": table(R.parquet(REV + "val_launch_headline.parquet")),
-             "series_status": table(st), "series_status_by_family": table(fam),
+             "series_status": table(st), "series_status_exclusive": table(ex),
+             "series_status_note": "series_status counts a series in every status it has in any month (so an end-of-life series is also counted active); "
+                                   "series_status_exclusive gives each series one status, the first of series_status_precedence it ever has, so its series column sums to the number of forecast series",
+             "series_status_precedence": STATUS_PRECEDENCE, "series_status_by_family": table(fam),
              "series_status_by_month": {"months": list(by_month.index), "statuses": list(by_month.columns),
                                         "rows_per_month": {c: [int(v) for v in by_month[c]] for c in by_month.columns}},
              "sku_lifecycle": table(life),
@@ -245,7 +256,13 @@ def b_p90(R, E):
         note = p.note.iloc[0]
         S = R.json(SUMMARY)
         o = {"note": note, "table": table(p.drop(columns=["note"])), "money": table(R.parquet(REV + "plan_money.parquet")),
-             "summary": {"p90_demand_exposure": S["p90_demand_exposure"], "money": S["money"]}}
+             "summary": {"p90_demand_exposure": S["p90_demand_exposure"], "money": S["money"]},
+             "cost_basis": {
+                 "final": "cost_view rows in money (and the cost table on the page): the final model scored on its final intervals, scorecard.parquet "
+                          "(row 'sprint 3 final (ensemble)'), after the top-decile interval multiplier (D62).",
+                 "before_top_decile": "summary.money.cost_view_unit_costs and the cost_p90_r2, cost_p90_r4, cost_p90_r9 columns of the exposure table rows: "
+                                      "the blended quantiles chosen in quantile_choice.parquet (source (a), all rows), before the top-decile interval multiplier (D62). "
+                                      "The multiplier widens the top P50 decile, so P90 planning costs more at 2 and 4 to 1 and a little less at 9 to 1."}}
         E.json("p90_exposure.json", o, len(p), used)
 
 

@@ -22,7 +22,11 @@ interface ExposureJson {
   note: string;
   money: Table;
   table: Table;
-  summary: { p90_demand_exposure: { meaning: string; inputs_a_real_plan_needs: string[] } };
+  summary: {
+    p90_demand_exposure: { meaning: string; inputs_a_real_plan_needs: string[] };
+    money: { cost_view_unit_costs: Record<string, number> };
+  };
+  cost_basis: { final: string; before_top_decile: string };
 }
 interface HierarchyJson {
   levels: Record<string, Record<string, Record<'p10' | 'p50' | 'p90' | 'revenue_p50_usd' | 'row_p90_sum', number[]>>>;
@@ -98,7 +102,13 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
         />
       ) : (
         <div className={`${kpiGrid} md:grid-cols-4`}>
-          <KpiTile label="Central case (P50), units" value={formatInt(p50Sum)} detail="Over the forecast window" source="hierarchy.json" />
+          <KpiTile
+            label="Central case (P50), units"
+            value={formatInt(p50Sum)}
+            detail="Over the forecast window"
+            source="hierarchy.json"
+            footnote="Sum of whole-unit monthly P50 (rounded point forecasts), the same basis as Today. The demand explorer sums series files to one decimal and the accuracy page sums unrounded P50, so their totals differ by a few units."
+          />
           <KpiTile label="High case (P90), units" value={formatInt(p90Sum)} detail="Monthly P90s added up" source="hierarchy.json" />
           <KpiTile
             label="Extra demand to cover at P90"
@@ -129,7 +139,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
       ) : null}
 
       <FamilyPanel money={money} filterFamily={sel.filters.family} />
-      <CostPanel money={money} />
+      <CostPanel money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
 
       <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand.">
         <ul className="grid gap-1 text-body sm:grid-cols-2">
@@ -203,7 +213,7 @@ function FamilyPanel({ money, filterFamily }: { money: Money[]; filterFamily?: s
   );
 }
 
-function CostPanel({ money }: { money: Money[] }) {
+function CostPanel({ money, basis, before }: { money: Money[]; basis: ExposureJson['cost_basis']; before: Record<string, number> }) {
   const cost = money.filter((m) => m.section === 'cost_view');
   const ratios = Array.from(new Set(cost.map((m) => /cost_ratio_(\d+)$/.exec(m.metric)?.[1]).filter((x): x is string => Boolean(x))));
   const val = (plan: string, metric: string) => cost.find((m) => m.key === plan && m.metric === metric)?.value ?? null;
@@ -220,6 +230,7 @@ function CostPanel({ money }: { money: Money[] }) {
     { key: 'c', header: 'Lower cost', value: (r) => r.cheaper },
     { key: 'a', header: 'Assumption', value: (r) => r.assumption },
   ];
+  const ratioTwo = ratios[0] ?? '';
   const short50 = val(PLAN_P50, 'shortage_units_per_actual_unit');
   const hold50 = val(PLAN_P50, 'holding_units_per_actual_unit');
   const short90 = val(PLAN_P90, 'shortage_units_per_actual_unit');
@@ -253,6 +264,9 @@ function CostPanel({ money }: { money: Money[] }) {
             </Note>
           </div>
           <Note>Cost is measured in units of holding cost per actual unit. Lower is better.</Note>
+          <p className="text-caption text-ink-2">
+            Plan on P90 in the table is {fmtCost(rows.find((r) => r.ratio === ratioTwo)?.p90)} at {ratioTwo} to 1: {basis.final} The same plan reads {fmtCost(before[`P90_r${ratioTwo}`])} at {ratioTwo} to 1 in the exported summary block and exposure table rows: {basis.before_top_decile}
+          </p>
         </div>
       </div>
     </Panel>

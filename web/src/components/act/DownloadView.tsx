@@ -99,11 +99,14 @@ function FilteredPanel({ m }: { m: Manifest }) {
   const counts = useMemo(() => {
     let hist = 0;
     let fc = 0;
+    let fcSeries = 0;
     matched.forEach((r) => {
       hist += r.file.hist.demand[r.i].filter((v) => v !== null).length;
-      fc += (r.file.fc.series_status[r.i] ?? '').split('').filter((c) => c !== '-').length;
+      const n = (r.file.fc.series_status[r.i] ?? '').split('').filter((c) => c !== '-').length;
+      fc += n;
+      if (n > 0) fcSeries += 1; // history-only series have no forecast rows, so they are not forecast series
     });
-    return { hist, fc };
+    return { hist, fc, fcSeries };
   }, [matched]);
 
   const label = active.length ? active.map((k) => `${FILTER_LABELS[k]}: ${filters[k]}`).join(', ') : 'all series';
@@ -159,7 +162,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
           </div>
           <div className="flex min-w-0 flex-col gap-2 rounded-panel border border-rule bg-paper p-3">
             <p className="font-semibold">Forecast with P10, P50 and P90</p>
-            <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(matched.length)} series. Row P10 and P90 do not add up across rows.</p>
+            <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(counts.fcSeries)} series. Row P10 and P90 do not add up across rows.</p>
             <Button variant="default" onClick={forecast} className="self-start">
               <Download aria-hidden />
               Download forecast_filtered.csv

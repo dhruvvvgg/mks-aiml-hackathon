@@ -71,11 +71,11 @@ interface Taxon {
 }
 
 /** How each situation in the target taxonomy counts toward the four shares. */
-type Bucket = 'plain' | 'reconstructed' | 'excluded' | 'uncertain';
+type Bucket = 'plain' | 'stop' | 'reconstructed' | 'excluded' | 'uncertain';
 const BUCKET: Record<string, Bucket> = {
   'observed shipment': 'plain',
   'observed zero month (no order that month)': 'plain',
-  'genuine stop (lost account)': 'plain',
+  'genuine stop (lost account)': 'stop',
   'listed stockout': 'reconstructed',
   'backorder carried in': 'reconstructed',
   'estimated stockout (unlisted)': 'uncertain',
@@ -106,7 +106,7 @@ function Body({ dh }: { dh: DataHealth }) {
   const repairs = useMemo(() => tableObjects<{ repair: string; rows: number }>(dh.unit_repairs), [dh.unit_repairs]);
 
   const shares = useMemo(() => {
-    const sums: Record<Bucket, number> = { plain: 0, reconstructed: 0, excluded: 0, uncertain: 0 };
+    const sums: Record<Bucket, number> = { plain: 0, stop: 0, reconstructed: 0, excluded: 0, uncertain: 0 };
     let corrected = 0;
     for (const t of taxonomy) {
       const b = BUCKET[t.situation];
@@ -115,11 +115,11 @@ function Body({ dh }: { dh: DataHealth }) {
     }
     const recovered = repairs.find((r) => r.repair === 'recovered_from_revenue')?.rows ?? 0;
     corrected += recovered;
-    const total = sums.plain + sums.reconstructed + sums.excluded + sums.uncertain;
+    const total = sums.plain + sums.stop + sums.reconstructed + sums.excluded + sums.uncertain;
     return { sums, corrected, total, recovered };
   }, [taxonomy, repairs]);
 
-  const decisions = shares.sums.reconstructed + shares.sums.excluded + shares.sums.uncertain;
+  const decisions = shares.sums.stop + shares.sums.reconstructed + shares.sums.excluded + shares.sums.uncertain;
   const openCount = 6; // check-numbers: allow count of open-item cards below, named in the spec
 
   return (
@@ -224,8 +224,8 @@ function SharesPanel({
   className?: string;
 }) {
   const parts = [
-    { name: 'Plain: shipped as recorded or a real zero month', value: shares.sums.plain - shares.corrected, color: colors.shipments },
-    { name: 'Corrected in place', value: shares.corrected, color: colors.good },
+    { name: 'Plain: shipped as recorded or a real zero month', value: shares.sums.plain, color: colors.shipments },
+    { name: 'Genuine stop (lost account)', value: shares.sums.stop, color: colors.ink3 },
     { name: 'Reconstructed demand', value: shares.sums.reconstructed, color: colors.history },
     { name: 'Left out of the target', value: shares.sums.excluded, color: colors.scenario },
     { name: 'Still uncertain', value: shares.sums.uncertain, color: colors.risk },
@@ -257,7 +257,7 @@ function SharesPanel({
       description={`${formatPct(decisions / shares.total)} of rows needed a decision beyond taking the shipment as demand.`}
       actions={
         <Hint label="these shares">
-          Each row of the history lands in one bucket. Corrected rows had a wrong value fixed from revenue or sign. Reconstructed rows had a stockout or backorder added back so demand is not understated. Left-out rows have no usable value and are skipped in training. Uncertain rows are estimates that could not be checked against a listed value.
+          Each row of the history lands in one bucket. Corrected rows had a wrong value fixed from revenue, sign or scale; they stay in the bucket they were in and are not a bucket of their own. Reconstructed rows had a stockout or backorder added back so demand is not understated. Left-out rows have no usable value and are skipped in training. Uncertain rows are estimates that could not be checked against a listed value.
         </Hint>
       }
     >
@@ -278,7 +278,7 @@ function SharesPanel({
         </tbody>
       </table>
       <p className="mt-2 text-caption text-ink-2">
-        Corrected rows include {formatInt(shares.recovered)} unit counts recovered from revenue; they are counted once, out of the plain rows.
+        Plain rows are the stored categories observed shipment plus observed zero month. Corrected in place ({formatInt(shares.corrected)} rows: sign, scale and {formatInt(shares.recovered)} unit counts recovered from revenue) are repairs on top of these rows, not a separate slice, so they are not added again here.
       </p>
     </Panel>
   );

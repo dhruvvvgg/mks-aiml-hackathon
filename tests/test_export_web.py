@@ -140,6 +140,18 @@ def test_family_totals_match_monthly_family(runs):
         assert max(abs(x - y) for x, y in zip(dem, g["demand"][:94])) <= 1, fam
 
 
+def test_lifecycle_exclusive_status_sums_to_forecast_series(runs):
+    a, *_ = runs
+    import pandas as pd
+    life = _load(a, "lifecycle.json")
+    ex = {r[0]: (r[1], r[2]) for r in life["series_status_exclusive"]["rows"]}
+    fc = pd.read_parquet(ROOT / "outputs" / "forecast_full.parquet", columns=["SKU_ID", "Region"])
+    assert sum(v[1] for v in ex.values()) == fc.drop_duplicates().shape[0]
+    assert sum(v[0] for v in ex.values()) == len(fc)
+    plain = {r[0]: r[2] for r in life["series_status"]["rows"]}["active"]
+    assert ex["active"][1] == plain - ex["EOL"][1]  # the 18 end-of-life series are also "active" in some month
+
+
 def test_rerun_is_byte_identical(runs):
     a, b, ma, mb = runs
     assert ma == mb
