@@ -1,3 +1,7 @@
+'use client';
+
+import { Disclosure } from '@/components/ui/disclosure';
+
 interface InsightSentenceProps {
   /** Computed at export time; this component only displays it. */
   text: string | null | undefined;
@@ -13,7 +17,7 @@ export function InsightSentence({ text, reliable = true, lead = true }: InsightS
   return <p className={lead ? 'max-w-[72ch] text-section text-ink' : 'max-w-[72ch] text-body text-ink-2'}>{text}</p>;
 }
 
-/** Source note: one small muted line for one file, a native disclosure for several. */
+/** Source note: one small muted line for one file, a disclosure (animated height) for several. */
 export function InsightSources({ sources }: { sources: string[] }) {
   const unique = [...new Set(sources.filter(Boolean))];
   if (unique.length === 0) return null;
@@ -21,15 +25,16 @@ export function InsightSources({ sources }: { sources: string[] }) {
     return <p className="max-w-[72ch] break-words text-caption text-ink-2 [overflow-wrap:anywhere]">Source: {unique[0]}</p>;
   }
   return (
-    <details className="group max-w-[72ch] text-caption text-ink-2">
-      <summary className="w-fit cursor-pointer rounded-control py-0.5 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
-        Sources ({unique.length})
-      </summary>
-      <ul data-disclosure-body className="mt-1 flex flex-col gap-0.5 break-words [overflow-wrap:anywhere]">
+    <Disclosure
+      className="max-w-[72ch] text-caption text-ink-2"
+      buttonClassName="min-h-8 px-0 text-caption hover:bg-transparent"
+      summary={`Sources (${unique.length})`}
+    >
+      <ul className="mt-1 flex flex-col gap-0.5 break-words [overflow-wrap:anywhere]">
         {unique.map((s) => (
           <li key={s}>{s}</li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }

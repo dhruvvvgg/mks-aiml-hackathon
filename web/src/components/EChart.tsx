@@ -1,11 +1,20 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { EChartsOption } from 'echarts';
 import { adaptOption, chartFillStyle, chartThemeId, echartsThemeFor, resolveTokens } from '@/lib/chartTheme';
 import { useActiveTheme } from '@/lib/theme';
 import { EmptyState } from '@/components/EmptyState';
+
+const REDUCED = '(prefers-reduced-motion: reduce)';
+const subscribeReduced = (cb: () => void) => {
+  const m = window.matchMedia(REDUCED);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+/** ECharts animates in canvas, so the CSS reduced-motion rule cannot reach it. */
+const useReducedMotion = () => useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), {
   ssr: false,
@@ -47,7 +56,11 @@ export function EChart({ option, label, className }: EChartProps) {
   }, [empty]);
   const theme = useActiveTheme();
   const { option: adapted, extra } = useMemo(() => adaptOption(option, size.width, size.height), [option, size]);
-  const themed = useMemo(() => resolveTokens(adapted, theme), [adapted, theme]);
+  const reduced = useReducedMotion();
+  const themed = useMemo(() => {
+    const o = resolveTokens(adapted, theme);
+    return reduced ? { ...o, animation: false } : o;
+  }, [adapted, theme, reduced]);
   const events = useMemo(() => ({ rendered: () => setSeq((n) => n + 1) }), []);
   useEffect(() => {
     let live = true;

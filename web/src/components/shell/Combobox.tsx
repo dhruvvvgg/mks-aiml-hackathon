@@ -57,7 +57,7 @@ export function Combobox({ label, allLabel, value, options, loading, onChange }:
         aria-controls={open ? listId : undefined}
         aria-label={`${label}: ${shownValue}`}
         className={cn(
-          'flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-control border bg-surface px-2 text-left text-label transition-colors duration-150 ease-out hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
+          'flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-control border bg-surface px-2 text-left text-label interactive hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
           value ? 'border-history' : 'border-rule',
         )}
       >

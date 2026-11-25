@@ -65,7 +65,7 @@ changes. DOM styles and tooltip HTML use the references directly.
   sans that fits the subject and stays legible small. Barlow Semi Condensed for headings and KPI figures, to fit
   dense headers.
 - Scale (px): 12 caption, 13 table and labels, 14 body, 16 section title, 18 group heading, 24 page title, 30 KPI figure.
-  Line height 1.4 for body, 1.2 for headings (1.1 for the page title, -0.01em). Sentence case everywhere; no all-caps labels.
+  Line height 1.45 for body, 1.35 for the section title, 1.3 for the group heading, 1.2 for headings (1.15 for the page title); -0.01em on every heading and KPI figure. Sentence case everywhere; no all-caps labels.
   The sizes are `--text-*` tokens; `src/lib/utils.ts` tells tailwind-merge about them. Without that, `cn()` read `text-kpi`
   as a colour and dropped it next to `text-ink`, which is why KPI figures once rendered at label size.
 - Numbers: `tabular-nums` on every figure, thousands separators, units named, USD as $2.48M or $48.2K,
@@ -92,17 +92,24 @@ changes. DOM styles and tooltip HTML use the references directly.
 - Left rail 208 px at >= 1280, icon rail 56 px at 1024, bottom sheet menu at 390.
 - 12-column grid, 16 px gutters, 8 px spacing unit. Content left-aligned. Panels sit flush in rows with no
   decorative gaps; no hero banner.
-- Panels (`Panel variant`): `primary` is the one chart or table a page exists for (2 px top rule in `history`); `default`
-  is a hairline box; `plain` is only a hairline above the title, for long reference tables and logs. Padding 16 px.
+- Panels (`Panel variant`): `primary` is the one chart or table a page exists for (a header band tinted with `history` at 5%,
+  a hairline under it and a semibold title); `default` is a card; `plain` is only a hairline above the title, for long
+  reference tables and logs. A card has a 10 px radius, a 1 px `rule` hairline at 70% alpha and a two-layer shadow
+  (light) or an inner hairline (dark). Padding 16 px. A Panel is as tall as its content (`h-fit`); `fill` opts in to
+  the height of its grid area. `collapsible` turns the title into a button that folds the body away.
 - KPI tiles: label 13 px, figure 30 px Barlow Semi Condensed 600 tabular, one detail line, a footer with the source and an
   info button that holds the long footnote. Rows use `kpiGrid`; tiles share the row height and footers sit at the bottom.
-- Rail: the active item is a `history` tint at 12% with weight 600 (no side stripe); section labels 12 px `ink-2`.
+- Rail: the active item is a `history` tint at 12% with weight 600 (no side stripe), carried by one highlight that slides between items; section labels 12 px `ink-2`.
+- Top bar: the filters and the context line are one solid surface with a hairline below (sticky from 1024 px up, no blur).
+  The data notes open under it.
 - Callouts: one `Note` (amber for a limitation, red for an error, neutral for context): small icon, tinted ground, no border.
-- Tables: sort icons show on hover, focus and the active column; header 500 in `ink-2`; row hover uses `accent`, which is
-  the raised tone in dark (in light `raised` equals `surface`, so it would not show).
+- Tables: one sort arrow that shows on hover, focus and the active column and turns half a turn for descending; header 500
+  in `ink-2`, sticky inside the table's scroll box; rows 40 px or more; row hover uses `accent`, which is the raised tone in
+  dark (in light `raised` equals `surface`, so it would not show).
 - Loading is a skeleton in the shape of the page (no shimmer); an empty state is one sentence and a reset action.
-- Radius: 6 px panels, 4 px controls inside them (concentric: panel padding 12 px). Structure uses 1 px `rule`
-  borders; elevation is used only for menus and popovers (layered transparent shadow).
+- Radius: 10 px panels, 8 px groups of controls (segmented), 6 px controls (concentric: a group's 2 px padding around its
+  items). Structure uses 1 px `rule` borders at 70% alpha; panels carry the soft card shadow, menus and popovers the stronger
+  float shadow (both layered and transparent).
 
 ## Charts (ECharts)
 
@@ -124,15 +131,33 @@ changes. DOM styles and tooltip HTML use the references directly.
 - Tooltips list the month, every series with units, and P10 to P90 when shown.
 - Backtest charts and future-forecast charts sit in separate panels with titles that say which they are.
 
+## Motion
+
+Tokens in `globals.css`: `--dur-fast` 120 ms, `--dur-base` 180 ms, `--dur-slow` 240 ms; `--ease-standard`
+(`cubic-bezier(.2,.8,.2,1)`) for entries and state changes, `--ease-exit` (a quicker curve) for exits. Nothing is longer than
+240 ms. Under `prefers-reduced-motion` the durations are 0 and a catch-all rule stops the rest; EChart switches its own
+animation off too.
+
+- Hover, press and focus states: colour and background only, 120 ms (`interactive`); buttons also scale to 0.98 on press
+  (`pressable`). Never `transition: all`.
+- Disclosures: every expand and collapse animates its height (`<Collapse>`, `<Disclosure>`, `Panel collapsible`, and any
+  native `<details>` through `::details-content`), the chevron turns (`turn`), and the blocks below reflow.
+- Popovers and comboboxes fade and scale in from 0.98 (180 ms, from the trigger); the mobile menu slides up (240 ms).
+- Segmented controls: the selected pill slides with a transform. The rail highlight slides the same way.
+- Theme change: `<html>` carries `theme-switching` for 200 ms, so colours cross-fade; pages never animate on load.
+- Route change: the page body fades in (180 ms, opacity only). Loading to content: `<Reveal>` cross-fades 180 ms with the
+  placeholder out of the layout, so nothing jumps.
+- Charts: first draw 300 ms ease-out, data changes 200 ms; the seam is drawn with the first frame.
+
 ## Principles
 
 1. Decision first: every page opens with its one or two computed sentences and the numbers behind them.
 2. One visual language: the same colour means the same series type on every page.
-3. Dense but calm: no empty space, no decorative gradients, glows or card shadows.
+3. Dense but calm: no empty space, no decorative gradients or glows; panels sit at content height, so nothing is stretched to match a neighbour.
 4. Honest states: thin selections get a reliability flag and the insight sentence is hidden; empty selections
    say what to broaden.
-5. Motion only answers an action (opening a drill-down, sorting); no entrance animations; reduced motion
-   respected; transitions name their properties.
+5. Motion only answers an action, and is small (see Motion); no scroll or load entrances, no count-ups, no hover lifts;
+   reduced motion respected; transitions name their properties.
 6. Accessibility floor: 4.5:1 text contrast, visible focus, 40 px hit areas on desktop and 44 px on touch,
    axe clean.
 

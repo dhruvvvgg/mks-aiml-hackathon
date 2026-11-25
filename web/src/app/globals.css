@@ -31,6 +31,7 @@
   --scrim: rgba(20, 41, 58, 0.4);
   --shadow-a: rgba(20, 41, 58, 0.06);
   --shadow-b: rgba(20, 41, 58, 0.08);
+  --elev-card: 0 1px 2px rgba(20, 41, 58, 0.04), 0 2px 8px rgba(20, 41, 58, 0.04);
   --fam-bss: #004788;
   --fam-css: #bf6a00;
   --fam-ela: #1e8449;
@@ -78,6 +79,7 @@
   --scrim: rgba(0, 0, 0, 0.6);
   --shadow-a: rgba(0, 0, 0, 0.3);
   --shadow-b: rgba(0, 0, 0, 0.4);
+  --elev-card: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   --fam-bss: #5e9edc;
   --fam-css: #f5a020;
   --fam-ela: #4cc27a;
@@ -124,6 +126,7 @@
     --scrim: rgba(0, 0, 0, 0.6);
     --shadow-a: rgba(0, 0, 0, 0.3);
     --shadow-b: rgba(0, 0, 0, 0.4);
+    --elev-card: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     --fam-bss: #5e9edc;
     --fam-css: #f5a020;
     --fam-ela: #4cc27a;
@@ -143,6 +146,26 @@
     --type-9: #5cc27a;
     --type-10: #e58ac0;
     --type-11: #6fb5e8;
+  }
+}
+
+/*
+ * Motion tokens. Three durations and two curves, used by every transition and animation in the app; nothing runs
+ * longer than --dur-slow. Entries use the ease-out curve, exits a quicker one. Reduced motion zeroes the durations,
+ * so every transition and keyframe that reads them stops, and the rule further down catches anything that does not.
+ */
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
   }
 }
 
@@ -186,15 +209,24 @@
 
   /* Type scale: caption, table/label, body, section, page title, KPI figure. Keep the names in sync with lib/utils.ts (tailwind-merge). */
   --text-caption: 12px;
+  --text-caption--line-height: 1.4;
   --text-label: 13px;
+  --text-label--line-height: 1.4;
   --text-body: 14px;
+  --text-body--line-height: 1.45;
   --text-section: 16px;
+  --text-section--line-height: 1.35;
   --text-heading: 18px;
+  --text-heading--line-height: 1.3;
   --text-title: 24px;
+  --text-title--line-height: 1.2;
   --text-kpi: 30px;
+  --text-kpi--line-height: 1;
 
-  --radius-panel: 6px;
-  --radius-control: 4px;
+  /* Concentric: a panel (10) holds 16 px of padding, a group of controls (8) holds 2 px around its items (6). */
+  --radius-panel: 10px;
+  --radius-group: 8px;
+  --radius-control: 6px;
 
   /* Layout widths */
   --spacing-rail: 208px;
@@ -202,6 +234,8 @@
 
   /* Elevation only for menus and popovers: layered, transparent */
   --shadow-float: 0 1px 2px var(--shadow-a), 0 4px 12px var(--shadow-b);
+  /* Panels: two soft layers in light, a faint inner hairline in dark. */
+  --shadow-card: var(--elev-card);
 }
 
 html {
@@ -209,7 +243,7 @@ html {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  line-height: 1.4;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -226,12 +260,16 @@ h2,
 h3 {
   font-family: var(--font-display);
   line-height: 1.2;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 h1 {
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 @utility tabular {
@@ -243,23 +281,125 @@ h1 {
   outline-offset: 2px;
 }
 
-/* Motion only answers an action; honour reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/*
+ * Interactive states. `interactive` is hover and press feedback on colour only; `pressable` adds the 0.98 press scale
+ * for buttons. Both name their properties (never `all`) and read the motion tokens, so reduced motion turns them off.
+ */
+@utility interactive {
+  transition-property: color, background-color, border-color, text-decoration-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-standard);
+}
+@utility pressable {
+  transition-property: color, background-color, border-color, text-decoration-color, scale;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-standard);
+  &:active:not(:disabled) {
+    scale: 0.98;
   }
 }
+/** Rotates a chevron or sort arrow with the state of what it controls. */
+@utility turn {
+  transition-property: rotate, opacity, color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-standard);
+}
 
-/* Sheet and popover enter/leave: transform and opacity only */
+/*
+ * Disclosure: a grid row that goes between 0fr and 1fr, so the height animates to the content's own height and
+ * everything below reflows with it. <Collapse> renders this; a native <details> gets the same effect further down.
+ * Closed content is hidden from sight and from assistive technology once the row has shrunk.
+ */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-exit),
+    visibility 0s linear var(--dur-base);
+}
+.collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-standard),
+    visibility 0s;
+}
+@media (min-width: 1024px) {
+  .collapse.collapse-lg {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+}
+.collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  /* room for focus rings of what is inside, cancelled by the margin so the layout does not move */
+  margin: -4px;
+  padding: 4px;
+}
+
+/* Native <details>: the body's height follows the open state where the browser supports it; elsewhere it just opens. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size var(--dur-base) var(--ease-exit),
+    content-visibility var(--dur-base) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  transition:
+    block-size var(--dur-base) var(--ease-standard),
+    content-visibility var(--dur-base) allow-discrete;
+}
+details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+/* the chevron: a drawn corner that turns half a turn when the details open */
+details > summary::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  translate: 0 -2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: 45deg;
+  transition:
+    rotate var(--dur-base) var(--ease-standard),
+    translate var(--dur-base) var(--ease-standard);
+}
+details[open] > summary::after {
+  translate: 0 2px;
+  rotate: 225deg;
+}
+
+/* Sheet enter and leave, popover enter: opacity and transform only. Popovers start at 0.98 and fade in from their trigger; they close at once, so a second popover opened right after never fights the first one's focus return. */
 [data-state='open'][data-sheet] {
-  animation: sheet-in 200ms ease-out;
+  animation: sheet-in var(--dur-slow) var(--ease-standard);
 }
 [data-state='closed'][data-sheet] {
-  animation: sheet-out 150ms ease-in;
+  animation: sheet-out var(--dur-base) var(--ease-exit);
+}
+[data-state='open'][data-scrim] {
+  animation: fade-in var(--dur-base) var(--ease-standard);
+}
+[data-state='closed'][data-scrim] {
+  animation: fade-out var(--dur-fast) var(--ease-exit);
+}
+[data-state='open'][data-pop] {
+  animation: pop-in var(--dur-base) var(--ease-standard);
+  transform-origin: var(--radix-popover-content-transform-origin);
 }
 @keyframes sheet-in {
   from {
@@ -271,13 +411,98 @@ h1 {
     transform: translateY(100%);
   }
 }
-
-/* Disclosure body (data notes, sources): a 150 ms fade is the only motion, and it answers a click. */
-[data-disclosure-body] {
-  animation: disclosure-in 150ms ease-out;
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
 }
-@keyframes disclosure-in {
+@keyframes fade-in {
   from {
     opacity: 0;
   }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Route change: the page body fades in. Opacity only, so nothing moves. Added by AppShell after the first navigation. */
+.page-enter {
+  animation: fade-in var(--dur-base) var(--ease-standard);
+}
+/* Loading to content: the content fades in and the placeholder fades out over it (see <Reveal>). */
+.reveal-in {
+  animation: fade-in var(--dur-base) var(--ease-standard);
+}
+.reveal-out {
+  animation: fade-out var(--dur-base) var(--ease-exit) forwards;
+}
+
+/*
+ * Theme change: colours cross-fade. The class is on <html> only while the switch happens (see lib/theme.ts), so
+ * nothing animates on load or on any other change.
+ */
+:root.theme-switching,
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition:
+    background-color var(--dur-base) var(--ease-standard),
+    color var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard),
+    fill var(--dur-base) var(--ease-standard),
+    stroke var(--dur-base) var(--ease-standard) !important;
+}
+
+/* Motion only answers an action; honour reduced motion. The tokens above are already 0ms; this catches the rest. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Segmented control: one selected pill slides under the options with transform only. --n options, --i selected index. */
+.seg-indicator {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: 2px;
+  width: calc((100% - 4px) / var(--n));
+  transform: translateX(calc(var(--i) * 100%));
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 1px 2px var(--shadow-a);
+  transition: transform var(--dur-base) var(--ease-standard);
+  pointer-events: none;
+}
+
+/* Rail: one highlight slides to the active item (transform only); it is placed from the active link's measured position. */
+.nav-indicator {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--history) 12%, transparent);
+  pointer-events: none;
+}
+.nav-indicator[data-ready='true'] {
+  transition:
+    transform var(--dur-base) var(--ease-standard),
+    height var(--dur-base) var(--ease-standard);
+}
+
+/* Chart tooltips (className set in chartTheme.ts): soft shadow and tabular figures even where a chart sets its own extraCssText. */
+.chart-tooltip {
+  box-shadow: var(--shadow-float) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
 }

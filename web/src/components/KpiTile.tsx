@@ -1,5 +1,5 @@
 import { Hint } from '@/components/Hint';
-import { cn } from '@/lib/utils';
+import { cardSurface, cn } from '@/lib/utils';
 
 interface KpiTileProps {
   label: string;
@@ -20,23 +20,24 @@ interface KpiTileProps {
 const toneClass = { neutral: 'text-ink', good: 'text-good', risk: 'text-risk' } as const;
 
 /**
- * One headline figure, read as "label: value" (a definition list). Label 13 px, figure 30 px in Barlow Semi
- * Condensed with tabular numerals, one detail line, and a footer with the source and an info button for the footnote.
+ * One headline figure, read as "label: value" (a definition list), always in this order: label 13 px, figure 30 px in Barlow Semi
+ * Condensed with tabular numerals, one detail line, then a footer with the source and an info button for the footnote.
+ * Content height; in a grid row the tiles share the tallest one's height and the footers line up at the bottom.
  */
 export function KpiTile({ label, value, detail, tone = 'neutral', source, footnote, tag, className }: KpiTileProps) {
   return (
-    <div className={cn('flex min-w-0 flex-col rounded-panel border border-rule bg-surface px-4 py-3', className)}>
+    <div className={cn('flex min-w-0 flex-col p-4', cardSurface, className)}>
       <dl>
         <dt className="text-label font-medium text-ink-2">{label}</dt>
-        <dd className={cn('mt-1 font-display text-kpi font-semibold leading-none tracking-[-0.01em] tabular-nums', toneClass[tone])}>{value}</dd>
+        <dd className={cn('mt-1.5 font-display text-kpi font-semibold leading-none tracking-[-0.01em] tabular-nums', toneClass[tone])}>{value}</dd>
       </dl>
-      {tag ? <p className="mt-2 w-fit rounded-control border border-rule bg-paper px-1.5 py-0.5 text-caption font-medium text-ink-2">{tag}</p> : null}
-      {detail ? <p className="mt-2 text-label tabular-nums text-ink-2">{detail}</p> : null}
+      {tag ? <p className="mt-2 w-fit rounded-control border border-rule/70 bg-paper px-1.5 py-0.5 text-caption font-medium text-ink-2">{tag}</p> : null}
+      {detail ? <p className="mt-1.5 text-label tabular-nums text-ink-2">{detail}</p> : null}
       {source || footnote ? (
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-caption text-ink-2">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-caption text-ink-2">
           <span className="min-w-0 break-words">{source ? `Source: ${source}` : ''}</span>
           {footnote ? (
-            <span className="-my-2 -mr-2">
+            <span className="-my-2.5 -mr-2.5">
               <Hint label={label}>{footnote}</Hint>
             </span>
           ) : null}

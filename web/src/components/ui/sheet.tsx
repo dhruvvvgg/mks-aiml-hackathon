@@ -15,12 +15,12 @@ export const SheetContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { title: string }
 >(({ className, children, title, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim" />
+    <DialogPrimitive.Overlay data-scrim="" className="fixed inset-0 z-40 bg-scrim" />
     <DialogPrimitive.Content
       ref={ref}
       data-sheet=""
       className={cn(
-        'fixed inset-x-0 bottom-0 isolate z-50 flex max-h-[85dvh] flex-col rounded-t-panel border border-rule bg-surface shadow-float outline-none',
+        'fixed inset-x-0 bottom-0 isolate z-50 flex max-h-[85dvh] flex-col rounded-t-panel border border-rule/70 bg-surface shadow-float outline-none',
         className,
       )}
       {...props}
@@ -29,7 +29,7 @@ export const SheetContent = React.forwardRef<
         <DialogPrimitive.Title className="font-display text-section font-semibold">{title}</DialogPrimitive.Title>
         <DialogPrimitive.Close
           aria-label="Close menu"
-          className="inline-flex size-11 items-center justify-center rounded-control text-ink-2 transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus"
+          className="inline-flex size-11 items-center justify-center rounded-control text-ink-2 interactive hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus"
         >
           <X className="size-4" aria-hidden />
         </DialogPrimitive.Close>

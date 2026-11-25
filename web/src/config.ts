@@ -71,6 +71,13 @@ export const config = {
     popoverOffset: 4,
   },
 
+  /** Motion in ms, mirroring --dur-base in globals.css (the CSS owns the animation; these only time a class or an unmount). */
+  motion: {
+    baseMs: 180,
+    /** How long <html> carries theme-switching, so colours cross-fade once and pages never animate on load. */
+    themeSwitchMs: 200,
+  },
+
   /** Hit areas in px, mirrored by the min-h-10 / min-h-11 utilities. */
   hitArea: {
     desktop: 40,

@@ -157,6 +157,7 @@ export const chartSizes = {
   axisLabel: 12,
   legend: 12,
   tooltip: 13,
+  tooltipRadius: 8,
   lineWidth: 2,
   hatchTile: 8,
 } as const;
@@ -452,6 +453,19 @@ const fontFamily = "Barlow, ui-sans-serif, system-ui, sans-serif";
 
 const baseGrid = { left: 8, right: 16, top: 40, bottom: 8, containLabel: true } as const;
 
+/**
+ * Chart motion: a gentle draw on first render (300 ms ease-out) and a shorter move when the data changes (200 ms).
+ * EChart turns it off for readers who prefer reduced motion. The seam's mark line and hatched field set their own
+ * `animation: false`, so the seam is there from the first frame.
+ */
+export const chartMotion = {
+  animation: true,
+  animationDuration: 300,
+  animationEasing: 'cubicOut',
+  animationDurationUpdate: 200,
+  animationEasingUpdate: 'cubicOut',
+} as const;
+
 /** Name a theme is registered under. */
 export const chartThemeId = (theme: ThemeName) => `celeris-${theme}`;
 
@@ -462,7 +476,7 @@ export function echartsThemeFor(theme: ThemeName) {
   return {
     color: [c.history, c.forecast, c.scenario, c.risk, c.shipments, c.good],
     backgroundColor: 'transparent',
-    animation: false,
+    ...chartMotion,
     textStyle: { fontFamily, color: c.ink2, fontSize: chartSizes.axisLabel },
     title: { textStyle: { color: c.ink, fontFamily } },
     legend: {
@@ -483,8 +497,12 @@ export function echartsThemeFor(theme: ThemeName) {
       backgroundColor: c.raised,
       borderColor: c.rule,
       borderWidth: 1,
+      borderRadius: chartSizes.tooltipRadius,
+      padding: [8, 10],
+      className: 'chart-tooltip',
       textStyle: { color: c.ink, fontSize: chartSizes.tooltip, fontFamily },
-      extraCssText: `box-shadow: 0 1px 2px ${c.shadowA}, 0 4px 12px ${c.shadowB}; border-radius: 6px;`,
+      // soft shadow and tabular figures; a chart that sets its own extraCssText still gets them from .chart-tooltip in globals.css
+      extraCssText: `box-shadow: 0 1px 2px ${c.shadowA}, 0 4px 12px ${c.shadowB}; font-variant-numeric: tabular-nums;`,
     },
   };
 }

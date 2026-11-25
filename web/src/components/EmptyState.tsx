@@ -25,7 +25,7 @@ export function EmptyState({ title, hint, action, kind = 'empty', className }: E
   const { filters, reset } = useFilters();
   const offerReset = kind === 'empty' && action === undefined && activeFilterCount(filters) > 0;
   return (
-    <div role="status" data-empty={kind} className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control border border-rule p-4', className)}>
+    <div role="status" data-empty={kind} className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-panel border border-rule/70 p-4', className)}>
       <p className="min-w-0 max-w-prose text-body text-ink">
         <span className={cn('font-semibold', kind === 'error' && 'text-risk')}>{title}</span>
         {hint ? <span className="text-ink-2">{`. ${hint}`}</span> : null}

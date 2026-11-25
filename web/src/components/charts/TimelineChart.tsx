@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
+import { Segmented } from '@/components/ui/segmented';
 import { colors, chartSizes, forecastSeam, seriesStyle, timelineGrid, timelineGridWithAxis } from '@/lib/chartTheme';
 import type { Nums } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel } from '@/lib/format';
@@ -198,22 +199,7 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
   return (
     <div {...attrs} className="flex min-w-0 flex-col gap-2">
       {modes.length > 1 ? (
-        <div role="group" aria-label="Chart values" className="flex w-fit gap-1 rounded-control border border-rule bg-paper p-1">
-          {modes.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-pressed={m.id === mode.id}
-              onClick={() => setModeId(m.id)}
-              className={cn(
-                'min-h-10 rounded-control px-3 text-label transition-colors duration-150 max-lg:min-h-11',
-                m.id === mode.id ? 'bg-surface font-semibold text-ink shadow-none ring-1 ring-rule' : 'text-ink-2 hover:bg-accent',
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label="Chart values" value={mode.id} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} />
       ) : null}
       {!seamOk ? (
         <Note tone="red" title="Chart not drawn.">

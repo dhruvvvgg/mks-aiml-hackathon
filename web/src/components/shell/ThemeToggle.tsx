@@ -32,7 +32,7 @@ export function ThemeToggle({ variant }: { variant: 'rail' | 'bar' }) {
       title={label}
       onClick={() => setPref(next)}
       className={cn(
-        'flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-body text-ink-2 transition-colors duration-150 ease-out hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-focus max-xl:justify-center',
+        'flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-body text-ink-2 interactive hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-focus max-xl:justify-center',
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden />

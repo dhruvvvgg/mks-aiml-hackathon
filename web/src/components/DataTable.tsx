@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search } from 'lucide-react';
+import { ArrowUp, Download, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
 import { ScrollCue } from '@/components/ScrollCue';
@@ -41,8 +41,10 @@ interface DataTableProps<T> {
 
 /** First column pinned on scroll: opaque background so the columns passing under it stay hidden. */
 const ground = 'bg-[var(--panel-bg,var(--surface))]';
-const stickyHead = `sticky left-0 z-10 ${ground} shadow-[1px_0_0_var(--color-rule)]`;
-const stickyCell = `sticky left-0 z-10 ${ground} shadow-[1px_0_0_var(--color-rule)] group-hover:bg-accent max-sm:max-w-40`;
+/** The header row sticks to the top of the scroll box; its bottom hairline is a shadow because borders do not travel with a sticky cell. */
+const headEdge = 'shadow-[inset_0_-1px_0_var(--color-rule)]';
+const stickyHead = `sticky left-0 top-0 z-30 ${ground} shadow-[1px_0_0_var(--color-rule),inset_0_-1px_0_var(--color-rule)]`;
+const stickyCell = `interactive sticky left-0 z-10 ${ground} shadow-[1px_0_0_var(--color-rule)] group-hover:bg-accent max-sm:max-w-40`;
 
 type SortState = { key: string; dir: 'asc' | 'desc' } | null;
 
@@ -115,7 +117,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
               setShown(config.table.pageSize);
             }}
             placeholder="Filter rows"
-            className="min-h-10 w-full rounded-control border border-rule bg-surface pl-8 pr-2 text-label text-ink placeholder:text-ink-2 max-lg:min-h-11"
+            className="interactive min-h-10 w-full rounded-control border border-rule bg-surface pl-8 pr-2 text-label text-ink placeholder:text-ink-2 hover:border-ink-3 max-lg:min-h-11"
           />
         </label>
         <Button variant="outline" onClick={download}>
@@ -123,37 +125,39 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
           Download CSV
         </Button>
       </div>
-      <ScrollCue watch={`${processed.length}-${shown}`}>
+      <ScrollCue watch={`${processed.length}-${shown}`} scrollClassName="max-h-[min(36rem,75dvh)] overflow-y-auto">
         <table className="w-full border-collapse text-label tabular-nums">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
               {columns.map((c, ci) => {
                 const state = sort?.key === c.key ? sort.dir : null;
-                const Icon = state === 'asc' ? ArrowUp : state === 'desc' ? ArrowDown : ArrowUpDown;
                 return (
                   <th
                     key={c.key}
                     scope="col"
                     aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'}
                     className={cn(
-                      'group/th border-b border-rule p-0 font-medium',
+                      'group/th p-0 font-medium',
                       c.numeric ? 'text-right' : 'text-left',
                       fit[ci] === 'prose' && 'min-w-56',
-                      ci === 0 && stickyHead,
+                      ci === 0 ? stickyHead : cn('sticky top-0 z-20', ground, headEdge),
                     )}
                   >
                     <button
                       type="button"
                       onClick={() => toggleSort(c.key)}
                       className={cn(
-                        'flex min-h-10 w-full items-center gap-1 px-2 text-ink-2 transition-colors duration-150 hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11',
+                        'interactive flex min-h-10 w-full items-center gap-1 px-3 text-ink-2 hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11',
                         state && 'text-ink',
                         c.numeric && 'justify-end',
                       )}
                     >
                       {c.header}
-                      <Icon className={cn('size-3.5 shrink-0 transition-opacity duration-150', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100')} aria-hidden />
+                      <ArrowUp
+                        className={cn('turn size-3.5 shrink-0', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100', state === 'desc' && 'rotate-180')}
+                        aria-hidden
+                      />
                     </button>
                   </th>
                 );
@@ -162,12 +166,12 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
           </thead>
           <tbody>
             {processed.slice(0, shown).map((row, i) => (
-              <tr key={rowKey ? rowKey(row, i) : i} className="group border-b border-rule/60 last:border-b-0 hover:bg-accent">
+              <tr key={rowKey ? rowKey(row, i) : i} className="interactive group border-b border-rule/60 last:border-b-0 hover:bg-accent">
                 {columns.map((c, ci) => (
                   <td
                     key={c.key}
                     className={cn(
-                      'px-2 py-2 align-top',
+                      'px-3 py-2.5 align-top',
                       c.numeric && 'text-right',
                       fit[ci] === 'prose' && 'min-w-56',
                       fit[ci] === 'nowrap' && 'whitespace-nowrap',

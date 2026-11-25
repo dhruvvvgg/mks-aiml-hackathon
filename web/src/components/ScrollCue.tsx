@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config } from '@/config';
+import { cn } from '@/lib/utils';
 
 /**
  * Wraps a wide table in a sideways scroller. While columns are hidden to the right it shows a short note
  * above and a fade on the right edge, so a reader knows the table scrolls. `watch` re-measures on data changes.
  */
-export function ScrollCue({ children, watch }: { children: React.ReactNode; watch?: unknown }) {
+export function ScrollCue({ children, watch, scrollClassName }: { children: React.ReactNode; watch?: unknown; /** Classes for the scrolling box, e.g. a max height so a sticky header has something to stick in. */ scrollClassName?: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   /** 'none': fits; 'more': columns hidden to the right; 'end': scrolled all the way. */
   const [overflow, setOverflow] = useState<'none' | 'more' | 'end'>('none');
@@ -37,15 +38,15 @@ export function ScrollCue({ children, watch }: { children: React.ReactNode; watc
           Scroll sideways for more columns
         </p>
       ) : null}
-      <div className="relative rounded-control border border-rule">
-        <div ref={scroller} onScroll={measure} className="overflow-x-auto rounded-control">
+      <div className="relative rounded-control border border-rule/70">
+        <div ref={scroller} onScroll={measure} className={cn('overflow-x-auto rounded-control', scrollClassName)}>
           {children}
         </div>
         {overflow === 'more' ? (
           <span
             aria-hidden
             data-testid="table-scroll-fade"
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-control bg-[linear-gradient(to_left,var(--color-ink-3),transparent)] opacity-30"
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-2 rounded-r-control shadow-[inset_-8px_0_6px_-6px_var(--shadow-b)]"
           />
         ) : null}
       </div>

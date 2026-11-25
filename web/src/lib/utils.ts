@@ -18,3 +18,6 @@ const twMerge = extendTailwindMerge({
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+/** The card surface shared by Panel, KpiTile and the loading placeholders: 10 px radius, hairline at 70% alpha, soft two-layer shadow in light (an inner hairline in dark). */
+export const cardSurface = 'rounded-panel border border-rule/70 bg-surface shadow-card';

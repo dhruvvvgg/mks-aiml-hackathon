@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ThemeName } from '@/lib/chartTheme';
 import { THEME_STORAGE_KEY } from '@/lib/themeScript';
+import { config } from '@/config';
 
 /** What the reader chose: follow the system, or force one theme. */
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -37,8 +38,14 @@ function subscribePreference(cb: () => void) {
   };
 }
 
+let switchTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Sets data-theme. The root carries `theme-switching` for one fade only, so colours cross-fade and nothing else ever animates. */
 function applyPreference(p: ThemePreference) {
   const root = document.documentElement;
+  root.classList.add('theme-switching');
+  clearTimeout(switchTimer);
+  switchTimer = setTimeout(() => root.classList.remove('theme-switching'), config.motion.themeSwitchMs);
   if (p === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', p);
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { FilterBar } from './FilterBar';
 import { ContextBarConnected } from './ContextBar';
 import { SelectionProvider } from '@/lib/useSelection';
 import { findNavItem } from '@/lib/nav';
+import { cn } from '@/lib/utils';
 
 function Brand({ compact }: { compact?: boolean }) {
   return (
@@ -30,7 +31,7 @@ function MobileBar() {
   const [open, setOpen] = useState(false);
   const current = findNavItem(pathname);
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-rule bg-surface px-2 py-1 lg:hidden">
+    <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-rule/70 bg-surface px-2 py-1 lg:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" aria-label="Open menu">
@@ -48,8 +49,24 @@ function MobileBar() {
 }
 
 /**
+ * The page body. After the first navigation each new page fades in (opacity only, so nothing moves); the first load does
+ * not animate. The page's own route key restarts the fade.
+ */
+function PageBody({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const first = useRef(pathname);
+  const navigated = pathname !== first.current;
+  return (
+    <div key={pathname} className={cn('flex min-w-0 flex-1 flex-col', navigated && 'page-enter')}>
+      {children}
+    </div>
+  );
+}
+
+/**
  * Left rail (208 px, icons only below the wide breakpoint, a bottom-sheet menu below the narrow one),
- * filter bar, context bar (fed by useSelection), then the page. Pages do not render the context bar.
+ * the top bar (filters and the context line, one sticky surface with a hairline below; fed by useSelection), then the
+ * page. Pages do not render the top bar.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -60,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <aside className="hidden w-rail-icon shrink-0 border-r border-rule bg-surface lg:block xl:w-rail">
+      <aside className="hidden w-rail-icon shrink-0 border-r border-rule/70 bg-surface lg:block xl:w-rail">
         <div className="sticky top-0 flex h-dvh flex-col gap-2 overflow-y-auto p-2">
           <Brand compact />
           <NavListConnected variant="rail" />
@@ -74,8 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Suspense
           fallback={
             <>
-              <div className="h-14 border-b border-rule bg-surface" aria-hidden />
-              <div className="h-10 border-b border-rule bg-surface" aria-hidden />
+              <div className="h-24 border-b border-rule/70 bg-surface" aria-hidden />
               <main id="main" className="flex min-w-0 flex-1 flex-col gap-4 p-4" aria-busy="true">
                 <div aria-hidden className="flex flex-col gap-2">
                   <Skeleton className="h-7 w-56" />
@@ -87,10 +103,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }
         >
           <SelectionProvider>
-            <FilterBar />
-            <ContextBarConnected />
+            <ContextBarConnected>
+              <FilterBar />
+            </ContextBarConnected>
             <main id="main" className="flex min-w-0 flex-1 flex-col">
-              {children}
+              <PageBody>{children}</PageBody>
             </main>
           </SelectionProvider>
         </Suspense>

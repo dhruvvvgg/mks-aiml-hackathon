@@ -16,10 +16,11 @@ test.describe('theme toggle (desktop)', () => {
     await toggle.click();
     await expect(toggle).toHaveAccessibleName('Theme: Light. Switch to Dark.');
     expect(await attr(page)).toBe('light');
-    expect(await bg(page)).toBe('rgb(244, 246, 248)');
+    // colours cross-fade for 180 ms, so wait for the final value
+    await expect.poll(() => bg(page)).toBe('rgb(244, 246, 248)');
     await toggle.click();
     expect(await attr(page)).toBe('dark');
-    expect(await bg(page)).toBe('rgb(13, 24, 33)');
+    await expect.poll(() => bg(page)).toBe('rgb(13, 24, 33)');
     await page.reload();
     await settle(page);
     expect(await attr(page)).toBe('dark');
@@ -32,7 +33,7 @@ test.describe('theme toggle (desktop)', () => {
     await page.addInitScript(() => localStorage.setItem('celeris-theme', 'dark'));
     await page.goto('/');
     expect(await attr(page)).toBe('dark');
-    expect(await bg(page)).toBe('rgb(13, 24, 33)');
+    await expect.poll(() => bg(page)).toBe('rgb(13, 24, 33)');
   });
 
   test('charts repaint when the theme changes', async ({ page }) => {

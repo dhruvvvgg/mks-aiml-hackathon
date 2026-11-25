@@ -1,6 +1,6 @@
 import { ChartSkeleton, KpiSkeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { config } from '@/config';
-import { cn } from '@/lib/utils';
+import { cardSurface, cn } from '@/lib/utils';
 
 interface LoadingStateProps {
   /** What is loading, for a screen reader: "Loading the forecast". */
@@ -10,7 +10,7 @@ interface LoadingStateProps {
   className?: string;
 }
 
-/** A calm placeholder in the shape of the finished layout. No motion. Announces itself once as "Loading ...". */
+/** A calm placeholder in the shape of the finished layout. No motion of its own; wrap it in <Reveal> to cross-fade into the content. Announces itself once as "Loading ...". */
 export function LoadingState({ what, shape = 'page', className }: LoadingStateProps) {
   return (
     <div role="status" aria-busy="true" className={cn('flex min-w-0 flex-col gap-4', className)}>
@@ -23,12 +23,12 @@ export function LoadingState({ what, shape = 'page', className }: LoadingStatePr
         </div>
       ) : null}
       {shape !== 'table' ? (
-        <div aria-hidden className={cn('h-72', shape === 'page' && 'rounded-panel border border-rule bg-surface p-4')}>
+        <div aria-hidden className={cn('h-72', shape === 'page' && cardSurface, shape === 'page' && 'p-4')}>
           <ChartSkeleton />
         </div>
       ) : null}
       {shape !== 'chart' ? (
-        <div aria-hidden className={cn(shape === 'page' && 'rounded-panel border border-rule bg-surface p-4')}>
+        <div aria-hidden className={cn(shape === 'page' && cardSurface, shape === 'page' && 'p-4')}>
           <TableSkeleton />
         </div>
       ) : null}

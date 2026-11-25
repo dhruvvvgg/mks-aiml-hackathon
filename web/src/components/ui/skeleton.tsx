@@ -1,5 +1,5 @@
 import { config } from '@/config';
-import { cn } from '@/lib/utils';
+import { cardSurface, cn } from '@/lib/utils';
 
 /** A resting placeholder bar. No shimmer: the page is a static export and nothing should look live. */
 export function Skeleton({ className }: { className?: string }) {
@@ -21,7 +21,7 @@ export function ChartSkeleton({ className }: { className?: string }) {
 /** KPI tile shape: label bar, figure bar, detail bar. */
 export function KpiSkeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden data-skeleton="kpi" className={cn('flex flex-col gap-2 rounded-panel border border-rule bg-surface px-4 py-3', className)}>
+    <div aria-hidden data-skeleton="kpi" className={cn('flex flex-col gap-2 p-4', cardSurface, className)}>
       <Skeleton className="h-3 w-24" />
       <Skeleton className="h-7 w-32" />
       <Skeleton className="h-3 w-40 max-w-full" />

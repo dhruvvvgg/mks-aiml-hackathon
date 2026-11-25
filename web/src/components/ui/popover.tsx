@@ -18,8 +18,9 @@ export const PopoverContent = React.forwardRef<
       ref={ref}
       align={align}
       sideOffset={sideOffset}
+      data-pop=""
       className={cn(
-        'isolate z-50 max-w-[calc(100vw-32px)] rounded-panel border border-rule bg-surface p-0 text-ink shadow-float outline-none',
+        'isolate z-50 max-w-[calc(100vw-32px)] rounded-panel border border-rule/70 bg-surface p-0 text-ink shadow-float outline-none',
         className,
       )}
       {...props}
