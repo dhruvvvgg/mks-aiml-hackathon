@@ -107,7 +107,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
             value={formatInt(p50Sum)}
             detail="Over the forecast window"
             source="hierarchy.json"
-            footnote="Sum of whole-unit monthly P50 (rounded point forecasts), the same basis as Today. The demand explorer sums series files to one decimal and the accuracy page sums unrounded P50, so their totals differ by a few units."
+            footnote="Sum of whole-unit monthly P50 (rounded point forecasts), the same basis as Today. The demand explorer sums series files to one decimal and the accuracy page sums unrounded P50, so their totals differ slightly: rounding each series month adds up across thousands of series."
           />
           <KpiTile label="High case (P90), units" value={formatInt(p90Sum)} detail="Monthly P90s added up" source="hierarchy.json" />
           <KpiTile

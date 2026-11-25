@@ -125,7 +125,7 @@ export function AccuracyView() {
                   : t.band === 'series'
                     ? 'The band is the interval of this single series.'
                     : 'No band for this selection: row quantiles do not add up. Pick a total, family, region, channel, customer, family and region, or a single series to see one.'}{' '}
-                P50 over the window: {formatInt(sumAll(t.p50))} units. This is the sum of unrounded monthly P50 (monthly files); Today sums rounded point forecasts (landing.json) and the demand explorer sums series files to one decimal, so the totals, and next month, differ by a few units.
+                P50 over the window: {formatInt(sumAll(t.p50))} units. This is the sum of unrounded monthly P50 (monthly files); Today sums rounded point forecasts (landing.json) and the demand explorer sums series files to one decimal, so the totals, and next month, differ slightly: rounding each series month adds up across thousands of series.
               </Note>
             </div>
           </>

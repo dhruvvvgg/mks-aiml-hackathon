@@ -8,6 +8,13 @@ import { ScrollCue } from '@/components/ScrollCue';
 import { config } from '@/config';
 import { downloadCsv, toCsv, type CsvValue } from '@/lib/csv';
 import { cn } from '@/lib/utils';
+import { formatChangeNote } from '@/lib/format';
+
+/** Text cells are tidied for display (CSV export keeps the stored value). */
+function displayCell(v: unknown) {
+  if (v == null || v === '') return '-';
+  return typeof v === 'string' ? formatChangeNote(v) : (v as React.ReactNode);
+}
 
 export interface Column<T> {
   key: string;
@@ -165,7 +172,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
                       ci === 0 && stickyCell,
                     )}
                   >
-                    {c.render ? c.render(row) : (c.value(row) ?? '-')}
+                    {c.render ? c.render(row) : displayCell(c.value(row))}
                   </td>
                 ))}
               </tr>

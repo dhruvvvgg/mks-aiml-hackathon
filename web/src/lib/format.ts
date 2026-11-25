@@ -87,3 +87,17 @@ export function formatMonthRange(from: string | null | undefined, to: string | n
   if (!from || !to) return '-';
   return `${from} to ${to}`;
 }
+
+/**
+ * Tidy a stored audit note for display: numbers written with a decimal point ("16300.0", "248248.0")
+ * get thousands separators, "a -> b" reads "a to b", and an empty old value reads "blank".
+ * Whole numbers without a decimal point (raw row ids) are left as stored.
+ */
+export function formatChangeNote(note: string | null | undefined): string {
+  if (!note) return '';
+  return note
+    .replace(/(^|[^\d.])(-?\d+\.\d+)(?![\d.])/g, (_all, pre: string, num: string) =>
+      `${pre}${Number(num).toLocaleString('en-US', { maximumFractionDigits: 2 })}`)
+    .replace(/: -> /g, ': blank to ')
+    .replace(/ -> /g, ' to ');
+}

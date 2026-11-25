@@ -201,7 +201,7 @@ function Kpis({ agg }: { agg: NonNullable<ReturnType<typeof aggregate>> }) {
         label="Forecast P50"
         value={formatInt(fc)}
         detail="units over the forecast months"
-        footnote="Sum of the P50 in the series files (each series month to one decimal). Today sums rounded point forecasts and the accuracy page sums unrounded P50, so the totals differ by a few units."
+        footnote="Sum of the P50 in the series files (each series month to one decimal). Today sums rounded point forecasts and the accuracy page sums unrounded P50, so the totals differ slightly: rounding each series month adds up across thousands of series."
       />
     </div>
   );
@@ -352,7 +352,7 @@ function ZeroPanel({ refs, cut }: { refs: Ref[]; cut: number }) {
   return (
     <Panel
       title="Zero months"
-      description={`Share of months with no order. Median ${formatPct(med)}; ${formatInt(lumpy)} of ${formatInt(shares.length)} series sit above ${formatPct(cut)}.`}
+      description={`Share of months with no order. Median ${formatPct(med)}; ${formatInt(lumpy)} of ${formatInt(shares.length)} series with a zero-month share on record sit above ${formatPct(cut)}.`}
       actions={<Hint label="zero months">A zero month is a month with no order from that customer. In lumpy series it is normal ordering, so it is kept as zero demand and never treated as an error.</Hint>}
     >
       {shares.length ? <EChart option={option} label="Number of series by share of zero months" className="h-52 w-full" /> : <EmptyState title="No series" hint="Broaden the filters." />}
@@ -388,7 +388,7 @@ function CyclePanel({ refs }: { refs: Ref[] }) {
   return (
     <Panel
       title="Order cycle"
-      description={`${formatInt(monthly)} of ${formatInt(total)} series order every month${peakMonths ? `; most often the peak month is ${monthShort(peakMonths[0], 'en-US')}` : ''}.`}
+      description={`${formatInt(monthly)} of ${formatInt(total)} series with an ordering cycle on record order every month${peakMonths ? `; most often the peak month is ${monthShort(peakMonths[0], 'en-US')}` : ''}.`}
       actions={<Hint label="the order cycle">Some customers order every few months, not monthly. The cycle is how many months pass between orders, found from each series history. The forecast puts its orders in the expected months only.</Hint>}
     >
       {cycles.length ? <EChart option={option} label="Number of series by ordering cycle" className="h-52 w-full" /> : <EmptyState title="No cycle data" hint="Broaden the filters." />}

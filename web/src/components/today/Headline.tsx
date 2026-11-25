@@ -63,8 +63,8 @@ export function Headline({
           source={slice ? slice.f.source : 'landing.json'}
           footnote={
             slice
-              ? 'Sum of the selection monthly P50 (unrounded). Today with no filter sums rounded point forecasts (landing.json), so the two differ by a few units.'
-              : 'Sum of rounded point forecasts (landing.json). The demand explorer sums the series files to one decimal and the accuracy page sums unrounded P50, so the totals differ by a few units. Next month differs the same way.'
+              ? 'Sum of the selection monthly P50 (unrounded). Today with no filter sums rounded point forecasts (landing.json), so the two differ slightly: rounding each series month adds up across thousands of series.'
+              : 'Sum of rounded point forecasts (landing.json). The demand explorer sums the series files to one decimal and the accuracy page sums unrounded P50, so the totals differ slightly: rounding each series month adds up across thousands of series. Next month differs the same way.'
           }
         />
         <KpiTile

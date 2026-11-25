@@ -12,6 +12,13 @@ SUMMARY = "outputs/review/plan_summary.json"
 DATA_SUMMARY = "outputs/review/data_summary.json"
 
 
+def _change_note(note):
+    """Format the numbers in 'old -> new' pairs of a stored note: '16300.0 -> 163.0' -> '16,300 to 163'."""
+    import re
+    fmt = lambda m: f"{float(m):,.2f}".rstrip("0").rstrip(".")
+    return re.sub(r"(-?\d+(?:\.\d+)?) -> (-?\d+(?:\.\d+)?)", lambda m: f"{fmt(m.group(1))} to {fmt(m.group(2))}", str(note))
+
+
 def _ins(id, view, tpl, numbers, source):
     n = clean(numbers)
     return {"id": id, "view": view, "text": tpl.format(**n), "numbers": n, "source": source}
@@ -79,10 +86,10 @@ def build_insights(R) -> list:
     # ---------------------------------------------------------------------------------------- demand explorer
     sp = R.parquet("outputs/dashboard/sku_profile.parquet")
     add("demand_explorer.zero_months", "demand_explorer",
-        "A typical series has no order in {median:.1%} of its months (a zero month). {n_lumpy:,} of {n:,} series ({lumpy_share:.0%}) have no order in more than {cut:.0%} of their months, "
+        "A typical series has no order in {median:.1%} of its months (a zero month). {n_lumpy:,} of {n:,} series with a zero-month share on record ({lumpy_share:.0%}) have no order in more than {cut:.0%} of their months, "
         "so a zero month is normal ordering, not an error.",
-        {"median": float(sp.zero_month_share.median()), "n_lumpy": int((sp.zero_month_share > 0.2).sum()), "n": len(sp),
-         "lumpy_share": float((sp.zero_month_share > 0.2).mean()), "cut": 0.2}, "outputs/dashboard/sku_profile.parquet")
+        {"median": float(sp.zero_month_share.median()), "n_lumpy": int((sp.zero_month_share > 0.2).sum()), "n": int(sp.zero_month_share.notna().sum()),
+         "lumpy_share": float((sp.zero_month_share.dropna() > 0.2).mean()), "cut": 0.2}, "outputs/dashboard/sku_profile.parquet")
     ts = S["three_series"]
     add("demand_explorer.three_series", "demand_explorer",
         "Recorded shipments over the history total {ship:,.0f} units. Reconstructed demand, which adds back what stockouts and backorders hid, is {dem:,.0f} units: "
@@ -99,7 +106,7 @@ def build_insights(R) -> list:
     top = R.parquet("outputs/review/data_anomaly_top.parquet").sort_values("rank").iloc[0]
     add("anomaly_monitor.top", "anomaly_monitor",
         "Ranked by effect on units, not by count, the largest flagged point is a {type} on {sku} in {region} ({date}): {impact:,.0f} units ({detail}).",
-        {"type": top["type"], "sku": top.SKU_ID, "region": top.Region, "date": top.Date, "impact": top.impact_units, "detail": top.detail},
+        {"type": top["type"], "sku": top.SKU_ID, "region": top.Region, "date": top.Date, "impact": top.impact_units, "detail": _change_note(top.detail)},
         "outputs/review/data_anomaly_top.parquet")
 
     # ---------------------------------------------------------------------------------------- forecast accuracy
