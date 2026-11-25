@@ -1,3 +1,4 @@
+import { Hint } from '@/components/Hint';
 import { cn } from '@/lib/utils';
 
 interface KpiTileProps {
@@ -7,9 +8,9 @@ interface KpiTileProps {
   /** Comparison or range line under the value, already formatted. */
   detail?: string;
   tone?: 'neutral' | 'good' | 'risk';
-  /** Name of the file the figure comes from. */
+  /** Name of the file the figure comes from. Shown in the footer line. */
   source?: string;
-  /** Small muted note under the tile: says which basis the figure uses, or that a filter does not apply. */
+  /** Longer note on which basis the figure uses. Opens from the info button in the footer, so tiles stay short. */
   footnote?: string;
   /** Visible tag under the label, for example "Portfolio, filter not applied". */
   tag?: string;
@@ -18,21 +19,32 @@ interface KpiTileProps {
 
 const toneClass = { neutral: 'text-ink', good: 'text-good', risk: 'text-risk' } as const;
 
-/** One headline figure. Rendered as a definition so a reader gets "label: value". */
+/**
+ * One headline figure, read as "label: value" (a definition list). Label 13 px, figure 30 px in Barlow Semi
+ * Condensed with tabular numerals, one detail line, and a footer with the source and an info button for the footnote.
+ */
 export function KpiTile({ label, value, detail, tone = 'neutral', source, footnote, tag, className }: KpiTileProps) {
   return (
-    <div className={cn('min-w-0 rounded-panel border border-rule bg-surface p-3', className)}>
+    <div className={cn('flex min-w-0 flex-col rounded-panel border border-rule bg-surface px-4 py-3', className)}>
       <dl>
-        <dt className="text-label text-ink-2">{label}</dt>
-        <dd className={cn('mt-1 font-display text-kpi font-semibold leading-none tabular-nums', toneClass[tone])}>{value}</dd>
+        <dt className="text-label font-medium text-ink-2">{label}</dt>
+        <dd className={cn('mt-1 font-display text-kpi font-semibold leading-none tracking-[-0.01em] tabular-nums', toneClass[tone])}>{value}</dd>
       </dl>
-      {tag ? <p className="mt-2 inline-block rounded-control border border-rule bg-paper px-1.5 py-0.5 text-caption font-semibold text-ink-2">{tag}</p> : null}
+      {tag ? <p className="mt-2 w-fit rounded-control border border-rule bg-paper px-1.5 py-0.5 text-caption font-medium text-ink-2">{tag}</p> : null}
       {detail ? <p className="mt-2 text-label tabular-nums text-ink-2">{detail}</p> : null}
-      {source ? <p className="mt-1 text-caption text-ink-2">Source: {source}</p> : null}
-      {footnote ? <p className="mt-1 text-caption text-ink-2">{footnote}</p> : null}
+      {source || footnote ? (
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-caption text-ink-2">
+          <span className="min-w-0 break-words">{source ? `Source: ${source}` : ''}</span>
+          {footnote ? (
+            <span className="-my-2 -mr-2">
+              <Hint label={label}>{footnote}</Hint>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** Grid for a row of KpiTiles: tiles keep their own height, and a lone last tile on two columns spans the row. */
-export const kpiGrid = 'grid grid-cols-2 items-start gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
+/** Grid for a row of KpiTiles: tiles share the row height and push their footers to the bottom; a lone last tile on two columns spans the row. */
+export const kpiGrid = 'grid grid-cols-2 items-stretch gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2';

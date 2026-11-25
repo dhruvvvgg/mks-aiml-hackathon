@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { LoadingState } from '@/components/LoadingState';
+import { Skeleton } from '@/components/ui/skeleton';
 import { NavListConnected } from './NavList';
 import { ThemeToggle } from './ThemeToggle';
 import { FilterBar } from './FilterBar';
@@ -14,7 +16,7 @@ import { findNavItem } from '@/lib/nav';
 
 function Brand({ compact }: { compact?: boolean }) {
   return (
-    <div className="flex min-h-10 items-center border-l-2 border-transparent px-2 max-xl:min-h-0">
+    <div className="flex min-h-10 items-center px-2 max-xl:min-h-0">
       <span className={compact ? 'max-xl:sr-only' : ''}>
         <span className="block font-display text-section font-semibold leading-tight">Celeris</span>
         <span className="block text-caption leading-tight text-ink-2">Demand plan</span>
@@ -73,7 +75,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           fallback={
             <>
               <div className="h-14 border-b border-rule bg-surface" aria-hidden />
-              <main id="main" className="flex min-w-0 flex-1 flex-col" aria-busy="true" />
+              <div className="h-10 border-b border-rule bg-surface" aria-hidden />
+              <main id="main" className="flex min-w-0 flex-1 flex-col gap-4 p-4" aria-busy="true">
+                <div aria-hidden className="flex flex-col gap-2">
+                  <Skeleton className="h-7 w-56" />
+                  <Skeleton className="h-4 w-full max-w-[72ch]" />
+                </div>
+                <LoadingState what="the page" />
+              </main>
             </>
           }
         >

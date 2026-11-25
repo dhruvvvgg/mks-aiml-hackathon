@@ -23,10 +23,25 @@ interface BarCompareProps {
   className?: string;
   /** Category names to emphasise (the active filters). */
   highlight?: string[];
+  /**
+   * Single-series charts: the series colour (for example risk red) goes only to the bar the text calls the worst, and
+   * every other bar takes a quiet tint. "max" picks the largest value; a number picks that category index.
+   */
+  worst?: 'max' | number;
+}
+
+/** Index of the bar that keeps the series colour. */
+function worstIndex(data: Array<number | null>, worst: 'max' | number): number {
+  if (typeof worst === 'number') return worst;
+  let at = -1;
+  data.forEach((v, i) => {
+    if (v != null && (at < 0 || v > (data[at] as number))) at = i;
+  });
+  return at;
 }
 
 /** Grouped bars: one group per category, one bar per series. */
-export function BarCompare({ categories, series, format, reference, horizontal, label, className, highlight = [] }: BarCompareProps) {
+export function BarCompare({ categories, series, format, reference, horizontal, label, className, highlight = [], worst }: BarCompareProps) {
   const option = useMemo<EChartsOption>(() => {
     const value = { type: 'value', axisLabel: { formatter: (v: number) => format(v) } };
     const cat = {
@@ -56,7 +71,7 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
         name: s.name,
         data: s.data.map((v, i) => ({
           value: v,
-          itemStyle: { color: s.color, opacity: highlight.length && !highlight.includes(categories[i]) ? 0.45 : 1 }, // check-numbers: allow dimmed opacity
+          itemStyle: { color: worst !== undefined && series.length === 1 && i !== worstIndex(s.data, worst) ? colors.shipments : s.color, opacity: highlight.length && !highlight.includes(categories[i]) ? 0.45 : 1 }, // check-numbers: allow dimmed opacity
         })),
         itemStyle: { color: s.color },
         barMaxWidth: horizontal ? 14 : 28, // check-numbers: allow bar thickness in px
@@ -73,7 +88,7 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
           : {}),
       })),
     } as EChartsOption;
-  }, [categories, series, format, reference, horizontal, highlight]);
+  }, [categories, series, format, reference, horizontal, highlight, worst]);
 
   return <EChart option={option} label={label} className={className ?? 'h-72 w-full max-sm:h-64'} />;
 }

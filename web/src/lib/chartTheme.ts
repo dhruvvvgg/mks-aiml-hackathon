@@ -4,6 +4,8 @@
  * they got from the data manifest/landing JSON (see lib/data.ts, useForecastStart).
  */
 
+import { formatMonthLabel } from './format';
+
 export type ThemeName = 'light' | 'dark';
 
 /** The two themes' colours. src/app/globals.css declares the same values as CSS variables (a test keeps them equal). */
@@ -63,8 +65,8 @@ export type ColorKey = keyof (typeof palettes)['light'];
 
 /** Fixed family palette per theme, ordered by family code; each at least 3:1 on that theme's surface. */
 export const familyPalettes: Record<ThemeName, Record<string, string>> = {
-  light: { BSS: '#004788', CSS: '#B85C00', ELA: '#2E7D4F', HYD: '#6B3FA0', PMP: '#B03A55', PTC: '#117A8B', THM: '#7A6A00' },
-  dark: { BSS: '#5E9EDC', CSS: '#F09A4A', ELA: '#5CC088', HYD: '#B293E6', PMP: '#EE7C94', PTC: '#4DC3D8', THM: '#CDB650' },
+  light: { BSS: '#004788', CSS: '#B85C00', ELA: '#2E7D4F', HYD: '#6B7075', PMP: '#B03A55', PTC: '#117A8B', THM: '#7A6A00' },
+  dark: { BSS: '#5E9EDC', CSS: '#F09A4A', ELA: '#5CC088', HYD: '#A7ADB3', PMP: '#EE7C94', PTC: '#4DC3D8', THM: '#CDB650' },
 };
 
 /** Colours for the flagged-point types on the history pages, per theme. */
@@ -177,9 +179,18 @@ export const adapt = {
   narrowRight: 28,
   /** Share of a narrow chart that horizontal-bar category labels may take. */
   labelShare: 0.3,
-  /** Longest category label, characters, before x-axis labels are rotated on narrow charts. */
-  rotateChars: 7,
-  rotate: 35,
+  /** Share of the chart width the x-axis category labels share, and the narrowest a label may be cut to, px. Labels are cut with an ellipsis and never rotated. */
+  labelSlotShare: 0.78,
+  labelMin: 36,
+  /** Month axes: more months than this counts as a long range (years only); a short range labels every `monthTickEvery`th month. */
+  longRangeMonths: 36,
+  monthTickEvery: 6,
+  /** A chart with this many legend entries or fewer is labelled at the line ends and loses its legend. */
+  directLabelMax: 3,
+  /** Grid top, px, once the legend is gone: room for the seam label and the end labels. */
+  directTop: 28,
+  /** Gap above or below the point an end label belongs to, px. */
+  endLabelGap: 6,
   /** Height each category of a horizontal bar chart needs per bar, px, and the room for axis and padding. */
   categoryRow: 20,
   plotPad: 56,
@@ -212,16 +223,98 @@ function legendRowCount(names: string[], width: number): number {
   return rows;
 }
 
+const MONTH_NAME = /^\d{4}-\d{2}$/;
+
+/** True when every category is a "YYYY-MM" month. */
+export const isMonthAxis = (names: string[]) => names.length > 0 && names.every((n) => MONTH_NAME.test(n));
+
 /**
- * Makes an option readable at the measured size: wrapping legends (never paged) with room reserved above the
- * grid, thinned and rotated x labels, room for the last label, truncated category labels on horizontal bars, and
- * extra height where a legend or a long list of bars would not fit. Returns the option and the extra px of height.
+ * The one x-axis label format for month charts. A short range labels every sixth month as "Jan 2027"; a long range
+ * (more than three years) shows the year at each January. Never rotated.
+ */
+export function monthAxisLabel(months: string[]) {
+  const long = months.length > adapt.longRangeMonths;
+  return {
+    interval: 0,
+    hideOverlap: true,
+    rotate: 0,
+    formatter: (value: string, index: number) => (long ? (value.endsWith('-01') ? value.slice(0, 4) : '') : index % adapt.monthTickEvery === 0 ? formatMonthLabel(value) : ''),
+  };
+}
+
+const lastFilled = (data: unknown): number => {
+  if (!Array.isArray(data)) return -1;
+  for (let i = data.length - 1; i >= 0; i -= 1) {
+    const v = data[i];
+    const raw = v && typeof v === 'object' && !Array.isArray(v) ? (v as Loose).value : v;
+    if (raw !== null && raw !== undefined && !(typeof raw === 'number' && Number.isNaN(raw))) return i;
+  }
+  return -1;
+};
+
+/** Colour a series draws with, as written in the option (a variable reference or a colour). */
+const seriesColor = (s: Loose): string => s.lineStyle?.color ?? s.itemStyle?.color ?? colors.ink2;
+
+/** A drawn band: a stacked area with a visible fill (the invisible base below it has none). */
+const isBand = (s: Loose) => s.stack !== undefined && s.areaStyle?.color !== undefined;
+
+/**
+ * Labels each line at its end, for a chart with a few line series; the caller drops the legend. Lines that stop before
+ * the right edge (history) are labelled up and to the left of their last point; lines that reach it are labelled in the
+ * right margin, pushed apart vertically where they would touch. Phones keep the legend (no room for a margin). Returns null when the chart does not qualify.
+ */
+function directLabels(series: Loose[], names: string[]): { series: Loose[]; margin: number } | null {
+  if (names.length === 0 || names.length > adapt.directLabelMax) return null;
+  const named = series.filter((s) => names.includes(String(s.name ?? '')));
+  if (named.length === 0 || !named.every((s) => s.type === 'line')) return null;
+  const length = series.reduce((m, s) => Math.max(m, Array.isArray(s.data) ? s.data.length : 0), 0);
+  let margin = 0;
+  const mapped = series.map((s) => {
+    if (!names.includes(String(s.name ?? ''))) return s;
+    const band = isBand(s);
+    const early = !band && lastFilled(s.data) < length - 1;
+    const text = String(s.name);
+    if (!early) margin = Math.max(margin, text.length * adapt.legendChar + adapt.endLabelGap * 2);
+    return {
+      ...s,
+      endLabel: {
+        show: true,
+        formatter: () => text,
+        color: band ? colors.ink2 : seriesColor(s),
+        fontSize: chartSizes.axisLabel,
+        fontFamily,
+        // history stops inside the plot: label it above-left of its last point; a line that reaches the edge is labelled in the right margin
+        align: early ? 'right' : 'left',
+        verticalAlign: early ? 'bottom' : 'middle',
+        distance: 0,
+        offset: early ? [0, -adapt.endLabelGap] : [adapt.endLabelGap, 0],
+      },
+      // labels in the margin keep their own height order: any that would touch are pushed apart vertically
+      labelLayout: early ? { hideOverlap: true } : { moveOverlap: 'shiftY' },
+    };
+  });
+  return { series: mapped, margin: Math.ceil(margin) };
+}
+
+/**
+ * Makes an option readable at the measured size, in one place for every chart:
+ *  - a month axis gets the shared month format; other category labels are cut to their slot with an ellipsis (full text
+ *    in a tooltip) and never rotated;
+ *  - three lines or fewer are labelled at their ends and lose the legend; more keep a wrapping legend (never paged)
+ *    with room reserved above the grid;
+ *  - room for the last label, truncated category labels on horizontal bars, and extra height where a legend or a long
+ *    list of bars would not fit. Returns the option and the extra px of height.
  */
 export function adaptOption<T extends object>(option: T, width: number, height = 0): { option: T; extra: number } {
   if (!width) return { option, extra: 0 };
   const o = { ...(option as Loose) };
   const narrow = width < adapt.narrowBelow;
-  const series = asList(o.series);
+  let series = asList(o.series);
+  const seriesIsList = Array.isArray(o.series);
+  const setSeries = (list: Loose[]) => {
+    series = list;
+    o.series = seriesIsList ? list : list[0];
+  };
   let extra = 0;
 
   function fixLegend(l: Loose): Loose {
@@ -232,7 +325,23 @@ export function adaptOption<T extends object>(option: T, width: number, height =
   }
   const legends = asList(o.legend).filter((l) => l.show !== false);
   let legendNeed = 0;
-  if (legends.length) {
+  let direct = false;
+  let directMargin = 0;
+  if (legends.length === 1 && legendNames(legends[0], series).length === 1 && series.length === 1 && series[0].type === 'bar') {
+    // one bar series: the title already says what the bars are
+    o.legend = Array.isArray(o.legend) ? (o.legend as Loose[]).map((l) => ({ ...l, show: false })) : { ...(o.legend as Loose), show: false };
+    legends.length = 0;
+  }
+  if (legends.length === 1 && !narrow) {
+    const labelled = directLabels(series, legendNames(legends[0], series));
+    if (labelled) {
+      direct = true;
+      directMargin = labelled.margin;
+      setSeries(labelled.series);
+      o.legend = Array.isArray(o.legend) ? (o.legend as Loose[]).map((l) => ({ ...l, show: false })) : { ...(o.legend as Loose), show: false };
+    }
+  }
+  if (!direct && legends.length) {
     o.legend = Array.isArray(o.legend) ? (o.legend as Loose[]).map(fixLegend) : fixLegend(o.legend as Loose);
     legendNeed = legendRowCount(legendNames(legends[0], series), width) * adapt.legendRow + adapt.legendPad;
   }
@@ -241,38 +350,53 @@ export function adaptOption<T extends object>(option: T, width: number, height =
   if (grids.length <= 1) {
     const g = { ...(grids[0] ?? {}) };
     const original = typeof g.top === 'number' ? g.top : baseGrid.top;
-    if (legendNeed > original) {
+    if (direct) {
+      if (original > adapt.directTop) g.top = adapt.directTop;
+    } else if (legendNeed > original) {
       g.top = legendNeed;
       extra += legendNeed - original;
     }
     if (narrow) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, adapt.narrowRight);
+    if (direct) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, directMargin);
     g.containLabel = true;
     o.grid = g;
+  }
+
+  /* "Forecast starts" in a narrow field: two short lines, so the text stays inside the right margin. */
+  if (narrow) {
+    if (series.length) setSeries(
+      series.map((s) =>
+        s?.markArea?.label?.formatter === SEAM_LABEL ? { ...s, markArea: { ...s.markArea, label: { ...s.markArea.label, formatter: SEAM_LABEL.replace(' ', '\n') } } } : s,
+      ),
+    );
   }
 
   const fixX = (ax: Loose): Loose => {
     if (ax.type === 'value') return { ...ax, axisLabel: { ...(ax.axisLabel ?? {}), hideOverlap: true } };
     if (ax.type !== 'category') return ax;
-    const label = { ...(ax.axisLabel ?? {}) };
-    label.hideOverlap = true;
     const names: string[] = Array.isArray(ax.data) ? ax.data.map((d: unknown) => String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d)) : [];
-    if (narrow && label.formatter === undefined) {
-      if (label.interval === 0) delete label.interval;
-      const longest = names.reduce((m, n) => Math.max(m, n.length), 0);
-      if (longest > adapt.rotateChars && label.rotate === undefined && names.length > 1 && names.length * longest * adapt.legendChar > width) label.rotate = adapt.rotate;
+    if (isMonthAxis(names)) return { ...ax, axisLabel: { ...(ax.axisLabel ?? {}), ...monthAxisLabel(names) } };
+    const label = { ...(ax.axisLabel ?? {}), hideOverlap: true, rotate: 0 };
+    if (names.length > 1 && label.formatter === undefined) {
+      label.width = Math.max(adapt.labelMin, Math.floor((width * adapt.labelSlotShare) / names.length));
+      label.overflow = 'truncate';
+      label.interval = 0;
+      label.hideOverlap = false; // each label already fits its own slot
     }
-    return { ...ax, axisLabel: label };
+    return { ...ax, axisLabel: label, triggerEvent: true, tooltip: { show: true, ...(ax.tooltip ?? {}) } };
   };
   if (o.xAxis) o.xAxis = Array.isArray(o.xAxis) ? (o.xAxis as Loose[]).map(fixX) : fixX(o.xAxis as Loose);
 
   const fixY = (ax: Loose): Loose => {
-    if (ax.type !== 'category' || !narrow) return ax;
-    const cap = Math.floor(width * adapt.labelShare);
+    if (ax.type !== 'category') return ax;
     const label = { ...(ax.axisLabel ?? {}) };
-    label.width = typeof label.width === 'number' ? Math.min(label.width, cap) : cap;
-    label.overflow = 'truncate';
-    label.interval = 0;
-    return { ...ax, axisLabel: label };
+    if (narrow) {
+      const cap = Math.floor(width * adapt.labelShare);
+      label.width = typeof label.width === 'number' ? Math.min(label.width, cap) : cap;
+      label.overflow = 'truncate';
+      label.interval = 0;
+    }
+    return { ...ax, axisLabel: label, triggerEvent: true, tooltip: { show: true, ...(ax.tooltip ?? {}) } };
   };
   if (o.yAxis) o.yAxis = Array.isArray(o.yAxis) ? (o.yAxis as Loose[]).map(fixY) : fixY(o.yAxis as Loose);
 
@@ -303,7 +427,7 @@ export const chartThemeId = (theme: ThemeName) => `celeris-${theme}`;
 /** Theme object for echarts.registerTheme(chartThemeId(theme), echartsThemeFor(theme)); real colours, since canvas cannot read CSS variables. */
 export function echartsThemeFor(theme: ThemeName) {
   const c = palettes[theme];
-  const axis = { axisLine: { lineStyle: { color: c.rule } }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: false } };
+  const axis = { axisLine: { lineStyle: { color: c.rule } }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel, rotate: 0 }, splitLine: { show: false } };
   return {
     color: [c.history, c.forecast, c.scenario, c.risk, c.shipments, c.good],
     backgroundColor: 'transparent',
@@ -321,7 +445,7 @@ export function echartsThemeFor(theme: ThemeName) {
     grid: baseGrid,
     categoryAxis: axis,
     timeAxis: axis,
-    valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: true, lineStyle: { color: c.rule } } },
+    valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: true, lineStyle: { color: c.rule, type: 'dashed' as const, width: 1 } } },
     line: { symbol: 'none', smooth: false, lineStyle: { width: chartSizes.lineWidth } },
     tooltip: {
       trigger: 'axis',
@@ -361,32 +485,33 @@ export function hatchPattern(theme: ThemeName): { image: HTMLCanvasElement; repe
   return { image: tile, repeat: 'repeat' };
 }
 
-/** Vertical "Forecast starts" line at the given category-axis month. */
-export function forecastStartMarkLine(month: string, label: string | false = SEAM_LABEL) {
+/** Vertical line at the given category-axis month. Its text sits in the hatched field (see forecastHatchedArea), never along the line. */
+export function forecastStartMarkLine(month: string) {
   return {
     silent: true,
     symbol: 'none',
     animation: false,
     lineStyle: { color: colors.ink2, type: 'solid' as const, width: 1 },
-    label: {
-      show: label !== false,
-      formatter: label === false ? '' : label,
-      position: 'insideEndTop' as const,
-      color: colors.ink2,
-      fontSize: chartSizes.axisLabel,
-      fontFamily,
-      padding: [0, 0, 0, 4],
-    },
+    label: { show: false },
     data: [{ xAxis: month }],
   };
 }
 
-/** Hatched field behind the forecast months (start month to last month). */
-export function forecastHatchedArea(startMonth: string, endMonth: string) {
+/** Hatched field behind the forecast months (start month to last month); `label` is set horizontally inside its top, against the seam. */
+export function forecastHatchedArea(startMonth: string, endMonth: string, label: string | false = SEAM_LABEL) {
   return {
     silent: true,
     animation: false,
     itemStyle: { color: HATCH_FILL },
+    label: {
+      show: label !== false,
+      formatter: label === false ? '' : label,
+      position: 'insideTopLeft' as const,
+      color: colors.ink2,
+      fontSize: chartSizes.axisLabel,
+      fontFamily,
+      padding: [4, 0, 0, 6],
+    },
     data: [[{ xAxis: startMonth }, { xAxis: endMonth }]],
   };
 }
@@ -394,8 +519,8 @@ export function forecastHatchedArea(startMonth: string, endMonth: string) {
 /** Both marks for one series: spread into the series that carries the seam. */
 export function forecastSeam(startMonth: string, endMonth: string, label: string | false = SEAM_LABEL) {
   return {
-    markLine: forecastStartMarkLine(startMonth, label),
-    markArea: forecastHatchedArea(startMonth, endMonth),
+    markLine: forecastStartMarkLine(startMonth),
+    markArea: forecastHatchedArea(startMonth, endMonth, label),
   };
 }
 

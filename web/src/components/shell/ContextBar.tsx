@@ -1,6 +1,9 @@
 'use client';
 
-import { TriangleAlert, CircleCheck, CircleAlert } from 'lucide-react';
+import { useId, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { ChevronDown, CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
+import { Note } from '@/components/Note';
 import { FILTER_KEYS, FILTER_LABELS, useFilters, type FilterState } from '@/lib/filters';
 import { useSelection } from '@/lib/useSelection';
 import { formatInt } from '@/lib/format';
@@ -19,23 +22,35 @@ export interface ContextBarProps {
   nonComparable?: string[];
   /** Worst backtest reliability of the active dimensions: "high" | "medium" | "low". */
   confidence?: string | null;
+  /** true: the data notes start open and their height is reserved up front, so they do not push the page down when they load. */
+  notesOpenByDefault?: boolean;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <span className="whitespace-nowrap">
       <span className="text-ink-2">{label} </span>
-      <span className="font-semibold tabular-nums text-ink">{value}</span>
+      <span className="font-medium tabular-nums text-ink">{value}</span>
     </span>
   );
 }
 
-/** Active filters, months covered, series and rows behind the view, reliability flag and warnings. */
-export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable, nonComparable = [], confidence }: ContextBarProps) {
+/**
+ * One compact line: active filters, months, series, rows, the reliability flag and, when there are any, a
+ * "N data notes" button that opens the warnings. The notes are closed everywhere except Today. The section keeps
+ * a minimum height (one line, or room for the open notes on Today) so nothing moves when the figures arrive.
+ */
+export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable, nonComparable = [], confidence, notesOpenByDefault = false }: ContextBarProps) {
   const active = FILTER_KEYS.filter((k) => filters[k]);
+  const [open, setOpen] = useState(notesOpenByDefault);
+  const notesId = useId();
+  const n = nonComparable.length;
   return (
-    <section aria-label="Context for this view" className="min-h-[5.25rem] border-b border-rule bg-surface px-4 py-2 text-label">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+    <section
+      aria-label="Context for this view"
+      className={cn('border-b border-rule bg-surface px-4 py-1 text-label', notesOpenByDefault ? 'min-h-[8.25rem] max-sm:min-h-[11.5rem]' : 'min-h-10')}
+    >
+      <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-0.5">
         <span className="flex flex-wrap items-center gap-1">
           {active.length === 0 ? (
             <span className="text-ink-2">All data, no filters</span>
@@ -43,7 +58,7 @@ export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable
             active.map((k) => (
               <span key={k} className="rounded-control border border-rule bg-paper px-2 py-0.5">
                 <span className="text-ink-2">{FILTER_LABELS[k]}: </span>
-                <span className="font-semibold text-ink">{filters[k]}</span>
+                <span className="font-medium text-ink">{filters[k]}</span>
               </span>
             ))
           )}
@@ -65,13 +80,25 @@ export function ContextBar({ filters, monthsCovered, seriesCount, rows, reliable
         ) : (
           <span className="text-ink-2">Reliability shows when data is loaded</span>
         )}
+        {n > 0 ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={notesId}
+            onClick={() => setOpen((v) => !v)}
+            className="relative inline-flex min-h-8 items-center gap-1 rounded-control px-1.5 text-scenario transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
+          >
+            <TriangleAlert className="size-4" aria-hidden />
+            <span className="font-medium">{n === 1 ? '1 data note' : `${n} data notes`}</span>
+            <ChevronDown className={cn('size-4 transition-transform duration-150', open && 'rotate-180')} aria-hidden />
+          </button>
+        ) : null}
       </div>
-      {nonComparable.length > 0 ? (
-        <ul className={cn('mt-1 flex flex-col gap-0.5 text-scenario')}>
+      {n > 0 && open ? (
+        <ul id={notesId} data-disclosure-body className="mb-1 mt-1 flex flex-col gap-1">
           {nonComparable.map((w) => (
-            <li key={w} className="flex items-start gap-1">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>{w}</span>
+            <li key={w}>
+              <Note tone="amber">{w}</Note>
             </li>
           ))}
         </ul>
@@ -86,12 +113,16 @@ export function ContextBarLive(props: Omit<ContextBarProps, 'filters'>) {
   return <ContextBar filters={filters} {...props} />;
 }
 
-/** The context bar fed by useSelection(): rendered once by the AppShell, so every page shows it. */
+/** The context bar fed by useSelection(): rendered once by the AppShell, so every page shows it. Notes start open on Today only. */
 export function ContextBarConnected() {
   const sel = useSelection();
+  const pathname = usePathname();
   const ready = sel.status === 'ready';
+  const today = pathname === '/';
   return (
     <ContextBar
+      key={today ? 'today' : 'page'}
+      notesOpenByDefault={today}
       filters={sel.filters}
       monthsCovered={ready ? sel.monthsCovered : null}
       seriesCount={ready ? sel.seriesCount : null}

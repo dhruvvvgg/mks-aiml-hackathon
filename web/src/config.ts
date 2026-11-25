@@ -34,6 +34,9 @@ export const config = {
     maxVisible: 60,
   },
 
+  /** Loading placeholders: how many figure tiles and table rows they draw. */
+  skeleton: { tiles: 4, rows: 5 },
+
   /** Data tables: rows shown before "show more", and rows added per click. */
   table: {
     pageSize: 25,

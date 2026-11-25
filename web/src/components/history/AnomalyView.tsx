@@ -7,7 +7,7 @@ import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors } from '@/lib/chartTheme';
@@ -152,7 +152,7 @@ export function AnomalyView() {
         <NoMatch filters={filters} reset={reset} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+          <div className={`${kpiGrid} lg:grid-cols-5`}>
             <KpiTile label="Flagged points" value={formatInt(anomalies.all.length)} detail="in this selection" source="anomaly register" />
             <KpiTile label="Data (recording)" value={formatInt(counts.observation)} detail={EFFECT_LABEL.observation} />
             <KpiTile label="Supply events" value={formatInt(counts.supply)} detail={EFFECT_LABEL.supply} />
@@ -160,7 +160,7 @@ export function AnomalyView() {
             <KpiTile label="No effect" value={formatInt(counts.none)} detail="flagged, nothing changed" />
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <Panel
+            <Panel variant="primary"
               className="xl:col-span-8"
               title="Flagged points on the series"
               description={`Each marker is a type in a month, drawn on the recorded line. Colour is the type; shape is the effect (circle data, diamond supply, triangle demand). Hover a month for type, reason, action and confidence.${undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}`}
@@ -288,7 +288,7 @@ function TopTable({ top, kind, anomalies }: { top: TopFile | null; kind: Kind; a
     { key: 'changes', header: 'Changes forecast', value: (r) => (r.changes ? 'Yes' : 'No') },
   ];
   return (
-    <Panel title="Largest flagged points, ranked by effect on units" description="From the review table of top anomalies. The ranking uses units changed or at stake, so one large scale error outranks many small fixes. Whole portfolio, narrowed by SKU, region and family filters.">
+    <Panel variant="plain" title="Largest flagged points, ranked by effect on units" description="From the review table of top anomalies. The ranking uses units changed or at stake, so one large scale error outranks many small fixes. Whole portfolio, narrowed by SKU, region and family filters.">
       <DataTable
         caption="Largest flagged points ranked by effect"
         columns={columns}
@@ -326,7 +326,7 @@ function RegisterTable({ rows }: { rows: Anomaly[] }) {
     { key: 'id', header: 'Register id', value: (r) => r.id },
   ];
   return (
-    <Panel title="Register, every flagged point in this selection" description="Latest first. Sort or filter, then download the rows you see.">
+    <Panel variant="plain" title="Register, every flagged point in this selection" description="Latest first. Sort or filter, then download the rows you see.">
       <DataTable caption="Anomaly register for the selection" columns={columns} rows={sorted} csvName="anomaly-register-selection" rowKey={(r) => r.id} />
     </Panel>
   );

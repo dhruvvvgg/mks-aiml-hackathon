@@ -40,8 +40,9 @@ interface DataTableProps<T> {
 }
 
 /** First column pinned on scroll: opaque background so the columns passing under it stay hidden. */
-const stickyHead = 'sticky left-0 z-10 bg-paper shadow-[1px_0_0_var(--color-rule)]';
-const stickyCell = 'sticky left-0 z-10 bg-surface shadow-[1px_0_0_var(--color-rule)] group-hover:bg-paper max-sm:max-w-40';
+const ground = 'bg-[var(--panel-bg,var(--surface))]';
+const stickyHead = `sticky left-0 z-10 ${ground} shadow-[1px_0_0_var(--color-rule)]`;
+const stickyCell = `sticky left-0 z-10 ${ground} shadow-[1px_0_0_var(--color-rule)] group-hover:bg-accent max-sm:max-w-40`;
 
 type SortState = { key: string; dir: 'asc' | 'desc' } | null;
 
@@ -97,7 +98,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
     );
 
   if (rows.length === 0) {
-    return <EmptyState title={emptyTitle ?? 'No rows to show'} hint={emptyHint ?? 'Broaden the filters: clear the SKU or customer first.'} />;
+    return <EmptyState title={emptyTitle ?? 'No rows to show for this selection'} hint={emptyHint ?? 'Clear the SKU or customer filter to see more'} />;
   }
 
   return (
@@ -125,7 +126,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
       <ScrollCue watch={`${processed.length}-${shown}`}>
         <table className="w-full border-collapse text-label tabular-nums">
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-paper">
+          <thead>
             <tr>
               {columns.map((c, ci) => {
                 const state = sort?.key === c.key ? sort.dir : null;
@@ -136,7 +137,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
                     scope="col"
                     aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'}
                     className={cn(
-                      'border-b border-rule p-0 font-semibold',
+                      'group/th border-b border-rule p-0 font-medium',
                       c.numeric ? 'text-right' : 'text-left',
                       fit[ci] === 'prose' && 'min-w-56',
                       ci === 0 && stickyHead,
@@ -146,12 +147,13 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
                       type="button"
                       onClick={() => toggleSort(c.key)}
                       className={cn(
-                        'flex min-h-10 w-full items-center gap-1 px-2 text-ink transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11',
+                        'flex min-h-10 w-full items-center gap-1 px-2 text-ink-2 transition-colors duration-150 hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11',
+                        state && 'text-ink',
                         c.numeric && 'justify-end',
                       )}
                     >
                       {c.header}
-                      <Icon className={cn('size-3.5 shrink-0', state ? 'text-ink' : 'text-ink-3')} aria-hidden />
+                      <Icon className={cn('size-3.5 shrink-0 transition-opacity duration-150', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100')} aria-hidden />
                     </button>
                   </th>
                 );
@@ -160,7 +162,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
           </thead>
           <tbody>
             {processed.slice(0, shown).map((row, i) => (
-              <tr key={rowKey ? rowKey(row, i) : i} className="group border-b border-rule last:border-b-0 hover:bg-paper">
+              <tr key={rowKey ? rowKey(row, i) : i} className="group border-b border-rule/60 last:border-b-0 hover:bg-accent">
                 {columns.map((c, ci) => (
                   <td
                     key={c.key}
@@ -181,7 +183,14 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
         </table>
       </ScrollCue>
       {processed.length === 0 ? (
-        <EmptyState title="No rows match this filter" hint="Shorten the search text or clear it to see every row again." />
+        <EmptyState
+          title="No rows match this search"
+          action={
+            <Button variant="outline" onClick={() => setFilter('')}>
+              Clear search
+            </Button>
+          }
+        />
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2 text-label text-ink-2" aria-live="polite">
         <span>

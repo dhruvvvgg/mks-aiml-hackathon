@@ -1,5 +1,6 @@
 'use client';
 
+import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
@@ -189,7 +190,7 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
   if (!mode || !anyData) {
     return (
       <div {...attrs}>
-        <EmptyState title="Nothing to chart for this selection" hint={emptyHint ?? 'Broaden the filters: clear the SKU or customer first.'} />
+        <EmptyState title="Nothing to chart for this selection" hint={emptyHint ?? 'Clear the SKU or customer filter to see more'} />
       </div>
     );
   }
@@ -215,9 +216,9 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
         </div>
       ) : null}
       {!seamOk ? (
-        <div role="alert" className="rounded-control border border-risk bg-surface p-3 text-label text-risk">
-          Chart not drawn: the data runs from {seam.lastHistory ?? 'no month'} (last history month) to {seam.firstForecast ?? 'no month'} (first forecast month), but the manifest says history ends {historyEnd} and the forecast starts {forecastStart}.
-        </div>
+        <Note tone="red" title="Chart not drawn.">
+          The data runs from {seam.lastHistory ?? 'no month'} (last history month) to {seam.firstForecast ?? 'no month'} (first forecast month), but the manifest says history ends {historyEnd} and the forecast starts {forecastStart}.
+        </Note>
       ) : option ? (
         <EChart option={option} label={label} className={cn('w-full', className ?? 'h-[300px] lg:h-[340px]')} />
       ) : null}

@@ -1,10 +1,11 @@
 'use client';
 
+import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { colors } from '@/lib/chartTheme';
@@ -15,7 +16,7 @@ import { Insights } from './insights';
 import { Loadable } from './Loadable';
 import { BarCompare } from './BarCompare';
 import { TimelineLines, type LineSpec } from './TimelineLines';
-import { Note } from './cells';
+import { Caption } from './cells';
 import { records, sumAll, sumOrNull, type Table } from './data';
 import { useSelection } from './selection';
 
@@ -149,12 +150,9 @@ export function WhatIfView() {
       <Loadable state={sc} what="scenarios">
         {(s) => (
           <>
-            <div role="note" className="rounded-panel border border-good bg-surface p-3 text-body">
-              <p className="font-semibold text-ink">The base forecast is unchanged by every scenario on this page.</p>
-              <p className="mt-1 text-ink-2">
-                {s.base_forecast_note} Nothing is recomputed in the browser: each line is a stored curve, and a slider only moves between stored points.
-              </p>
-            </div>
+            <Note tone="neutral" title="The base forecast is unchanged by every scenario on this page.">
+              {s.base_forecast_note} Nothing is recomputed in the browser: each line is a stored curve, and a slider only moves between stored points.
+            </Note>
             <EvPanel s={s} filters={filters} />
             <UpswingPanel s={s} filtered={Object.keys(filters).length > 0} />
             <PricePanel s={s} channel={filters.channel} />
@@ -215,7 +213,7 @@ function EvPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) {
     },
   ];
   return (
-    <Panel
+    <Panel variant="primary"
       title="EV parts: decline, hold, recovery and the 3-month path"
       description="Scenario lines for EV series only. Each changes one assumption: the growth rate of the EV level. Future forecast months."
     >
@@ -238,12 +236,12 @@ function EvPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) {
           />
           <div className="mt-3 flex flex-col gap-2">
             <DataTable caption="EV scenarios: assumption and unit effect" columns={cols} rows={rows} csvName="ev_scenarios" rowKey={(r) => r.key} />
-            <Note>
+            <Caption>
               {scoped
                 ? `Showing ${formatInt(picked.length)} of ${formatInt(ev.summary.ev_series)} EV series that match your filters.`
                 : `All ${formatInt(ev.summary.ev_series)} EV series; the scenario applies to ${formatInt(ev.summary.ev_series_scenario_applies)} of them (dormant, new and lifecycle-flagged series keep the base).`}
               {channelNote ? ' The channel filter does not apply: EV scenarios are stored by family, SKU, region and customer.' : ''} {ev.note}.
-            </Note>
+            </Caption>
           </div>
         </>
       )}
@@ -261,7 +259,7 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
       title={`Upswing persists, months 1 to ${q.max_horizon}`}
       description="The assumption that changed: recent year-on-year growth carries on and fades by half every few months, applied to the company total for the first months only."
     >
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className={`${kpiGrid} md:grid-cols-4`}>
         <KpiTile label={`Extra units, months 1 to ${q.max_horizon}`} value={formatInt(q.units.delta)} detail={`${formatPct(q.units.delta_pct)} of the window total`} tone="good" source="scenarios.json" />
         <KpiTile label="Starting growth" value={formatSignedPct(q.g3)} detail="Latest quarter against the same quarter a year earlier" source="scenarios.json" />
         <KpiTile label="Fades by half every" value={`${formatInt(q.half_life_months)} months`} detail={`Limited to months 1 to ${formatInt(q.max_horizon)}`} source="scenarios.json" />
@@ -279,8 +277,8 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
         />
       </div>
       <div className="mt-2 flex flex-col gap-1">
-        <Note>{q.method}</Note>
-        {filtered ? <Note>This scenario is stored for the company total only; your filters do not change it.</Note> : null}
+        <Caption>{q.method}</Caption>
+        {filtered ? <Caption>This scenario is stored for the company total only; your filters do not change it.</Caption> : null}
       </div>
     </Panel>
   );
@@ -340,10 +338,10 @@ function PricePanel({ s, channel }: { s: ScenariosJson; channel?: string }) {
             </div>
           </div>
           <div className="mt-2 flex flex-col gap-1">
-            <Note>{s.price.summary.base_assumption}</Note>
-            <Note>
+            <Caption>{s.price.summary.base_assumption}</Caption>
+            <Caption>
               Applied to: {s.price.summary.channels_included.join(', ')}. Left at base as noise: {s.price.summary.channels_excluded_as_noise.join(', ')}.
-            </Note>
+            </Caption>
           </div>
         </>
       )}
@@ -402,7 +400,7 @@ function OrionPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) 
                 <span>{points[points.length - 1].what}</span>
               </span>
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className={kpiGrid}>
               <KpiTile label="Orders kept" value={formatPct(pt.share)} detail={`Shutdown depth ${formatPct(pt.depth)}`} source="scenarios.json" />
               <KpiTile
                 label="Effect against base P50"
@@ -432,7 +430,7 @@ function OrionPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) 
       )}
       <div className="mt-3 flex flex-col gap-2">
         <DataTable caption="Orion shutdown depth points" columns={cols} rows={points} csvName="orion_depth_points" rowKey={(r) => r.what} />
-        <Note>{sum.how_applied}. {formatInt(sum.series)} series are affected.</Note>
+        <Caption>{sum.how_applied}. {formatInt(sum.series)} series are affected.</Caption>
       </div>
     </Panel>
   );
@@ -470,7 +468,7 @@ function MacroPanel({ s }: { s: ScenariosJson }) {
               </li>
             ))}
           </ul>
-          <div className="mt-1"><Note>{s.macro_interval_test.design}</Note></div>
+          <div className="mt-1"><Caption>{s.macro_interval_test.design}</Caption></div>
         </div>
       </div>
     </Panel>

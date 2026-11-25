@@ -1,5 +1,6 @@
 'use client';
 
+import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
@@ -14,7 +15,7 @@ import { formatInt } from '@/lib/format';
 import { Insights } from './insights';
 import { Loadable } from './Loadable';
 import { Segmented } from './Segmented';
-import { Note } from './cells';
+import { Caption } from './cells';
 import { records } from './data';
 import { ALL_FAMILIES } from './series';
 import type { Table } from './data';
@@ -76,10 +77,9 @@ export function MacroView() {
           const lags = Array.from(new Set(mine.map((c) => c.lag))).sort((a, b) => a - b);
           return (
             <>
-              <div role="note" className="rounded-panel border border-scenario bg-surface p-3 text-body">
-                <p className="font-semibold text-ink">Correlational, used for monitoring. Not part of the forecast level.</p>
-                <p className="mt-1 text-ink-2">{m.note}</p>
-              </div>
+              <Note tone="amber" title="Correlational, used for monitoring. Not part of the forecast level.">
+                {m.note}
+              </Note>
               <div className={`${kpiGrid} md:grid-cols-3`}>
                 <KpiTile label="Family and indicator pairs tested" value={formatInt(m.stable.n_pairs)} source="macro.json" />
                 <KpiTile label="Pairs whose lag holds in both halves" value={formatInt(m.stable.n_stable)} tone="risk" source="macro.json" />
@@ -106,7 +106,7 @@ export function MacroView() {
                     </div>
                     <Scale />
                   </Panel>
-                  <Panel
+                  <Panel variant="primary"
                     title={`Correlation by lag, ${family}`}
                     description="Months of lead between the indicator and the family's year-on-year growth. Darker means a stronger link; the sign is printed in the cell."
                     actions={<Segmented label="Period" value={wide} options={[{ value: 'full', label: 'Full' }, { value: 'ex_covid', label: 'Without Covid' }]} onChange={setWide} />}
@@ -220,10 +220,10 @@ function BestLagTable({ cells, indicators, family }: { cells: Cell[]; indicators
     { key: 'st', header: 'Passes the stability check', value: (r) => (r.stable ? 'Yes' : 'No') },
   ];
   return (
-    <Panel title={`Best lag in each half, ${family}`} description="A lag is only usable if it is the same in both halves and the slope keeps its sign. Most are not.">
+    <Panel variant="plain" title={`Best lag in each half, ${family}`} description="A lag is only usable if it is the same in both halves and the slope keeps its sign. Most are not.">
       <DataTable caption={`Best lag by half for ${family}`} columns={cols} rows={rows} csvName={`macro_best_lag_${family}`} rowKey={(r) => r.ind} />
       <div className="mt-2">
-        <Note>Correlation is not causation. These links are watched for early warning and used in what-if overlays only for the pairs that pass the check.</Note>
+        <Caption>Correlation is not causation. These links are watched for early warning and used in what-if overlays only for the pairs that pass the check.</Caption>
       </div>
     </Panel>
   );

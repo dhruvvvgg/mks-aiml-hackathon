@@ -42,6 +42,6 @@ export function BiasLegend() {
 }
 
 /** A small caption for model notes. */
-export function Note({ children }: { children: React.ReactNode }) {
+export function Caption({ children }: { children: React.ReactNode }) {
   return <p className="text-label text-ink-2">{children}</p>;
 }

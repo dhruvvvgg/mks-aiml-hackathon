@@ -7,6 +7,7 @@ import { Panel } from '@/components/Panel';
 import { ScrollCue } from '@/components/ScrollCue';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { config } from '@/config';
 import { downloadCsv, toCsv, type CsvValue } from '@/lib/csv';
 import { useJson } from '@/lib/data';
@@ -14,7 +15,7 @@ import { useFilters, FILTER_KEYS, FILTER_LABELS } from '@/lib/filters';
 import { formatInt } from '@/lib/format';
 import { Insights } from '@/components/forecast/insights';
 import { Loadable } from '@/components/forecast/Loadable';
-import { Note } from '@/components/forecast/cells';
+import { Caption } from '@/components/forecast/cells';
 import { familiesFor, useMatchedSeries, useSeriesFiles } from '@/components/forecast/series';
 import type { Manifest } from '@/components/forecast/data';
 
@@ -43,7 +44,7 @@ export function DownloadView() {
       <Loadable state={manifest} what="the file list">
         {(m) => (
           <>
-            <Panel title="Files for the whole forecast" description="Exported from the frozen pipeline outputs. Row counts and sizes come from the export manifest.">
+            <Panel variant="primary" title="Files for the whole forecast" description="Exported from the frozen pipeline outputs. Row counts and sizes come from the export manifest.">
               <ScrollCue>
                 <table className="w-full border-collapse text-label tabular-nums">
                   <caption className="sr-only">Download files</caption>
@@ -145,9 +146,9 @@ function FilteredPanel({ m }: { m: Manifest }) {
       description={`Built in your browser from the series files for the current filters (${label}). History runs ${m.history_start} to ${m.history_end}; the forecast runs ${m.forecast_start} to ${m.forecast_end}.`}
     >
       {files.loading ? (
-        <p role="status" className="p-2 text-label text-ink-2">Loading series files</p>
+        <LoadingState what="series files" shape="table" />
       ) : files.error || !files.data ? (
-        <EmptyState title="Could not load the series files" hint="Run the export step (make app) so the data files exist, then reload this page." />
+        <EmptyState title="Could not load the series files" hint="Run the export step (make app) so the data files exist, then reload this page." kind="error" />
       ) : matched.length === 0 ? (
         <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
       ) : (
@@ -171,7 +172,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
         </div>
       )}
       <div className="mt-2">
-        <Note>A channel filter works here because the series files carry the channel of each series.</Note>
+        <Caption>A channel filter works here because the series files carry the channel of each series.</Caption>
       </div>
     </Panel>
   );

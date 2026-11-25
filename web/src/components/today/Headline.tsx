@@ -2,7 +2,7 @@
 
 import { config } from '@/config';
 import { Hint } from '@/components/Hint';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { formatInt, formatMonthLabel, formatMonths, formatPct, formatSignedPct, formatUsd } from '@/lib/format';
 import { tableObjects, type AccuracyFile, type ActionsFile, type LandingFile } from '@/lib/dataTypes';
 import { useSelection } from '@/lib/useSelection';
@@ -54,9 +54,9 @@ export function Headline({
   const bandText = lo != null && hi != null ? `P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}` : 'No P10 to P90 for this combination: ranges do not add up across series';
   return (
     <section aria-label="Headline numbers" className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className={`${kpiGrid} lg:grid-cols-4`}>
         <KpiTile
-          className="col-span-2 lg:col-span-1"
+          className="max-lg:col-span-2"
           label={forecastMonths ? `Forecast demand, ${formatMonths(forecastMonths)} (P50)` : 'Forecast demand (P50)'}
           value={waiting ? waitText : formatInt(p50)}
           detail={waiting ? undefined : `units, ${formatMonthLabel(from)} to ${formatMonthLabel(to)}. ${bandText}`}
@@ -82,7 +82,7 @@ export function Headline({
           source={wape.source}
         />
         <KpiTile
-          className="col-span-2 lg:col-span-1"
+          className="max-lg:col-span-2"
           label="Value at risk"
           value={formatUsd(risk.usd)}
           tone="risk"

@@ -3,6 +3,7 @@
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { Insight } from '@/components/Insight';
 import { Panel } from '@/components/Panel';
 import { TimelineChart, type TimelineMode } from '@/components/charts/TimelineChart';
@@ -57,18 +58,18 @@ export function ExecutiveOverview() {
   }, [data]);
 
   if (sel.status === 'error') {
-    return <EmptyState title="Could not load the selection" hint={`${sel.error?.message ?? 'Unknown error'}. Run the export step so the data files exist, then reload.`} />;
+    return <EmptyState title="Could not load the selection" hint={`${sel.error?.message ?? 'Unknown error'}. Run the export step so the data files exist, then reload.`} kind="error" />;
   }
 
   return (
     <section aria-labelledby="exec-title" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="exec-title" className="text-title font-semibold">
+        <h2 id="exec-title" className="text-heading font-semibold">
           Executive overview
         </h2>
         <Insight view="executive" />
       </div>
-      <Panel
+      <Panel variant="primary"
         title="Demand and forecast timeline"
         description={
           sel.active
@@ -77,9 +78,7 @@ export function ExecutiveOverview() {
         }
       >
         {sel.status === 'loading' || !axis ? (
-          <div role="status" className="grid h-[300px] place-items-center text-label text-ink-2 lg:h-[340px]">
-            Loading the selection
-          </div>
+          <LoadingState what="the selection" shape="chart" className="h-[300px] lg:h-[340px]" />
         ) : sel.empty || !data ? (
           <EmptyState
             title="No series match these filters"

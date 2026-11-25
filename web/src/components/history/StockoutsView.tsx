@@ -7,7 +7,7 @@ import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors, familyColors } from '@/lib/chartTheme';
@@ -151,7 +151,7 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+      <div className={`${kpiGrid} lg:grid-cols-5`}>
         <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} detail="units asked for and never shipped" tone="risk" source="stockout file" />
         <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} detail="units, for months missing from the file" source="estimate, not recorded" />
         <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} detail="units owed, then shipped later" />
@@ -173,14 +173,14 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
         <ByReason className="xl:col-span-4" listed={listed} />
       </div>
 
-      <Panel
+      <Panel variant="plain"
         title="By family and reason"
         description="Listed stockouts only: the reason is recorded in the stockout file. Estimated months carry no reason."
       >
         <ReasonTable listed={listed} />
       </Panel>
 
-      <Panel
+      <Panel variant="plain"
         title="Stockout months missing from the stockout file"
         description="A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region."
       >
@@ -245,7 +245,7 @@ function MonthlyLost({ listed, est, className }: { listed: Listed[]; est: Est[];
     );
   }, [listed, est]);
   return (
-    <Panel
+    <Panel variant="primary"
       className={className}
       title="Lost demand by month"
       description="Units customers asked for and never got. Red: recorded in the stockout file. Amber: estimated for months the file does not list."
@@ -342,7 +342,7 @@ function ByReason({ listed, className }: { listed: Listed[]; className?: string 
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
         yAxis: { type: 'category', inverse: true, data: rows.map((r) => r[0]), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
-        series: [{ type: 'bar', name: 'Lost units', barWidth: SIZE.barWidth, data: rows.map((r) => r[1]), itemStyle: { color: colors.risk } }],
+        series: [{ type: 'bar', name: 'Lost units', barWidth: SIZE.barWidth, data: rows.map((r, i) => ({ value: r[1], itemStyle: { color: i === 0 ? colors.risk : colors.shipments } })) }],
       }) as EChartsOption,
     [rows],
   );

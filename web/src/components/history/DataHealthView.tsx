@@ -6,7 +6,7 @@ import { DataTable, type Column } from '@/components/DataTable';
 import { EChart } from '@/components/EChart';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors } from '@/lib/chartTheme';
@@ -124,7 +124,7 @@ function Body({ dh }: { dh: DataHealth }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+      <div className={`${kpiGrid} lg:grid-cols-5`}>
         <KpiTile label="Product-region-months" value={formatInt(dh.summary.taxonomy.panel_rows)} detail="in the cleaned history" source="data_taxonomy" />
         <KpiTile label="Corrected in place" value={formatInt(shares.corrected)} detail={`${formatPct(shares.corrected / shares.total)} of rows: sign, scale, recovered units`} />
         <KpiTile label="Demand reconstructed" value={formatInt(shares.sums.reconstructed)} detail={`${formatPct(shares.sums.reconstructed / shares.total)} of rows: stockouts and backorders`} />
@@ -139,7 +139,7 @@ function Body({ dh }: { dh: DataHealth }) {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <UnitsBeforeAfter className="xl:col-span-5" taxonomy={taxonomy} />
-        <Panel
+        <Panel variant="plain"
           className="xl:col-span-7"
           title="Target taxonomy: what each row became"
           description="Every product-region-month falls in exactly one partition row; overlays are repairs or events on top of those rows."
@@ -148,7 +148,7 @@ function Body({ dh }: { dh: DataHealth }) {
         </Panel>
       </div>
 
-      <Panel title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did. Before and after are shown where the rule records them.">
+      <Panel variant="plain" title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did. Before and after are shown where the rule records them.">
         <IssuesTable issues={issues} />
       </Panel>
 
@@ -204,7 +204,7 @@ function IssuesChart({ issues, className }: { issues: Issue[]; className?: strin
     [rows],
   );
   return (
-    <Panel
+    <Panel variant="primary"
       className={className}
       title="Where the problems were"
       description={`The largest issue types by rows affected, across ${formatInt(files.length)} source files. Hover for the file, rule and action.`}

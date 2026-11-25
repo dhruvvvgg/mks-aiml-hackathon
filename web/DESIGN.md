@@ -37,14 +37,14 @@ taken from the mks.com homepage HTML; the site could not be read in full.
 | `good` | `#1A7F37` | `#4CC26E` | better than baseline (not in the MKS set; derived) |
 | `focus` | `#0E519F` | `#6BB0FF` | focus ring |
 
-Family palette (fixed on every page, ordered by family code, each at least 3:1 on surface in its theme):
+Family palette (fixed on every page, ordered by family code, each at least 3:1 on surface in its theme; no purple, a test checks the hue. HYD is a neutral grey, replacing the earlier purple):
 
 | Family | Light | Dark |
 |---|---|---|
 | BSS | `#004788` | `#5E9EDC` |
 | CSS | `#B85C00` | `#F09A4A` |
 | ELA | `#2E7D4F` | `#5CC088` |
-| HYD | `#6B3FA0` | `#B293E6` |
+| HYD | `#6B7075` | `#A7ADB3` |
 | PMP | `#B03A55` | `#EE7C94` |
 | PTC | `#117A8B` | `#4DC3D8` |
 | THM | `#7A6A00` | `#CDB650` |
@@ -62,8 +62,10 @@ changes. DOM styles and tooltip HTML use the references directly.
 - Barlow (self-hosted through @fontsource, no network at build time) for everything: an engineering-signage
   sans that fits the subject and stays legible small. Barlow Semi Condensed for headings and KPI figures, to fit
   dense headers.
-- Scale (px): 12 caption, 13 table and labels, 14 body, 16 section title, 20 page title, 32 KPI figure.
-  Line height 1.4 for body, 1.2 for headings. Sentence case everywhere; no all-caps labels.
+- Scale (px): 12 caption, 13 table and labels, 14 body, 16 section title, 18 group heading, 24 page title, 30 KPI figure.
+  Line height 1.4 for body, 1.2 for headings (1.1 for the page title, -0.01em). Sentence case everywhere; no all-caps labels.
+  The sizes are `--text-*` tokens; `src/lib/utils.ts` tells tailwind-merge about them. Without that, `cn()` read `text-kpi`
+  as a colour and dropped it next to `text-ink`, which is why KPI figures once rendered at label size.
 - Numbers: `tabular-nums` on every figure, thousands separators, units named, USD as $2.48M or $48.2K,
   percentages to one decimal.
 
@@ -83,18 +85,34 @@ changes. DOM styles and tooltip HTML use the references directly.
 +--------+-----------------------------------------------------------+
 ```
 
+- Context bar: one line (filters, months, series, rows, reliability) and a "N data notes" button; the notes open by default
+  on Today only and their height is reserved there, so nothing shifts (CLS at or below 0.1).
 - Left rail 208 px at >= 1280, icon rail 56 px at 1024, bottom sheet menu at 390.
 - 12-column grid, 16 px gutters, 8 px spacing unit. Content left-aligned. Panels sit flush in rows with no
   decorative gaps; no hero banner.
+- Panels (`Panel variant`): `primary` is the one chart or table a page exists for (2 px top rule in `history`); `default`
+  is a hairline box; `plain` is only a hairline above the title, for long reference tables and logs. Padding 16 px.
+- KPI tiles: label 13 px, figure 30 px Barlow Semi Condensed 600 tabular, one detail line, a footer with the source and an
+  info button that holds the long footnote. Rows use `kpiGrid`; tiles share the row height and footers sit at the bottom.
+- Rail: the active item is a `history` tint at 12% with weight 600 (no side stripe); section labels 12 px `ink-2`.
+- Callouts: one `Note` (amber for a limitation, red for an error, neutral for context): small icon, tinted ground, no border.
+- Tables: sort icons show on hover, focus and the active column; header 500 in `ink-2`; row hover uses `accent`, which is
+  the raised tone in dark (in light `raised` equals `surface`, so it would not show).
+- Loading is a skeleton in the shape of the page (no shimmer); an empty state is one sentence and a reset action.
 - Radius: 6 px panels, 4 px controls inside them (concentric: panel padding 12 px). Structure uses 1 px `rule`
   borders; elevation is used only for menus and popovers (layered transparent shadow).
 
 ## Charts (ECharts)
 
 - History solid 2 px; forecast dashed 2 px; P10 to P90 as a filled band; scenarios dotted.
-- A vertical "Forecast starts" mark line at 2026-11 with a hatched background over the forecast months on every
-  combined chart.
-- Gridlines horizontal only, `rule` colour; axis labels 12 px `ink-2`; legend top-left, never overlapping data.
+- A vertical seam line at 2026-11 with a hatched background over the forecast months on every combined chart; the words
+  "Forecast starts" sit horizontally inside the top of the hatched field (two short lines on a phone).
+- Gridlines horizontal only, dashed, `rule` colour; axis labels 12 px `ink-2`, never rotated. Month axes read "Jan 2027"
+  (every sixth month) or, over more than three years, the year at each January; one formatter, `monthAxisLabel`, applied
+  by `adaptOption`. Category labels are cut with an ellipsis and carry a tooltip.
+- Three lines or fewer: labelled at the line ends, no legend (phones keep the legend). More than three: legend top-left,
+  never overlapping data.
+- Bars: red only for the bar the text calls the worst; the rest take the quiet `shipments` tint.
 - Tooltips list the month, every series with units, and P10 to P90 when shown.
 - Backtest charts and future-forecast charts sit in separate panels with titles that say which they are.
 

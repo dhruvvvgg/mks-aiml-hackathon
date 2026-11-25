@@ -1,5 +1,6 @@
 'use client';
 
+import { Note } from '@/components/Note';
 import { useMemo } from 'react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
@@ -14,7 +15,7 @@ import { Insights } from './insights';
 import { Loadable } from './Loadable';
 import { BarCompare } from './BarCompare';
 import { TimelineLines } from './TimelineLines';
-import { Note } from './cells';
+import { Caption } from './cells';
 import { records, sumAll, type Table } from './data';
 import { useSelection } from './selection';
 
@@ -68,10 +69,9 @@ export function P90View() {
       <Loadable state={ex} what="P90 exposure">
         {(e) => (
           <>
-            <div role="note" className="rounded-panel border border-scenario bg-surface p-3 text-body">
-              <p className="font-semibold text-ink">This is demand exposure, not a procurement plan.</p>
-              <p className="mt-1 text-ink-2">{e.summary.p90_demand_exposure.meaning}</p>
-            </div>
+            <Note tone="amber" title="This is demand exposure, not a procurement plan.">
+              {e.summary.p90_demand_exposure.meaning}
+            </Note>
             <Loadable state={hier} what="the forecast hierarchy">
               {(h) => <ExposureBody e={e} h={h} sel={sel} />}
             </Loadable>
@@ -122,7 +122,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
       )}
 
       {node && t ? (
-        <Panel
+        <Panel variant="primary"
           title="Future forecast: high case against central case by month"
           description={`${t.label}. The P10 to P90 band is this group's own interval.`}
         >
@@ -150,7 +150,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
           ))}
         </ul>
         <div className="mt-2">
-          <Note>{e.note}</Note>
+          <Caption>{e.note}</Caption>
         </div>
       </Panel>
 
@@ -194,6 +194,7 @@ function FamilyPanel({ money, filterFamily }: { money: Money[]; filterFamily?: s
             format={(v) => formatInt(v)}
             label="Extra units at P90 above P50 by family"
             className="h-64 w-full"
+            worst="max"
             series={[{ name: 'Extra units at P90', data: rows.map((r) => r.gap), color: colors.risk }]}
           />
           <p className="mt-1 flex flex-wrap gap-2 text-caption text-ink-2">
@@ -256,14 +257,14 @@ function CostPanel({ money, basis, before }: { money: Money[]; basis: ExposureJs
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
           <DataTable caption="Planning cost at stated ratios" columns={cols} rows={rows} csvName="p90_planning_cost" rowKey={(r) => r.ratio} />
           <div className="grid gap-2 sm:grid-cols-2">
-            <Note>
+            <Caption>
               Planning at P50 left {formatPct(short50)} of actual units short and {formatPct(hold50)} over.
-            </Note>
-            <Note>
+            </Caption>
+            <Caption>
               Planning at P90 left {formatPct(short90)} of actual units short and {formatPct(hold90)} over.
-            </Note>
+            </Caption>
           </div>
-          <Note>Cost is measured in units of holding cost per actual unit. Lower is better.</Note>
+          <Caption>Cost is measured in units of holding cost per actual unit. Lower is better.</Caption>
           <p className="text-caption text-ink-2">
             Plan on P90 in the table is {fmtCost(rows.find((r) => r.ratio === ratioTwo)?.p90)} at {ratioTwo} to 1: {basis.final} The same plan reads {fmtCost(before[`P90_r${ratioTwo}`])} at {ratioTwo} to 1 in the exported summary block and exposure table rows: {basis.before_top_decile}
           </p>
@@ -286,7 +287,7 @@ function DetailPanel({ e, filters }: { e: ExposureJson; filters: { family?: stri
     { key: 'cov', header: 'Backtest coverage', numeric: true, value: (r) => r.coverage_80, render: (r) => formatPct(r.coverage_80) },
   ];
   return (
-    <Panel title="Detail: family, region and month" description="High-case demand per cell of the plan grid. Do not add the P90 column across rows or months.">
+    <Panel variant="plain" title="Detail: family, region and month" description="High-case demand per cell of the plan grid. Do not add the P90 column across rows or months.">
       <DataTable caption="P90 demand exposure by family, region and month" columns={cols} rows={rows} csvName="p90_exposure_detail" emptyTitle="No family and region cells match these filters" emptyHint="Clear the channel, customer or SKU filter, or choose another region." rowKey={(r) => `${r.Family_Code}-${r.Region}-${r.Date}`} />
     </Panel>
   );

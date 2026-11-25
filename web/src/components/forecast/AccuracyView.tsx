@@ -6,6 +6,7 @@ import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { Hint } from '@/components/Hint';
 import { config } from '@/config';
 import { colors } from '@/lib/chartTheme';
@@ -18,7 +19,7 @@ import { Loadable } from './Loadable';
 import { Segmented } from './Segmented';
 import { BarCompare } from './BarCompare';
 import { TimelineLines } from './TimelineLines';
-import { BiasCell, BiasLegend, Note } from './cells';
+import { BiasCell, BiasLegend, Caption } from './cells';
 import { records, sumAll, type Table } from './data';
 import { useSelection } from './selection';
 
@@ -91,7 +92,7 @@ export function AccuracyView() {
         {(a) => <Kpis a={a} life={life.data} />}
       </Loadable>
 
-      <Panel
+      <Panel variant="primary"
         title={fc ? `Future forecast: ${formatMonthLabel(fc.forecast_start)} to ${formatMonthLabel(fc.forecast_end)}` : 'Future forecast'}
         description={`History and the forecast on one timeline for ${t?.label ?? 'the selection'}. This panel is the future, not a backtest.`}
         actions={
@@ -101,7 +102,7 @@ export function AccuracyView() {
         }
       >
         {sel.loading ? (
-          <p role="status" className="p-2 text-label text-ink-2">Loading the forecast</p>
+          <LoadingState what="the forecast" shape="chart" />
         ) : !t ? (
           <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
         ) : (
@@ -119,14 +120,14 @@ export function AccuracyView() {
               className="h-80 w-full max-sm:h-64"
             />
             <div className="mt-2 flex flex-col gap-1">
-              <Note>
+              <Caption>
                 {t.band === 'group'
                   ? 'The band is the interval of this group itself, not a sum of row intervals.'
                   : t.band === 'series'
                     ? 'The band is the interval of this single series.'
                     : 'No band for this selection: row quantiles do not add up. Pick a total, family, region, channel, customer, family and region, or a single series to see one.'}{' '}
                 P50 over the window: {formatInt(sumAll(t.p50))} units. This is the sum of unrounded monthly P50 (monthly files); Today sums rounded point forecasts (landing.json) and the demand explorer sums series files to one decimal, so the totals, and next month, differ slightly: rounding each series month adds up across thousands of series.
-              </Note>
+              </Caption>
             </div>
           </>
         )}
@@ -275,7 +276,7 @@ function BacktestPanels({
       }
     >
       {skuSelected ? (
-        <Note>Backtest accuracy is stored by family, region, channel, customer and horizon, not by SKU. The tables below show every segment.</Note>
+        <Caption>Backtest accuracy is stored by family, region, channel, customer and horizon, not by SKU. The tables below show every segment.</Caption>
       ) : null}
       {rows.length === 0 ? (
         <EmptyState title="No backtest rows for this breakdown" hint="Choose another breakdown or the other origins." />
@@ -321,13 +322,13 @@ function BacktestPanels({
         </div>
         <div>
           <h3 className="mb-1 text-label font-semibold">Interval width and coverage by {dimInfo.label}</h3>
-          <Note>Width is P90 minus P10 as a share of P50, weighted by units. A narrower range with the same coverage is better.</Note>
+          <Caption>Width is P90 minus P10 as a share of P50, weighted by units. A narrower range with the same coverage is better.</Caption>
           <DataTable caption={`Interval coverage and width by ${dimInfo.label}`} columns={covCols} rows={cover} csvName={`interval_by_${dim}`} rowKey={(r) => r.seg} />
         </div>
         {worse ? (
-          <Note>
+          <Caption>
             {formatPct(worse.share_worse_unweighted)} of {formatInt(worse.series)} series scored worse than seasonal naive.
-          </Note>
+          </Caption>
         ) : null}
       </div>
     </Panel>
@@ -382,6 +383,7 @@ function LaunchPanel({ l, overall }: { l: LifecycleJson; overall: AccuracyJson |
             format={(v) => formatPct(v)}
             label="Backtest WAPE for launches against the whole portfolio"
             className="h-80 w-full"
+            worst="max"
             series={[{ name: 'WAPE', data: [...(overallRow ? [overallRow.wape_final] : []), ...heads.map((h) => h.wape_recomputed)], color: colors.risk }]}
           />
         </div>

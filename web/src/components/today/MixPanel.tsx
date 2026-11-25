@@ -1,6 +1,7 @@
 'use client';
 
 import { Panel } from '@/components/Panel';
+import { LoadingState } from '@/components/LoadingState';
 import { colors, familyColors } from '@/lib/chartTheme';
 import type { MonthlyFile } from '@/lib/dataTypes';
 import { formatInt, formatSignedPct } from '@/lib/format';
@@ -81,7 +82,7 @@ function MixTable({ title, rows, windowMonths, family }: { title: string; rows: 
 function MixGrain({ file, title }: { file: string; title: string }) {
   const { data, error, loading } = useJson<MonthlyFile>(file);
   const w = config.windows.mixMonths;
-  if (loading) return <p className="text-label text-ink-2">Loading {title.toLowerCase()}</p>;
+  if (loading) return <LoadingState what={title.toLowerCase()} shape="table" />;
   if (error || !data) return <p className="text-label text-risk">Could not load {file}.json</p>;
   return <MixTable title={title} rows={mixFromMonthly(data, w)} windowMonths={w} family={file === 'monthly/family'} />;
 }

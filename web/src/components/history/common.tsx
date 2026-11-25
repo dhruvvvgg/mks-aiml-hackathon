@@ -1,20 +1,17 @@
 'use client';
 
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { Button } from '@/components/ui/button';
 import { FILTER_KEYS, FILTER_LABELS, type FilterState } from '@/lib/filters';
 import { cn } from '@/lib/utils';
 
-export function LoadingBlock({ what }: { what: string }) {
-  return (
-    <div role="status" className="flex h-40 items-center justify-center rounded-control border border-dashed border-rule bg-paper text-label text-ink-2">
-      Loading {what}
-    </div>
-  );
+export function LoadingBlock({ what, shape = 'page' }: { what: string; shape?: 'page' | 'chart' | 'table' }) {
+  return <LoadingState what={what} shape={shape} />;
 }
 
 export function ErrorBlock({ what, error }: { what: string; error: Error }) {
-  return <EmptyState title={`Could not load ${what}`} hint={`${error.message}. Reload the page; if it persists, rerun the export step.`} />;
+  return <EmptyState title={`Could not load ${what}`} hint={`${error.message}. Reload the page; if it persists, rerun the export step.`} kind="error" />;
 }
 
 /** The standard empty state for a filter combination with no rows. */

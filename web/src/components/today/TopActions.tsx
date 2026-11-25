@@ -16,7 +16,7 @@ const firstStep = (action: string) => action.split('; also:')[0] ?? action;
 export function TopActions({ decisions, totalSeries }: { decisions: Decision[]; totalSeries: number }) {
   const shown = decisions.slice(0, config.windows.topActions);
   return (
-    <Panel
+    <Panel variant="default"
       title="Top planner actions"
       description="Ranked by value at risk (units at risk times the assumed price). Select one to open it in the exception list."
       className="flex flex-col"

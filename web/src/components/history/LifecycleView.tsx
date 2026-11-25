@@ -8,7 +8,7 @@ import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { config } from '@/config';
@@ -100,7 +100,7 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+      <div className={`${kpiGrid} lg:grid-cols-5`}>
         <KpiTile label="Launches in the history" value={formatInt(launches.length)} detail="SKUs first sold after the history began" source="sku_master" />
         <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" />
         <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" />
@@ -122,7 +122,7 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
 
       <PairsPanel hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />
 
-      <Panel title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
+      <Panel variant="plain" title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
         <EolTable eols={eols} stats={stats} all={skus} />
       </Panel>
       <Panel title="Past launches" description="SKUs launched inside the history, with the first month an order arrived and the units in their first year.">
@@ -169,7 +169,7 @@ function EolPanel({ hist, eols, stats }: { hist: string[]; eols: LifecycleSku[];
     } as EChartsOption;
   }, [eols, stats, hist, offsets]);
   return (
-    <Panel
+    <Panel variant="primary"
       title="Run-down around end of life"
       description="Monthly demand per ended SKU, all regions, lined up on its end-of-life month. Left of EOL is before; right is after."
       actions={<Hint label="the run-down">Orders taper before the end-of-life date and should stop at it. Lines are coloured by product family.</Hint>}
@@ -301,7 +301,7 @@ function PairsPanel({ hist, pairs, all, stats, file }: { hist: string[]; pairs: 
   ];
 
   return (
-    <Panel
+    <Panel variant="plain"
       title="Replacement pairs and predecessor mapping"
       description="A launch that names the SKU it replaces. The forecast borrows the predecessor's level for the successor, so the hand-over matters."
       actions={

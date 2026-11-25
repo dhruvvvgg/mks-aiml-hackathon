@@ -104,20 +104,20 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
           <div className="overflow-x-auto rounded-control border border-rule">
             <table className="w-full border-collapse text-label tabular-nums">
               <caption className="sr-only">{caption}</caption>
-              <thead className="bg-paper">
+              <thead>
                 <tr>
                   {columns.map((c) => {
                     const state = sort?.key === c.key ? sort.dir : null;
                     const Icon = state === 'asc' ? ArrowUp : state === 'desc' ? ArrowDown : ArrowUpDown;
                     return (
-                      <th key={c.key} scope="col" aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'} className={cn('border-b border-rule p-0 font-semibold', c.numeric ? 'text-right' : 'text-left')}>
+                      <th key={c.key} scope="col" aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'} className={cn('group/th border-b border-rule p-0 font-medium', c.numeric ? 'text-right' : 'text-left')}>
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={cn('flex min-h-10 w-full items-center gap-1 px-2 text-ink transition-colors duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11', c.numeric && 'justify-end')}
+                          className={cn('flex min-h-10 w-full items-center gap-1 px-2 text-ink-2 transition-colors duration-150 hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11', state && 'text-ink', c.numeric && 'justify-end')}
                         >
                           {c.header}
-                          <Icon className={cn('size-3.5 shrink-0', state ? 'text-ink' : 'text-ink-3')} aria-hidden />
+                          <Icon className={cn('size-3.5 shrink-0 transition-opacity duration-150', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100')} aria-hidden />
                         </button>
                       </th>
                     );
@@ -133,7 +133,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                       ref={mark && !firstMarked.current ? firstMarked : undefined}
                       data-highlight={mark ? 'true' : undefined}
                       aria-current={mark ? 'true' : undefined}
-                      className={cn('border-b border-rule last:border-b-0 hover:bg-paper', mark && 'bg-accent shadow-[inset_3px_0_0_var(--color-focus)]')}
+                      className={cn('border-b border-rule/60 last:border-b-0 hover:bg-accent', mark && 'bg-history/10')}
                     >
                       {columns.map((c, ci) => (
                         <td key={c.key} className={cn('px-2 py-2 align-top', c.numeric && 'text-right')}>
@@ -147,7 +147,15 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
               </tbody>
             </table>
           </div>
-          {processed.length === 0 ? <EmptyState title="No rows match" hint="Shorten the search text or reset the selects above." /> : null}
+          {processed.length === 0 ? <EmptyState
+              title="No rows match this search"
+              hint="Shorten the text or reset the selects above"
+              action={
+                <Button variant="outline" onClick={() => setFilter('')}>
+                  Clear search
+                </Button>
+              }
+            /> : null}
           <div className="flex flex-wrap items-center justify-between gap-2 text-label text-ink-2" aria-live="polite">
             <span>
               Showing {Math.min(shown, processed.length).toLocaleString(config.format.locale)} of {processed.length.toLocaleString(config.format.locale)} rows

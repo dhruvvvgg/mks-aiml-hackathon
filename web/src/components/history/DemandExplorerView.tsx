@@ -8,7 +8,7 @@ import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors, familyColors } from '@/lib/chartTheme';
@@ -107,7 +107,7 @@ export function DemandExplorerView() {
         <>
           <Kpis agg={agg} />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <Panel
+            <Panel variant="primary"
               className="xl:col-span-8"
               title="Recorded shipments, reconstructed demand and forecast"
               description="Units per month for the selection. Pale line: what shipped. Solid line: demand once stockouts and backorders are added back. Dashed line: the forecast P50."
@@ -189,7 +189,7 @@ function Kpis({ agg }: { agg: NonNullable<ReturnType<typeof aggregate>> }) {
   const demand = sum(agg.demand);
   const fc = sum(agg.p50);
   return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <div className={`${kpiGrid} lg:grid-cols-4`}>
       <KpiTile label="Series in this selection" value={formatInt(agg.nSeries)} detail={`${formatInt(agg.rows)} product-region-months`} />
       <KpiTile label="Recorded shipments" value={formatInt(shipped)} detail="units over the history" />
       <KpiTile
@@ -445,7 +445,7 @@ function OrderTimingPanel({ family, region, narrowed }: { family?: string; regio
       ) : byMonth.length ? (
         <EChart option={option} label={`Series expected to order in each forecast month for ${scope}`} className="h-52 w-full" />
       ) : file.loading ? (
-        <LoadingBlock what="order timing" />
+        <LoadingBlock what="order timing" shape="chart" />
       ) : (
         <EmptyState title="No forecast orders for this family and region" hint="Broaden the filters." />
       )}

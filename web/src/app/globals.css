@@ -34,7 +34,7 @@
   --fam-bss: #004788;
   --fam-css: #b85c00;
   --fam-ela: #2e7d4f;
-  --fam-hyd: #6b3fa0;
+  --fam-hyd: #6b7075;
   --fam-pmp: #b03a55;
   --fam-ptc: #117a8b;
   --fam-thm: #7a6a00;
@@ -50,6 +50,8 @@
   --type-9: #117733;
   --type-10: #b5498a;
   --type-11: #1f78b4;
+  /* What a panel sits on: Panel overrides it for variants with no fill, so sticky table cells match their ground. */
+  --panel-bg: var(--surface);
 }
 
 :root[data-theme='dark'] {
@@ -79,7 +81,7 @@
   --fam-bss: #5e9edc;
   --fam-css: #f09a4a;
   --fam-ela: #5cc088;
-  --fam-hyd: #b293e6;
+  --fam-hyd: #a7adb3;
   --fam-pmp: #ee7c94;
   --fam-ptc: #4dc3d8;
   --fam-thm: #cdb650;
@@ -125,7 +127,7 @@
     --fam-bss: #5e9edc;
     --fam-css: #f09a4a;
     --fam-ela: #5cc088;
-    --fam-hyd: #b293e6;
+    --fam-hyd: #a7adb3;
     --fam-pmp: #ee7c94;
     --fam-ptc: #4dc3d8;
     --fam-thm: #cdb650;
@@ -182,13 +184,14 @@
   --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
 
-  /* Type scale: caption, table/label, body, section, page title, KPI figure */
+  /* Type scale: caption, table/label, body, section, page title, KPI figure. Keep the names in sync with lib/utils.ts (tailwind-merge). */
   --text-caption: 12px;
   --text-label: 13px;
   --text-body: 14px;
   --text-section: 16px;
-  --text-title: 20px;
-  --text-kpi: 32px;
+  --text-heading: 18px;
+  --text-title: 24px;
+  --text-kpi: 30px;
 
   --radius-panel: 6px;
   --radius-control: 4px;
@@ -226,6 +229,11 @@ h3 {
   text-wrap: balance;
 }
 
+h1 {
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -261,5 +269,15 @@ h3 {
 @keyframes sheet-out {
   to {
     transform: translateY(100%);
+  }
+}
+
+/* Disclosure body (data notes, sources): a 150 ms fade is the only motion, and it answers a click. */
+[data-disclosure-body] {
+  animation: disclosure-in 150ms ease-out;
+}
+@keyframes disclosure-in {
+  from {
+    opacity: 0;
   }
 }

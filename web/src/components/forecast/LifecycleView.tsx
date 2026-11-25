@@ -7,6 +7,7 @@ import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { EChart } from '@/components/EChart';
 import { colors, familyColors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
@@ -15,7 +16,7 @@ import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { isReliable, resolveThresholds } from '@/lib/reliability';
 import { Insights } from './insights';
 import { Loadable } from './Loadable';
-import { Note } from './cells';
+import { Caption } from './cells';
 import { TimelineLines } from './TimelineLines';
 import { records, sumAll, sumOrNull, type Manifest, type Table } from './data';
 import { familiesFor, statusAt, useMatchedSeries, useSeriesFiles, type SeriesFile, type SeriesRef } from './series';
@@ -98,9 +99,9 @@ export function LifecycleView() {
       insight={<Insights view="lifecycle" reliable={files.data ? reliable : null} />}
     >
       {loading ? (
-        <p role="status" className="p-2 text-label text-ink-2">Loading lifecycle data</p>
+        <LoadingState what="lifecycle data" />
       ) : files.error || !files.data || !life.data || !first ? (
-        <EmptyState title="Could not load lifecycle data" hint="Run the export step (make app) so the data files exist, then reload this page." />
+        <EmptyState title="Could not load lifecycle data" hint="Run the export step (make app) so the data files exist, then reload this page." kind="error" />
       ) : matched.length === 0 ? (
         <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
       ) : (
@@ -150,7 +151,7 @@ function StatusPanel({ statuses, matched, fLen, months }: { statuses: Array<{ na
   }, [statuses, matched, fLen, months]);
   const active = statuses.find((s) => s.name === ACTIVE);
   return (
-    <Panel
+    <Panel variant="primary"
       title="Series that are not plain active, by forecast month"
       description={`Count of series in each lifecycle status. ${active ? `${formatInt(active.series)} series are plain active and are left out of the bars.` : ''}`}
     >
@@ -258,7 +259,7 @@ function LaunchBandPanel({ life }: { life: LifecycleJson }) {
       description="Share of the steady monthly level (vertical) by months since launch (horizontal). The modelled ramp with its P10 to P90 band, checked against launches in the backtest. This is the backtest, not the future forecast."
     >
       <EChart option={option} label="Modelled launch ramp with P10 to P90 band against realised launch months" className="h-72 w-full max-sm:h-64" />
-      {limit ? <Note>At the last month shown, {formatPct(limit.share_inside_band)} of {formatInt(limit.rows_in_backtest)} backtest launches sat inside the band.</Note> : null}
+      {limit ? <Caption>At the last month shown, {formatPct(limit.share_inside_band)} of {formatInt(limit.rows_in_backtest)} backtest launches sat inside the band.</Caption> : null}
     </Panel>
   );
 }
@@ -297,7 +298,7 @@ function LaunchMapPanel({ life, loose, first, hLen, fLen, forecastStart, skuFilt
     { key: 'w', header: 'Backtest WAPE of method', numeric: true, value: (r) => r.wape, render: (r) => formatPct(r.wape) },
   ];
   return (
-    <Panel
+    <Panel variant="plain"
       title="Launches and the SKU each one replaces"
       description="Each planned launch replaces an SKU that reaches end of life. Successor P50 is shown against the predecessor's history and run-down."
     >

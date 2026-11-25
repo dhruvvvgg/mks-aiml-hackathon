@@ -15,7 +15,7 @@ import { Insights } from '@/components/forecast/insights';
 import { Loadable } from '@/components/forecast/Loadable';
 import { Segmented } from '@/components/forecast/Segmented';
 import { BarCompare } from '@/components/forecast/BarCompare';
-import { Note } from '@/components/forecast/cells';
+import { Caption } from '@/components/forecast/cells';
 import { familyOfSku } from '@/components/forecast/series';
 import { records, sumAll, type Manifest, type Table } from '@/components/forecast/data';
 import { isReliable, resolveThresholds } from '@/lib/reliability';
@@ -221,7 +221,7 @@ export function ExceptionsView() {
                 <Panel title="Value at risk by owner" description="Who has to act, from the series-level actions in view.">
                   <GroupBars rows={kpiRows} by={(r) => r.owner} label="Value at risk by owner" />
                 </Panel>
-                <Panel title="Value at risk by risk type" description="What kind of risk it is. Group rows are left out so nothing is counted twice.">
+                <Panel variant="primary" title="Value at risk by risk type" description="What kind of risk it is. Group rows are left out so nothing is counted twice.">
                   <GroupBars rows={kpiRows} by={(r) => r.risk_type} label="Value at risk by risk type" />
                 </Panel>
               </div>
@@ -284,7 +284,7 @@ export function ExceptionsView() {
                 {!hasSelection && scoped && apply && counts[active] === 0 ? null : null}
               </Panel>
 
-              <Panel title="Portfolio groups" description="Group rows cover many series at once. They overlap the series rows above, so never add the two together.">
+              <Panel variant="plain" title="Portfolio groups" description="Group rows cover many series at once. They overlap the series rows above, so never add the two together.">
                 <div className="grid gap-3 md:grid-cols-3">
                   {model.groups.map((g) => (
                     <div key={g.series} className="min-w-0 rounded-panel border border-rule bg-paper p-3">
@@ -299,8 +299,8 @@ export function ExceptionsView() {
                   ))}
                 </div>
                 <div className="mt-2 flex flex-col gap-1">
-                  <Note>{d.summary.actions.rules.value_at_risk}.</Note>
-                  <Note>Confidence rule: {d.summary.actions.rules.confidence}.</Note>
+                  <Caption>{d.summary.actions.rules.value_at_risk}.</Caption>
+                  <Caption>Confidence rule: {d.summary.actions.rules.confidence}.</Caption>
                 </div>
               </Panel>
             </>
@@ -322,6 +322,7 @@ function GroupBars({ rows, by, label }: { rows: Action[]; by: (r: Action) => str
       format={(v) => formatUsd(v)}
       label={label}
       className="h-56 w-full"
+      worst="max"
       series={[{ name: 'Value at risk', data: totals.map((t) => t.v), color: colors.risk }]}
     />
   );

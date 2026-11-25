@@ -62,7 +62,7 @@ export function EChart({ option, label, className }: EChartProps) {
   }, []);
 
   if (empty) {
-    return <EmptyState title="Nothing to chart for this selection" hint="Broaden the filters: clear the SKU or customer first." />;
+    return <EmptyState title="Nothing to chart for this selection" hint="Clear the SKU or customer filter to see more" />;
   }
   return (
     <div ref={box} role="img" aria-label={label} data-render-seq={seq} className={`${className ?? 'h-72 w-full'} box-content`} style={extra ? { paddingBottom: extra } : undefined}>

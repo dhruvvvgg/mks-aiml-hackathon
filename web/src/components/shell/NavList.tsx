@@ -24,7 +24,7 @@ function NavList({ query, variant, onNavigate }: NavListProps) {
           {section.items.length > 1 || section.label !== section.items[0].label ? (
             <p
               className={cn(
-                'px-2 pt-2 text-label font-semibold text-ink-2',
+                'px-2 pt-2 text-caption font-semibold text-ink-2',
                 rail && 'max-xl:sr-only',
               )}
             >
@@ -45,11 +45,11 @@ function NavList({ query, variant, onNavigate }: NavListProps) {
                     title={rail ? item.label : undefined}
                     onClick={onNavigate}
                     className={cn(
-                      'flex min-h-10 items-center gap-2 rounded-control border-l-2 px-2 text-body transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
+                      'flex min-h-10 items-center gap-2 rounded-control px-2 text-body transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
                       rail && 'max-xl:justify-center',
                       active
-                        ? 'border-history bg-accent font-semibold text-ink'
-                        : 'border-transparent text-ink-2 hover:bg-accent hover:text-ink',
+                        ? 'bg-history/12 font-semibold text-ink'
+                        : 'text-ink-2 hover:bg-accent hover:text-ink',
                     )}
                   >
                     <Icon className="size-4 shrink-0" aria-hidden />

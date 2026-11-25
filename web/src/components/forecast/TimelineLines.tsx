@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
 import { chartSizes, colors, dashStyles, forecastSeam, seriesStyle } from '@/lib/chartTheme';
-import { formatInt } from '@/lib/format';
+import { formatInt, formatMonthLabel } from '@/lib/format';
 import { seamOf } from '@/lib/timelineSeam';
 
 type Nums = Array<number | null>;
@@ -93,7 +93,7 @@ export function TimelineLines({ months, lines, band, forecastStart, label, unit 
           const range = hasBand && band && lo !== null && lo !== undefined && hi !== null && hi !== undefined
             ? `<div>${escape(band.name)}: <b>${formatInt(lo)}</b> to <b>${formatInt(hi)}</b> ${unit}</div>`
             : '';
-          return `<div><b>${escape(first.axisValueLabel ?? '')}</b></div>${rows.join('')}${range}`;
+          return `<div><b>${escape(formatMonthLabel(first.axisValueLabel ?? ''))}</b></div>${rows.join('')}${range}`;
         },
       },
       xAxis: { type: 'category', data: months, boundaryGap: false, axisLabel: { hideOverlap: true } },

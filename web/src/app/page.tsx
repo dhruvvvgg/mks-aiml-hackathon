@@ -1,6 +1,7 @@
 'use client';
 
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { Insight } from '@/components/Insight';
 import { PageFrame } from '@/components/PageFrame';
 import { ExecutiveOverview } from '@/components/today/ExecutiveOverview';
@@ -39,11 +40,9 @@ export default function TodayPage() {
         </p>
       ) : null}
       {landing.error ? (
-        <EmptyState title="Could not load the headline numbers" hint={`${landing.error.message}. Run the export step so the data files exist, then reload.`} />
+        <EmptyState title="Could not load the headline numbers" hint={`${landing.error.message}. Run the export step so the data files exist, then reload.`} kind="error" />
       ) : !l ? (
-        <div role="status" className="min-h-[34rem] text-label text-ink-2">
-          Loading the headline numbers
-        </div>
+        <LoadingState what="the headline numbers" className="min-h-[34rem]" />
       ) : (
         <>
           <Headline landing={l} accuracy={accuracy.data} actions={actions.data} forecastMonths={months.data?.forecastMonths.length ?? null} />
