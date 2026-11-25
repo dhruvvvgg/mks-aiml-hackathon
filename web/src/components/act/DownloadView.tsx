@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { Download } from 'lucide-react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { ScrollCue } from '@/components/ScrollCue';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
 import { config } from '@/config';
@@ -43,13 +44,13 @@ export function DownloadView() {
         {(m) => (
           <>
             <Panel title="Files for the whole forecast" description="Exported from the frozen pipeline outputs. Row counts and sizes come from the export manifest.">
-              <div className="overflow-x-auto rounded-control border border-rule">
+              <ScrollCue>
                 <table className="w-full border-collapse text-label tabular-nums">
                   <caption className="sr-only">Download files</caption>
                   <thead className="bg-paper">
                     <tr>
-                      <th scope="col" className="px-2 py-2 text-left font-semibold">File</th>
-                      <th scope="col" className="px-2 py-2 text-left font-semibold">What it holds</th>
+                      <th scope="col" className="sticky left-0 z-10 bg-paper px-2 py-2 text-left font-semibold shadow-[1px_0_0_var(--color-rule)]">File</th>
+                      <th scope="col" className="min-w-56 px-2 py-2 text-left font-semibold">What it holds</th>
                       <th scope="col" className="px-2 py-2 text-right font-semibold">Rows</th>
                       <th scope="col" className="px-2 py-2 text-right font-semibold">Size</th>
                       <th scope="col" className="px-2 py-2 text-left font-semibold">Download</th>
@@ -60,8 +61,8 @@ export function DownloadView() {
                       const info = m.files.find((x) => x.path === f.path);
                       return (
                         <tr key={f.path} className="border-t border-rule align-top">
-                          <th scope="row" className="px-2 py-2 text-left font-semibold">{f.title}</th>
-                          <td className="px-2 py-2 text-ink-2">{f.what}</td>
+                          <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-2 text-left font-semibold shadow-[1px_0_0_var(--color-rule)] max-sm:max-w-40">{f.title}</th>
+                          <td className="min-w-56 px-2 py-2 text-ink-2">{f.what}</td>
                           <td className="px-2 py-2 text-right">{info ? formatInt(info.rows) : '-'}</td>
                           <td className="px-2 py-2 text-right">{info ? size(info.bytes) : '-'}</td>
                           <td className="px-2 py-2">
@@ -79,7 +80,7 @@ export function DownloadView() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </ScrollCue>
             </Panel>
             <FilteredPanel m={m} />
           </>

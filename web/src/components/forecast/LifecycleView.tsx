@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { EChart } from '@/components/EChart';
@@ -93,7 +93,7 @@ export function LifecycleView() {
         <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <div className={`${kpiGrid} md:grid-cols-3 xl:grid-cols-5`}>
             {statuses.map((s) => (
               <KpiTile
                 key={s.name}
@@ -303,7 +303,8 @@ function LaunchMapPanel({ life, loose, first, hLen, fLen, forecastStart, skuFilt
                     months={months}
                     forecastStart={forecastStart}
                     label={`Predecessor ${l.Replaces_SKU} history and run-down against successor ${l.SKU_ID} P50`}
-                    className="h-64 w-full"
+                    className="h-64 w-full max-sm:h-72"
+                    seamLabel={false}
                     lines={[
                       { name: `${l.Replaces_SKU} demand`, data: [...sumHist(pred, hLen), ...pad(fLen)], kind: 'history' },
                       { name: `${l.Replaces_SKU} P50`, data: [...pad(hLen), ...sumFc(pred, 'p50', fLen)], kind: 'forecast' },

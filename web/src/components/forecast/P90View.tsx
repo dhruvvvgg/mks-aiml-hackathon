@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { config } from '@/config';
@@ -97,7 +97,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
           hint="A P90 does not add up across rows, so a finer selection (a SKU, or a mix of channel and region) has no honest P90. Remove a filter to see it."
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className={`${kpiGrid} md:grid-cols-4`}>
           <KpiTile label="Central case (P50), units" value={formatInt(p50Sum)} detail="Over the forecast window" source="hierarchy.json" />
           <KpiTile label="High case (P90), units" value={formatInt(p90Sum)} detail="Monthly P90s added up" source="hierarchy.json" />
           <KpiTile

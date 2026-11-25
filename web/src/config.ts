@@ -37,6 +37,12 @@ export const config = {
   /** Data tables: rows shown before "show more", and rows added per click. */
   table: {
     pageSize: 25,
+    /** A text column whose longest cell is over this many characters gets a minimum width (prose). */
+    proseChars: 48,
+    /** A text column whose longest cell is at most this many characters never wraps (dates, codes, names). */
+    nowrapChars: 20,
+    /** Scroll distance, px, under which a table counts as scrolled all the way to the right. */
+    scrollSlackPx: 2,
   },
 
   /** Calendar arithmetic for "YYYY-MM" month strings. */

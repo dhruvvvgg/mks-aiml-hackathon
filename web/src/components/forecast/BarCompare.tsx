@@ -42,7 +42,7 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
     };
     return {
       legend: { data: series.map((s) => s.name) },
-      grid: { right: 24, ...(series.length > 2 ? { top: 72 } : {}) }, // check-numbers: allow room for a wrapped legend and the reference label, px
+      grid: { right: 24 }, // check-numbers: allow room right of the plot for the last axis label, px
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },

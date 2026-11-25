@@ -27,3 +27,6 @@ export function KpiTile({ label, value, detail, tone = 'neutral', source, classN
     </div>
   );
 }
+
+/** Grid for a row of KpiTiles: tiles keep their own height, and a lone last tile on two columns spans the row. */
+export const kpiGrid = 'grid grid-cols-2 items-start gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2';

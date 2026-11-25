@@ -51,6 +51,136 @@ export const chartSizes = {
 export const timelineGrid = { top: 64, left: 8, right: 16, bottom: 8, containLabel: true } as const;
 export const timelineGridWithAxis = { ...timelineGrid, right: 8 } as const;
 
+/** Line dash patterns beyond solid/dashed/dotted, for series that share a hue family. */
+export const dashStyles = { dashDot: [10, 4, 2, 4] } as const;
+
+/** Responsive adaptation of any chart option (applied by EChart from the measured size). */
+export const adapt = {
+  /** Under this width, px, a chart counts as narrow (a phone). */
+  narrowBelow: 560,
+  /** Legend item estimate: marker plus text gap, px, and px per character; the gap between items; one row's height. */
+  legendMarker: 26,
+  legendChar: 6.6,
+  legendGap: 12,
+  legendRow: 24,
+  legendPad: 10,
+  /** Room kept right of the plot on narrow charts so the last axis label is not clipped. */
+  narrowRight: 28,
+  /** Share of a narrow chart that horizontal-bar category labels may take. */
+  labelShare: 0.3,
+  /** Longest category label, characters, before x-axis labels are rotated on narrow charts. */
+  rotateChars: 7,
+  rotate: 35,
+  /** Height each category of a horizontal bar chart needs per bar, px, and the room for axis and padding. */
+  categoryRow: 20,
+  plotPad: 56,
+} as const;
+
+const SEAM_LABEL = 'Forecast starts';
+
+type Loose = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const asList = (v: unknown): Loose[] => (Array.isArray(v) ? (v as Loose[]) : v && typeof v === 'object' ? [v as Loose] : []);
+
+function legendNames(legend: Loose, series: Loose[]): string[] {
+  if (Array.isArray(legend.data)) return legend.data.map((d: unknown) => (typeof d === 'string' ? d : String((d as Loose)?.name ?? '')));
+  return series.map((s) => String(s.name ?? '')).filter(Boolean);
+}
+
+/** Rows a wrapping legend needs: items are packed left to right and wrap when the next one does not fit. */
+function legendRowCount(names: string[], width: number): number {
+  const room = Math.max(width - adapt.legendGap, 1);
+  let rows = 1;
+  let used = 0;
+  names.forEach((n) => {
+    const w = adapt.legendMarker + n.length * adapt.legendChar;
+    if (used > 0 && used + w > room) {
+      rows += 1;
+      used = 0;
+    }
+    used += w + adapt.legendGap;
+  });
+  return rows;
+}
+
+/**
+ * Makes an option readable at the measured size: wrapping legends (never paged) with room reserved above the
+ * grid, thinned and rotated x labels, room for the last label, truncated category labels on horizontal bars, and
+ * extra height where a legend or a long list of bars would not fit. Returns the option and the extra px of height.
+ */
+export function adaptOption<T extends object>(option: T, width: number, height = 0): { option: T; extra: number } {
+  if (!width) return { option, extra: 0 };
+  const o = { ...(option as Loose) };
+  const narrow = width < adapt.narrowBelow;
+  const series = asList(o.series);
+  let extra = 0;
+
+  function fixLegend(l: Loose): Loose {
+    if (l.show === false) return l;
+    const { type: _type, ...rest } = l;
+    void _type;
+    return { ...rest, left: rest.left ?? 0, ...(rest.width === undefined ? { right: rest.right ?? 0 } : {}), top: rest.top ?? 0 };
+  }
+  const legends = asList(o.legend).filter((l) => l.show !== false);
+  let legendNeed = 0;
+  if (legends.length) {
+    o.legend = Array.isArray(o.legend) ? (o.legend as Loose[]).map(fixLegend) : fixLegend(o.legend as Loose);
+    legendNeed = legendRowCount(legendNames(legends[0], series), width) * adapt.legendRow + adapt.legendPad;
+  }
+
+  const grids = asList(o.grid);
+  if (grids.length <= 1) {
+    const g = { ...(grids[0] ?? {}) };
+    const original = typeof g.top === 'number' ? g.top : echartsTheme.grid.top;
+    if (legendNeed > original) {
+      g.top = legendNeed;
+      extra += legendNeed - original;
+    }
+    if (narrow) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, adapt.narrowRight);
+    g.containLabel = true;
+    o.grid = g;
+  }
+
+  const fixX = (ax: Loose): Loose => {
+    if (ax.type === 'value') return { ...ax, axisLabel: { ...(ax.axisLabel ?? {}), hideOverlap: true } };
+    if (ax.type !== 'category') return ax;
+    const label = { ...(ax.axisLabel ?? {}) };
+    label.hideOverlap = true;
+    const names: string[] = Array.isArray(ax.data) ? ax.data.map((d: unknown) => String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d)) : [];
+    if (narrow && label.formatter === undefined) {
+      if (label.interval === 0) delete label.interval;
+      const longest = names.reduce((m, n) => Math.max(m, n.length), 0);
+      if (longest > adapt.rotateChars && label.rotate === undefined && names.length > 1 && names.length * longest * adapt.legendChar > width) label.rotate = adapt.rotate;
+    }
+    return { ...ax, axisLabel: label };
+  };
+  if (o.xAxis) o.xAxis = Array.isArray(o.xAxis) ? (o.xAxis as Loose[]).map(fixX) : fixX(o.xAxis as Loose);
+
+  const fixY = (ax: Loose): Loose => {
+    if (ax.type !== 'category' || !narrow) return ax;
+    const cap = Math.floor(width * adapt.labelShare);
+    const label = { ...(ax.axisLabel ?? {}) };
+    label.width = typeof label.width === 'number' ? Math.min(label.width, cap) : cap;
+    label.overflow = 'truncate';
+    label.interval = 0;
+    return { ...ax, axisLabel: label };
+  };
+  if (o.yAxis) o.yAxis = Array.isArray(o.yAxis) ? (o.yAxis as Loose[]).map(fixY) : fixY(o.yAxis as Loose);
+
+  /* Horizontal bars: every category gets a readable row, so a long list grows the chart instead of squashing it. */
+  const yAxes = asList(o.yAxis);
+  const bars = series.filter((s) => s.type === 'bar');
+  if (height && yAxes.length === 1 && yAxes[0].type === 'category' && bars.length && Array.isArray(yAxes[0].data)) {
+    const stacked = bars.some((s) => s.stack !== undefined);
+    const perCategory = (stacked ? 1 : bars.length) * adapt.categoryRow;
+    const grid = o.grid as Loose;
+    const need = yAxes[0].data.length * perCategory + adapt.plotPad + (typeof grid.top === 'number' ? grid.top : 0);
+    extra = Math.max(extra, need - height);
+  }
+
+  return { option: o as T, extra: Math.max(0, Math.round(extra)) };
+}
+
 /** Inline style that makes the chart fill its wrapper. */
 export const chartFillStyle = { height: '100%', width: '100%' } as const;
 
@@ -130,15 +260,15 @@ export function hatchPattern(): { image: HTMLCanvasElement; repeat: 'repeat' } |
 }
 
 /** Vertical "Forecast starts" line at the given category-axis month. */
-export function forecastStartMarkLine(month: string, label = 'Forecast starts') {
+export function forecastStartMarkLine(month: string, label: string | false = SEAM_LABEL) {
   return {
     silent: true,
     symbol: 'none',
     animation: false,
     lineStyle: { color: colors.ink2, type: 'solid' as const, width: 1 },
     label: {
-      show: true,
-      formatter: label,
+      show: label !== false,
+      formatter: label === false ? '' : label,
       position: 'insideEndTop' as const,
       color: colors.ink2,
       fontSize: chartSizes.axisLabel,
@@ -161,9 +291,9 @@ export function forecastHatchedArea(startMonth: string, endMonth: string) {
 }
 
 /** Both marks for one series: spread into the series that carries the seam. */
-export function forecastSeam(startMonth: string, endMonth: string) {
+export function forecastSeam(startMonth: string, endMonth: string, label: string | false = SEAM_LABEL) {
   return {
-    markLine: forecastStartMarkLine(startMonth),
+    markLine: forecastStartMarkLine(startMonth, label),
     markArea: forecastHatchedArea(startMonth, endMonth),
   };
 }

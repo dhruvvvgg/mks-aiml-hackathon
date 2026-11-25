@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { colors, heatStyle } from '@/lib/chartTheme';
@@ -79,7 +79,7 @@ export function MacroView() {
                 <p className="font-semibold text-ink">Correlational, used for monitoring. Not part of the forecast level.</p>
                 <p className="mt-1 text-ink-2">{m.note}</p>
               </div>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div className={`${kpiGrid} md:grid-cols-3`}>
                 <KpiTile label="Family and indicator pairs tested" value={formatInt(m.stable.n_pairs)} source="macro.json" />
                 <KpiTile label="Pairs whose lag holds in both halves" value={formatInt(m.stable.n_stable)} tone="risk" source="macro.json" />
                 <KpiTile label="Pairs where the best lag shifts" value={formatInt(m.stable.n_pairs - m.stable.n_stable)} detail="The lag found in one half is not the lag in the other" source="macro.json" />

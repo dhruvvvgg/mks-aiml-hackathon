@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { EmptyState } from '@/components/EmptyState';
 import { colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
@@ -205,7 +205,7 @@ export function ExceptionsView() {
         {(d) =>
           !parsed || !model || !counts ? null : (
             <>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div className={`${kpiGrid} md:grid-cols-4`}>
                 <KpiTile label="Series flagged for action" value={formatInt(kpiRows.length)} detail={scoped ? 'Matching your filters' : 'All series-level actions'} source="actions.json" />
                 <KpiTile label="Value at risk" value={formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))} detail="Units at risk times assumed price" tone="risk" source="actions.json" />
                 <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} source="actions.json" />

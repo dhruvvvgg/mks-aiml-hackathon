@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { KpiTile } from '@/components/KpiTile';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
@@ -163,7 +163,7 @@ function Kpis({ a, life }: { a: AccuracyJson; life: LifecycleJson | null }) {
     h.headline.startsWith('cold-start launches'),
   );
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+    <div className={`${kpiGrid} md:grid-cols-3 xl:grid-cols-5`}>
       <KpiTile
         label="Row error (WAPE), final model"
         value={formatPct(a.scope.row_wape)}

@@ -1,9 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EChartsOption } from 'echarts';
-import { CELERIS_THEME, chartFillStyle, echartsTheme } from '@/lib/chartTheme';
+import { CELERIS_THEME, adaptOption, chartFillStyle, echartsTheme } from '@/lib/chartTheme';
 import { EmptyState } from '@/components/EmptyState';
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), {
@@ -24,6 +24,27 @@ export function EChart({ option, label, className }: EChartProps) {
   const [ready, setReady] = useState(false);
   /** Counts completed renders; tests and the filter-timing script read it from data-render-seq. */
   const [seq, setSeq] = useState(0);
+  const series = (option as { series?: unknown }).series;
+  const empty = Array.isArray(series) ? series.length === 0 : !series;
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    /** Content-box size: the height the caller asked for, without the extra the chart adds below. */
+    const read = () => {
+      const cs = getComputedStyle(el);
+      const w = Math.round(el.getBoundingClientRect().width);
+      const h = Math.round(el.getBoundingClientRect().height - parseFloat(cs.paddingBottom || '0'));
+      setSize((p) => (p.width === w && p.height === h ? p : { width: w, height: h }));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [empty]);
+  const { option: adapted, extra } = useMemo(() => adaptOption(option, size.width, size.height), [option, size]);
   const events = useMemo(() => ({ rendered: () => setSeq((n) => n + 1) }), []);
   useEffect(() => {
     let live = true;
@@ -36,14 +57,12 @@ export function EChart({ option, label, className }: EChartProps) {
     };
   }, []);
 
-  const series = (option as { series?: unknown }).series;
-  const empty = Array.isArray(series) ? series.length === 0 : !series;
   if (empty) {
     return <EmptyState title="Nothing to chart for this selection" hint="Broaden the filters: clear the SKU or customer first." />;
   }
   return (
-    <div role="img" aria-label={label} data-render-seq={seq} className={className ?? 'h-72 w-full'}>
-      {ready ? <ReactECharts option={option} theme={CELERIS_THEME} style={chartFillStyle} notMerge onEvents={events} /> : null}
+    <div ref={box} role="img" aria-label={label} data-render-seq={seq} className={`${className ?? 'h-72 w-full'} box-content`} style={extra ? { paddingBottom: extra } : undefined}>
+      {ready ? <ReactECharts option={adapted} theme={CELERIS_THEME} style={extra ? { ...chartFillStyle, height: `calc(100% + ${extra}px)` } : chartFillStyle} notMerge onEvents={events} /> : null}
     </div>
   );
 }

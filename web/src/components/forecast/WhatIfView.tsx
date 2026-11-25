@@ -94,12 +94,13 @@ interface ScenariosJson {
 }
 
 type EvKey = 'p50_base' | 'p50_hold' | 'p50_decline' | 'p50_recovery' | 'p50_3m';
-const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; color?: string; assumption: (s: ScenariosJson['ev']['summary']) => string }> = [
+const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; color?: string; dash?: LineSpec['dash']; assumption: (s: ScenariosJson['ev']['summary']) => string }> = [
   { key: 'p50_base', name: 'Base forecast', kind: 'forecast', assumption: () => 'No change: the forecast P50 as published.' },
   {
     key: 'p50_hold',
     name: 'EV switch on (hold)',
     kind: 'scenario',
+    dash: 'dotted',
     assumption: () => 'The EV switch is turned on: EV series follow the stored EV-switch forecast instead of the base.',
   },
   {
@@ -107,13 +108,15 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
     name: 'EV decline',
     kind: 'scenario',
     color: colors.risk,
+    dash: 'solid',
     assumption: (s) => `EV level grows at ${formatSignedPct(s.growth.decline_12m)} a year, the 12-month same-store rate.`,
   },
   {
     key: 'p50_recovery',
     name: 'EV recovery',
     kind: 'scenario',
-    color: colors.good,
+    color: colors.history,
+    dash: 'dashed',
     assumption: (s) => `EV level grows at ${formatSignedPct(s.growth.recovery_6m)} a year, the recent 6-month rate.`,
   },
   {
@@ -121,6 +124,7 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
     name: 'EV 3-month path',
     kind: 'scenario',
     color: colors.ink2,
+    dash: 'dashDot',
     assumption: (s) => `EV level grows at ${formatSignedPct(s.growth.path_3m)} a year, the latest 3-month rate.`,
   },
 ];
@@ -230,7 +234,7 @@ function EvPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) {
           <TimelineLines
             months={months}
             label="EV base forecast with decline, hold, recovery and 3-month path scenarios"
-            lines={EV_SCENARIOS.filter((d) => visible(d.key)).map((d) => ({ name: d.name, data: curves[d.key], kind: d.kind, color: d.color, dash: d.kind === 'plain' ? 'dotted' : undefined }))}
+            lines={EV_SCENARIOS.filter((d) => visible(d.key)).map((d) => ({ name: d.name, data: curves[d.key], kind: d.kind, color: d.color, dash: d.dash }))}
           />
           <div className="mt-3 flex flex-col gap-2">
             <DataTable caption="EV scenarios: assumption and unit effect" columns={cols} rows={rows} csvName="ev_scenarios" rowKey={(r) => r.key} />
@@ -268,8 +272,8 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
           months={months}
           label="Company total base forecast against the upswing scenario"
           lines={[
-            { name: 'Base forecast', data: rows.map((r) => r.base), kind: 'forecast' },
-            { name: 'Upswing scenario', data: rows.map((r) => r.scenario), kind: 'scenario' },
+            { name: 'Base forecast', data: rows.map((r) => r.base), kind: 'forecast', dash: 'dashed' },
+            { name: 'Upswing scenario', data: rows.map((r) => r.scenario), kind: 'scenario', dash: 'dashDot' },
             { name: 'Same month a year earlier', data: rows.map((r) => r.target), kind: 'plain', color: colors.shipments, dash: 'solid' },
           ]}
         />

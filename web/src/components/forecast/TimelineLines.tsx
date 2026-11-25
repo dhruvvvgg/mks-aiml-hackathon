@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
-import { chartSizes, colors, forecastSeam, seriesStyle } from '@/lib/chartTheme';
+import { chartSizes, colors, dashStyles, forecastSeam, seriesStyle } from '@/lib/chartTheme';
 import { formatInt } from '@/lib/format';
 import { seamOf } from '@/lib/timelineSeam';
 
@@ -15,8 +15,8 @@ export interface LineSpec {
   kind: 'history' | 'shipments' | 'forecast' | 'scenario' | 'plain';
   /** Overrides the colour of a plain or scenario line. */
   color?: string;
-  /** Dashed or dotted override for plain lines. */
-  dash?: 'solid' | 'dashed' | 'dotted';
+  /** Dash override, for any kind: lines that share a hue family get different patterns. */
+  dash?: 'solid' | 'dashed' | 'dotted' | 'dashDot';
 }
 
 export interface TimelineLinesProps {
@@ -30,12 +30,16 @@ export interface TimelineLinesProps {
   label: string;
   unit?: string;
   className?: string;
+  /** False on small multiples: keep the seam line, drop its text, which would sit over the lines. */
+  seamLabel?: boolean;
 }
+
+const dashType = (d?: LineSpec['dash']) => (d === 'dashDot' ? [...dashStyles.dashDot] : d);
 
 const escape = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c);
 
 /** Line chart on a month axis in the Celeris style: solid history, dashed forecast, dotted scenarios, a band and the seam. */
-export function TimelineLines({ months, lines, band, forecastStart, label, unit = 'units', className }: TimelineLinesProps) {
+export function TimelineLines({ months, lines, band, forecastStart, label, unit = 'units', className, seamLabel = true }: TimelineLinesProps) {
   const option = useMemo<EChartsOption>(() => {
     const series: Array<Record<string, unknown>> = [];
     const hasBand = band && band.p10.some((v) => v !== null) && band.p90.some((v) => v !== null);
@@ -61,13 +65,14 @@ export function TimelineLines({ months, lines, band, forecastStart, label, unit 
               ? seriesStyle.forecast
               : line.kind === 'scenario'
                 ? seriesStyle.scenario
-                : { type: 'line' as const, symbol: 'none', lineStyle: { color: line.color ?? colors.ink2, width: chartSizes.lineWidth, type: line.dash ?? 'solid' }, itemStyle: { color: line.color ?? colors.ink2 } };
+                : { type: 'line' as const, symbol: 'none', lineStyle: { color: line.color ?? colors.ink2, width: chartSizes.lineWidth, type: dashType(line.dash) ?? 'solid' }, itemStyle: { color: line.color ?? colors.ink2 } };
       const style =
         line.color && line.kind !== 'plain'
           ? { ...preset, lineStyle: { ...preset.lineStyle, color: line.color }, itemStyle: { color: line.color } }
           : preset;
-      const seam = forecastStart && idx === 0 ? forecastSeam(forecastStart, months[months.length - 1]) : {};
-      series.push({ ...style, name: line.name, data: line.data, connectNulls: false, ...seam });
+      const dashed = line.dash && line.kind !== 'plain' ? { ...style, lineStyle: { ...style.lineStyle, type: dashType(line.dash) } } : style;
+      const seam = forecastStart && idx === 0 ? forecastSeam(forecastStart, months[months.length - 1], seamLabel ? 'Forecast starts' : false) : {};
+      series.push({ ...dashed, name: line.name, data: line.data, connectNulls: false, ...seam });
     });
 
     return {
@@ -95,7 +100,7 @@ export function TimelineLines({ months, lines, band, forecastStart, label, unit 
       yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
       series,
     } as EChartsOption;
-  }, [months, lines, band, forecastStart, unit]);
+  }, [months, lines, band, forecastStart, unit, seamLabel]);
 
   const seam = useMemo(() => seamOf(months, [{ series: { history: lines.filter((l) => l.kind === 'history' || l.kind === 'shipments').flatMap((l) => [l.data]).reduce<Nums>((a, d) => a.map((v, i) => v ?? d[i] ?? null), months.map(() => null)), forecast: lines.filter((l) => l.kind === 'forecast' || l.kind === 'scenario').reduce<Nums>((a, l) => a.map((v, i) => v ?? l.data[i] ?? null), months.map(() => null)) } }]), [months, lines]);
   return (
