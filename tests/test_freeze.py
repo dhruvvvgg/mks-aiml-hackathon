@@ -1,4 +1,4 @@
-"""Backend freeze (tag backend-freeze-v1): submission.csv and every file in outputs/ and outputs/dashboard/
+"""Backend freeze (tag backend-freeze-v2): submission.csv and every file in outputs/ and outputs/dashboard/
 must match the md5 recorded in docs/FREEZE.md. Any backend change needs a new decision entry, a new
 FREEZE.md and a new tag."""
 import hashlib

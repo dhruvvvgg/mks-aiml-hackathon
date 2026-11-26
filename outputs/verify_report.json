@@ -1,32 +1,32 @@
 {
-  "commit": "7d88b97ae799a47e389a282db51684518d974989",
+  "commit": "96ea134bc17bab3f68b48d3bc018859f283a1452",
   "uncommitted_code_changes": false,
-  "make_all_returncode": 0,
-  "make_all_tail": "/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_yhaj116s/repo/src/celeris/features.py:102: RuntimeWarning: Mean of empty slice\n    zero12 = np.nanmean((Zs[:, -12:] == 0).astype(float) + np.where(np.isnan(Zs[:, -12:]), np.nan, 0), axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_yhaj116s/repo/src/celeris/features.py:105: RuntimeWarning: All-NaN slice encountered\n    pos_med12 = np.nanmedian(pos[:, -12:], axis=1)\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /usr/local/lib/python3.13/site-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.\n    var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,\n\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\ntests/test_cycles_leakage.py::test_origin_features_do_not_see_the_future\n  /tmp/celeris_verify_yhaj116s/repo/src/celeris/features.py:106: RuntimeWarning: Mean of empty slice\n    pos_cv12 = np.nanstd(pos[:, -12:], axis=1) / np.nanmean(pos[:, -12:], axis=1)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n257 passed, 12 warnings in 43.74s\nmake[1]: Leaving directory '/tmp/celeris_verify_yhaj116s/repo'\n",
+  "make_all_returncode": 2,
+  "make_all_tail": "hanged[outputs/interval_calibration.json]\nFAILED tests/test_freeze.py::test_frozen_file_unchanged[outputs/interval_top_decile.parquet]\nFAILED tests/test_freeze.py::test_frozen_file_unchanged[outputs/order_timing.parquet]\nFAILED tests/test_freeze.py::test_frozen_file_unchanged[outputs/quantile_choice.parquet]\nFAILED tests/test_freeze.py::test_frozen_file_unchanged[outputs/scorecard.parquet]\nFAILED tests/test_freeze.py::test_frozen_file_unchanged[submission.csv] - Ass...\nERROR tests/test_export_web.py::test_manifest_source_md5s - RuntimeError: out...\nERROR tests/test_export_web.py::test_review_sources_are_tracked_and_unmodified\nERROR tests/test_export_web.py::test_manifest_hashes_and_sizes - RuntimeError...\nERROR tests/test_export_web.py::test_landing_equals_plan_summary - RuntimeErr...\nERROR tests/test_export_web.py::test_series_sum_to_hierarchy_and_history - Ru...\nERROR tests/test_export_web.py::test_family_totals_match_monthly_family - Run...\nERROR tests/test_export_web.py::test_lifecycle_exclusive_status_sums_to_forecast_series\nERROR tests/test_export_web.py::test_rerun_is_byte_identical - RuntimeError: ...\nERROR tests/test_export_web.py::test_committed_export_is_current - RuntimeErr...\nERROR tests/test_export_web.py::test_thresholds_match_filter_context - Runtim...\nERROR tests/test_export_web.py::test_insights_shape - RuntimeError: outputs/d...\n35 failed, 290 passed, 2 skipped, 90 warnings, 11 errors in 49.99s\nmake[1]: Leaving directory '/tmp/celeris_verify_a_tby5aq/repo'\nmake[1]: *** [Makefile:28: test] Error 1\n",
   "files": {
     "submission.csv": {
       "bytes_identical": true,
       "content_identical": true,
-      "md5_repo": "870807f6af2af9cae95ec643d6c45bb9",
-      "md5_clone": "870807f6af2af9cae95ec643d6c45bb9"
+      "md5_repo": "dd0ebcaf61467caf096df90b4cc63906",
+      "md5_clone": "dd0ebcaf61467caf096df90b4cc63906"
     },
     "outputs/forecast_full.parquet": {
       "bytes_identical": true,
       "content_identical": true,
-      "md5_repo": "69160876930ebccd71a9bfaba5b6ba19",
-      "md5_clone": "69160876930ebccd71a9bfaba5b6ba19"
+      "md5_repo": "e045a7f429f1e7238cc3db295211b2d6",
+      "md5_clone": "e045a7f429f1e7238cc3db295211b2d6"
     },
     "outputs/backtest_predictions.parquet": {
       "bytes_identical": true,
       "content_identical": true,
-      "md5_repo": "1dd3cce4ee1641e300f0c5a31108b42e",
-      "md5_clone": "1dd3cce4ee1641e300f0c5a31108b42e"
+      "md5_repo": "443d9877605d97deed2b041fed561f65",
+      "md5_clone": "443d9877605d97deed2b041fed561f65"
     },
     "outputs/forecast_hierarchy.parquet": {
       "bytes_identical": true,
       "content_identical": true,
-      "md5_repo": "69ba8871991904963c37fc6d346a664f",
-      "md5_clone": "69ba8871991904963c37fc6d346a664f"
+      "md5_repo": "93368d86bccb550f17a76c2fc3bfb763",
+      "md5_clone": "93368d86bccb550f17a76c2fc3bfb763"
     },
     "data/clean/sales_clean.parquet": {
       "bytes_identical": true,
@@ -53,5 +53,5 @@
       "md5_clone": "ac085e23718816b6fa04845ea250e1ee"
     }
   },
-  "passed": true
+  "passed": false
 }

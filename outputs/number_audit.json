@@ -146,5 +146,39 @@
       "unsourced": 0
     },
     "note": "The PLANNING flat-level sentence was corrected: it compares the May-Oct 2026 average with the 12-month P50 average, and the seasonal ratio and adjusted split are now stored and quoted. plan_money P90 costs now read the scorecard."
+  },
+  "d86_refresh": {
+    "date": "2026-11-26",
+    "why": "D86 leak fix reran the pipeline; every changed figure in the hand-written docs was refreshed",
+    "scope": "README.md, docs/METHODS.md, INSIGHTS.md, DECISIONS.md, CRITIQUE_RESPONSE.md, SPRINT1-4_REPORT.md",
+    "rounds": [
+      {
+        "round": 1,
+        "checked_approx": 1090,
+        "mismatch": 19,
+        "stale": 16,
+        "unsourced": 8
+      },
+      {
+        "round": 2,
+        "rechecked": 23,
+        "still_mismatched": 8,
+        "still_unsourced": 4,
+        "note": "all fixed; one briefed fix (METHODS coverage 0.86) was correct as written"
+      },
+      {
+        "round": 3,
+        "sweep_raw_hits": 1944,
+        "confirmed_stale": 0,
+        "uncertain_resolved": 5,
+        "note": "INSIGHTS coverage range 81.3-82.5% and four untraced figures traced to current outputs"
+      }
+    ],
+    "result": {
+      "mismatch": 0,
+      "unsourced": 0
+    },
+    "decision_time_records": "D27, D37, D41, D48, D50, D52 keep pre-D86 experiment comparisons with the note 'at decision time, before D86; experiments not rerun'",
+    "deferred_to_dashboard_audit": "D75, D81, D83 and docs/DASHBOARD.md cite the web export, checked after the re-export"
   }
 }

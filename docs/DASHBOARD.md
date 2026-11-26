@@ -108,18 +108,18 @@ Run on a local static server (`serve out`, port 4173) with the desktop preset, h
 
 | Page | Perf | A11y | Best practices | LCP ms | FCP ms | TBT ms | CLS |
 |---|---|---|---|---|---|---|---|
-| / | 99 | 100 | 100 | 936 | 373 | 17 | 0.051 |
-| /forecast/accuracy/ | 99 | 100 | 100 | 784 | 367 | 20 | 0.042 |
-| /history/demand-explorer/ | 99 | 100 | 100 | 745 | 373 | 78 | 0.006 |
+| / | 99 | 100 | 100 | 914 | 328 | 15 | 0.023 |
+| /forecast/accuracy/ | 99 | 100 | 100 | 757 | 330 | 35 | 0.068 |
+| /history/demand-explorer/ | 99 | 100 | 100 | 954 | 328 | 24 | 0.005 |
 
 Filter change (family combobox click to chart re-render), ms, 5 changes each:
 
 | Page | first visit of each family | cached | median first | median cached |
 |---|---|---|---|---|
-| / | [23, 15, 28, 11, 13] | [23, 21, 18, 19, 13] | 15 | 19 |
-| /history/demand-explorer/ | [74, 22, 15, 14, 13] | [68, 13, 14, 15, 11] | 15 | 14 |
+| / | [22, 20, 21, 15, 13] | [17, 16, 15, 13, 15] | 20 | 15 |
+| /history/demand-explorer/ | [77, 18, 15, 16, 10] | [66, 16, 11, 13, 12] | 16 | 13 |
 
-The filter-change median is 15 ms (Today and Demand explorer, first visit). The worst single change was 74 ms, on a family's first load on the Demand explorer. The sprint spec asks for under 200 ms.
+The filter-change median on a family's first visit is 20 ms on Today and 16 ms on the Demand explorer (cached: 15 ms and 13 ms). The worst single change was 77 ms, on a family's first load on the Demand explorer. The sprint spec asks for under 200 ms.
 
 ## Screenshot review
 
