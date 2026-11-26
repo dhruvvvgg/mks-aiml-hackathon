@@ -1,0 +1,731 @@
+{
+  "issues": [
+    {
+      "file": "sku_master.csv",
+      "issue_type": "Business_Unit differs from family majority",
+      "rule": "M03",
+      "rows_affected": 1,
+      "action": "set to family-majority unit",
+      "before": null,
+      "after": null,
+      "detail": "PMP-004"
+    },
+    {
+      "file": "sku_master.csv",
+      "issue_type": "duplicate SKU",
+      "rule": "M02",
+      "rows_affected": 0,
+      "action": "none needed",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "test.csv",
+      "issue_type": "key format problems",
+      "rule": "X01",
+      "rows_affected": 0,
+      "action": "none found",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "test.csv",
+      "issue_type": "duplicate keys",
+      "rule": "X02",
+      "rows_affected": 0,
+      "action": "none",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "test.csv",
+      "issue_type": "Product_Family contradicts master",
+      "rule": "X03",
+      "rows_affected": 0,
+      "action": "kept as given (not a model input)",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "test.csv",
+      "issue_type": "Business_Unit contradicts master",
+      "rule": "X03",
+      "rows_affected": 0,
+      "action": "kept as given (not a model input)",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "test.csv",
+      "issue_type": "SKU_Description contradicts master",
+      "rule": "X03",
+      "rows_affected": 0,
+      "action": "kept as given (not a model input)",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "raw rows",
+      "rule": "T00",
+      "rows_affected": 248248,
+      "action": "loaded",
+      "before": 248248,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "duplicate Record_ID",
+      "rule": "T01",
+      "rows_affected": 7364,
+      "action": "kept latest Load_Timestamp",
+      "before": 248248,
+      "after": 244566,
+      "detail": "3682 repeated ids; 732 groups restate Units_Sold/Revenue_USD"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "non-standard date layout",
+      "rule": "T02",
+      "rows_affected": 9821,
+      "action": "normalised to YYYY-MM",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "impossible Date year (2062)",
+      "rule": "T03",
+      "rows_affected": 30,
+      "action": "set to Year column (2026)",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Year/Month disagree with Date",
+      "rule": "T04",
+      "rows_affected": 246,
+      "action": "set from Date",
+      "before": null,
+      "after": null,
+      "detail": "share of these rows whose load month is Date+1: 1.000"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "SKU_ID format variant",
+      "rule": "T05",
+      "rows_affected": 3683,
+      "action": "normalised to AAA-NNN",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Region spelling variant",
+      "rule": "T06",
+      "rows_affected": 6117,
+      "action": "mapped to 6 regions",
+      "before": 31,
+      "after": 6,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Sales_Channel spelling variant",
+      "rule": "T07",
+      "rows_affected": 3683,
+      "action": "mapped to 4 channels",
+      "before": 17,
+      "after": 4,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Product_Family blank",
+      "rule": "T08",
+      "rows_affected": 1228,
+      "action": "filled from sku_master",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Product_Family contradicts master",
+      "rule": "T08",
+      "rows_affected": 0,
+      "action": "set to master value",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Business_Unit blank",
+      "rule": "T08",
+      "rows_affected": 0,
+      "action": "filled from sku_master",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Business_Unit contradicts master",
+      "rule": "T08",
+      "rows_affected": 0,
+      "action": "set to master value",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "SKU_Description blank",
+      "rule": "T08",
+      "rows_affected": 982,
+      "action": "filled from sku_master",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "SKU_Description contradicts master",
+      "rule": "T08",
+      "rows_affected": 0,
+      "action": "set to master value",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Customer_Name spelling variant",
+      "rule": "T09",
+      "rows_affected": 2455,
+      "action": "mapped to 12 customers",
+      "before": 220,
+      "after": 12,
+      "detail": "min similarity 95.7, min margin to runner-up 44.0"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Units_Sold with thousands separator",
+      "rule": "T10",
+      "rows_affected": 44,
+      "action": "parsed as number",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Units_Sold blank or '-'",
+      "rule": "T10",
+      "rows_affected": 3544,
+      "action": "treated as missing; recovered from revenue where possible",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Unit_Price_USD zero price on a zero or blank line",
+      "rule": "T11",
+      "rows_affected": 36057,
+      "action": "set to SKU-period list price",
+      "before": null,
+      "after": null,
+      "detail": "0 of these rows have non-zero units"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Unit_Price_USD zero price on a units>0 line",
+      "rule": "T11",
+      "rows_affected": 295,
+      "action": "set to SKU-period list price",
+      "before": null,
+      "after": null,
+      "detail": "295 of these rows have non-zero units"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Unit_Price_USD x100",
+      "rule": "T11",
+      "rows_affected": 614,
+      "action": "set to SKU-period list price",
+      "before": null,
+      "after": null,
+      "detail": "614 of these rows have non-zero units"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Unit_Price_USD x10",
+      "rule": "T11",
+      "rows_affected": 385,
+      "action": "set to SKU-period list price",
+      "before": null,
+      "after": null,
+      "detail": "385 of these rows have non-zero units"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Unit_Price_USD x0.89 (Europe Direct OEM Q1-2022)",
+      "rule": "T11",
+      "rows_affected": 498,
+      "action": "set to SKU-period list price",
+      "before": null,
+      "after": null,
+      "detail": "498 of these rows have non-zero units"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "negative Units_Sold",
+      "rule": "T12",
+      "rows_affected": 491,
+      "action": "sign flipped (and revenue)",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Units_Sold scale error x100",
+      "rule": "T13",
+      "rows_affected": 75,
+      "action": "replaced by revenue / price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Units_Sold scale error x10",
+      "rule": "T13",
+      "rows_affected": 293,
+      "action": "replaced by revenue / price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Units_Sold scale error x0.1",
+      "rule": "T13",
+      "rows_affected": 385,
+      "action": "replaced by revenue / price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Units_Sold missing",
+      "rule": "T14",
+      "rows_affected": 3544,
+      "action": "recovered from revenue where whole-number; rest left missing (not zero)",
+      "before": 3544,
+      "after": 380,
+      "detail": "3164 recovered (619 zero lines); 380 unrecoverable (revenue blank)"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Revenue_USD zero (price was 0)",
+      "rule": "T15",
+      "rows_affected": 295,
+      "action": "recomputed as units x list price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Revenue_USD digit transposition",
+      "rule": "T15",
+      "rows_affected": 198,
+      "action": "recomputed as units x list price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Revenue_USD x10",
+      "rule": "T15",
+      "rows_affected": 425,
+      "action": "recomputed as units x list price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Revenue_USD digit dropped",
+      "rule": "T15",
+      "rows_affected": 5,
+      "action": "recomputed as units x list price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Revenue_USD follows wrong price",
+      "rule": "T15",
+      "rows_affected": 498,
+      "action": "recomputed as units x list price",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Revenue_USD blank",
+      "rule": "T15",
+      "rows_affected": 380,
+      "action": "recomputed where units known",
+      "before": null,
+      "after": null,
+      "detail": "0 recomputed"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Region blank",
+      "rule": "T16",
+      "rows_affected": 737,
+      "action": "recovered when unique, else unresolved bucket",
+      "before": 737,
+      "after": 14,
+      "detail": "{'recovered': 723, 'unresolved (0 candidates)': 14}"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "rows in clean sales table",
+      "rule": "T17",
+      "rows_affected": 244552,
+      "action": "one row per Date-SKU-Region",
+      "before": null,
+      "after": 244552,
+      "detail": "14 rows held in unresolved bucket"
+    },
+    {
+      "file": "inventory_stockouts.csv",
+      "issue_type": "Lost_Units identity fails",
+      "rule": "S01",
+      "rows_affected": 0,
+      "action": "none",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "inventory_stockouts.csv",
+      "issue_type": "Fill_Rate_Pct does not equal Shipped/(Requested+Carried_In)",
+      "rule": "S02",
+      "rows_affected": 5470,
+      "action": "recomputed; original kept as Fill_Rate_Pct_reported",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "inventory_stockouts.csv",
+      "issue_type": "duplicate keys",
+      "rule": "S03",
+      "rows_affected": 0,
+      "action": "none",
+      "before": null,
+      "after": null,
+      "detail": ""
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "Units_Sold differs from stockout Shipped_Units",
+      "rule": "T19",
+      "rows_affected": 37,
+      "action": "set to Shipped_Units",
+      "before": null,
+      "after": null,
+      "detail": "36 were approximate scale repairs; 1 were missing"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "row missing from train but listed in stockouts",
+      "rule": "T19",
+      "rows_affected": 26,
+      "action": "row rebuilt from Shipped_Units (lost row, evidence of incomplete extract)",
+      "before": null,
+      "after": null,
+      "detail": "2021-04, 2021-05, 2021-06, 2021-08, 2021-10, 2021-11, 2021-12, 2022-01, 2022-02, 2022-04, 2022-06, 2022-07, 2022-08, 2022-09, 2023-12, 2024-04, 2024-05, 2024-06, 2025-07, 2025-12, 2026-04"
+    },
+    {
+      "file": "train.csv",
+      "issue_type": "series-month status",
+      "rule": "T18",
+      "rows_affected": 245507,
+      "action": "classified; holes kept as missing",
+      "before": null,
+      "after": null,
+      "detail": "{'observed': 208191, 'zero': 36008, 'lost_row': 925, 'erp_gap': 383}"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "duplicated month",
+      "rule": "M10",
+      "rows_affected": 2,
+      "action": "kept the copy closest to neighbour average",
+      "before": null,
+      "after": null,
+      "detail": "2022-06: deviations [0.921, 0.598]"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct fraction instead of percent",
+      "rule": "M09",
+      "rows_affected": 12,
+      "action": "multiplied by 100",
+      "before": null,
+      "after": null,
+      "detail": "year 2019: median |x| 0.0275 vs 2.70 elsewhere"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "ISM_Manufacturing_PMI scale slip",
+      "rule": "M11",
+      "rows_affected": 1,
+      "action": "multiplied by 10",
+      "before": 4.79,
+      "after": 47.9,
+      "detail": "2023-05"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": -5.7,
+      "after": null,
+      "detail": "2019-09"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": -3.3000000000000003,
+      "after": null,
+      "detail": "2019-11"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": -45.4,
+      "after": null,
+      "detail": "2020-04"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": -36.4,
+      "after": null,
+      "detail": "2020-05"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 25.0,
+      "after": null,
+      "detail": "2021-04"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 36.9,
+      "after": null,
+      "detail": "2021-05"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": -22.9,
+      "after": null,
+      "detail": "2021-09"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": -19.8,
+      "after": null,
+      "detail": "2021-10"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 7.7,
+      "after": null,
+      "detail": "2022-08"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 10.5,
+      "after": null,
+      "detail": "2023-06"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 0.4,
+      "after": null,
+      "detail": "2025-05"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 0.6,
+      "after": null,
+      "detail": "2025-06"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 0.3,
+      "after": null,
+      "detail": "2025-07"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Auto_Production_YoY_Pct unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 3.4,
+      "after": null,
+      "detail": "2026-08"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Vehicle_Inventory_Days blank",
+      "rule": "M13",
+      "rows_affected": 1,
+      "action": "linear interpolation",
+      "before": null,
+      "after": null,
+      "detail": "2019-07"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "New_Vehicle_Orders_Index unexplained jump",
+      "rule": "M12",
+      "rows_affected": 1,
+      "action": "kept (could be real)",
+      "before": 60.1,
+      "after": null,
+      "detail": "2020-04"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "New_Vehicle_Orders_Index blank",
+      "rule": "M13",
+      "rows_affected": 1,
+      "action": "linear interpolation",
+      "before": null,
+      "after": null,
+      "detail": "2023-08"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Industrial_Util_Rate_Pct blank",
+      "rule": "M13",
+      "rows_affected": 1,
+      "action": "linear interpolation",
+      "before": null,
+      "after": null,
+      "detail": "2021-02"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "Fuel_Price_Index blank",
+      "rule": "M13",
+      "rows_affected": 1,
+      "action": "linear interpolation",
+      "before": null,
+      "after": null,
+      "detail": "2020-09"
+    },
+    {
+      "file": "macro_indicators.csv",
+      "issue_type": "EV_Adoption_Index blank",
+      "rule": "M13",
+      "rows_affected": 1,
+      "action": "linear interpolation",
+      "before": null,
+      "after": null,
+      "detail": "2024-11"
+    },
+    {
+      "file": "events_calendar.csv",
+      "issue_type": "mixed month/day precision",
+      "rule": "E01",
+      "rows_affected": 20,
+      "action": "parsed both; day kept for holiday weighting",
+      "before": null,
+      "after": null,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "train_raw_rows": 248248,
+    "sales_clean_rows": 244578,
+    "unresolved_rows": 14,
+    "panel_rows": 245507,
+    "series": 3083
+  }
+}

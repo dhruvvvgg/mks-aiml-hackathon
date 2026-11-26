@@ -1,0 +1,515 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens: web/DESIGN.md is binding. Light is the default; dark is chosen by
+ * :root[data-theme="dark"], or by the system setting when no theme is chosen
+ * (:root:not([data-theme="light"])). src/lib/chartTheme.ts holds the same values for the
+ * charts; src/lib/chartTheme.test.ts fails if the two drift apart.
+ * Families and flagged-point types each reach 3:1 against surface in both themes.
+ */
+:root {
+  color-scheme: light;
+  --paper: #f4f6f8;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --accent: #e8edf2;
+  --ink: #14293a;
+  --ink-2: #4a5964;
+  --ink-3: #75838f;
+  --rule: #d8dee4;
+  --history: #004788;
+  --on-history: #ffffff;
+  --shipments: #6691b8;
+  --forecast: #3f7a12;
+  --band: rgba(63, 122, 18, 0.14);
+  --band-swatch: rgba(63, 122, 18, 0.4);
+  --hatch: rgba(63, 122, 18, 0.22);
+  --scenario: #8a5a00;
+  --risk: #d12c23;
+  --good: #1a7f37;
+  --focus: #0e519f;
+  --scrim: rgba(20, 41, 58, 0.4);
+  --shadow-a: rgba(20, 41, 58, 0.06);
+  --shadow-b: rgba(20, 41, 58, 0.08);
+  --elev-card: 0 1px 2px rgba(20, 41, 58, 0.04), 0 2px 8px rgba(20, 41, 58, 0.04);
+  --fam-bss: #004788;
+  --fam-css: #bf6a00;
+  --fam-ela: #1e8449;
+  --fam-hyd: #707070;
+  --fam-pmp: #c2185b;
+  --fam-ptc: #00829b;
+  --fam-thm: #857000;
+  --type-0: #b84f00;
+  --type-1: #5b7f00;
+  --type-2: #b85c00;
+  --type-3: #b03a55;
+  --type-4: #2a7d90;
+  --type-5: #8a5a00;
+  --type-6: #882255;
+  --type-7: #2e7d6e;
+  --type-8: #6a6a6a;
+  --type-9: #117733;
+  --type-10: #b5498a;
+  --type-11: #1f78b4;
+  /* What a panel sits on: Panel overrides it for variants with no fill, so sticky table cells match their ground. */
+  --panel-bg: var(--surface);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0d1821;
+  --surface: #13222e;
+  --raised: #1a2c3a;
+  --accent: #1a2c3a;
+  --ink: #e4ebf1;
+  --ink-2: #a2b1be;
+  --ink-3: #7a8c9b;
+  --rule: #263847;
+  --history: #5e9edc;
+  --on-history: #0d1821;
+  --shipments: #4879a8;
+  --forecast: #8cc63f;
+  --band: rgba(140, 198, 63, 0.14);
+  --band-swatch: rgba(140, 198, 63, 0.4);
+  --hatch: rgba(140, 198, 63, 0.22);
+  --scenario: #e0a84a;
+  --risk: #f07a72;
+  --good: #4cc26e;
+  --focus: #6bb0ff;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-a: rgba(0, 0, 0, 0.3);
+  --shadow-b: rgba(0, 0, 0, 0.4);
+  --elev-card: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --fam-bss: #5e9edc;
+  --fam-css: #f5a020;
+  --fam-ela: #4cc27a;
+  --fam-hyd: #a8a8a8;
+  --fam-pmp: #f2689f;
+  --fam-ptc: #3fd0d0;
+  --fam-thm: #d8d040;
+  --type-0: #f08a4b;
+  --type-1: #a6cf4a;
+  --type-2: #e8a04a;
+  --type-3: #ee7c94;
+  --type-4: #4dc3d8;
+  --type-5: #c9b458;
+  --type-6: #d96ba0;
+  --type-7: #5cc0a8;
+  --type-8: #c0c0c0;
+  --type-9: #5cc27a;
+  --type-10: #e58ac0;
+  --type-11: #6fb5e8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #0d1821;
+    --surface: #13222e;
+    --raised: #1a2c3a;
+    --accent: #1a2c3a;
+    --ink: #e4ebf1;
+    --ink-2: #a2b1be;
+    --ink-3: #7a8c9b;
+    --rule: #263847;
+    --history: #5e9edc;
+    --on-history: #0d1821;
+    --shipments: #4879a8;
+    --forecast: #8cc63f;
+    --band: rgba(140, 198, 63, 0.14);
+    --band-swatch: rgba(140, 198, 63, 0.4);
+    --hatch: rgba(140, 198, 63, 0.22);
+    --scenario: #e0a84a;
+    --risk: #f07a72;
+    --good: #4cc26e;
+    --focus: #6bb0ff;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --shadow-a: rgba(0, 0, 0, 0.3);
+    --shadow-b: rgba(0, 0, 0, 0.4);
+    --elev-card: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    --fam-bss: #5e9edc;
+    --fam-css: #f5a020;
+    --fam-ela: #4cc27a;
+    --fam-hyd: #a8a8a8;
+    --fam-pmp: #f2689f;
+    --fam-ptc: #3fd0d0;
+    --fam-thm: #d8d040;
+    --type-0: #f08a4b;
+    --type-1: #a6cf4a;
+    --type-2: #e8a04a;
+    --type-3: #ee7c94;
+    --type-4: #4dc3d8;
+    --type-5: #c9b458;
+    --type-6: #d96ba0;
+    --type-7: #5cc0a8;
+    --type-8: #c0c0c0;
+    --type-9: #5cc27a;
+    --type-10: #e58ac0;
+    --type-11: #6fb5e8;
+  }
+}
+
+/*
+ * Motion tokens. Three durations and two curves, used by every transition and animation in the app; nothing runs
+ * longer than --dur-slow. Entries use the ease-out curve, exits a quicker one. Reduced motion zeroes the durations,
+ * so every transition and keyframe that reads them stops, and the rule further down catches anything that does not.
+ */
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
+@theme {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-history: var(--history);
+  --color-on-history: var(--on-history);
+  --color-shipments: var(--shipments);
+  --color-forecast: var(--forecast);
+  --color-band: var(--band);
+  --color-scenario: var(--scenario);
+  --color-risk: var(--risk);
+  --color-good: var(--good);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
+  --color-fam-bss: var(--fam-bss);
+  --color-fam-css: var(--fam-css);
+  --color-fam-ela: var(--fam-ela);
+  --color-fam-hyd: var(--fam-hyd);
+  --color-fam-pmp: var(--fam-pmp);
+  --color-fam-ptc: var(--fam-ptc);
+  --color-fam-thm: var(--fam-thm);
+
+  /* shadcn semantic aliases */
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-ink-2);
+  --color-border: var(--color-rule);
+  --color-ring: var(--color-focus);
+  --color-accent: var(--accent);
+
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: caption, table/label, body, section, page title, KPI figure. Keep the names in sync with lib/utils.ts (tailwind-merge). */
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-label: 13px;
+  --text-label--line-height: 1.4;
+  --text-body: 14px;
+  --text-body--line-height: 1.45;
+  --text-section: 16px;
+  --text-section--line-height: 1.35;
+  --text-heading: 18px;
+  --text-heading--line-height: 1.3;
+  --text-title: 24px;
+  --text-title--line-height: 1.2;
+  --text-kpi: 30px;
+  --text-kpi--line-height: 1;
+
+  /* Concentric: a panel (10) holds 16 px of padding, a group of controls (8) holds 2 px around its items (6). */
+  --radius-panel: 10px;
+  --radius-group: 8px;
+  --radius-control: 6px;
+
+  /* Layout widths */
+  --spacing-rail: 208px;
+  --spacing-rail-icon: 56px;
+  /* Widest the page content grows on very wide screens; it sits centred. */
+  --container-page: 1600px;
+
+  /* Elevation only for menus and popovers: layered, transparent */
+  --shadow-float: 0 1px 2px var(--shadow-a), 0 4px 12px var(--shadow-b);
+  /* Panels: two soft layers in light, a faint inner hairline in dark. */
+  --shadow-card: var(--elev-card);
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-paper);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+h1 {
+  line-height: 1.15;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/*
+ * Interactive states. `interactive` is hover and press feedback on colour only; `pressable` adds the 0.98 press scale
+ * for buttons. Both name their properties (never `all`) and read the motion tokens, so reduced motion turns them off.
+ */
+@utility interactive {
+  transition-property: color, background-color, border-color, text-decoration-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-standard);
+}
+@utility pressable {
+  transition-property: color, background-color, border-color, text-decoration-color, scale;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-standard);
+  &:active:not(:disabled) {
+    scale: 0.98;
+  }
+}
+/** Rotates a chevron or sort arrow with the state of what it controls. */
+@utility turn {
+  transition-property: rotate, opacity, color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-standard);
+}
+
+/*
+ * Disclosure: a grid row that goes between 0fr and 1fr, so the height animates to the content's own height and
+ * everything below reflows with it. <Collapse> renders this; a native <details> gets the same effect further down.
+ * Closed content is hidden from sight and from assistive technology once the row has shrunk.
+ */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-exit),
+    visibility 0s linear var(--dur-base);
+}
+.collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-standard),
+    visibility 0s;
+}
+@media (min-width: 1024px) {
+  .collapse.collapse-lg {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+}
+.collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  /* room for focus rings of what is inside, cancelled by the margin so the layout does not move */
+  margin: -4px;
+  padding: 4px;
+}
+
+/* Native <details>: the body's height follows the open state where the browser supports it; elsewhere it just opens. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size var(--dur-base) var(--ease-exit),
+    content-visibility var(--dur-base) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  transition:
+    block-size var(--dur-base) var(--ease-standard),
+    content-visibility var(--dur-base) allow-discrete;
+}
+details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+/* the chevron: a drawn corner that turns half a turn when the details open */
+details > summary::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  translate: 0 -2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: 45deg;
+  transition:
+    rotate var(--dur-base) var(--ease-standard),
+    translate var(--dur-base) var(--ease-standard);
+}
+details[open] > summary::after {
+  translate: 0 2px;
+  rotate: 225deg;
+}
+
+/* Sheet enter and leave, popover enter: opacity and transform only. Popovers start at 0.98 and fade in from their trigger; they close at once, so a second popover opened right after never fights the first one's focus return. */
+[data-state='open'][data-sheet] {
+  animation: sheet-in var(--dur-slow) var(--ease-standard);
+}
+[data-state='closed'][data-sheet] {
+  animation: sheet-out var(--dur-base) var(--ease-exit);
+}
+[data-state='open'][data-scrim] {
+  animation: fade-in var(--dur-base) var(--ease-standard);
+}
+[data-state='closed'][data-scrim] {
+  animation: fade-out var(--dur-fast) var(--ease-exit);
+}
+[data-state='open'][data-pop] {
+  animation: pop-in var(--dur-base) var(--ease-standard);
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Route change: the page body fades in. Opacity only, so nothing moves. Added by AppShell after the first navigation. */
+.page-enter {
+  animation: fade-in var(--dur-base) var(--ease-standard);
+}
+/* Loading to content: the content fades in and the placeholder fades out over it (see <Reveal>). */
+.reveal-in {
+  animation: fade-in var(--dur-base) var(--ease-standard);
+}
+.reveal-out {
+  animation: fade-out var(--dur-base) var(--ease-exit) forwards;
+}
+
+/* "Show more rows": the rows that were just added fade in; the rows already there do not move. */
+.row-in {
+  animation: fade-in var(--dur-base) var(--ease-standard);
+}
+
+/*
+ * Theme change: colours cross-fade. The class is on <html> only while the switch happens (see lib/theme.ts), so
+ * nothing animates on load or on any other change.
+ */
+:root.theme-switching,
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition:
+    background-color var(--dur-base) var(--ease-standard),
+    color var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard),
+    fill var(--dur-base) var(--ease-standard),
+    stroke var(--dur-base) var(--ease-standard) !important;
+}
+
+/* Motion only answers an action; honour reduced motion. The tokens above are already 0ms; this catches the rest. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Segmented control: one selected pill slides under the options with transform only. --n options, --i selected index. */
+.seg-indicator {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: 2px;
+  width: calc((100% - 4px) / var(--n));
+  transform: translateX(calc(var(--i) * 100%));
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 1px 2px var(--shadow-a);
+  transition: transform var(--dur-base) var(--ease-standard);
+  pointer-events: none;
+}
+
+/* Rail: one highlight slides to the active item (transform only); it is placed from the active link's measured position. */
+.nav-indicator {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--history) 12%, transparent);
+  pointer-events: none;
+}
+.nav-indicator[data-ready='true'] {
+  transition:
+    transform var(--dur-base) var(--ease-standard),
+    height var(--dur-base) var(--ease-standard);
+}
+
+/* Chart tooltips (className set in chartTheme.ts): soft shadow and tabular figures even where a chart sets its own extraCssText. */
+.chart-tooltip {
+  box-shadow: var(--shadow-float) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}

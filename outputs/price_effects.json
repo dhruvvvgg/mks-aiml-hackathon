@@ -1,0 +1,125 @@
+{
+  "placebo_sd": {
+    "all": 0.1105076282217499,
+    "ex_covid": 0.03198756245320931,
+    "dec_jan_block": 0.04193265013434989
+  },
+  "regression": {
+    "all_years": {
+      "n": 7,
+      "slope": 0.022376575502540304,
+      "se": 0.011050437836937411,
+      "p": 0.09874502494263471
+    },
+    "excl_2023": {
+      "n": 6,
+      "slope": -0.024259396772961798,
+      "se": 0.0075808914906970995,
+      "p": 0.03289855999448532
+    },
+    "by_channel": {
+      "Aftermarket": {
+        "all_years": {
+          "n": 7,
+          "slope": 0.05081344171323765,
+          "se": 0.01658964281382879,
+          "p": 0.028007343785369176
+        },
+        "excl_2023": {
+          "n": 6,
+          "slope": -0.02004003458018036,
+          "se": 0.0096052327564564,
+          "p": 0.10526220714063528
+        }
+      },
+      "Direct OEM": {
+        "all_years": {
+          "n": 7,
+          "slope": -0.007383877122390885,
+          "se": 0.006839324861547797,
+          "p": 0.3296144029444801
+        },
+        "excl_2023": {
+          "n": 6,
+          "slope": -0.028302157967826164,
+          "se": 0.012104224255720457,
+          "p": 0.07953439693437092
+        }
+      },
+      "Export": {
+        "all_years": {
+          "n": 7,
+          "slope": 0.0023626943224513875,
+          "se": 0.0133836980080967,
+          "p": 0.8668012702296155
+        },
+        "excl_2023": {
+          "n": 6,
+          "slope": -0.00931468488402327,
+          "se": 0.032334604675054876,
+          "p": 0.7876018874022677
+        }
+      },
+      "Tier-1 Distributor": {
+        "all_years": {
+          "n": 7,
+          "slope": 0.04793293351514462,
+          "se": 0.016636380600136485,
+          "p": 0.03453919031882813
+        },
+        "excl_2023": {
+          "n": 6,
+          "slope": -0.023756927342208575,
+          "se": 0.008010766112839286,
+          "p": 0.04132315054705926
+        }
+      }
+    }
+  },
+  "outlier_2023": {
+    "observed": 0.1750796852280777,
+    "predicted_from_other_years": -0.14393325395710552,
+    "t_stat": 6.902576232214271,
+    "p": 0.002310240192375357
+  },
+  "pooled_2024_2026": {
+    "years": [
+      2024,
+      2025,
+      2026
+    ],
+    "mean_dec_excess": -0.013031007365517258,
+    "ci95": [
+      -0.04922834183995477,
+      0.02316632710892025
+    ],
+    "placebo_sd_used": 0.03198756245320931,
+    "mean_dec_excess_pct": -0.012946471383768846,
+    "ci95_pct": [
+      -0.04803626827114992,
+      0.02343675066736455
+    ]
+  },
+  "min_detectable_single_year_effect": 0.05261954023552931,
+  "increase_pct": {
+    "2020": 2.0,
+    "2021": 2.5,
+    "2022": 5.0,
+    "2023": 9.0,
+    "2024": 4.5,
+    "2025": 3.7,
+    "2026": 3.7
+  },
+  "announced_years": [
+    2023
+  ],
+  "conclusion": "The announced 9.0% increase of 2023 produced a December percent change of +19.1% against the normal December (placebo p=0.027) followed by a January change of -12.9%; the Dec+Jan block change is +1.6%, so the volume was shifted in time rather than created. It is an outlier against the other six years (t=6.9); the data cannot separate 'announced' from 'large'. For the unannounced 3.7-4.5% increases of 2024-2026, the December change pooled is -1.3% (95% CI [-4.8%, +2.3%]; 2024 alone -1.8%), so an uplift above about +2.3% is ruled out and the best estimate is none. Single-year effects below 5.4% cannot be detected.",
+  "year_2023": {
+    "dec_excess": 0.1750796852280777,
+    "jan_excess": -0.13760961459212584,
+    "block_excess": 0.015778348272850337,
+    "dec_excess_pct": 0.19134114512097528,
+    "jan_excess_pct": -0.12856117764943306,
+    "block_excess_pct": 0.015903483687065238
+  }
+}

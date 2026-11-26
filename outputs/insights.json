@@ -1,0 +1,1885 @@
+{
+  "yearly_units": {
+    "2019": {
+      "unconstrained": 1332037.0,
+      "shipped": 1328803.0
+    },
+    "2020": {
+      "unconstrained": 1067708.0,
+      "shipped": 1065247.0
+    },
+    "2021": {
+      "unconstrained": 1594210.9,
+      "shipped": 1544447.0
+    },
+    "2022": {
+      "unconstrained": 1482725.9,
+      "shipped": 1447546.0
+    },
+    "2023": {
+      "unconstrained": 1514268.0,
+      "shipped": 1511581.0
+    },
+    "2024": {
+      "unconstrained": 1710190.0,
+      "shipped": 1706503.0
+    },
+    "2025": {
+      "unconstrained": 1679473.0,
+      "shipped": 1675198.0
+    },
+    "2026": {
+      "unconstrained": 1447619.0,
+      "shipped": 1444179.0
+    }
+  },
+  "yearly_revenue_usd": {
+    "2019": 817400032.81,
+    "2020": 655376382.11,
+    "2021": 985717159.71,
+    "2022": 1018929077.51,
+    "2023": 1122490801.81,
+    "2024": 1366188431.46,
+    "2025": 1374957007.51,
+    "2026": 1235287303.83
+  },
+  "covid_2020_vs_2019": -0.19843968298177905,
+  "growth_2025_vs_2019": 0.2608305925436005,
+  "jan_oct_2026_vs_2025": 0.017292909190441907,
+  "mea_share_2025": 0.0928993797459084,
+  "cycle_series": {
+    "1": 2297,
+    "3": 472,
+    "2": 296,
+    "0": 15,
+    "6": 3
+  },
+  "volume_share_non_monthly_last12m": 0.2543300465177418,
+  "zero_month_share": 0.14807185942612378,
+  "series_with_cycle_change": 90,
+  "shortage": {
+    "never_shipped_units_listed": 81827.0,
+    "unmet_units_estimated_unlisted": 23283.800000000003,
+    "lowest_month_fill_rate": 0.48128686327077747,
+    "lowest_month": "2021-09",
+    "validation_row_wape": 0.08272938351055258,
+    "ela_demand_window": 234305.8,
+    "ela_shipped_window": 155945.0,
+    "ela_unmet_units_window": 78406.79999999999,
+    "ela_unmet_share": 0.33463448194624285,
+    "ela_unmet_revenue_usd_list_price": 88334011.816
+  },
+  "other_stockouts": {
+    "rows": 1516,
+    "lost_units": 26690.0,
+    "reasons": {
+      "Logistics delay": 391,
+      "Supplier quality hold": 381,
+      "Capacity constraint": 377,
+      "Tooling breakdown": 367
+    }
+  },
+  "events": {
+    "EV-001": {
+      "effect": 0.8296045013639848,
+      "before": null,
+      "after": 0.9450125027469339
+    },
+    "EV-002": {
+      "effect": 0.6280952890719939,
+      "before": 1.081409161782519,
+      "after": 0.939817883423997
+    },
+    "EV-003": {
+      "effect": null,
+      "before": null,
+      "after": null
+    },
+    "EV-004": {
+      "effect": 0.590367565398158,
+      "before": 1.0233966297912611,
+      "after": 1.2933422464714843
+    },
+    "EV-005": {
+      "effect": 0.42715651204436333,
+      "before": 1.1409033217786146,
+      "after": 1.031200589784833
+    },
+    "EV-006": {
+      "effect": 1.009349174697024,
+      "before": 1.0221071283208492,
+      "after": 0.9728316634008009
+    },
+    "EV-007": {
+      "effect": 1.2556140991726694,
+      "before": 1.2056033454801558,
+      "after": 1.1555485125109362
+    },
+    "EV-008": {
+      "effect": 0.5925256360083082,
+      "before": 0.847135375271081,
+      "after": 0.6754914828491891
+    },
+    "EV-009": {
+      "effect": 0.5673097938247647,
+      "before": 0.8625335443499319,
+      "after": 2.6021162006209106
+    },
+    "EV-010": {
+      "effect": 0.78938144652426,
+      "before": 1.206648440244869,
+      "after": 1.1648799408651889
+    },
+    "EV-011": {
+      "effect": 0.4568450049022316,
+      "before": 1.1450811037428665,
+      "after": 0.8744575732245928
+    },
+    "EV-012": {
+      "effect": 1.0055639143307296,
+      "before": 1.0698643142374231,
+      "after": 1.1632365842906927
+    },
+    "EV-013": {
+      "effect": 0.7901763345469229,
+      "before": 1.0946323434655931,
+      "after": 0.5194390605546985
+    },
+    "EV-014": {
+      "effect": null,
+      "before": null,
+      "after": null
+    },
+    "EV-015": {
+      "effect": 0.5583040733948784,
+      "before": 0.9067982033066506,
+      "after": 1.2671852285653824
+    },
+    "EV-016": {
+      "effect": 0.46728663058609965,
+      "before": 1.2075129767593507,
+      "after": 1.0538305283604845
+    },
+    "EV-017": {
+      "effect": 1.0683938464136733,
+      "before": 0.9431393660397246,
+      "after": 1.0377861491232918
+    },
+    "EV-018": {
+      "effect": 0.6193924590879927,
+      "before": 1.111891612813591,
+      "after": 0.9944455293442662
+    },
+    "EV-019": {
+      "effect": 1.1284767405825102,
+      "before": 1.0103990491505646,
+      "after": 1.0458498239701917
+    },
+    "EV-020": {
+      "effect": null,
+      "before": null,
+      "after": null
+    },
+    "EV-021": {
+      "effect": 0.6024141262313492,
+      "before": 1.0514340986735908,
+      "after": 1.3766475117837231
+    },
+    "EV-022": {
+      "effect": 0.46443631261048796,
+      "before": 1.1060595204851473,
+      "after": 0.9794778670007637
+    },
+    "EV-023": {
+      "effect": 0.9907191754156299,
+      "before": 0.8763429149508504,
+      "after": 0.9584523003946982
+    },
+    "EV-024": {
+      "effect": 0.32509751988328645,
+      "before": null,
+      "after": 0.8048093593539709
+    },
+    "EV-025": {
+      "effect": 0.6563232324320937,
+      "before": 1.1014141499673844,
+      "after": 0.9711089300930869
+    },
+    "EV-026": {
+      "effect": 0.8039275356677418,
+      "before": 0.7159748331452624,
+      "after": 1.1338615020081724
+    },
+    "EV-027": {
+      "effect": 1.0401262207239508,
+      "before": 0.9851169893916916,
+      "after": 0.9070822071494831
+    },
+    "EV-028": {
+      "effect": 0.5702386240505148,
+      "before": 0.9997663814820686,
+      "after": 1.2549428413341548
+    },
+    "EV-029": {
+      "effect": 0.47190215203046715,
+      "before": 1.118797614210225,
+      "after": 0.966175523429691
+    },
+    "EV-030": {
+      "effect": 1.0794303354722583,
+      "before": 1.0403797902180216,
+      "after": 1.2374090082922067
+    },
+    "EV-031": {
+      "effect": 0.8853741279838996,
+      "before": 1.17017659073079,
+      "after": 0.9600485605332515
+    },
+    "EV-032": {
+      "effect": 0.8376685115111772,
+      "before": 1.0732409874167006,
+      "after": 0.857986031103961
+    },
+    "EV-033": {
+      "effect": 0.7479838992437013,
+      "before": 0.9450838915688784,
+      "after": 0.9562141231420865
+    },
+    "EV-034": {
+      "effect": 0.8796588818276225,
+      "before": 1.1054048470275757,
+      "after": 1.027333843636463
+    },
+    "EV-035": {
+      "effect": 1.146541423852989,
+      "before": 0.9289564736650444,
+      "after": 1.0490969766308134
+    },
+    "EV-036": {
+      "effect": 0.5522522628024975,
+      "before": 1.0781761440217534,
+      "after": 1.2232717012912226
+    },
+    "EV-037": {
+      "effect": 0.4757440900847549,
+      "before": 1.1270815609497142,
+      "after": 1.0610093147475734
+    },
+    "EV-038": {
+      "effect": 0.2220705908121938,
+      "before": 1.0311628273778608,
+      "after": 0.920294938839267
+    },
+    "EV-039": {
+      "effect": 0.9689023632236712,
+      "before": 0.9509175405684572,
+      "after": 0.9956508757287705
+    },
+    "EV-040": {
+      "effect": 0.9805316852639958,
+      "before": 0.9330865336799945,
+      "after": 0.9807584452221239
+    },
+    "EV-041": {
+      "effect": 0.6919946372013438,
+      "before": 1.094812867956318,
+      "after": 0.9481550683378938
+    },
+    "EV-042": {
+      "effect": 0.9401422565796284,
+      "before": 0.9894301120163519,
+      "after": 0.975623925709411
+    },
+    "EV-043": {
+      "effect": 1.0477742139615216,
+      "before": 0.9828589590793877,
+      "after": 1.0585884616283312
+    },
+    "EV-044": {
+      "effect": 0.5784038696259696,
+      "before": 1.107615081286376,
+      "after": 1.2492146196964096
+    },
+    "EV-045": {
+      "effect": 0.4727901554027647,
+      "before": 1.1698276067234594,
+      "after": 0.9978960863075451
+    },
+    "EV-046": {
+      "effect": 1.0302707672897662,
+      "before": 0.9735944365950812,
+      "after": 1.01852093481274
+    },
+    "EV-047": {
+      "effect": 0.9164335820971252,
+      "before": 1.0500306160168458,
+      "after": 1.0459721112520766
+    },
+    "EV-048": {
+      "effect": 1.0237559148119248,
+      "before": 1.0344242592687676,
+      "after": 0.9554634989497667
+    },
+    "EV-049": {
+      "effect": 0.7225447764288677,
+      "before": 1.068821746778491,
+      "after": 0.9209104825580763
+    },
+    "EV-050": {
+      "effect": 0.5826261854363193,
+      "before": 1.09173512572853,
+      "after": 1.2905030416048486
+    },
+    "EV-051": {
+      "effect": 0.4782448374390464,
+      "before": 1.1785294346577206,
+      "after": 1.0305072026744346
+    },
+    "EV-052": {
+      "effect": 1.1781127231921023,
+      "before": 0.8249143748684143,
+      "after": 1.4409072984727307
+    },
+    "EV-053": {
+      "effect": 0.973620224354514,
+      "before": 0.9125050572461606,
+      "after": 0.9482411742699699
+    },
+    "EV-054": {
+      "effect": 0.6967491556515689,
+      "before": 1.112954400226242,
+      "after": 1.0144461039076482
+    },
+    "EV-055": {
+      "effect": 0.9168957617023853,
+      "before": 1.0231996358831013,
+      "after": 0.9713041135850536
+    },
+    "EV-056": {
+      "effect": 0.6284354001240917,
+      "before": 1.0862917749740924,
+      "after": 1.2702758656971498
+    },
+    "EV-057": {
+      "effect": 0.47050759587281255,
+      "before": 1.0813948512871996,
+      "after": 1.0142445074022772
+    },
+    "EV-058": {
+      "effect": 1.0543716336101256,
+      "before": 1.082211131030233,
+      "after": 1.091214573506948
+    }
+  },
+  "summer": {
+    "na_july_range": [
+      0.5522522628024975,
+      0.6284354001240917
+    ],
+    "na_august_catchup_range": [
+      1.2232717012912226,
+      1.3766475117837231
+    ],
+    "eu_august_range": [
+      0.42715651204436333,
+      0.4782448374390464
+    ],
+    "eu_july_prebuild_range": [
+      1.0813948512871996,
+      1.2075129767593507
+    ],
+    "lny_range": [
+      0.5925256360083082,
+      0.9164335820971252
+    ]
+  },
+  "price_pullforward": [
+    {
+      "increase_year": 2020,
+      "increase_pct": 2.0,
+      "announced_early": false,
+      "dec_excess_vs_typical": 0.0082228543669184,
+      "jan_excess_vs_typical": 0.1458474755904705,
+      "dec_excess_pct": 0.008256754889868934,
+      "jan_excess_pct": 0.15701970084514955
+    },
+    {
+      "increase_year": 2021,
+      "increase_pct": 2.5,
+      "announced_early": false,
+      "dec_excess_vs_typical": 0.02665803606400642,
+      "jan_excess_vs_typical": 0.01991797319605112,
+      "dec_excess_pct": 0.027016540088949725,
+      "jan_excess_pct": 0.020117659603514804
+    },
+    {
+      "increase_year": 2022,
+      "increase_pct": 5.0,
+      "announced_early": false,
+      "dec_excess_vs_typical": -0.06853105727845148,
+      "jan_excess_vs_typical": 0.0,
+      "dec_excess_pct": -0.06623554052964109,
+      "jan_excess_pct": 0.0
+    },
+    {
+      "increase_year": 2023,
+      "increase_pct": 9.0,
+      "announced_early": true,
+      "dec_excess_vs_typical": 0.1750796852280777,
+      "jan_excess_vs_typical": -0.13760961459212584,
+      "dec_excess_pct": 0.19134114512097528,
+      "jan_excess_pct": -0.12856117764943306
+    },
+    {
+      "increase_year": 2024,
+      "increase_pct": 4.5,
+      "announced_early": false,
+      "dec_excess_vs_typical": -0.017777439371304077,
+      "jan_excess_vs_typical": -0.02155322935700922,
+      "dec_excess_pct": -0.01762035293824645,
+      "jan_excess_pct": -0.021322618285100018
+    },
+    {
+      "increase_year": 2025,
+      "increase_pct": 3.7,
+      "announced_early": false,
+      "dec_excess_vs_typical": 0.0,
+      "jan_excess_vs_typical": 0.01123732460698168,
+      "dec_excess_pct": 0.0,
+      "jan_excess_pct": 0.011300700508531845
+    },
+    {
+      "increase_year": 2026,
+      "increase_pct": 3.7,
+      "announced_early": false,
+      "dec_excess_vs_typical": -0.021315582725247695,
+      "jan_excess_vs_typical": -0.025194413524869425,
+      "dec_excess_pct": -0.02109001126371143,
+      "jan_excess_pct": -0.02487968297899084
+    }
+  ],
+  "price_effect_conclusion": "The announced 9.0% increase of 2023 produced a December percent change of +19.1% against the normal December (placebo p=0.027) followed by a January change of -12.9%; the Dec+Jan block change is +1.6%, so the volume was shifted in time rather than created. It is an outlier against the other six years (t=6.9); the data cannot separate 'announced' from 'large'. For the unannounced 3.7-4.5% increases of 2024-2026, the December change pooled is -1.3% (95% CI [-4.8%, +2.3%]; 2024 alone -1.8%), so an uplift above about +2.3% is ruled out and the best estimate is none. Single-year effects below 5.4% cannot be detected.",
+  "ev": {
+    "units_by_year": {
+      "2019": {
+        "EV": 36.0,
+        "ICE": 321509.0,
+        "Universal": 1010492.0
+      },
+      "2020": {
+        "EV": 3456.0,
+        "ICE": 234340.0,
+        "Universal": 829912.0
+      },
+      "2021": {
+        "EV": 24124.2,
+        "ICE": 325858.4,
+        "Universal": 1244228.3
+      },
+      "2022": {
+        "EV": 46275.0,
+        "ICE": 273130.6,
+        "Universal": 1163320.3
+      },
+      "2023": {
+        "EV": 90427.0,
+        "ICE": 236937.0,
+        "Universal": 1186904.0
+      },
+      "2024": {
+        "EV": 157978.0,
+        "ICE": 237297.0,
+        "Universal": 1314915.0
+      },
+      "2025": {
+        "EV": 166507.0,
+        "ICE": 218926.0,
+        "Universal": 1294040.0
+      },
+      "2026": {
+        "EV": 142522.0,
+        "ICE": 188284.0,
+        "Universal": 1116813.0
+      }
+    },
+    "share_by_year": {
+      "2019": {
+        "EV": 2.7026276297129885e-05,
+        "ICE": 0.241366418500387,
+        "Universal": 0.7586065552233159
+      },
+      "2020": {
+        "EV": 0.0032368400349159134,
+        "ICE": 0.21947948315457036,
+        "Universal": 0.7772836768105137
+      },
+      "2021": {
+        "EV": 0.015132376776498015,
+        "ICE": 0.20440106136521835,
+        "Universal": 0.7804665618582836
+      },
+      "2022": {
+        "EV": 0.031209409642065335,
+        "ICE": 0.1842084231482029,
+        "Universal": 0.7845821672097318
+      },
+      "2023": {
+        "EV": 0.05971664196826453,
+        "ICE": 0.15646966058848236,
+        "Universal": 0.7838136974432531
+      },
+      "2024": {
+        "EV": 0.09237453148480579,
+        "ICE": 0.13875475824323613,
+        "Universal": 0.7688707102719581
+      },
+      "2025": {
+        "EV": 0.09914240955347302,
+        "ICE": 0.1303539860420501,
+        "Universal": 0.7705036044044768
+      },
+      "2026": {
+        "EV": 0.09845270060699673,
+        "ICE": 0.13006460954159899,
+        "Universal": 0.7714826898514042
+      }
+    },
+    "cagr_2019_2025": {
+      "EV": 3.0818308078577132,
+      "ICE": -0.062040612025300534,
+      "Universal": 0.042083381841474754
+    },
+    "same_store_growth_2023_2025": {
+      "EV": 0.8048038749488537,
+      "ICE": -0.07289052312033695,
+      "Universal": 0.0631137817380345
+    },
+    "share_vs_ev_index_corr": {
+      "EV": 0.9740210348874284,
+      "ICE": -0.9976844755799943,
+      "Universal": 0.19120074101228499
+    },
+    "ev_index_2019": 42.69166666666666,
+    "ev_index_2025": 90.55,
+    "ev_index_2028_05": 91.9
+  },
+  "forecast_vs_prior_window_by_powertrain": {
+    "EV": 0.0813913678588547,
+    "ICE": -0.01881229295435316,
+    "Universal": 0.04203433385602473
+  },
+  "forecast_ev_share": 0.10284255618419581,
+  "lost_accounts": {
+    "series": 16,
+    "monthly_units_last12m_before_stop": 1019.0,
+    "units_not_forecast_19m": 19361.0
+  },
+  "backtest_by_region": {
+    "Asia Pacific": {
+      "wape": 0.2610431161232512,
+      "bias": -0.0003279531680884097
+    },
+    "Europe": {
+      "wape": 0.24932227246052585,
+      "bias": -0.0007459654573305045
+    },
+    "India": {
+      "wape": 0.2850994455188062,
+      "bias": -0.0033857667982695023
+    },
+    "Latin America": {
+      "wape": 0.30254325267803855,
+      "bias": -0.004522311069766712
+    },
+    "Middle East & Africa": {
+      "wape": 0.3521507603373987,
+      "bias": -0.02337569661272089
+    },
+    "North America": {
+      "wape": 0.2474559830461264,
+      "bias": 0.007433226881925469
+    }
+  },
+  "backtest_by_powertrain": {
+    "EV": {
+      "wape": 0.3400338985280009,
+      "bias": 0.030570870952704977
+    },
+    "ICE": {
+      "wape": 0.2700292497410106,
+      "bias": 0.0014000897476385804
+    },
+    "Universal": {
+      "wape": 0.2689827712577652,
+      "bias": -0.006882099535747944
+    }
+  },
+  "backtest_by_family": {
+    "BSS": {
+      "wape": 0.26918558331130366,
+      "bias": 0.005431419176236915
+    },
+    "CSS": {
+      "wape": 0.2647285795893408,
+      "bias": -0.0429914380500579
+    },
+    "ELA": {
+      "wape": 0.2988352094098901,
+      "bias": -0.03209471259923964
+    },
+    "HYD": {
+      "wape": 0.28975394443849944,
+      "bias": -0.0008779441514540143
+    },
+    "PMP": {
+      "wape": 0.27822215668107475,
+      "bias": 0.009869636721573921
+    },
+    "PTC": {
+      "wape": 0.2734646968232532,
+      "bias": 0.0468125385008733
+    },
+    "THM": {
+      "wape": 0.26757412700146954,
+      "bias": -0.010289571014204076
+    }
+  },
+  "backtest_pooled": {
+    "seasonal_naive": {
+      "wape": 0.3641250855171923,
+      "bias": -0.04274234919563287,
+      "wape_month_total": 0.07802103823508347,
+      "wape_month_family_region": 0.10572996495419215,
+      "wape_sku_19m_total": 0.1622097507204276
+    },
+    "cycle": {
+      "wape": 0.3339940235407459,
+      "bias": -0.0024450429274591443,
+      "wape_month_total": 0.05824718543722135,
+      "wape_month_family_region": 0.1132772449806108,
+      "wape_sku_19m_total": 0.16742895585974596
+    },
+    "hybrid": {
+      "wape": 0.27569857989261726,
+      "bias": -0.002288133493148089,
+      "wape_month_total": 0.05333591648958805,
+      "wape_month_family_region": 0.08547299052318477,
+      "wape_sku_19m_total": 0.13029753972346136
+    }
+  },
+  "interval_coverage": 0.8132302475315186,
+  "cold_start": {
+    "rows": 5622,
+    "series": 230,
+    "wape": 0.6479715505077895,
+    "bias": -0.07477707077927545,
+    "coverage_80_lognormal_band": 0.5832443970117396,
+    "ratio_q10": 0.0,
+    "ratio_q90": 2.3152494658602754,
+    "coverage_80_ratio_band_in_sample": 0.8922091782283885
+  },
+  "forecast_total_units": 2764167.0,
+  "forecast_total_p10_p90_first_12m": [
+    1573543.8706684313,
+    1943688.1580004022
+  ],
+  "forecast_revenue_usd": 2480420700.8500004,
+  "forecast_by_year": {
+    "2026": 277088.0,
+    "2027": 1747675.0,
+    "2028": 739404.0
+  },
+  "orion_shutdown": {
+    "rows": 124,
+    "units_forecast": 2809.0,
+    "units_without_shutdown": 5956.546404193175,
+    "p50_factor": 0.4712436639491228,
+    "effect": 0.2220705908121938,
+    "units_lost": 3149.5616521982106
+  },
+  "eol": {
+    "rows_zeroed": 156,
+    "rundown_rows": 54,
+    "overlap_share": 0.5774397224160491
+  },
+  "launches": {
+    "PMP-020": 1546.0,
+    "PTC-029": 1399.0,
+    "THM-012": 785.0
+  },
+  "launch_curve_month6": 0.7872781404430136,
+  "exception_headline": {
+    "series": 56,
+    "units_at_risk": 52239.590819497025,
+    "units_at_risk_all": 173680.2200040829,
+    "by_reason": {
+      "EOL run-down": {
+        "series": 18,
+        "units_at_risk": 10442.0
+      },
+      "EV part: growth regime uncertain": {
+        "series": 334,
+        "units_at_risk": 114262.0
+      },
+      "forecast far from last 19 months": {
+        "series": 11,
+        "units_at_risk": 4571.0
+      },
+      "lost account": {
+        "series": 16,
+        "units_at_risk": 19361.0
+      },
+      "new launch, no history": {
+        "series": 10,
+        "units_at_risk": 3730.0
+      },
+      "no clear ordering pattern": {
+        "series": 15,
+        "units_at_risk": 17645.0
+      },
+      "planned customer shutdown": {
+        "series": 62,
+        "units_at_risk": 26811.0
+      },
+      "wide forecast range": {
+        "series": 2,
+        "units_at_risk": 1569.0
+      }
+    }
+  },
+  "exceptions": {
+    "series": 440,
+    "by_reason": {
+      "EV part: growth regime uncertain": 334,
+      "planned customer shutdown": 62,
+      "EOL run-down": 18,
+      "lost account": 16,
+      "no clear ordering pattern": 15,
+      "forecast far from last 19 months": 11,
+      "new launch, no history": 10,
+      "wide forecast range": 2
+    }
+  },
+  "ev_switch": {
+    "threshold_used": 0.1,
+    "window_used_months": 12,
+    "ev_units_switch_on": 275009.0,
+    "ev_units_switch_off": 284274.0,
+    "ev_units_difference": -9265.0,
+    "ev_prior_window_units": 262878.0,
+    "ev_change_vs_prior_window_switch_on": 0.04614688182350757,
+    "ev_change_vs_prior_window_switch_off": 0.0813913678588547,
+    "forecast_origin_growth_by_window": {
+      "3": 0.21729671623454738,
+      "6": 0.1083172736808724,
+      "12": -0.03729349639574475
+    },
+    "forecast_origin_fires_all_choices": false,
+    "forecast_origin_fires_any_choice": true,
+    "backtest_origins_fire_any_choice": false,
+    "backtest_min_growth": 0.408363374188897,
+    "company_units_by_version": {
+      "switch on (EV hold, scenario)": 2754944.7857536185,
+      "switch off": 2764198.274375936,
+      "mix-shift design (rejected)": 2764171.3690536628
+    },
+    "max_abs_family_change_mix_shift": 16.165326950896997,
+    "units_note": "ev_units_* are sums of rounded point forecasts; ev_switch_versions.parquet sums unrounded P50.",
+    "rule": "the hold fires only when 3, 6 and 12-month same-store EV growth are all below the threshold (D64); otherwise the forecast is the switch-off version and the hold is a scenario",
+    "fires_in_forecast": false,
+    "explanation": "The switch holds EV parts at their flat cycle level. EV units fall and the family and company totals fall by the same amount; ICE and Universal parts are unchanged. An earlier design also moved ICE and Universal parts to their flat level, which kept every family total fixed and only shifted volume from EV to ICE and Universal parts; it was rejected because that rescaling makes non-EV parts worse at every backtest origin (D57).",
+    "units_off_minus_on": 9265.0,
+    "sensitivity_total_difference": -9253.488622317554,
+    "versions": [
+      {
+        "dimension": "Powertrain_Application",
+        "key": "EV",
+        "switch on (EV hold, scenario)": 275001.7416975008,
+        "switch off": 284255.23031981837,
+        "mix-shift design (rejected)": 275001.7416975008,
+        "on_minus_off": -9253.488622317556,
+        "mix_shift_minus_off": -9253.488622317556
+      },
+      {
+        "dimension": "Powertrain_Application",
+        "key": "ICE",
+        "switch on (EV hold, scenario)": 342119.2112985867,
+        "switch off": 342119.2112985867,
+        "mix-shift design (rejected)": 344093.23208310123,
+        "on_minus_off": 0.0,
+        "mix_shift_minus_off": 1974.0207845145487
+      },
+      {
+        "dimension": "Powertrain_Application",
+        "key": "Universal",
+        "switch on (EV hold, scenario)": 2137823.8327575307,
+        "switch off": 2137823.8327575307,
+        "mix-shift design (rejected)": 2145076.39527306,
+        "on_minus_off": 0.0,
+        "mix_shift_minus_off": 7252.562515529338
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "BSS",
+        "switch on (EV hold, scenario)": 522986.27239582955,
+        "switch off": 522691.76013011445,
+        "mix-shift design (rejected)": 522692.1579153938,
+        "on_minus_off": 294.5122657151078,
+        "mix_shift_minus_off": 0.39778527937596664
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "CSS",
+        "switch on (EV hold, scenario)": 417239.4264736663,
+        "switch off": 418623.75425374624,
+        "mix-shift design (rejected)": 418622.88118399034,
+        "on_minus_off": -1384.3277800799697,
+        "mix_shift_minus_off": -0.8730697559076361
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "ELA",
+        "switch on (EV hold, scenario)": 274556.89750362997,
+        "switch off": 277569.4960859663,
+        "mix-shift design (rejected)": 277572.24815950164,
+        "on_minus_off": -3012.59858233633,
+        "mix_shift_minus_off": 2.752073535346426
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "HYD",
+        "switch on (EV hold, scenario)": 331916.2228658812,
+        "switch off": 331916.2228658812,
+        "mix-shift design (rejected)": 331916.2228658812,
+        "on_minus_off": 0.0,
+        "mix_shift_minus_off": 0.0
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "PMP",
+        "switch on (EV hold, scenario)": 426860.67091333587,
+        "switch off": 428995.4859215258,
+        "mix-shift design (rejected)": 428979.3205945749,
+        "on_minus_off": -2134.8150081899366,
+        "mix_shift_minus_off": -16.165326950896997
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "PTC",
+        "switch on (EV hold, scenario)": 367252.4118076308,
+        "switch off": 367766.08207707555,
+        "mix-shift design (rejected)": 367760.30402587866,
+        "on_minus_off": -513.6702694447595,
+        "mix_shift_minus_off": -5.778051196888555
+      },
+      {
+        "dimension": "Family_Code",
+        "key": "THM",
+        "switch on (EV hold, scenario)": 414132.8837936446,
+        "switch off": 416635.4730416263,
+        "mix-shift design (rejected)": 416628.2343084418,
+        "on_minus_off": -2502.5892479816684,
+        "mix_shift_minus_off": -7.238733184465673
+      }
+    ],
+    "family_test": [
+      {
+        "group": "EV",
+        "origin": "2023-04",
+        "version": "ensemble",
+        "wape": 0.3428122833711893,
+        "bias": -0.16862596994676948
+      },
+      {
+        "group": "EV",
+        "origin": "2023-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.5134944672319378,
+        "bias": -0.4782066888609119
+      },
+      {
+        "group": "EV",
+        "origin": "2023-10",
+        "version": "ensemble",
+        "wape": 0.3112153219199322,
+        "bias": -0.14933449014636568
+      },
+      {
+        "group": "EV",
+        "origin": "2023-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.48329262643354576,
+        "bias": -0.4561283565393708
+      },
+      {
+        "group": "EV",
+        "origin": "2024-04",
+        "version": "ensemble",
+        "wape": 0.2936028586839982,
+        "bias": -0.055320913191440835
+      },
+      {
+        "group": "EV",
+        "origin": "2024-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.39308665566476053,
+        "bias": -0.3478795236304105
+      },
+      {
+        "group": "EV",
+        "origin": "2024-10",
+        "version": "ensemble",
+        "wape": 0.3449814136890701,
+        "bias": 0.15043119135732463
+      },
+      {
+        "group": "EV",
+        "origin": "2024-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.31079931763552787,
+        "bias": -0.1665990690515513
+      },
+      {
+        "group": "EV",
+        "origin": "2025-03",
+        "version": "ensemble",
+        "wape": 0.4080332666935288,
+        "bias": 0.3162349373651787
+      },
+      {
+        "group": "EV",
+        "origin": "2025-03",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.26733731736013866,
+        "bias": -0.008438086015037483
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-04",
+        "version": "ensemble",
+        "wape": 0.2777926455467966,
+        "bias": 0.01925758460514526
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2826084085418659,
+        "bias": 0.04449855638976041
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-10",
+        "version": "ensemble",
+        "wape": 0.2704344911673883,
+        "bias": -0.026440372008783353
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2023-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.27308819172795196,
+        "bias": 0.00469477491514847
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-04",
+        "version": "ensemble",
+        "wape": 0.26319233031542355,
+        "bias": -0.040537247342746885
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-04",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2649096411649037,
+        "bias": -0.008824075921508245
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-10",
+        "version": "ensemble",
+        "wape": 0.2656986912638512,
+        "bias": -0.004502534072070796
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2024-10",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.27039718070653446,
+        "bias": 0.02988605597365157
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2025-03",
+        "version": "ensemble",
+        "wape": 0.26874470098175784,
+        "bias": 0.024884752596571635
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "2025-03",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2756717781296922,
+        "bias": 0.05952491397340132
+      },
+      {
+        "group": "EV",
+        "origin": "all",
+        "version": "ensemble",
+        "wape": 0.3400338985280009,
+        "bias": 0.030570870952705054
+      },
+      {
+        "group": "EV",
+        "origin": "all",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.3858960945406951,
+        "bias": -0.27951762875860364
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "all",
+        "version": "ensemble",
+        "wape": 0.2691399778057197,
+        "bias": -0.005637913049745036
+      },
+      {
+        "group": "ICE and Universal",
+        "origin": "all",
+        "version": "rescaled to flat cycle level",
+        "wape": 0.2732932721996449,
+        "bias": 0.02580085494324491
+      }
+    ]
+  },
+  "dormant_accounts": {
+    "count": 16,
+    "units_at_stake_p90": 19361.0,
+    "series": [
+      {
+        "SKU_ID": "PTC-003",
+        "Region": "Europe",
+        "Customer_Name": "Solaris Automotive",
+        "units_at_stake_p90": 2170.75,
+        "monthly_p90": 114.25,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "PTC-002",
+        "Region": "North America",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 2104.25,
+        "monthly_p90": 110.75,
+        "months": 19,
+        "last_order": "2025-05"
+      },
+      {
+        "SKU_ID": "BSS-082",
+        "Region": "India",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 1806.5833333333333,
+        "monthly_p90": 95.08333333333333,
+        "months": 19,
+        "last_order": "2025-12"
+      },
+      {
+        "SKU_ID": "HYD-081",
+        "Region": "North America",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 1478.8333333333333,
+        "monthly_p90": 77.83333333333333,
+        "months": 19,
+        "last_order": "2025-03"
+      },
+      {
+        "SKU_ID": "HYD-061",
+        "Region": "Europe",
+        "Customer_Name": "Nexon Motor Group",
+        "units_at_stake_p90": 1415.5,
+        "monthly_p90": 74.5,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "CSS-045",
+        "Region": "India",
+        "Customer_Name": "Vantara Auto",
+        "units_at_stake_p90": 1349.0,
+        "monthly_p90": 71.0,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "BSS-034",
+        "Region": "North America",
+        "Customer_Name": "Solaris Automotive",
+        "units_at_stake_p90": 1322.0833333333333,
+        "monthly_p90": 69.58333333333333,
+        "months": 19,
+        "last_order": "2025-11"
+      },
+      {
+        "SKU_ID": "CSS-085",
+        "Region": "Europe",
+        "Customer_Name": "Apex Tier One",
+        "units_at_stake_p90": 1135.25,
+        "monthly_p90": 59.75,
+        "months": 19,
+        "last_order": "2025-11"
+      },
+      {
+        "SKU_ID": "PMP-022",
+        "Region": "India",
+        "Customer_Name": "Helios Auto Parts",
+        "units_at_stake_p90": 938.9166666666666,
+        "monthly_p90": 49.416666666666664,
+        "months": 19,
+        "last_order": "2025-12"
+      },
+      {
+        "SKU_ID": "PTC-038",
+        "Region": "North America",
+        "Customer_Name": "Vantara Auto",
+        "units_at_stake_p90": 912.0,
+        "monthly_p90": 48.0,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "ELA-040",
+        "Region": "North America",
+        "Customer_Name": "Crestline Manufacturing",
+        "units_at_stake_p90": 878.75,
+        "monthly_p90": 46.25,
+        "months": 19,
+        "last_order": "2025-07"
+      },
+      {
+        "SKU_ID": "THM-015",
+        "Region": "North America",
+        "Customer_Name": "Crestline Manufacturing",
+        "units_at_stake_p90": 875.5833333333334,
+        "monthly_p90": 46.083333333333336,
+        "months": 19,
+        "last_order": "2025-06"
+      },
+      {
+        "SKU_ID": "CSS-062",
+        "Region": "Asia Pacific",
+        "Customer_Name": "Quantum Drive Systems",
+        "units_at_stake_p90": 839.1666666666666,
+        "monthly_p90": 44.166666666666664,
+        "months": 19,
+        "last_order": "2025-09"
+      },
+      {
+        "SKU_ID": "PMP-076",
+        "Region": "India",
+        "Customer_Name": "Meridian Assembly",
+        "units_at_stake_p90": 820.1666666666666,
+        "monthly_p90": 43.166666666666664,
+        "months": 19,
+        "last_order": "2025-10"
+      },
+      {
+        "SKU_ID": "ELA-055",
+        "Region": "Latin America",
+        "Customer_Name": "Orion Driveline",
+        "units_at_stake_p90": 747.3333333333334,
+        "monthly_p90": 39.333333333333336,
+        "months": 19,
+        "last_order": "2025-12"
+      },
+      {
+        "SKU_ID": "ELA-084",
+        "Region": "India",
+        "Customer_Name": "Vantara Auto",
+        "units_at_stake_p90": 566.8333333333333,
+        "monthly_p90": 29.833333333333332,
+        "months": 19,
+        "last_order": "2025-10"
+      }
+    ]
+  },
+  "exception_groups": {
+    "series": 56,
+    "by_reason": {
+      "EOL run-down": {
+        "series": 7,
+        "units_at_risk": 6353.166666666667,
+        "top": [
+          {
+            "SKU_ID": "PTC-005",
+            "Region": "North America",
+            "Customer_Name": "Vantara Auto",
+            "units_at_risk": 1235.3333333333333
+          },
+          {
+            "SKU_ID": "PTC-005",
+            "Region": "India",
+            "Customer_Name": "Meridian Assembly",
+            "units_at_risk": 1018.0833333333333
+          },
+          {
+            "SKU_ID": "PMP-003",
+            "Region": "India",
+            "Customer_Name": "Crestline Manufacturing",
+            "units_at_risk": 977.5833333333333
+          }
+        ]
+      },
+      "EV part: growth regime uncertain": {
+        "series": 19,
+        "units_at_risk": 16344.819266530574,
+        "top": [
+          {
+            "SKU_ID": "BSS-069",
+            "Region": "India",
+            "Customer_Name": "Helios Auto Parts",
+            "units_at_risk": 1473.765100196778
+          },
+          {
+            "SKU_ID": "PMP-019",
+            "Region": "Europe",
+            "Customer_Name": "Meridian Assembly",
+            "units_at_risk": 1366.6743688958263
+          },
+          {
+            "SKU_ID": "PMP-071",
+            "Region": "Latin America",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 1041.0748073670488
+          }
+        ]
+      },
+      "forecast far from last 19 months": {
+        "series": 3,
+        "units_at_risk": 1837.2525752247532,
+        "top": [
+          {
+            "SKU_ID": "BSS-012",
+            "Region": "North America",
+            "Customer_Name": "Helios Auto Parts",
+            "units_at_risk": 799.6178266129261
+          },
+          {
+            "SKU_ID": "BSS-012",
+            "Region": "Latin America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 575.634748611827
+          },
+          {
+            "SKU_ID": "BSS-012",
+            "Region": "Europe",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 462.0
+          }
+        ]
+      },
+      "lost account": {
+        "series": 15,
+        "units_at_risk": 18794.166666666668,
+        "top": [
+          {
+            "SKU_ID": "PTC-003",
+            "Region": "Europe",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 2170.75
+          },
+          {
+            "SKU_ID": "PTC-002",
+            "Region": "North America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 2104.25
+          },
+          {
+            "SKU_ID": "BSS-082",
+            "Region": "India",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 1806.583333333333
+          }
+        ]
+      },
+      "new launch, no history": {
+        "series": 3,
+        "units_at_risk": 1468.0,
+        "top": [
+          {
+            "SKU_ID": "PTC-029",
+            "Region": "Asia Pacific",
+            "Customer_Name": "Solaris Automotive",
+            "units_at_risk": 564.0
+          },
+          {
+            "SKU_ID": "PTC-029",
+            "Region": "Latin America",
+            "Customer_Name": "Apex Tier One",
+            "units_at_risk": 464.0
+          },
+          {
+            "SKU_ID": "PMP-020",
+            "Region": "North America",
+            "Customer_Name": "Nexon Motor Group",
+            "units_at_risk": 440.0
+          }
+        ]
+      },
+      "no clear ordering pattern": {
+        "series": 14,
+        "units_at_risk": 17078.09103556249,
+        "top": [
+          {
+            "SKU_ID": "PTC-002",
+            "Region": "North America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 2104.25
+          },
+          {
+            "SKU_ID": "BSS-082",
+            "Region": "India",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 1806.583333333333
+          },
+          {
+            "SKU_ID": "HYD-081",
+            "Region": "North America",
+            "Customer_Name": "Quantum Drive Systems",
+            "units_at_risk": 1478.833333333333
+          }
+        ]
+      },
+      "planned customer shutdown": {
+        "series": 10,
+        "units_at_risk": 9033.649994292644,
+        "top": [
+          {
+            "SKU_ID": "PTC-017",
+            "Region": "North America",
+            "Customer_Name": "Orion Driveline",
+            "units_at_risk": 1332.021254356635
+          },
+          {
+            "SKU_ID": "BSS-083",
+            "Region": "North America",
+            "Customer_Name": "Orion Driveline",
+            "units_at_risk": 1108.5064822771542
+          },
+          {
+            "SKU_ID": "THM-059",
+            "Region": "North America",
+            "Customer_Name": "Orion Driveline",
+            "units_at_risk": 1033.6072574662185
+          }
+        ]
+      },
+      "wide forecast range": {
+        "series": 2,
+        "units_at_risk": 1569.4383289160892,
+        "top": [
+          {
+            "SKU_ID": "PMP-019",
+            "Region": "Europe",
+            "Customer_Name": "Meridian Assembly",
+            "units_at_risk": 1366.6743688958263
+          },
+          {
+            "SKU_ID": "HYD-014",
+            "Region": "Middle East & Africa",
+            "Customer_Name": "Falcon Gulf Motors",
+            "units_at_risk": 202.76396002026286
+          }
+        ]
+      }
+    }
+  },
+  "stockout_lost_sales": {
+    "listed_never_shipped_units": 81827.0,
+    "estimated_unlisted_units": 23283.800000000003,
+    "total_lost_units": 105110.8,
+    "stockout_rows": 5830,
+    "stockout_lost_units_listed": 81827.0,
+    "by_reason": {
+      "Capacity constraint": {
+        "rows": 377,
+        "lost_units": 6588.0
+      },
+      "Logistics delay": {
+        "rows": 391,
+        "lost_units": 7095.0
+      },
+      "Semiconductor allocation": {
+        "rows": 4314,
+        "lost_units": 55137.0
+      },
+      "Supplier quality hold": {
+        "rows": 381,
+        "lost_units": 6528.0
+      },
+      "Tooling breakdown": {
+        "rows": 367,
+        "lost_units": 6479.0
+      }
+    }
+  },
+  "lifecycle_transitions": {
+    "eol": [
+      {
+        "SKU_ID": "PMP-003",
+        "forecast_units": 2506.0,
+        "Launch_Date": "2018-12",
+        "EOL_Date": "2027-08",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "PTC-005",
+        "forecast_units": 1639.0,
+        "Launch_Date": "2014-04",
+        "EOL_Date": "2027-05",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "THM-001",
+        "forecast_units": 4477.0,
+        "Launch_Date": "2015-08",
+        "EOL_Date": "2027-12",
+        "Replaces_SKU": NaN
+      }
+    ],
+    "eol_rundown_predecessors": [
+      {
+        "SKU_ID": "PMP-003",
+        "forecast_units": 2506.0,
+        "Launch_Date": "2018-12",
+        "EOL_Date": "2027-08",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "PTC-005",
+        "forecast_units": 1639.0,
+        "Launch_Date": "2014-04",
+        "EOL_Date": "2027-05",
+        "Replaces_SKU": NaN
+      },
+      {
+        "SKU_ID": "THM-001",
+        "forecast_units": 4477.0,
+        "Launch_Date": "2015-08",
+        "EOL_Date": "2027-12",
+        "Replaces_SKU": NaN
+      }
+    ],
+    "launches": [
+      {
+        "SKU_ID": "PMP-020",
+        "forecast_units": 1546.0,
+        "Launch_Date": "2027-06",
+        "EOL_Date": NaN,
+        "Replaces_SKU": "PMP-003"
+      },
+      {
+        "SKU_ID": "PTC-029",
+        "forecast_units": 1399.0,
+        "Launch_Date": "2027-03",
+        "EOL_Date": NaN,
+        "Replaces_SKU": "PTC-005"
+      },
+      {
+        "SKU_ID": "THM-012",
+        "forecast_units": 785.0,
+        "Launch_Date": "2027-10",
+        "EOL_Date": NaN,
+        "Replaces_SKU": "THM-001"
+      }
+    ],
+    "replacements": [
+      {
+        "new": "PMP-020",
+        "replaces": "PMP-003"
+      },
+      {
+        "new": "PTC-029",
+        "replaces": "PTC-005"
+      },
+      {
+        "new": "THM-012",
+        "replaces": "THM-001"
+      }
+    ],
+    "rows_eol_zero": 156,
+    "rows_eol_rundown": 54,
+    "overlap_share": 0.5774397224160491,
+    "launch_curve": {
+      "0": 0.16324442735446654,
+      "1": 0.31749809457873035,
+      "2": 0.46126741707512137,
+      "3": 0.5704575716751276,
+      "4": 0.6512085971303025,
+      "5": 0.7612468526682882,
+      "6": 0.7872781404430136,
+      "7": 0.8516404487850141,
+      "8": 0.9150663469244257,
+      "9": 0.8993760396872369,
+      "10": 0.9715907448226975,
+      "11": 0.9774601728703529
+    }
+  },
+  "macro_lead_lag": {
+    "stable_pairs": 4,
+    "pairs": 56,
+    "tracked": [
+      {
+        "Family_Code": "ELA",
+        "indicator": "New_Vehicle_Orders_Index",
+        "lag_full": 1,
+        "corr_full": 0.9567863098685258,
+        "lag_first_half": 1,
+        "lag_second_half": 4
+      },
+      {
+        "Family_Code": "HYD",
+        "indicator": "New_Vehicle_Orders_Index",
+        "lag_full": 1,
+        "corr_full": 0.9424936463931639,
+        "lag_first_half": 1,
+        "lag_second_half": 4
+      }
+    ],
+    "text": "New Vehicle Orders Index tracks ELA and HYD at a 1-month lag over the full history (correlation 0.96, 0.94), but the best lag does not hold in the second half (ELA: 4 months, HYD: 4 months). Only 4 of 56 family x indicator pairs keep a significant, same-sign correlation with a best lag within 2 months across both halves, so use the indicators as context, not as a lead-time rule."
+  },
+  "order_timing": {
+    "forecast_expected_order_share": 0.8470774145897387,
+    "forecast_mean_p_order": 0.8436413980930587,
+    "series_months": 58219,
+    "expected_order_months": 49316,
+    "backtest": [
+      {
+        "candidate": "final ensemble P50",
+        "column": "hybrid",
+        "subset": "all",
+        "balanced_accuracy": 0.9116291455087715,
+        "order_month_share_predicted": 0.8787978412562382,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "LightGBM hybrid",
+        "column": "hybrid_lgb",
+        "subset": "all",
+        "balanced_accuracy": 0.9612638530549275,
+        "order_month_share_predicted": 0.8642621521685327,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "generative mean",
+        "column": "generative",
+        "subset": "all",
+        "balanced_accuracy": 0.9195599283692866,
+        "order_month_share_predicted": 0.875905479234466,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "order-cycle model",
+        "column": "cycle",
+        "subset": "all",
+        "balanced_accuracy": 0.919385037682933,
+        "order_month_share_predicted": 0.8756321270127404,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "seasonal naive",
+        "column": "seasonal_naive",
+        "subset": "all",
+        "balanced_accuracy": 0.9833317850626062,
+        "order_month_share_predicted": 0.85673019027531,
+        "order_month_share_actual": 0.8536605187043105
+      },
+      {
+        "candidate": "generative order probability",
+        "column": "p_order",
+        "subset": "all",
+        "balanced_accuracy": 0.9898591224540734,
+        "order_month_share_predicted": 0.8507349111420582,
+        "order_month_share_actual": 0.8536605187043105
+      }
+    ]
+  },
+  "quantile_source": {
+    "chosen": "(a) blended quantiles",
+    "compared_with": "(b) sprint 2 LightGBM hybrid quantiles",
+    "pinball_p10": 0.05182078853821909,
+    "pinball_p90": 0.07903051516313409,
+    "pinball_p10_vs_b": -0.0013618505761925498,
+    "pinball_p90_vs_b": -0.0028444978097036805,
+    "coverage_80": 0.8089895941458297,
+    "coverage_80_b": 0.8056133248126245,
+    "cost_p90_r2": 0.5335749239905927,
+    "cost_p90_r4": 0.6069264176022351,
+    "cost_p90_r9": 0.790305151631341,
+    "cost_p90_r4_vs_b": -0.014491937354150886,
+    "cost_p90_r9_vs_b": -0.028444978097036833
+  },
+  "views": {
+    "executive_overview": {
+      "inputs": [
+        "outputs/forecast_hierarchy.parquet",
+        "outputs/forecast_full.parquet",
+        "outputs/backtest_metrics.parquet",
+        "outputs/insights.json"
+      ],
+      "numbers": {
+        "forecast_total_units": 2764167.0,
+        "forecast_revenue_usd": 2480420700.8500004,
+        "jan_oct_2026_vs_2025": 0.017292909190441907,
+        "forecast_ev_share": 0.10284255618419581,
+        "wape_row": 0.27569857989261726,
+        "wape_month_total": 0.05333591648958805,
+        "exception_series": 56
+      },
+      "insight": "The 19-month forecast totals 2,764,167 units (about $2,480M at the assumed prices); January-October 2026 demand is 1.7% above the same months of 2025. Individual series are hard to call (row WAPE 27.6%) but monthly company totals are close (WAPE 5.3%), so plan volumes at total level and review the 56 flagged series one by one. Some later months fall below the same month a year earlier, mainly because of end of life, the Orion shutdown, and P50 not carrying the 2026 high forward (a tested flat-level choice)."
+    },
+    "data_health": {
+      "inputs": [
+        "outputs/data_quality_report.json",
+        "outputs/audit_log.parquet",
+        "outputs/dashboard/data_health.parquet"
+      ],
+      "numbers": {
+        "issue_types_with_rows": 57,
+        "issue_types_checked": 72,
+        "rows_affected_total": 89961,
+        "audit_rows": 247499,
+        "largest_issue": "Unit_Price_USD zero price on a zero or blank line",
+        "largest_issue_rows": 36057,
+        "unresolved_rows": 14,
+        "train_raw_rows": 248248,
+        "sales_clean_rows": 244578
+      },
+      "insight": "57 of 72 checks found something to repair, with 89,961 rows affected in total (largest: Unit_Price_USD zero price on a zero or blank line, 36,057 rows). Of 248,248 raw rows, 244,578 remain as clean series-months and 14 could not be placed in a region; every change is in the audit log."
+    },
+    "demand_explorer": {
+      "inputs": [
+        "data/clean/demand_panel.parquet",
+        "outputs/order_cycles.parquet",
+        "outputs/dashboard/sku_profile.parquet"
+      ],
+      "numbers": {
+        "zero_month_share": 0.14807185942612378,
+        "series_with_cycle_change": 90,
+        "volume_share_non_monthly_last12m": 0.2543300465177418,
+        "series": 3093,
+        "most_common_peak_month": 9,
+        "peak_month_series": 365,
+        "series_by_status": {
+          "active": 3006,
+          "eol": 43,
+          "launch": 28,
+          "dormant": 16
+        },
+        "covid_2020_vs_2019": -0.19843968298177905
+      },
+      "insight": "14.8% of observed series-months are zero, so many parts order in cycles, not every month; 25.4% of last-12-month volume sits in series ordering every 2-6 months. Month 9 is the most common seasonal peak (365 of 3093 series), and 2020 demand fell 19.8% against 2019."
+    },
+    "anomaly_monitor": {
+      "inputs": [
+        "outputs/anomaly_register.parquet",
+        "outputs/dashboard/anomaly_summary.parquet"
+      ],
+      "numbers": {
+        "anomalies": 23035,
+        "top_type": "stockout (listed)",
+        "top_type_count": 5830,
+        "by_classification": {
+          "error": 13417,
+          "error (master data)": 1,
+          "real event": 9596,
+          "real event, no visible demand effect": 16,
+          "recoverable, region not applied": 5
+        }
+      },
+      "insight": "23,035 anomalies are registered; the most common is 'stockout (listed)' (5,830). Each is classified as an error (repaired) or a real event (kept), so a spike on the chart is a data fix or a business event, not both."
+    },
+    "forecast_accuracy": {
+      "inputs": [
+        "outputs/backtest_segments.parquet",
+        "outputs/backtest_metrics.parquet",
+        "outputs/dashboard/backtest_accuracy.parquet",
+        "outputs/interval_calibration.json"
+      ],
+      "numbers": {
+        "wape_row": 0.27569857989261726,
+        "bias": -0.002288133493148089,
+        "best_family": "CSS",
+        "best_family_wape": 0.2647285795893408,
+        "worst_family": "ELA",
+        "worst_family_wape": 0.2988352094098901,
+        "best_region": "North America",
+        "best_region_wape": 0.2474559830461264,
+        "worst_region": "Middle East & Africa",
+        "worst_region_wape": 0.3521507603373987,
+        "wape_by_h_bucket": {
+          "01-03": 0.2639561596930333,
+          "04-06": 0.27190333648034576,
+          "07-12": 0.2787688781473008,
+          "13-19": 0.27968707747202276
+        },
+        "interval_coverage": 0.8132302475315186
+      },
+      "insight": "On the clean backtest the final model has row WAPE 27.6% and bias -0.2%. It is most accurate for CSS (26.5%) and least for ELA (29.9%); by region the range is North America 24.7% to Middle East & Africa 35.2%. Treat ELA and Middle East & Africa forecasts as weaker; the P10-P90 range covers 81.3% of actuals."
+    },
+    "macro_lead_lag": {
+      "inputs": [
+        "outputs/leadlag_long.parquet",
+        "outputs/leadlag_table.parquet",
+        "outputs/drivers_summary.json",
+        "outputs/dashboard/macro_leadlag_heatmap.parquet"
+      ],
+      "numbers": {
+        "stable_pairs": 4,
+        "pairs": 56
+      },
+      "insight": "New Vehicle Orders Index tracks ELA and HYD at a 1-month lag over the full history (correlation 0.96, 0.94), but the best lag does not hold in the second half (ELA: 4 months, HYD: 4 months). Only 4 of 56 family x indicator pairs keep a significant, same-sign correlation with a best lag within 2 months across both halves, so use the indicators as context, not as a lead-time rule. Evidence is weak for any lead-time rule."
+    },
+    "what_if": {
+      "inputs": [
+        "outputs/dashboard/whatif_support.json",
+        "outputs/leadlag_table.parquet",
+        "outputs/family_growth.parquet",
+        "data/clean/macro_clean.parquet"
+      ],
+      "numbers": {
+        "stable_pairs": 4,
+        "pairs": 56,
+        "validated_pairs": 4,
+        "pairs_detail": [
+          {
+            "Family_Code": "CSS",
+            "indicator": "Auto_Production_YoY_Pct",
+            "lag_months": 2,
+            "slope_first_half": 0.01770724542070577,
+            "slope_second_half": 0.027951115851247484,
+            "second_half_out_of_sample_r2": 0.46571821150446424
+          },
+          {
+            "Family_Code": "ELA",
+            "indicator": "ISM_Manufacturing_PMI",
+            "lag_months": 3,
+            "slope_first_half": 0.04173161327089517,
+            "slope_second_half": 0.029935247451966723,
+            "second_half_out_of_sample_r2": 0.5599630561303452
+          },
+          {
+            "Family_Code": "HYD",
+            "indicator": "ISM_Manufacturing_PMI",
+            "lag_months": 3,
+            "slope_first_half": 0.036469049145030186,
+            "slope_second_half": 0.035826035500290856,
+            "second_half_out_of_sample_r2": 0.8128769602490747
+          },
+          {
+            "Family_Code": "PTC",
+            "indicator": "New_Vehicle_Orders_Index",
+            "lag_months": 1,
+            "slope_first_half": 0.02033221055712569,
+            "slope_second_half": 0.010515621471504774,
+            "second_half_out_of_sample_r2": 0.059121935699527284
+          }
+        ]
+      },
+      "insight": "Only 4 of 56 family-indicator pairs are stable, so a what-if is limited to them; 4 have a slope fitted on the first half that keeps its sign and predicts the second half better than its mean. The weakest is PTC on New Vehicle Orders Index (second-half out-of-sample R2 0.06); use it with care."
+    },
+    "procurement_plan": {
+      "inputs": [
+        "outputs/forecast_hierarchy.parquet",
+        "outputs/quantile_choice.parquet",
+        "outputs/dashboard/procurement_plan.parquet"
+      ],
+      "numbers": {
+        "p50_first_12m": 1748798.0,
+        "p90_first_12m": 2064232.8357367546,
+        "cost_p90_r4": 0.6069264176022351,
+        "cost_p90_r9": 0.790305151631341,
+        "coverage_80": 0.8089895941458297,
+        "p90_uplift_first_12m": 0.18037236761292874
+      },
+      "insight": "Ordering to P90 adds 18.0% over P50 for the next 12 months at family x region level. In the backtest, planning on P90 cost 0.61 of volume when a shortage costs 4x a held unit and 0.79 at 9x; choose the cover level from your own shortage-to-holding ratio. Family x region P90s are not additive to a company P90."
+    },
+    "lifecycle": {
+      "inputs": [
+        "outputs/lifecycle_params.json",
+        "outputs/forecast_full.parquet",
+        "data/clean/sku_master_clean.parquet"
+      ],
+      "numbers": {
+        "eol_skus": 3,
+        "eol_rundown_skus": 3,
+        "launch_skus": 3,
+        "replacement_pairs": 3,
+        "overlap_share": 0.5774397224160491,
+        "launch_forecast_units": 3730.0,
+        "past_replacement_pairs": 6
+      },
+      "insight": "3 SKUs go to zero at end of life and 3 run down while 3 launches ramp up (3 replace an existing part). Predecessors are forecast at 57.7% of their level during the overlap. Launch forecasts rest on only 6 past replacement pairs, so treat them as weak."
+    },
+    "stockouts_lost_sales": {
+      "inputs": [
+        "data/clean/stockouts_clean.parquet",
+        "outputs/unconstrained_validation.json"
+      ],
+      "numbers": {
+        "total_lost_units": 105110.8,
+        "listed_never_shipped_units": 81827.0,
+        "estimated_unlisted_units": 23283.800000000003,
+        "ela_unmet_share": 0.33463448194624285,
+        "ela_unmet_revenue_usd_list_price": 88334011.816
+      },
+      "insight": "About 105,111 units of demand were never shipped (81,827 listed plus 23,284 estimated in months not in the stockout file). In the semiconductor window, 33.5% of ELA demand went unmet, about $88.3M at list price. Demand history is reconstructed from these shortfalls, so the forecast is not trained on shipments alone."
+    },
+    "exception_list": {
+      "inputs": [
+        "outputs/exception_headline.parquet",
+        "outputs/exception_list.parquet",
+        "outputs/dormant_series.parquet"
+      ],
+      "numbers": {
+        "series": 56,
+        "reasons": 8,
+        "largest_reason": "lost account",
+        "largest_reason_series": 15,
+        "largest_reason_units_at_risk": 18794.166666666668,
+        "dormant_series": 16,
+        "dormant_units_at_stake_p90": 19361.0
+      },
+      "insight": "56 series need a planner's eye across 8 reasons; 'lost account' carries the most units at risk (18,794 over 15 series). 16 lost accounts are forecast at zero with 19,361 units at P90 if they return; confirm with sales."
+    },
+    "data_download": {
+      "inputs": [
+        "outputs/forecast_full.parquet",
+        "submission.csv",
+        "outputs/dashboard/"
+      ],
+      "numbers": {
+        "dashboard_tables": 15,
+        "forecast_rows": 58219,
+        "tables": [
+          "anomaly_summary.parquet",
+          "backtest_accuracy.parquet",
+          "data_health.parquet",
+          "macro_leadlag_heatmap.parquet",
+          "monthly_channel.parquet",
+          "monthly_customer.parquet",
+          "monthly_family.parquet",
+          "monthly_family_region.parquet",
+          "monthly_powertrain.parquet",
+          "monthly_region.parquet",
+          "monthly_total.parquet",
+          "order_timing_family_region.parquet",
+          "p90_demand_exposure.parquet",
+          "procurement_plan.parquet",
+          "sku_profile.parquet"
+        ]
+      },
+      "insight": "The row-level forecast (58,219 rows, with P10/P50/P90 and flags) and 15 pre-aggregated tables can be downloaded as filtered. Aggregates from the row table should use the aggregate P10/P90 in the dashboard tables, not sums of row quantiles."
+    }
+  }
+}

@@ -1,0 +1,587 @@
+{
+  "taxonomy": {
+    "panel_rows": 245507,
+    "partition_rows": 245507,
+    "partition_sums_to_panel": true,
+    "by_situation": {
+      "observed shipment": 200544,
+      "observed zero month (no order that month)": 34650,
+      "listed stockout": 5830,
+      "estimated stockout (unlisted)": 1925,
+      "backorder carried in": 1048,
+      "genuine stop (lost account)": 202,
+      "ERP gap (Latin America, EV-033)": 383,
+      "lost row (not ERP)": 925,
+      "sign error (negative units)": 490,
+      "scale error (x10, x100, x0.1)": 717,
+      "customer demand event: Nexon strike EV-038": 93,
+      "customer demand event: Orion shutdown EV-062 (forecast window)": 124
+    },
+    "estimated_rows_match_validation_json": true,
+    "listed_rows_match_validation_json": true,
+    "dormant_series": 16,
+    "orion_rows_in_forecast": 124
+  },
+  "events": {
+    "n": 68,
+    "by_effect_on": {
+      "demand": 60,
+      "none": 5,
+      "supply": 2,
+      "observation": 1
+    },
+    "changes_forecast": [
+      "EV-052",
+      "EV-059",
+      "EV-060",
+      "EV-061",
+      "EV-062",
+      "EV-063",
+      "EV-064",
+      "EV-065",
+      "EV-066",
+      "EV-067"
+    ],
+    "in_window_not_changing": [],
+    "forecast_window": [
+      "2026-11",
+      "2028-05"
+    ]
+  },
+  "anomaly_effect_on": {
+    "observation": 13424,
+    "supply": 8805,
+    "demand": 801,
+    "none": 5
+  },
+  "negatives": {
+    "raw_negative_rows": 497,
+    "unique_record_ids": 491,
+    "rows_that_are_duplicate_copies": 6,
+    "share_negative_revenue": 1.0,
+    "share_abs_rev_equals_abs_units_x_raw_price": 1.0,
+    "share_abs_rev_equals_abs_units_x_list_price": 1.0,
+    "agreement_tolerance": 0.005,
+    "n_sharing_key_with_positive_row": 0,
+    "n_sharing_key_with_any_other_record": 0,
+    "ratio_to_series_median_p25": 0.7387368242094525,
+    "ratio_to_series_median_median": 1.0020746887966805,
+    "ratio_to_series_median_p75": 1.3006880733944954,
+    "repaired_sign_fixed_in_panel": 490,
+    "audit_T12_rows": 491,
+    "overwritten_later_by_stockout_file": 0,
+    "unique_records_in_clean_table": 490,
+    "unique_records_in_unresolved_region_bucket": 1,
+    "share_by_year": {
+      "2019": 0.0939,
+      "2020": 0.1061,
+      "2021": 0.0959,
+      "2022": 0.1224,
+      "2023": 0.1327,
+      "2024": 0.151,
+      "2025": 0.1735,
+      "2026": 0.1245
+    },
+    "share_by_channel": {
+      "Direct OEM": 0.3878,
+      "Tier-1 Distributor": 0.3265,
+      "Aftermarket": 0.1673,
+      "Export": 0.1184
+    },
+    "all_share_by_year_clean_panel": {
+      "2019": 0.0977,
+      "2020": 0.1011,
+      "2021": 0.1077,
+      "2022": 0.1353,
+      "2023": 0.1404,
+      "2024": 0.1454,
+      "2025": 0.1483,
+      "2026": 0.1241
+    }
+  },
+  "unit_repairs": {
+    "tolerance_price_revenue_match_relative": 0.005,
+    "tolerance_scale_ratio_relative": 0.002,
+    "tolerance_implied_units_must_be_whole_relative": 1e-06,
+    "repaired_rows_in_panel": {
+      "recovered_from_revenue": 3164,
+      "scale_fixed": 717,
+      "sign_fixed": 490,
+      "set_from_stockouts": 37,
+      "row_rebuilt_from_stockouts": 26
+    },
+    "scale_ratio_counts_audit_T13": {
+      "0.1x": 385,
+      "10x": 293,
+      "100x": 75
+    },
+    "scale_ratio_max_deviation_from_exact": 0.0,
+    "recovered_zero_lines_T14": 619,
+    "audit_T14_rows": 3164,
+    "residual_share_within_tolerance": {
+      "recovered_from_revenue": 1.0,
+      "scale_fixed": 1.0
+    },
+    "residual_max_units": {
+      "recovered_from_revenue": 5.684341886080802e-14,
+      "scale_fixed": 5.684341886080802e-14
+    }
+  },
+  "customers": {
+    "spellings": 220,
+    "canonical": 12,
+    "min_score": 95.65217391304348,
+    "min_margin": 44.02852049910873,
+    "ambiguous": 0,
+    "series_with_switch": 23,
+    "switches": 23,
+    "canonical_equals_test_names": true,
+    "n_test_names": 12,
+    "all_checks_ok": true
+  },
+  "missing": {
+    "status_counts": {
+      "observed": 208191,
+      "zero": 36008,
+      "lost_row": 925,
+      "erp_gap": 383
+    },
+    "erp_rows_present_with_blank_units": 379,
+    "erp_rows_absent": 4,
+    "classification_uses_order_cycle": false,
+    "lost_rows_vs_cycle": {
+      "lost_rows": 925,
+      "share_lost_rows_in_order_phase": 0.8648648648648649,
+      "share_observed_zero_rows_in_order_phase": 0.1550488780271051,
+      "share_observed_positive_rows_in_order_phase": 0.9990201305531939,
+      "share_in_phase_months_that_are_positive": 0.97385868801798
+    },
+    "lost_row_rate_per_series_month_outside_erp": 0.003773600300256197
+  },
+  "year2062": {
+    "rows": 30,
+    "load_one_month_after_corrected": 30,
+    "audit_T03_rows": 30,
+    "other_rows_with_load_one_month_after_date": 248218,
+    "other_rows": 248218
+  },
+  "restated": {
+    "repeated_ids": 3682,
+    "groups_with_changed_content": 732,
+    "max_copies_per_id": 2,
+    "fields_changed_counts": {
+      "Revenue_USD": 732,
+      "Units_Sold": 732,
+      "Month": 0,
+      "Year": 0,
+      "Date": 0,
+      "Business_Unit": 0,
+      "Product_Family": 0,
+      "SKU_ID": 0,
+      "SKU_Description": 0,
+      "Sales_Channel": 0,
+      "Customer_Name": 0,
+      "Region": 0,
+      "Unit_Price_USD": 0
+    },
+    "direction_counts": {
+      "down": 382,
+      "up": 350
+    },
+    "abs_pct_change_p25": 21.690251572327043,
+    "abs_pct_change_median": 28.0,
+    "abs_pct_change_p75": 36.870709382151034,
+    "abs_pct_change_p95": 60.0,
+    "abs_pct_change_max": 80.0,
+    "net_units_kept_minus_earlier": -839.0,
+    "gross_abs_units_changed": 12667.0,
+    "units_earlier_total": 42862.0,
+    "later_load_is_kept": true,
+    "revenue_follows_units_share": 1.0
+  },
+  "ruled_out_pack": {
+    "pack_size_rows": {
+      "6x": 0,
+      "12x": 0,
+      "24x": 0,
+      "50x": 0,
+      "1/6": 0,
+      "1/12": 0,
+      "1/24": 0,
+      "1/50": 0
+    },
+    "power_of_ten_rows": {
+      "100x": 76,
+      "10x": 295,
+      "0.1x": 827,
+      "0.01x": 0
+    },
+    "near_one": 206657,
+    "scored": 208564,
+    "other": 709
+  },
+  "ruled_out_lag": {
+    "lag1_as_given": 248218,
+    "lag1_after_2062_fix": 248248,
+    "rows": 248248
+  },
+  "ruled_out_partial_month": {
+    "last_month": "2026-10",
+    "last_month_rows": 3037,
+    "prior_three_min": 3042,
+    "prior_three_max": 3048
+  },
+  "ruled_out_renames": {
+    "pairs": 9,
+    "handovers": 0,
+    "unexplained": 0
+  },
+  "ruled_out_price_jump": {
+    "rows_set_aside_as_known_price_errors": 1512,
+    "sku_months_with_modal_price_change": 4293,
+    "in_january_or_2022_07": 4293,
+    "elsewhere": 0,
+    "elsewhere_months": {}
+  },
+  "ruled_out_round": {
+    "rows_100_plus": 25196,
+    "by_multiple": {
+      "10": {
+        "count": 2806.0,
+        "neighbour_count": 2742.25,
+        "heaping_ratio": 1.0232473333941108,
+        "share": 0.1113668836323226,
+        "share_if_last_digits_uniform": 0.1
+      },
+      "50": {
+        "count": 815.0,
+        "neighbour_count": 824.0,
+        "heaping_ratio": 0.9890776699029126,
+        "share": 0.03234640419114145,
+        "share_if_last_digits_uniform": 0.02
+      },
+      "100": {
+        "count": 634.0,
+        "neighbour_count": 629.25,
+        "heaping_ratio": 1.007548669050457,
+        "share": 0.025162724241943164,
+        "share_if_last_digits_uniform": 0.01
+      }
+    }
+  },
+  "ruled_out_pairs": {
+    "negatives": 488,
+    "share_with_equal_positive_within_6_months": 0.17827868852459017,
+    "baseline_share_random_positive_rows": 0.20075,
+    "baseline_sample": 4000
+  },
+  "ruled_out_erp": {
+    "series_months_in_window": 1430,
+    "erp_gap_rows": 383,
+    "jun_aug_over_prior_dec_feb_by_year": {
+      "2020": 0.8721146646700182,
+      "2021": 1.298649017467249,
+      "2022": 1.242304371398165,
+      "2023": 1.29333921482135,
+      "2024": 1.3616388878437864,
+      "2025": 1.1169227817132257,
+      "2026": 1.3836013806271572
+    },
+    "max_source_rows_per_key_latam_2023_03_to_08": 1
+  },
+  "ruled_out_currency": {
+    "rows": 211471,
+    "share_at_list_price": 0.9928500834629808,
+    "top_other_ratios": {
+      "100.0": 620,
+      "0.89": 502,
+      "10.0": 390
+    },
+    "by_region_share_at_list": {
+      "Asia Pacific": 0.9972711617432772,
+      "Europe": 0.9831880448318805,
+      "India": 0.9864785577128227,
+      "Latin America": 0.997150001344339,
+      "Middle East & Africa": 0.9975937437337077,
+      "North America": 0.9970171309725795
+    }
+  },
+  "ruled_out_rebates": {
+    "rows": 208067,
+    "revenue_between_50_and_99_5pct_of_units_x_price": 87,
+    "of_which_already_caught_as_revenue_error_or_dropped_copy": 87,
+    "share_of_those_at_list_price": 1.0,
+    "T15_labels": {
+      "follows wrong price": 498,
+      "x10": 425,
+      "zero (price was 0)": 295,
+      "digit transposition": 198,
+      "digit dropped": 5
+    }
+  },
+  "ruled_out_reversal_positive": {
+    "equal_share_by_lag": {
+      "1": 0.025516782553915537,
+      "2": 0.023035154186012523,
+      "3": 0.022753779086225442,
+      "4": 0.02188891519922378
+    },
+    "pairs_lag1": 169849,
+    "excess_equal_pairs_lag1_over_lags_2_to_4": 502.3283716568981
+  },
+  "ruled_out": {
+    "n_checks": 13,
+    "verdicts": {
+      "ruled out": 10,
+      "handled": 2,
+      "ruled out (only 100x, 10x, 0.89 in Europe Direct OEM Q1-2022 and zero prices, all repaired)": 1
+    }
+  },
+  "anomaly_ranking": {
+    "register_rows": 23035,
+    "register_types": 33,
+    "data_error_items_scored": 7240,
+    "demand_event_items_scored": 523,
+    "top10_data_error_share_of_all_data_error_impact": 0.1333382400559098,
+    "top10_demand_event_share_of_all_demand_event_impact": 0.38134578755880755,
+    "top_data_error": {
+      "type": "unit scale error",
+      "id": "CEL-0028705",
+      "impact_units": 16137.0
+    },
+    "top_demand_event": {
+      "type": "event: Supply Constraint",
+      "id": "EV-019",
+      "impact_units": 78406.8
+    },
+    "forecast_total_p50_units": 2764198.274375936
+  },
+  "stockout_segments": {
+    "hidden_rows": 4314,
+    "overall_wape_recomputed": 0.08272938351055258,
+    "overall_wape_stored": 0.08272938351055258,
+    "reproduces_stored_figure": true,
+    "threshold_2x": 0.16545876702110515,
+    "n_reasons_in_validated": 1,
+    "n_families_in_validated": 1,
+    "validated_share_of_listed_rows": 0.7399656946826758,
+    "flagged_validated": [
+      "fill-rate band / under 25% (47 rows, WAPE 0.54, 0.14% of requested units)"
+    ],
+    "flagged_extension_count": 29,
+    "extension_rows": 1516,
+    "extension_overall_wape": 0.36971231185269965,
+    "worst_validated_segment": {
+      "dimension": "fill-rate band",
+      "segment": "under 25%",
+      "wape": 0.5404402225079405,
+      "rows": 47
+    },
+    "unlisted_estimated_rows_in_production": 1925
+  },
+  "sensitivity": {
+    "method": "generative.generate(D, D.T-1, 19), total of the mean over all series and 19 months; a modified copy of the panel is rebuilt with anomalies.fill_missing and loaded with data.load",
+    "baseline_total_mean_units": 2724240.044506248,
+    "series": 3083,
+    "scenarios": {
+      "2.1": {
+        "scenario": "negatives treated as missing instead of sign-flipped (490 cells)",
+        "cells_changed": 490.0,
+        "baseline_total_mean_units": 2724240.044506248,
+        "scenario_total_mean_units": 2723733.3429916594,
+        "change_units": -506.70151458866894,
+        "change_pct": -0.01859973814020144,
+        "baseline_total_median_units": 2619309.844324899,
+        "scenario_total_median_units": 2618911.1223181784,
+        "change_median_pct": -0.015222407062087662,
+        "method": "measured with the generative model, the cheap half of the ensemble"
+      },
+      "2.2": {
+        "scenario": "repaired units (recovered from revenue, scale-fixed) treated as missing",
+        "cells_changed": 3881.0,
+        "baseline_total_mean_units": 2724240.044506248,
+        "scenario_total_mean_units": 2720530.618028487,
+        "change_units": -3709.426477761008,
+        "change_pct": -0.13616371601472554,
+        "baseline_total_median_units": 2619309.844324899,
+        "scenario_total_median_units": 2616384.884455865,
+        "change_median_pct": -0.11166910533213503,
+        "method": "measured with the generative model, the cheap half of the ensemble"
+      },
+      "2.4": {
+        "scenario": "lost-row months set to zero instead of imputed",
+        "cells_changed": 925.0,
+        "baseline_total_mean_units": 2724240.044506248,
+        "scenario_total_mean_units": 2713958.3644857015,
+        "change_units": -10281.68002054654,
+        "change_pct": -0.3774146129773226,
+        "baseline_total_median_units": 2619309.844324899,
+        "scenario_total_median_units": 2613915.5722054443,
+        "change_median_pct": -0.20594249783553176,
+        "method": "measured with the generative model, the cheap half of the ensemble"
+      }
+    }
+  },
+  "open_items": {
+    "oneoff_cap": {
+      "cells": 451,
+      "units_capped_out": 75913.0,
+      "units_in_spike_months_uncapped": 102539.5,
+      "units_in_spike_months_capped": 26626.5,
+      "rule": "anomalies.SPIKE_RATIO = 4.0: units > 4.0 x median of the previous 12 orders, next order back to normal; target = min(units, 1.5 x that median)",
+      "baseline_total_mean_units": 2724240.044506248,
+      "scenario_total_mean_units": 2713277.731426022,
+      "change_units": -10962.313080226071,
+      "change_pct": -0.40239894066357307,
+      "change_median_pct": -0.016814773129969485,
+      "audit_quoted_change_pct": 0.515,
+      "method": "measured with the generative model, the cheap half of the ensemble"
+    },
+    "lost_row_vs_zero": {
+      "cells": 925,
+      "units_imputed_total": 47092.083333333336,
+      "total_mean_units_imputed": 2724240.044506248,
+      "total_mean_units_zero": 2713958.3644857015,
+      "change_units": -10281.68002054654,
+      "change_pct": -0.3774146129773226
+    },
+    "stockout_months_missing": {
+      "rows_with_carried_in": 315,
+      "rows_prior_month_missing_in_file": 64,
+      "carried_in_units_total": 3948.0,
+      "carried_in_units_in_those_rows": 679.0,
+      "share_of_carried_in_rows": 0.20317460317460317,
+      "examples": [
+        {
+          "SKU_ID": "PTC-011",
+          "Region": "North America",
+          "Date": "2019-05",
+          "prior_month": "2019-04",
+          "Carried_In_Units": 36.0,
+          "Requested_Units": 165.0,
+          "Shipped_Units": 139.0,
+          "Reason": "Tooling breakdown"
+        },
+        {
+          "SKU_ID": "CSS-020",
+          "Region": "Asia Pacific",
+          "Date": "2021-01",
+          "prior_month": "2020-12",
+          "Carried_In_Units": 30.0,
+          "Requested_Units": 99.0,
+          "Shipped_Units": 52.0,
+          "Reason": "Logistics delay"
+        },
+        {
+          "SKU_ID": "HYD-006",
+          "Region": "Europe",
+          "Date": "2026-04",
+          "prior_month": "2026-03",
+          "Carried_In_Units": 28.0,
+          "Requested_Units": 0.0,
+          "Shipped_Units": 14.0,
+          "Reason": "Supplier quality hold"
+        },
+        {
+          "SKU_ID": "BSS-043",
+          "Region": "North America",
+          "Date": "2024-04",
+          "prior_month": "2024-03",
+          "Carried_In_Units": 27.0,
+          "Requested_Units": 60.0,
+          "Shipped_Units": 31.0,
+          "Reason": "Supplier quality hold"
+        },
+        {
+          "SKU_ID": "PMP-004",
+          "Region": "Latin America",
+          "Date": "2019-08",
+          "prior_month": "2019-07",
+          "Carried_In_Units": 24.0,
+          "Requested_Units": 107.0,
+          "Shipped_Units": 29.0,
+          "Reason": "Capacity constraint"
+        },
+        {
+          "SKU_ID": "CSS-001",
+          "Region": "Asia Pacific",
+          "Date": "2020-04",
+          "prior_month": "2020-03",
+          "Carried_In_Units": 24.0,
+          "Requested_Units": 66.0,
+          "Shipped_Units": 17.0,
+          "Reason": "Logistics delay"
+        },
+        {
+          "SKU_ID": "PTC-045",
+          "Region": "India",
+          "Date": "2020-12",
+          "prior_month": "2020-11",
+          "Carried_In_Units": 23.0,
+          "Requested_Units": 47.0,
+          "Shipped_Units": 31.0,
+          "Reason": "Capacity constraint"
+        },
+        {
+          "SKU_ID": "CSS-076",
+          "Region": "Asia Pacific",
+          "Date": "2024-03",
+          "prior_month": "2024-02",
+          "Carried_In_Units": 22.0,
+          "Requested_Units": 0.0,
+          "Shipped_Units": 12.0,
+          "Reason": "Capacity constraint"
+        }
+      ],
+      "reading": "A backorder carried into month t was left over from t-1, so t-1 had a stockout, yet the file has no row for it. Those earlier months are not corrected (their shipped units stay as demand). The count is a floor: a carried-in row is the only trace of the missing month."
+    },
+    "unlisted_ela_estimate": {
+      "units": 23283.800000000003,
+      "rows": 1925,
+      "first_month": "2021-03",
+      "last_month": "2022-09",
+      "families": "ELA",
+      "listed_rows_among_these_series_months": 0,
+      "validation_row_wape_on_hidden_listed_rows": 0.08272938351055258,
+      "validation_rows": 4314,
+      "extension_rows": 1516,
+      "extension_overall_wape": 0.36971231185269965,
+      "testable": false,
+      "why_untestable": "None of these series-months has a row in the stockout file, so there is no listed value to hide and re-estimate. The 0.083 WAPE was measured on listed months only, where the fill rate is observed; for the unlisted months the fill rate is borrowed from the listed ones, which is an assumption. The same estimator scores much worse on the other listed months (the extension), so its accuracy does not carry over."
+    },
+    "off_phase_lost_rows": {
+      "lost_rows": 925,
+      "off_phase_rows": 125,
+      "off_phase_units_imputed": 2644.5000000000005,
+      "share_of_imputed_units": 0.05615593562258342,
+      "why_not_changed": "in_phase comes from the series' ordering cycle estimated on the full history (cycle_k, cycle_mask). Using it to zero or move these imputations would let information from after a backtest origin into the training data, so the backtest would no longer be causal. The imputation feeds lag features only, never the target."
+    },
+    "recoverable_regions": {
+      "unresolved_rows": 14,
+      "rows_with_unique_series_by_sku_customer_channel": 14,
+      "units": 609.0,
+      "rows_with_zero_units": 3,
+      "rows_before_series_start": 9,
+      "rows_after_series_end": 5,
+      "rows_inside_span_with_row_already_present": 0,
+      "series_gap_at_end_register_rows": 21,
+      "series_gap_at_end_matched_by_an_unresolved_row_computed_here": 5,
+      "series_gap_at_end_labelled_recoverable_in_register": 5,
+      "why_not_applied": "The production rule (clean.recover_regions) assigns a region only to a hole inside the series' first-to-last span. These rows sit outside that span (before the first row or after the last row), so assigning them would extend a series. The SKU-customer-channel match is unique but it is an inference, not a recorded region, and a customer can ship the same SKU to several regions. The panel is frozen, so they stay in the unresolved bucket."
+    },
+    "europe_oem_price": {
+      "rows_in_audit_log": 498,
+      "rows_in_panel_with_flag": 498,
+      "units": 31025.0,
+      "first_month": "2022-01",
+      "last_month": "2022-03",
+      "revenue_recorded_usd": 19652043.9,
+      "revenue_at_list_price_usd": 22080943.86,
+      "revenue_difference_usd": 2428899.960000001,
+      "recorded_over_list": 0.8900001750196923,
+      "units_changed": 0,
+      "rule": "clean.py T11 (business rule 4: one list price per SKU and price period) and decision D06 in docs/DECISIONS.md; each recorded price is the list price x0.89 within 0.2%.",
+      "why": "The clean data prices these rows at the list price, so revenue is higher than recorded. The x0.89 may be a real discount (no event in events.csv lists one). Units are untouched, so the forecast does not move; only revenue changes."
+    }
+  }
+}

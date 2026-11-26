@@ -1,0 +1,23 @@
+[
+  { "id": "default", "kind": "default", "filters": {} },
+  { "id": "family-BSS", "kind": "family", "filters": { "family": "BSS" } },
+  { "id": "family-CSS", "kind": "family", "filters": { "family": "CSS" } },
+  { "id": "family-ELA", "kind": "family", "filters": { "family": "ELA" } },
+  { "id": "family-HYD", "kind": "family", "filters": { "family": "HYD" } },
+  { "id": "family-PMP", "kind": "family", "filters": { "family": "PMP" } },
+  { "id": "family-PTC", "kind": "family", "filters": { "family": "PTC" } },
+  { "id": "family-THM", "kind": "family", "filters": { "family": "THM" } },
+  { "id": "single-sku", "kind": "sku", "filters": { "sku": "BSS-001" } },
+  { "id": "single-customer", "kind": "customer", "filters": { "customer": "Orion Driveline" } },
+  { "id": "single-channel", "kind": "channel", "filters": { "channel": "Export" } },
+  { "id": "single-region", "kind": "region", "filters": { "region": "Europe" } },
+  { "id": "family-region", "kind": "family+region", "filters": { "family": "HYD", "region": "North America" } },
+  { "id": "family-channel", "kind": "family+channel", "filters": { "family": "PMP", "channel": "Direct OEM" } },
+  { "id": "sku-region", "kind": "sku+region", "filters": { "sku": "BSS-001", "region": "Asia Pacific" } },
+  { "id": "customer-region", "kind": "customer+region", "filters": { "customer": "Helios Auto Parts", "region": "India" } },
+  { "id": "thin-one-series", "kind": "thin", "note": "one series: family, region, channel and customer all set (the smallest non-empty selection)", "filters": { "family": "BSS", "region": "Asia Pacific", "channel": "Aftermarket", "customer": "Apex Tier One" } },
+  { "id": "empty-impossible", "kind": "empty", "note": "a HYD family with a BSS SKU: no series", "filters": { "family": "HYD", "sku": "BSS-001" } },
+  { "id": "family-customer", "kind": "family+customer", "filters": { "family": "ELA", "customer": "Vantara Auto" } },
+  { "id": "region-channel-customer", "kind": "region+channel+customer", "filters": { "region": "Latin America", "channel": "Tier-1 Distributor", "customer": "Meridian Assembly" } },
+  { "id": "thin-four-series", "kind": "thin", "note": "four series, still below the thin threshold", "filters": { "family": "ELA", "region": "Asia Pacific", "channel": "Aftermarket", "customer": "Crestline Manufacturing" } }
+]

@@ -1,0 +1,408 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Reveal } from '@/components/Reveal';
+import { Panel } from '@/components/Panel';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
+import { DataTable, type Column } from '@/components/DataTable';
+import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
+import { Hint } from '@/components/Hint';
+import { config } from '@/config';
+import { colors } from '@/lib/chartTheme';
+import { useJson } from '@/lib/data';
+import { GLOSSARY } from '@/lib/glossary';
+import { formatInt, formatMonthLabel, formatPct, formatSignedPct } from '@/lib/format';
+import type { FilterKey } from '@/lib/filters';
+import { Insights } from './insights';
+import { Loadable } from './Loadable';
+import { Segmented } from './Segmented';
+import { BarCompare } from './BarCompare';
+import { TimelineLines } from './TimelineLines';
+import { BiasCell, BiasLegend, Caption } from './cells';
+import { records, sumAll, type Table } from './data';
+import { useSelection } from './selection';
+
+interface AccuracyJson {
+  scope: { scope: string; model: string; row_wape: number; bias: number; wape_month_total: number; interval_coverage_80_all_origins: number };
+  segments: Table;
+  interval_width: Table;
+  scorecard: Table;
+  series_vs_snaive: Table;
+}
+interface LifecycleJson {
+  launch_headline: Table;
+  launch_pairs: Table;
+}
+interface Seg {
+  dimension: string;
+  segment: string;
+  subset: string;
+  rows: number;
+  units: number;
+  wape_final: number;
+  bias_final: number;
+  wape_snaive: number;
+  bias_snaive: number;
+  wape_gain_vs_snaive: number;
+}
+interface Width {
+  dimension: string;
+  segment: string;
+  model: string;
+  rows: number;
+  units_weighted_width: number;
+  median_rel_width: number;
+  coverage_80: number;
+  below_p10: number;
+  above_p90: number;
+}
+
+const DIMS = [
+  { value: 'Family_Code', label: 'Family', filter: 'family' as FilterKey },
+  { value: 'Region', label: 'Region', filter: 'region' as FilterKey },
+  { value: 'Sales_Channel', label: 'Channel', filter: 'channel' as FilterKey },
+  { value: 'h_bucket', label: 'Horizon', filter: null },
+  { value: 'Customer_Name', label: 'Customer', filter: 'customer' as FilterKey },
+  { value: 'Powertrain_Application', label: 'Powertrain', filter: null },
+];
+
+const COVERAGE_KEY = 'coverage_80';
+const nominalCoverage = Number(/\d+/.exec(COVERAGE_KEY)?.[0]) / config.format.percentScale;
+const FINAL_WIDTH_MODEL = 'final (calibrated)';
+const NAIVE_WIDTH_MODEL = 'naive: seasonal naive x LOO ratio quantiles';
+
+export function AccuracyView() {
+  const sel = useSelection();
+  const acc = useJson<AccuracyJson>('accuracy');
+  const life = useJson<LifecycleJson>('lifecycle');
+  const [dim, setDim] = useState('Family_Code');
+  const [subset, setSubset] = useState('all origins');
+
+  const fc = sel.manifest;
+  const t = sel.timeline;
+
+  return (
+    <PageFrame
+      title="Forecast and accuracy"
+      context={{ monthsCovered: sel.monthsCovered, seriesCount: sel.seriesCount, rows: sel.rows, reliable: sel.reliable }}
+      insight={<Insights view="forecast_accuracy" reliable={sel.reliable} />}
+    >
+      <div className="flex flex-col gap-4">
+        <Loadable state={acc} what="accuracy figures" shape="kpis">
+          {(a) => <Kpis a={a} life={life.data} />}
+        </Loadable>
+
+        <Panel
+          variant="primary"
+          title={fc ? `Future forecast: ${formatMonthLabel(fc.forecast_start)} to ${formatMonthLabel(fc.forecast_end)}` : 'Future forecast'}
+          description={`History and the forecast on one timeline for ${t?.label ?? 'the selection'}. This panel is the future, not a backtest.`}
+          actions={
+            <Hint label="P10, P50 and P90">
+              {GLOSSARY.find((g) => g.term.startsWith('P10'))?.definition} Totals and groups use their own range; a P90 never adds up across rows.
+            </Hint>
+          }
+        >
+          <Reveal ready={!sel.loading} placeholder={<LoadingState what="the forecast" shape="chart" className="h-80 max-sm:h-64" />}>
+            {!t ? (
+              <EmptyState className="h-80 max-sm:h-64" title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
+            ) : (
+              <>
+                <TimelineLines
+                  months={t.months}
+                  forecastStart={fc?.forecast_start}
+                  label={`Demand history and P50 forecast with P10 to P90 band for ${t.label}`}
+                  band={t.band === 'none' ? null : { name: 'P10 to P90', p10: t.p10, p90: t.p90 }}
+                  lines={[
+                    { name: 'Recorded shipments', data: t.shipped, kind: 'shipments' },
+                    { name: 'Reconstructed demand', data: t.demand, kind: 'history' },
+                    { name: 'P50 forecast', data: t.p50, kind: 'forecast' },
+                  ]}
+                  className="h-80 w-full max-sm:h-64"
+                />
+                <div className="mt-2 flex flex-col gap-1">
+                  <Caption>
+                    {t.band === 'group'
+                      ? 'The band is the interval of this group itself, not a sum of row intervals.'
+                      : t.band === 'series'
+                        ? 'The band is the interval of this single series.'
+                        : 'No band for this selection: row quantiles do not add up. Pick a total, family, region, channel, customer, family and region, or a single series to see one.'}{' '}
+                    P50 over the window: {formatInt(sumAll(t.p50))} units. This is the sum of unrounded monthly P50 (monthly files); Today sums rounded point forecasts (landing.json) and the demand explorer sums series files to one decimal, so the totals, and next month, differ slightly: rounding each series month adds up across thousands of series.
+                  </Caption>
+                </div>
+              </>
+            )}
+          </Reveal>
+        </Panel>
+
+        <Loadable state={acc} what="backtest accuracy" shape="chart">
+          {(a) => (
+            <BacktestPanels
+              a={a}
+              dim={dim}
+              setDim={setDim}
+              subset={subset}
+              setSubset={setSubset}
+              filters={sel.filters}
+              skuSelected={Boolean(sel.filters.sku)}
+            />
+          )}
+        </Loadable>
+
+        <Loadable state={life} what="launch accuracy" shape="chart">
+          {(l) => <LaunchPanel l={l} overall={acc.data} />}
+        </Loadable>
+      </div>
+    </PageFrame>
+  );
+}
+
+function Kpis({ a, life }: { a: AccuracyJson; life: LifecycleJson | null }) {
+  const segs = records<Seg>(a.segments);
+  const all = segs.find((s) => s.dimension === 'all' && s.subset === 'all origins');
+  const cards = records<Record<string, number | string>>(a.scorecard);
+  const final = cards.find((c) => String(c.candidate).includes('final (ensemble)'));
+  const naive = cards.find((c) => c.candidate === 'seasonal naive');
+  const launch = records<{ headline: string; wape_recomputed: number; rows: number; series_or_pairs: number }>(life?.launch_headline).find((h) =>
+    h.headline.startsWith('cold-start launches'),
+  );
+  return (
+    <div className={`${kpiGrid} lg:grid-cols-5`}>
+      <KpiTile
+        label="Row error (WAPE), final model"
+        value={formatPct(a.scope.row_wape)}
+        detail={all ? `Seasonal naive: ${formatPct(all.wape_snaive)}` : undefined}
+        tone="good"
+        source="accuracy.json"
+      />
+      <KpiTile
+        label="Bias, final model"
+        value={formatSignedPct(a.scope.bias)}
+        detail={all ? `Seasonal naive: ${formatSignedPct(all.bias_snaive)}` : undefined}
+        source="accuracy.json"
+      />
+      <KpiTile
+        label="Company total by month (WAPE)"
+        value={formatPct(a.scope.wape_month_total)}
+        detail={naive ? `Seasonal naive: ${formatPct(naive.wape_month_total as number)}` : undefined}
+        source="accuracy.json"
+      />
+      <KpiTile
+        label="Range coverage (P10 to P90)"
+        value={formatPct(a.scope.interval_coverage_80_all_origins)}
+        detail={`Nominal: ${formatPct(nominalCoverage)}`}
+        source="accuracy.json"
+      />
+      <KpiTile
+        label="Launches without history (WAPE)"
+        value={launch ? formatPct(launch.wape_recomputed) : '-'}
+        detail={launch ? `${formatInt(launch.series_or_pairs)} launches, ${formatInt(launch.rows)} rows` : undefined}
+        tone="risk"
+        source="lifecycle.json"
+      />
+      {final ? null : null}
+    </div>
+  );
+}
+
+function BacktestPanels({
+  a,
+  dim,
+  setDim,
+  subset,
+  setSubset,
+  filters,
+  skuSelected,
+}: {
+  a: AccuracyJson;
+  dim: string;
+  setDim: (v: string) => void;
+  subset: string;
+  setSubset: (v: string) => void;
+  filters: Partial<Record<FilterKey, string>>;
+  skuSelected: boolean;
+}) {
+  const segs = useMemo(() => records<Seg>(a.segments), [a]);
+  const widths = useMemo(() => records<Width>(a.interval_width), [a]);
+  const subsets = useMemo(() => Array.from(new Set(segs.map((s) => s.subset))), [segs]);
+  const dimInfo = DIMS.find((d) => d.value === dim) ?? DIMS[0];
+  const rows = segs.filter((s) => s.dimension === dim && s.subset === subset);
+  const selected = dimInfo.filter ? filters[dimInfo.filter] : undefined;
+  const cats = rows.map((r) => r.segment);
+  const limit = Math.max(...rows.flatMap((r) => [Math.abs(r.bias_final), Math.abs(r.bias_snaive)]), 0);
+  const cover = cats.map((c) => ({
+    seg: c,
+    final: widths.find((w) => w.dimension === dim && w.segment === c && w.model === FINAL_WIDTH_MODEL),
+    naive: widths.find((w) => w.dimension === dim && w.segment === c && w.model === NAIVE_WIDTH_MODEL),
+  }));
+  const worse = records<{ group: string; share_worse_unweighted: number; series: number }>(a.series_vs_snaive)[0];
+  const horizontal = dim === 'Customer_Name';
+
+  const segCols: Column<Seg>[] = [
+    {
+      key: 'segment',
+      header: dimInfo.label,
+      value: (r) => r.segment,
+      render: (r) => (
+        <span className={r.segment === selected ? 'font-semibold text-ink' : undefined}>
+          {r.segment}
+          {r.segment === selected ? ' (selected)' : ''}
+        </span>
+      ),
+    },
+    { key: 'rows', header: 'Rows', numeric: true, value: (r) => r.rows, render: (r) => formatInt(r.rows) },
+    { key: 'wf', header: 'WAPE, final', numeric: true, value: (r) => r.wape_final, render: (r) => formatPct(r.wape_final) },
+    { key: 'ws', header: 'WAPE, seasonal naive', numeric: true, value: (r) => r.wape_snaive, render: (r) => formatPct(r.wape_snaive) },
+    { key: 'gain', header: 'Gain over naive', numeric: true, value: (r) => r.wape_gain_vs_snaive, render: (r) => formatPct(r.wape_gain_vs_snaive) },
+    { key: 'bf', header: 'Bias, final', numeric: true, value: (r) => r.bias_final, render: (r) => <BiasCell value={r.bias_final} limit={limit} /> },
+    { key: 'bs', header: 'Bias, seasonal naive', numeric: true, value: (r) => r.bias_snaive, render: (r) => <BiasCell value={r.bias_snaive} limit={limit} /> },
+  ];
+  const covCols: Column<(typeof cover)[number]>[] = [
+    { key: 'seg', header: dimInfo.label, value: (r) => r.seg },
+    { key: 'cf', header: 'Coverage, final', numeric: true, value: (r) => r.final?.coverage_80, render: (r) => formatPct(r.final?.coverage_80) },
+    { key: 'cn', header: 'Coverage, naive', numeric: true, value: (r) => r.naive?.coverage_80, render: (r) => formatPct(r.naive?.coverage_80) },
+    { key: 'wf', header: 'Width, final', numeric: true, value: (r) => r.final?.units_weighted_width, render: (r) => formatPct(r.final?.units_weighted_width) },
+    { key: 'wn', header: 'Width, naive', numeric: true, value: (r) => r.naive?.units_weighted_width, render: (r) => formatPct(r.naive?.units_weighted_width) },
+    { key: 'lo', header: 'Actual below P10', numeric: true, value: (r) => r.final?.below_p10, render: (r) => formatPct(r.final?.below_p10) },
+    { key: 'hi', header: 'Actual above P90', numeric: true, value: (r) => r.final?.above_p90, render: (r) => formatPct(r.final?.above_p90) },
+  ];
+
+  const chartClass = 'h-96 w-full';
+  return (
+    <Section
+      title="Backtest: past forecasts scored against what happened"
+      description={`${a.scope.scope}. Final ensemble next to a seasonal naive forecast that repeats last year.`}
+      actions={
+        <>
+          <Segmented label="Break down by" value={dim} options={DIMS.map((d) => ({ value: d.value, label: d.label }))} onChange={setDim} className="max-sm:overflow-x-auto" />
+          <Segmented label="Origins" value={subset} options={subsets.map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) }))} onChange={setSubset} className="max-sm:overflow-x-auto" />
+        </>
+      }
+    >
+      {skuSelected ? <Caption>Backtest accuracy is stored by family, region, channel, customer and horizon, not by SKU. The tables below show every segment.</Caption> : null}
+      {rows.length === 0 ? (
+        <EmptyState title="No backtest rows for this breakdown" hint="Choose another breakdown or the other origins." />
+      ) : (
+        <PageGrid>
+          <Panel className="xl:col-span-6" title="Error (WAPE): lower is better" description="Final model next to the seasonal naive forecast.">
+            <BarCompare
+              categories={cats}
+              highlight={selected ? [selected] : []}
+              horizontal={horizontal}
+              format={(v) => formatPct(v)}
+              label={`Backtest WAPE by ${dimInfo.label}, final model next to seasonal naive`}
+              className={chartClass}
+              series={[
+                { name: 'Final model', data: rows.map((r) => r.wape_final), color: colors.forecast },
+                { name: 'Seasonal naive', data: rows.map((r) => r.wape_snaive), color: colors.shipments },
+              ]}
+            />
+          </Panel>
+          <Panel className="xl:col-span-6" title="Range coverage: share of actuals inside P10 to P90" description="The nominal level is the dashed line.">
+            <BarCompare
+              categories={cats}
+              highlight={selected ? [selected] : []}
+              horizontal={horizontal}
+              format={(v) => formatPct(v)}
+              reference={{ value: nominalCoverage, label: `Nominal ${formatPct(nominalCoverage)}` }}
+              label={`Interval coverage by ${dimInfo.label}`}
+              className={chartClass}
+              series={[
+                { name: 'Final model', data: cover.map((c) => c.final?.coverage_80 ?? null), color: colors.forecast },
+                { name: 'Seasonal naive range', data: cover.map((c) => c.naive?.coverage_80 ?? null), color: colors.shipments },
+              ]}
+            />
+          </Panel>
+        </PageGrid>
+      )}
+      <Panel variant="plain" title={`Accuracy by ${dimInfo.label}`} description="Error, bias and the naive comparison for each segment.">
+        <BiasLegend />
+        <DataTable caption={`Backtest accuracy by ${dimInfo.label}`} columns={segCols} rows={rows} csvName={`backtest_by_${dim}`} rowKey={(r) => r.segment} />
+      </Panel>
+      <Panel variant="plain" title={`Interval width and coverage by ${dimInfo.label}`} description="Width is P90 minus P10 as a share of P50, weighted by units. A narrower range with the same coverage is better.">
+        <DataTable caption={`Interval coverage and width by ${dimInfo.label}`} columns={covCols} rows={cover} csvName={`interval_by_${dim}`} rowKey={(r) => r.seg} />
+        {worse ? (
+          <div className="mt-2">
+            <Caption>
+              {formatPct(worse.share_worse_unweighted)} of {formatInt(worse.series)} series scored worse than seasonal naive.
+            </Caption>
+          </div>
+        ) : null}
+      </Panel>
+    </Section>
+  );
+}
+
+function LaunchPanel({ l, overall }: { l: LifecycleJson; overall: AccuracyJson | null }) {
+  const heads = records<{ headline: string; rows: number; series_or_pairs: number; wape_recomputed: number; bias_recomputed: number }>(l.launch_headline);
+  const pairs = records<{ SKU_ID: string; Replaces_SKU: string; level: string; rows: number; regions: number; wape: number; bias: number }>(l.launch_pairs);
+  const skus = Array.from(new Set(pairs.map((p) => p.SKU_ID)));
+  const levels = Array.from(new Set(pairs.map((p) => p.level)));
+  const levelName = (lv: string) => lv.replace(/_/g, ' ');
+  const levelColors = [colors.shipments, colors.scenario, colors.risk];
+  const byPair = skus.map((sku) => {
+    const mine = pairs.filter((p) => p.SKU_ID === sku);
+    const blend = mine.find((p) => p.level === 'blend');
+    return { sku, replaces: mine[0]?.Replaces_SKU, rows: mine[0]?.rows, regions: mine[0]?.regions, mine, blend };
+  });
+  const limit = Math.max(...pairs.map((p) => Math.abs(p.bias)), 0);
+  const cols: Column<(typeof byPair)[number]>[] = [
+    { key: 'sku', header: 'Launch', value: (r) => r.sku },
+    { key: 'rep', header: 'Replaces', value: (r) => r.replaces },
+    { key: 'reg', header: 'Regions', numeric: true, value: (r) => r.regions, render: (r) => formatInt(r.regions) },
+    { key: 'rows', header: 'Rows', numeric: true, value: (r) => r.rows, render: (r) => formatInt(r.rows) },
+    ...levels.map((lv) => ({
+      key: `w-${lv}`,
+      header: `WAPE, ${levelName(lv)}`,
+      numeric: true,
+      value: (r: (typeof byPair)[number]) => r.mine.find((p) => p.level === lv)?.wape,
+      render: (r: (typeof byPair)[number]) => formatPct(r.mine.find((p) => p.level === lv)?.wape),
+    })),
+    {
+      key: 'bias',
+      header: 'Bias, blend',
+      numeric: true,
+      value: (r) => r.blend?.bias,
+      render: (r) => <BiasCell value={r.blend?.bias} limit={limit} />,
+    },
+  ];
+  const overallRow = records<Seg>(overall?.segments).find((s) => s.dimension === 'all' && s.subset === 'all origins');
+  return (
+    <Section
+      title="Launches are the weakest area"
+      description="New launches with little or no history are scored on their own backtest. A seasonal naive forecast needs a year of history, so it cannot score them."
+    >
+      <PageGrid>
+        <Panel className="xl:col-span-6" title="Error (WAPE) by group">
+          <BarCompare
+            categories={[...(overallRow ? ['All rows, final model'] : []), ...heads.map((h) => h.headline)]}
+            horizontal
+            format={(v) => formatPct(v)}
+            label="Backtest WAPE for launches against the whole portfolio"
+            className="h-80 w-full"
+            worst="max"
+            series={[{ name: 'WAPE', data: [...(overallRow ? [overallRow.wape_final] : []), ...heads.map((h) => h.wape_recomputed)], color: colors.risk }]}
+          />
+        </Panel>
+        <Panel className="xl:col-span-6" title="Per replacement pair, by level method">
+          <BarCompare
+            categories={byPair.map((p) => `${p.sku} replaces ${p.replaces}`)}
+            horizontal
+            format={(v) => formatPct(v)}
+            label="Backtest WAPE for each replacement pair and method"
+            className="h-80 w-full"
+            series={levels.map((lv, i) => ({
+              name: levelName(lv),
+              data: byPair.map((p) => p.mine.find((m) => m.level === lv)?.wape ?? null),
+              color: levelColors[i % levelColors.length],
+            }))}
+          />
+        </Panel>
+      </PageGrid>
+      <Panel variant="plain" title="Launch backtest by replacement pair" description="Error of each level method and the bias of the blend, per launch.">
+        <DataTable caption="Launch backtest by replacement pair" columns={cols} rows={byPair} csvName="launch_pairs" rowKey={(r) => r.sku} />
+      </Panel>
+    </Section>
+  );
+}

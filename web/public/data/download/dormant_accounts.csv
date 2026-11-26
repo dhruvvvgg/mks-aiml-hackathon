@@ -1,0 +1,17 @@
+SKU_ID,Region,last_order,zero_months_at_origin,orders_before,mean_order_before,forecast_rows,p50_sum,p90_sum,Family_Code,p90_revenue_usd,Customer_Name,status,reactivation_prob_upper95,resumed_cases,cases_n
+PTC-003,Europe,2025-10,12,74,128.5676,19,0.0,2170.75,PTC,1965298.795,Solaris Automotive,lost,0.0191,0,155
+PTC-002,North America,2025-05,17,38,195.0526,19,0.0,2104.25,PTC,2056190.0375,Quantum Drive Systems,lost,0.0191,0,155
+BSS-082,India,2025-12,10,83,75.6988,19,0.0,1806.5833,BSS,796881.0558,Quantum Drive Systems,dormant,0.0191,0,155
+HYD-081,North America,2025-03,19,75,78.1467,19,0.0,1478.8333,HYD,785729.0567,Quantum Drive Systems,lost,0.0191,0,155
+HYD-061,Europe,2025-10,12,82,68.0244,19,0.0,1415.5,HYD,695503.69,Nexon Motor Group,lost,0.0191,0,155
+CSS-045,India,2025-10,12,75,80.6133,19,0.0,1349.0,CSS,582011.14,Vantara Auto,lost,0.0191,0,155
+BSS-034,North America,2025-11,10,76,67.5395,19,0.0,1322.0833,BSS,893620.4792,Solaris Automotive,dormant,0.0191,0,155
+CSS-085,Europe,2025-11,11,83,49.7711,19,0.0,1135.25,CSS,533865.055,Apex Tier One,dormant,0.0191,0,155
+PMP-022,India,2025-12,10,77,59.6104,19,0.0,938.9167,PMP,690141.8008,Helios Auto Parts,dormant,0.0191,0,155
+PTC-038,North America,2025-10,12,55,75.9455,19,0.0,912.0,PTC,1812279.36,Vantara Auto,lost,0.0191,0,155
+ELA-040,North America,2025-07,15,78,42.9782,19,0.0,878.75,ELA,798071.9625,Crestline Manufacturing,lost,0.0191,0,155
+THM-015,North America,2025-06,16,78,49.5385,19,0.0,875.5833,THM,1014613.0633,Crestline Manufacturing,lost,0.0191,0,155
+CSS-062,Asia Pacific,2025-09,13,81,46.2099,19,0.0,839.1667,CSS,519519.25,Quantum Drive Systems,lost,0.0191,0,155
+PMP-076,India,2025-10,12,82,41.7073,19,0.0,820.1667,PMP,561064.3617,Meridian Assembly,lost,0.0191,0,155
+ELA-055,Latin America,2025-12,10,84,38.4155,19,0.0,747.3333,ELA,1903245.2067,Orion Driveline,dormant,0.0191,0,155
+ELA-084,India,2025-10,12,81,24.463,19,0.0,566.8333,ELA,780480.5733,Vantara Auto,lost,0.0191,0,155

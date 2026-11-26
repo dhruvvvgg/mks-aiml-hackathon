@@ -1,0 +1,388 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import type { EChartsOption } from 'echarts';
+import { DataTable, type Column } from '@/components/DataTable';
+import { EChart } from '@/components/EChart';
+import { EmptyState } from '@/components/EmptyState';
+import { Hint } from '@/components/Hint';
+import { Insight } from '@/components/Insight';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Panel } from '@/components/Panel';
+import { config } from '@/config';
+import { ROUTES } from '@/lib/links';
+import { bandSeries, colors, lineHues, seriesStyle } from '@/lib/chartTheme';
+import { useJson, useMonths, type MonthAxis } from '@/lib/data';
+import { tableObjects } from '@/lib/dataTypes';
+import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
+import { FilterNote, Gate, NoMatch } from './common';
+import { SIZE } from './consts';
+import { launchPairs, lifecycleSkus, monthsBetween, quantile, valueAtOffset, type LifecycleFile, type LifecycleSku } from './lifecycleData';
+import { NAMES, esc, yearAxisLabel } from './SeriesChart';
+import { selectSeries, sum, useSeriesFiles } from './seriesData';
+import { useHistFilters } from './selection';
+
+const YEAR = config.calendar.monthsPerYear;
+
+interface SkuStats {
+  monthly: (number | null)[];
+  firstOrder: string | null;
+  lastOrder: string | null;
+  regions: number;
+}
+
+export function LifecycleView() {
+  const { filters, reset, hrefFor } = useHistFilters();
+  const months = useMonths();
+  const life = useJson<LifecycleFile>('lifecycle');
+  const series = useSeriesFiles(filters);
+  const axis = months.data;
+
+  const stats = useMemo(() => {
+    const map = new Map<string, SkuStats>();
+    if (!series.files || !axis) return map;
+    for (const { file, i } of selectSeries(series.files, filters)) {
+      const sku = file.keys.sku[i];
+      const cur = map.get(sku) ?? { monthly: new Array<number | null>(axis.historyMonths.length).fill(null), firstOrder: null, lastOrder: null, regions: 0 };
+      file.hist.demand[i].forEach((v, j) => {
+        if (v != null) cur.monthly[j] = (cur.monthly[j] ?? 0) + v;
+      });
+      const first = file.keys.profile.first_month[i];
+      const last = file.keys.profile.last_month[i];
+      if (first && (!cur.firstOrder || first < cur.firstOrder)) cur.firstOrder = first;
+      if (last && (!cur.lastOrder || last > cur.lastOrder)) cur.lastOrder = last;
+      cur.regions += 1;
+      map.set(sku, cur);
+    }
+    return map;
+  }, [series.files, filters, axis]);
+
+  const skus = useMemo(() => {
+    if (!life.data) return [];
+    const narrowed = filters.region || filters.channel || filters.customer;
+    return lifecycleSkus(life.data)
+      .filter((s) => (filters.family ? s.family === filters.family : true))
+      .filter((s) => (filters.sku ? s.sku === filters.sku : true))
+      .filter((s) => (narrowed ? stats.has(s.sku) : true));
+  }, [life.data, filters, stats]);
+
+  const err = life.error ?? series.error ?? months.error;
+  const loading = life.loading || series.loading || months.loading;
+
+  return (
+    <PageFrame
+      title="Lifecycle: history side"
+      insight={<Insight view="lifecycle" />}
+      note={<FilterNote>Family, SKU, region, channel and customer all narrow the series behind these tables and charts.</FilterNote>}
+    >
+      <Gate loading={loading || !axis || !life.data} error={err} what="lifecycle and series data">
+        {!axis || !life.data ? null : skus.length === 0 ? (
+          <NoMatch filters={filters} reset={reset} />
+        ) : (
+          <Body axis={axis} file={life.data} skus={skus} stats={stats} forecastHref={hrefFor(ROUTES.lifecycleForecast)} />
+        )}
+      </Gate>
+    </PageFrame>
+  );
+}
+
+function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file: LifecycleFile; skus: LifecycleSku[]; stats: Map<string, SkuStats>; forecastHref: string }) {
+  const hist = axis.historyMonths;
+  const eols = useMemo(() => skus.filter((s) => s.eol && s.eol <= axis.historyEnd).sort((a, b) => (a.eol ?? '').localeCompare(b.eol ?? '')), [skus, axis]);
+  const launches = useMemo(
+    () => skus.filter((s) => s.launch && s.launch >= axis.historyStart && s.launch <= axis.historyEnd).sort((a, b) => (a.launch ?? '').localeCompare(b.launch ?? '')),
+    [skus, axis],
+  );
+  const pairs = useMemo(() => launches.filter((s) => s.replaces), [launches]);
+  const plannedLaunch = skus.filter((s) => s.launch && s.launch > axis.historyEnd).length;
+  const plannedEol = skus.filter((s) => s.eol && s.eol > axis.historyEnd).length;
+
+  return (
+    <>
+      <div className={`${kpiGrid} lg:grid-cols-5`}>
+        <KpiTile label="Launches in the history" value={formatInt(launches.length)} detail="SKUs first sold after the history began" source="sku_master" />
+        <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" source="sku_master" />
+        <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" source="sku_master" />
+        <KpiTile label="Launches still to come" value={formatInt(plannedLaunch)} detail="planned, in the forecast window" source="sku_master" />
+        <KpiTile label="Ends still to come" value={formatInt(plannedEol)} detail="announced, in the forecast window" source="sku_master" />
+      </div>
+      <p className="-mt-1 text-label text-ink-2">
+        Planned launches and announced ends of life look forward, so they are on{' '}
+        <Link className="font-semibold text-history underline-offset-2 hover:underline" href={forecastHref}>
+          Lifecycle: forecast side
+        </Link>
+        .
+      </p>
+
+      <PageGrid className="xl:grid-cols-2">
+        <EolPanel hist={hist} eols={eols} stats={stats} />
+        <RampPanel hist={hist} launches={launches} stats={stats} file={file} />
+      </PageGrid>
+
+      <PairsPanel hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />
+
+      <Section title="Detail" description="Every SKU that ended and every SKU that launched inside the history.">
+        <Panel variant="plain" title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
+          <EolTable eols={eols} stats={stats} all={skus} />
+        </Panel>
+        <Panel variant="plain" title="Past launches" description="SKUs launched inside the history, with the first month an order arrived and the units in their first year.">
+          <LaunchTable launches={launches} stats={stats} hist={hist} />
+        </Panel>
+      </Section>
+    </>
+  );
+}
+
+function EolPanel({ hist, eols, stats }: { hist: string[]; eols: LifecycleSku[]; stats: Map<string, SkuStats> }) {
+  const offsets = useMemo(() => Array.from({ length: SIZE.eolBefore + SIZE.eolAfter + 1 }, (_, i) => i - SIZE.eolBefore), []);
+  const option = useMemo<EChartsOption>(() => {
+    const lines = eols
+      .filter((s) => stats.has(s.sku))
+      .map((s, i) => ({
+        ...seriesStyle.history,
+        type: 'line' as const,
+        name: s.sku,
+        data: offsets.map((o) => valueAtOffset(hist, stats.get(s.sku)?.monthly ?? [], s.eol as string, o)),
+        lineStyle: { color: lineHues[i % lineHues.length], width: config.calendar.yearDigits / YEAR + 1, type: i < lineHues.length ? 'solid' : 'dashed' },
+        itemStyle: { color: lineHues[i % lineHues.length] },
+      }));
+    if (lines.length) {
+      (lines[0] as Record<string, unknown>).markLine = {
+        silent: true,
+        symbol: 'none',
+        lineStyle: { color: colors.ink2, type: 'solid', width: 1 },
+        label: { formatter: 'End of life', color: colors.ink2, position: 'insideEndTop' },
+        data: [{ xAxis: String(0) }],
+      };
+    }
+    return {
+      legend: { type: 'scroll' },
+      grid: { top: SIZE.gridTop },
+      tooltip: { trigger: 'axis', confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
+      xAxis: {
+        type: 'category',
+        data: offsets.map(String),
+        boundaryGap: false,
+        axisLabel: { interval: 0, hideOverlap: true, formatter: (v: string) => (Number(v) === 0 ? 'EOL' : Number(v) % YEAR === 0 ? `${Number(v) / YEAR} yr` : '') },
+      },
+      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
+      series: lines,
+    } as EChartsOption;
+  }, [eols, stats, hist, offsets]);
+  return (
+    <Panel variant="primary"
+      title="Run-down around end of life"
+      description="Monthly demand per ended SKU, all regions, lined up on its end-of-life month. Left of EOL is before; right is after."
+      actions={<Hint label="the run-down">Orders taper before the end-of-life date and should stop at it. Lines are coloured by product family.</Hint>}
+    >
+      {eols.some((s) => stats.has(s.sku)) ? (
+        <EChart option={option} label="Monthly demand of each ended SKU relative to its end-of-life month" className="h-72 w-full" />
+      ) : (
+        <EmptyState className="h-72" title="No ended SKUs in this selection" hint="Broaden the family or region filter." />
+      )}
+    </Panel>
+  );
+}
+
+function RampPanel({ hist, launches, stats, file }: { hist: string[]; launches: LifecycleSku[]; stats: Map<string, SkuStats>; file: LifecycleFile }) {
+  const ages = useMemo(() => tableObjects<{ age_months: number }>(file.launch_curve).map((r) => r.age_months), [file.launch_curve]);
+  const ramp = useMemo(() => {
+    const rows = launches
+      .filter((s) => stats.has(s.sku) && hist.includes(s.launch as string))
+      .map((s) => ages.map((a) => valueAtOffset(hist, stats.get(s.sku)?.monthly ?? [], s.launch as string, a)))
+      .filter((r) => r.every((v) => v != null));
+    const cols = ages.map((_, j) => rows.map((r) => r[j] as number).sort((a, b) => a - b));
+    return {
+      n: rows.length,
+      p10: cols.map((c) => quantile(c, SIZE.qLow) ?? 0),
+      p50: cols.map((c) => quantile(c, SIZE.qMid) ?? 0),
+      p90: cols.map((c) => quantile(c, SIZE.qHigh) ?? 0),
+    };
+  }, [launches, stats, hist, ages]);
+  const option = useMemo<EChartsOption>(
+    () =>
+      ({
+        legend: { data: ['Median launch', 'P10 to P90 across launches'] },
+        grid: { top: SIZE.gridTop },
+        tooltip: { trigger: 'axis', confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
+        xAxis: { type: 'category', data: ages.map(String), boundaryGap: false },
+        yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
+        series: [
+          ...bandSeries('P10 to P90 across launches', ramp.p10, ramp.p90),
+          { ...seriesStyle.history, type: 'line', name: 'Median launch', data: ramp.p50 },
+        ],
+      }) as EChartsOption,
+    [ramp, ages],
+  );
+  return (
+    <Panel
+      title="How past launches ramped up"
+      description={`Monthly units per SKU, all regions, by months since launch (axis: 0 is the launch month). Median and the P10 to P90 spread across ${formatInt(ramp.n)} launches with a full window.`}
+    >
+      {ramp.n ? (
+        <EChart option={option} label="Median monthly units by months since launch with a P10 to P90 spread" className="h-72 w-full" />
+      ) : (
+        <EmptyState className="h-72" title="No launch has a full window here" hint="Broaden the filters: a launch needs the whole ramp inside the history." />
+      )}
+    </Panel>
+  );
+}
+
+function PairsPanel({ hist, pairs, all, stats, file }: { hist: string[]; pairs: LifecycleSku[]; all: LifecycleSku[]; stats: Map<string, SkuStats>; file: LifecycleFile }) {
+  const [pick, setPick] = useState<string | null>(null);
+  const errors = useMemo(() => launchPairs(file), [file]);
+  const chosen = pairs.find((p) => p.sku === pick) ?? pairs[0];
+  const pred = chosen ? all.find((s) => s.sku === chosen.replaces) : undefined;
+
+  const rows = useMemo(
+    () =>
+      pairs.map((p) => {
+        const pre = all.find((s) => s.sku === p.replaces);
+        const preSeries = stats.get(p.replaces as string);
+        const sucSeries = stats.get(p.sku);
+        const preFinal = preSeries && pre?.eol ? sum(Array.from({ length: YEAR }, (_, k) => valueAtOffset(hist, preSeries.monthly, pre.eol as string, -k))) : null;
+        const sucFirst = sucSeries && p.launch ? sum(Array.from({ length: YEAR }, (_, k) => valueAtOffset(hist, sucSeries.monthly, p.launch as string, k))) : null;
+        const err = errors.find((e) => e.sku === p.sku && e.level === 'blend');
+        return {
+          sku: p.sku,
+          family: p.family,
+          predecessor: p.replaces as string,
+          preEol: pre?.eol ?? null,
+          launch: p.launch,
+          gap: pre?.eol && p.launch ? monthsBetween(p.launch, pre.eol) : null,
+          preFinal,
+          sucFirst,
+          wape: err?.wape ?? null,
+        };
+      }),
+    [pairs, all, stats, hist, errors],
+  );
+
+  const option = useMemo<EChartsOption>(() => {
+    if (!chosen || !pred) return { series: [] };
+    const preM = stats.get(pred.sku)?.monthly ?? [];
+    const sucM = stats.get(chosen.sku)?.monthly ?? [];
+    return {
+      legend: { data: [pred.sku, chosen.sku] },
+      grid: { top: SIZE.gridTop },
+      tooltip: { trigger: 'axis', confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
+      xAxis: { type: 'category', data: hist, boundaryGap: false, axisLabel: { interval: 0, formatter: yearAxisLabel, hideOverlap: true } },
+      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
+      series: [
+        { ...seriesStyle.shipments, type: 'line', name: pred.sku, data: preM, lineStyle: { ...seriesStyle.shipments.lineStyle, width: SIZE.shipmentsLine / SIZE.shipmentsLine + 1 } },
+        {
+          ...seriesStyle.history,
+          type: 'line',
+          name: chosen.sku,
+          data: sucM,
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            label: { color: colors.ink2, position: 'insideEndTop' },
+            data: [
+              { xAxis: chosen.launch, label: { formatter: 'Successor launch' }, lineStyle: { color: colors.good, type: 'solid' } },
+              ...(pred.eol ? [{ xAxis: pred.eol, label: { formatter: 'Predecessor ends' }, lineStyle: { color: colors.risk, type: 'solid' } }] : []),
+            ],
+          },
+        },
+      ],
+    } as EChartsOption;
+  }, [chosen, pred, stats, hist]);
+
+  const columns: Column<(typeof rows)[number]>[] = [
+    { key: 'sku', header: 'Successor', value: (r) => r.sku },
+    { key: 'family', header: 'Family', value: (r) => r.family },
+    { key: 'pre', header: 'Replaces', value: (r) => r.predecessor },
+    { key: 'preEol', header: 'Predecessor ended', value: (r) => r.preEol, render: (r) => (r.preEol ? formatMonthLabel(r.preEol) : '-') },
+    { key: 'launch', header: 'Successor launched', value: (r) => r.launch, render: (r) => (r.launch ? formatMonthLabel(r.launch) : '-') },
+    { key: 'gap', header: 'Overlap (months both sold)', value: (r) => r.gap, render: (r) => (r.gap == null ? '-' : formatInt(r.gap)), numeric: true },
+    { key: 'preFinal', header: 'Predecessor, last year of demand', value: (r) => r.preFinal, render: (r) => formatInt(r.preFinal), numeric: true },
+    { key: 'sucFirst', header: 'Successor, first year of demand', value: (r) => r.sucFirst, render: (r) => formatInt(r.sucFirst), numeric: true },
+    { key: 'wape', header: 'Backtest error borrowing from predecessor', value: (r) => r.wape, render: (r) => formatPct(r.wape), numeric: true },
+  ];
+
+  return (
+    <Panel variant="plain"
+      title="Replacement pairs and predecessor mapping"
+      description="A launch that names the SKU it replaces. The forecast borrows the predecessor's level for the successor, so the hand-over matters."
+      actions={
+        pairs.length > 1 ? (
+          <label className="flex items-center gap-2 text-label text-ink-2">
+            Pair
+            <select
+              value={chosen?.sku ?? ''}
+              onChange={(e) => setPick(e.target.value)}
+              className="min-h-10 rounded-control border border-rule bg-surface px-2 text-label text-ink max-lg:min-h-11"
+            >
+              {pairs.map((p) => (
+                <option key={p.sku} value={p.sku}>
+                  {p.sku} replaces {p.replaces}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null
+      }
+    >
+      {pairs.length === 0 ? (
+        <EmptyState title="No replacement pair in this selection" hint="Clear the family or SKU filter: pairs sit in a few product families." />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <EChart option={option} label={`Monthly demand of ${pred?.sku ?? 'the predecessor'} and ${chosen?.sku ?? 'the successor'} with the hand-over marked`} className="h-72 w-full" />
+          <p className="text-caption text-ink-2">
+            {esc(chosen?.sku ?? '')} ({NAMES.demand.toLowerCase()}, all regions) against its predecessor {esc(pred?.sku ?? '')}. Lines mark the launch and the predecessor end.
+          </p>
+          <DataTable caption="Replacement pairs" columns={columns} rows={rows} csvName="lifecycle-replacement-pairs" rowKey={(r) => r.sku} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function EolTable({ eols, stats, all }: { eols: LifecycleSku[]; stats: Map<string, SkuStats>; all: LifecycleSku[] }) {
+  const rows = useMemo(
+    () =>
+      eols.map((s) => {
+        const st = stats.get(s.sku);
+        const succ = all.find((x) => x.replaces === s.sku);
+        return { ...s, last: st?.lastOrder ?? null, regions: st?.regions ?? null, successor: succ?.sku ?? null, status: s.status };
+      }),
+    [eols, stats, all],
+  );
+  const columns: Column<(typeof rows)[number]>[] = [
+    { key: 'sku', header: 'SKU', value: (r) => r.sku },
+    { key: 'family', header: 'Family', value: (r) => r.family },
+    { key: 'desc', header: 'Description', value: (r) => r.description },
+    { key: 'eol', header: 'End of life', value: (r) => r.eol, render: (r) => (r.eol ? formatMonthLabel(r.eol) : '-') },
+    { key: 'last', header: 'Last order', value: (r) => r.last, render: (r) => (r.last ? formatMonthLabel(r.last) : '-') },
+    { key: 'regions', header: 'Series', value: (r) => r.regions, render: (r) => formatInt(r.regions), numeric: true },
+    { key: 'successor', header: 'Replaced by', value: (r) => r.successor },
+    { key: 'status', header: 'Status in master', value: (r) => r.status },
+  ];
+  return <DataTable caption="SKUs that ended inside the history" columns={columns} rows={rows} csvName="lifecycle-eol-history" rowKey={(r) => r.sku} emptyTitle="No ended SKUs in this selection" emptyHint="Broaden the family filter." />;
+}
+
+function LaunchTable({ launches, stats, hist }: { launches: LifecycleSku[]; stats: Map<string, SkuStats>; hist: string[] }) {
+  const rows = useMemo(
+    () =>
+      launches.map((s) => {
+        const st = stats.get(s.sku);
+        const first = st ? sum(Array.from({ length: YEAR }, (_, k) => valueAtOffset(hist, st.monthly, s.launch as string, k))) : null;
+        return { ...s, firstOrder: st?.firstOrder ?? null, firstYear: first };
+      }),
+    [launches, stats, hist],
+  );
+  const columns: Column<(typeof rows)[number]>[] = [
+    { key: 'sku', header: 'SKU', value: (r) => r.sku },
+    { key: 'family', header: 'Family', value: (r) => r.family },
+    { key: 'desc', header: 'Description', value: (r) => r.description },
+    { key: 'pt', header: 'Powertrain', value: (r) => r.powertrain },
+    { key: 'launch', header: 'Launch date', value: (r) => r.launch, render: (r) => (r.launch ? formatMonthLabel(r.launch) : '-') },
+    { key: 'first', header: 'First order', value: (r) => r.firstOrder, render: (r) => (r.firstOrder ? formatMonthLabel(r.firstOrder) : '-') },
+    { key: 'fy', header: 'First-year units', value: (r) => r.firstYear, render: (r) => formatInt(r.firstYear), numeric: true },
+    { key: 'rep', header: 'Replaces', value: (r) => r.replaces },
+  ];
+  return <DataTable caption="SKUs launched inside the history" columns={columns} rows={rows} csvName="lifecycle-past-launches" rowKey={(r) => r.sku} emptyTitle="No launches in this selection" emptyHint="Broaden the family filter." />;
+}

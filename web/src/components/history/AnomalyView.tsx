@@ -1,0 +1,339 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import type { EChartsOption } from 'echarts';
+import { DataTable, type Column } from '@/components/DataTable';
+import { EChart } from '@/components/EChart';
+import { EmptyState } from '@/components/EmptyState';
+import { Hint } from '@/components/Hint';
+import { Insight } from '@/components/Insight';
+import { KpiTile, kpiGrid } from '@/components/KpiTile';
+import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Panel } from '@/components/Panel';
+import { colors } from '@/lib/chartTheme';
+import { useForecastStart, useJson, useMonths } from '@/lib/data';
+import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
+import { FilterNote, Gate, NoMatch, Segmented } from './common';
+import { EFFECT_LABEL, EFFECT_SHORT, EFFECT_SYMBOL, SIZE } from './consts';
+import { typeColor, useAnomalyRows } from './anomalyData';
+import { SeriesChart, esc, type Marker } from './SeriesChart';
+import { aggregate, selectSeries, useSeriesFiles } from './seriesData';
+import { useHistFilters } from './selection';
+import type { Anomaly } from './types';
+
+type Kind = 'all' | 'error' | 'event';
+
+interface TopFile {
+  by_type: { columns: string[]; rows: (string | number | null)[][] };
+  effect_on_counts: Record<string, number>;
+  ranking: Record<string, unknown>;
+  top: { columns: string[]; rows: (string | number | boolean | null)[][] };
+}
+
+interface TopRow {
+  kind: string;
+  type: string;
+  id: string;
+  date: string | null;
+  sku: string | null;
+  region: string | null;
+  impact: number;
+  detail: string | null;
+  rule: string | null;
+  rank: number;
+  changes: boolean;
+  effect: string;
+}
+
+const KIND_LABEL: Record<string, string> = { data_error: 'Data error', demand_event: 'Demand event', error: 'Data error', event: 'Event' };
+
+export function AnomalyView() {
+  const { filters, reset } = useHistFilters();
+  const [kind, setKind] = useState<Kind>('all');
+  const months = useMonths();
+  const forecastStart = useForecastStart();
+  const series = useSeriesFiles(filters);
+  const anomalies = useAnomalyRows(filters);
+  const top = useJson<TopFile>('anomaly_top');
+
+  const refs = useMemo(() => (series.files ? selectSeries(series.files, filters) : []), [series.files, filters]);
+  const axis = months.data;
+  const agg = useMemo(
+    () => (axis && series.files && refs.length ? aggregate(refs, { hist: axis.historyMonths, fc: axis.forecastMonths }) : null),
+    [axis, series.files, refs],
+  );
+
+  const shown = useMemo(() => anomalies.all.filter((a) => kind === 'all' || a.kind === kind), [anomalies.all, kind]);
+
+  /* chart markers: one point per type and month, sitting on the recorded line */
+  const { markers, byMonth, undated } = useMemo(() => {
+    const groups = new Map<string, Map<string, Anomaly[]>>();
+    const hover = new Map<string, Map<string, Anomaly[]>>();
+    let none = 0;
+    for (const a of shown) {
+      if (!a.date || !agg || !agg.months.includes(a.date)) {
+        none += 1;
+        continue;
+      }
+      const t = groups.get(a.type) ?? new Map<string, Anomaly[]>();
+      groups.set(a.type, t);
+      t.set(a.date, [...(t.get(a.date) ?? []), a]);
+      const h = hover.get(a.date) ?? new Map<string, Anomaly[]>();
+      hover.set(a.date, h);
+      h.set(a.type, [...(h.get(a.type) ?? []), a]);
+    }
+    const list: Marker[] = [...groups.entries()].map(([type, per]) => {
+      const first = [...per.values()][0][0];
+      return {
+        name: type,
+        group: EFFECT_LABEL[first.effect] ?? first.effect,
+        color: typeColor(type),
+        symbol: EFFECT_SYMBOL[first.effect] ?? 'circle',
+        points: [...per.keys()].map((month) => {
+          const at = agg ? agg.months.indexOf(month) : -1;
+          return { month, y: (agg && (agg.shipped[at] ?? agg.demand[at])) || 0 };
+        }),
+      };
+    });
+    return { markers: list, byMonth: hover, undated: none };
+  }, [shown, agg]);
+
+  const extraHover = useMemo(
+    () => (month: string) => {
+      const per = byMonth.get(month);
+      if (!per) return '';
+      const entries = [...per.entries()].sort((a, b) => b[1].length - a[1].length);
+      const cut = entries.slice(0, SIZE.topShown);
+      const html = cut
+        .map(([type, rows]) => {
+          const a = rows[0];
+          const conf = rows.map((r) => r.confidence).filter((v): v is number => v != null);
+          const mean = conf.length ? conf.reduce((t, v) => t + v, 0) / conf.length : null;
+          return `<div style="margin-top:6px"><span style="color:${typeColor(type)}">&#9679;</span> <b>${esc(type)}</b>${rows.length > 1 ? ` (${formatInt(rows.length)} points)` : ''}<br/>Effect on: ${esc(EFFECT_SHORT[a.effect] ?? a.effect)}<br/>Reason: ${esc(a.reason)}<br/>Action: ${esc(a.action)}<br/>Confidence: ${formatPct(mean)}</div>`;
+        })
+        .join('');
+      const more = entries.length > cut.length ? `<div style="margin-top:6px">and ${formatInt(entries.length - cut.length)} more types</div>` : '';
+      return `<div style="margin-top:6px;border-top:1px solid ${colors.rule}">${html}${more}</div>`;
+    },
+    [byMonth],
+  );
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { observation: 0, supply: 0, demand: 0, none: 0 };
+    for (const a of anomalies.all) c[a.effect] = (c[a.effect] ?? 0) + 1;
+    return c;
+  }, [anomalies.all]);
+
+  const loading = series.loading || months.loading || forecastStart.loading || anomalies.loading;
+  const err = series.error ?? months.error ?? forecastStart.error ?? anomalies.error;
+
+  return (
+    <PageFrame
+      title="Anomaly monitor"
+      insight={<Insight view="anomaly_monitor" />}
+      note={<FilterNote>The register is keyed by SKU and region, so channel and customer filters narrow the chart totals but not the flags.</FilterNote>}
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented<Kind>
+          label="Which flagged points to show"
+          value={kind}
+          onChange={setKind}
+          className="max-sm:overflow-x-auto"
+          options={[
+            { value: 'all', label: 'All flagged points' },
+            { value: 'error', label: 'Row-level data errors' },
+            { value: 'event', label: 'Demand and supply events' },
+          ]}
+        />
+        <Hint label="the two kinds of flag">
+          A data error is a recording problem in one row (a scale slip, a sign, a missing value) that was corrected or flagged. An event is a real swing or a stockout: it stays in the history and is modelled. The Effect on label says what each flag changes: the recorded data, supply, or customer demand.
+        </Hint>
+      </div>
+      <Gate loading={loading} error={err} what="flagged points for this selection">
+        {!agg || !forecastStart.data ? (
+          <NoMatch filters={filters} reset={reset} />
+        ) : (
+          <>
+            <div className={`${kpiGrid} lg:grid-cols-5`}>
+              <KpiTile label="Flagged points" value={formatInt(anomalies.all.length)} detail="in this selection" source="anomaly register" />
+              <KpiTile label="Data (recording)" value={formatInt(counts.observation)} detail={EFFECT_LABEL.observation} source="anomaly register" />
+              <KpiTile label="Supply events" value={formatInt(counts.supply)} detail={EFFECT_LABEL.supply} source="anomaly register" />
+              <KpiTile label="Demand events" value={formatInt(counts.demand)} detail={EFFECT_LABEL.demand} source="anomaly register" />
+              <KpiTile label="No effect" value={formatInt(counts.none)} detail="flagged, nothing changed" source="anomaly register" />
+            </div>
+            <PageGrid>
+              <Panel
+                variant="primary"
+                className="xl:col-span-8"
+                title="Flagged points on the series"
+                description={`Each marker is a type in a month, drawn on the recorded line. Shape is the effect (circle data, diamond supply, triangle demand, square no effect) and is what the legend lists; colour is the type, named in the hover and in the chart beside this one. Hover a month for type, reason, action and confidence.${undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}`}
+              >
+                {markers.length ? (
+                  <SeriesChart
+                    agg={agg}
+                    forecastStart={forecastStart.data}
+                    label="Monthly units for the selection with flagged points marked by type"
+                    markers={markers}
+                    extraHover={extraHover}
+                    className="h-96 w-full max-sm:h-80"
+                  />
+                ) : (
+                  <EmptyState className="h-96 max-sm:h-80" title="No flagged points for this view" hint="Choose All flagged points, or broaden the filters." />
+                )}
+              </Panel>
+              <ImpactByType className="xl:col-span-4" top={top.data} kind={kind} />
+            </PageGrid>
+            <Section title="Registers" description="The largest flags first, then every flag in this selection.">
+              <TopTable top={top.data} kind={kind} anomalies={anomalies.raw} />
+              <RegisterTable rows={shown} />
+            </Section>
+          </>
+        )}
+      </Gate>
+    </PageFrame>
+  );
+}
+
+function ImpactByType({ top, kind, className }: { top: TopFile | null; kind: Kind; className?: string }) {
+  const rows = useMemo(() => {
+    if (!top) return [];
+    const want = kind === 'all' ? null : kind === 'error' ? 'data_error' : 'demand_event';
+    return top.by_type.rows
+      .filter((r) => (want ? r[0] === want : true))
+      .map((r) => ({ kind: String(r[0]), type: String(r[1]), impact: Number(r[3] ?? 0) }))
+      .filter((r) => r.impact > 0)
+      .sort((a, b) => b.impact - a.impact);
+  }, [top, kind]);
+  const option = useMemo<EChartsOption>(
+    () =>
+      ({
+        grid: { top: SIZE.gridSmall, left: 0 },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
+        xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
+        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r.type), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
+        series: [
+          {
+            type: 'bar',
+            name: 'Units moved',
+            barWidth: SIZE.barWidth,
+            data: rows.map((r) => ({ value: r.impact, itemStyle: { color: typeColor(r.type) } })),
+          },
+        ],
+      }) as EChartsOption,
+    [rows],
+  );
+  return (
+    <Panel
+      className={className}
+      title="Effect on the forecast, by type"
+      description="Units changed or at stake, summed per type. Ranked by effect, not by how often the flag fires. Whole portfolio."
+    >
+      {rows.length ? (
+        <EChart option={option} label="Total units affected by each type of flagged point" className="h-96 w-full max-sm:h-80" />
+      ) : (
+        <EmptyState className="h-96 max-sm:h-80" title="Nothing to rank" hint="Choose All flagged points." />
+      )}
+    </Panel>
+  );
+}
+
+function TopTable({ top, kind, anomalies }: { top: TopFile | null; kind: Kind; anomalies: Anomaly[] }) {
+  const { filters } = useHistFilters();
+  const rows = useMemo<TopRow[]>(() => {
+    if (!top) return [];
+    const c = top.top.columns;
+    const at = (name: string) => c.indexOf(name);
+    const want = kind === 'all' ? null : kind === 'error' ? 'data_error' : 'demand_event';
+    return top.top.rows
+      .map((r) => {
+        const id = String(r[at('id')]);
+        const k = String(r[at('kind')]);
+        const hit = k === 'demand_event' ? anomalies.find((a) => a.reason.startsWith(id)) : null;
+        return {
+          kind: k,
+          type: String(r[at('type')]),
+          id,
+          date: r[at('Date')] as string | null,
+          sku: r[at('SKU_ID')] as string | null,
+          region: r[at('Region')] as string | null,
+          impact: Number(r[at('impact_units')]),
+          detail: r[at('detail')] as string | null,
+          rule: r[at('impact_rule')] as string | null,
+          rank: Number(r[at('rank')]),
+          changes: Boolean(r[at('changes_forecast')]),
+          effect: k === 'data_error' ? 'observation' : (hit?.effect ?? 'demand'),
+        };
+      })
+      .filter((r) => (want ? r.kind === want : true))
+      .filter((r) => (filters.sku ? r.sku === filters.sku : true))
+      .filter((r) => (filters.region && r.region ? r.region === filters.region : true))
+      .filter((r) => (filters.family && r.sku ? r.sku.startsWith(`${filters.family}-`) : true));
+  }, [top, kind, anomalies, filters.sku, filters.region, filters.family]);
+
+  const columns: Column<TopRow>[] = [
+    { key: 'rank', header: 'Rank', value: (r) => r.rank, numeric: true },
+    { key: 'kind', header: 'Kind', value: (r) => KIND_LABEL[r.kind] ?? r.kind },
+    {
+      key: 'type',
+      header: 'Type',
+      value: (r) => r.type,
+      render: (r) => (
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: typeColor(r.type) }} />
+          {r.type}
+        </span>
+      ),
+    },
+    { key: 'effect', header: 'Effect on', value: (r) => EFFECT_SHORT[r.effect] ?? r.effect },
+    { key: 'date', header: 'Month', value: (r) => r.date, render: (r) => (r.date ? formatMonthLabel(r.date) : 'Series level') },
+    { key: 'sku', header: 'SKU', value: (r) => r.sku },
+    { key: 'region', header: 'Region', value: (r) => r.region },
+    { key: 'impact', header: 'Effect (units)', value: (r) => r.impact, render: (r) => formatInt(r.impact), numeric: true },
+    { key: 'detail', header: 'What changed', value: (r) => r.detail },
+    { key: 'rule', header: 'How it is measured', value: (r) => r.rule },
+    { key: 'changes', header: 'Changes forecast', value: (r) => (r.changes ? 'Yes' : 'No') },
+  ];
+  return (
+    <Panel variant="plain" title="Largest flagged points, ranked by effect on units" description="From the review table of top anomalies. The ranking uses units changed or at stake, so one large scale error outranks many small fixes. Whole portfolio, narrowed by SKU, region and family filters.">
+      <DataTable
+        caption="Largest flagged points ranked by effect"
+        columns={columns}
+        rows={rows}
+        csvName="anomaly-top-ranked"
+        emptyTitle="No ranked points match these filters"
+        emptyHint="The ranking covers only the largest flags; clear the SKU or region filter, or choose All flagged points."
+        rowKey={(r) => `${r.id}-${r.rank}`}
+      />
+    </Panel>
+  );
+}
+
+function RegisterTable({ rows }: { rows: Anomaly[] }) {
+  const sorted = useMemo(() => [...rows].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')), [rows]);
+  const columns: Column<Anomaly>[] = [
+    { key: 'date', header: 'Month', value: (r) => r.date, render: (r) => (r.date ? formatMonthLabel(r.date) : 'Series level') },
+    {
+      key: 'type',
+      header: 'Type',
+      value: (r) => r.type,
+      render: (r) => (
+        <span className="inline-flex items-center gap-1">
+          <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: typeColor(r.type) }} />
+          {r.type}
+        </span>
+      ),
+    },
+    { key: 'effect', header: 'Effect on', value: (r) => EFFECT_SHORT[r.effect] ?? r.effect },
+    { key: 'sku', header: 'SKU', value: (r) => r.sku },
+    { key: 'region', header: 'Region', value: (r) => r.region },
+    { key: 'reason', header: 'Reason', value: (r) => r.reason },
+    { key: 'action', header: 'Action taken', value: (r) => r.action },
+    { key: 'confidence', header: 'Confidence', value: (r) => r.confidence, render: (r) => formatPct(r.confidence), numeric: true },
+    { key: 'id', header: 'Register id', value: (r) => r.id },
+  ];
+  return (
+    <Panel variant="plain" title="Register, every flagged point in this selection" description="Latest first. Sort or filter, then download the rows you see.">
+      <DataTable caption="Anomaly register for the selection" columns={columns} rows={sorted} csvName="anomaly-register-selection" rowKey={(r) => r.id} />
+    </Panel>
+  );
+}
