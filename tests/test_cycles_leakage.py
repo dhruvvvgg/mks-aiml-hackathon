@@ -51,3 +51,21 @@ def test_origin_features_do_not_see_the_future():
         D.KT[late] = o + 1 + rng.integers(0, 30, size=int(late.sum()))
     b = origin_frame(D, cal, o, 19, with_target=False, sids=sids)
     pd.testing.assert_frame_equal(a[FEATURES], b[FEATURES])
+
+
+@pytest.mark.skipif(not (CLEAN / "demand_panel.parquet").exists(), reason="pipeline not run")
+def test_announced_next_is_gated_on_the_origin():
+    """D86: the Jan 2023 rise was announced on 15 Nov 2022 (EV-030). A row whose origin is before
+    2022-11 cannot know it, so announced_next must be 0 there; from origin 2022-11 on, the Dec 2022
+    row carries it."""
+    from celeris.data import load
+    from celeris.features import Calendar, origin_frame
+    D = load()
+    cal = Calendar(D)
+    ann = D.col("2022-11")
+    sids = np.arange(0, D.Y.shape[0], 25)
+    for o in range(ann - 12, ann):
+        f = origin_frame(D, cal, o, 19, with_target=False, sids=sids)
+        assert (f["announced_next"] == 0).all(), f"origin {o} sees the announcement"
+    f = origin_frame(D, cal, ann, 19, with_target=False, sids=sids)
+    assert (f.loc[f.c == D.col("2022-12"), "announced_next"] == 1).all()

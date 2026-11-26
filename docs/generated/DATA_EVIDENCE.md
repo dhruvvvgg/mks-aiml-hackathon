@@ -21,7 +21,7 @@ The target is unconstrained demand, not shipments. The clean panel has 245,507 s
 | sign error (negative units) | overlay | 490 | BSS-002, Middle East & Africa, 2024-12 | 31 / 31.0 | sign flipped (revenue too); stays an observed shipment |
 | scale error (x10, x100, x0.1) | overlay | 717 | BSS-002, Middle East & Africa, 2024-05 | 27 / 27.0 | units replaced by revenue / list price; stays an observed shipment |
 | customer demand event: Nexon strike EV-038 | overlay | 93 | CSS-081, Europe, 2023-11 | 21 / 21.0 | kept in history (a real fall in demand, not an error); not repeated in the forecast |
-| customer demand event: Orion shutdown EV-062 (forecast window) | overlay | 124 | CSS-021, North America, 2027-08 |  / 18.7 | forecast P50 x sqrt(analogue ratio), P10 x analogue ratio, P90 unadjusted (analogue: EV-038) |
+| customer demand event: Orion shutdown EV-062 (forecast window) | overlay | 124 | CSS-036, North America, 2027-08 |  / 18.4 | forecast P50 x sqrt(analogue ratio), P10 x analogue ratio, P90 unadjusted (analogue: EV-038) |
 
 What happened in each example:
 
@@ -36,7 +36,7 @@ What happened in each example:
 - **sign error (negative units)**: raw units -31.0 -> 31
 - **scale error (x10, x100, x0.1)**: raw units 2700.0 -> 27
 - **customer demand event: Nexon strike EV-038**: shipped 21 against 54 a year earlier; measured effect ratio 0.22 over 2023-10 to 2023-11
-- **customer demand event: Orion shutdown EV-062 (forecast window)**: forecast 18.7 (before the event factor 39.6); factor 0.47, P10 factor 0.22
+- **customer demand event: Orion shutdown EV-062 (forecast window)**: forecast 18.4 (before the event factor 39.1); factor 0.47, P10 factor 0.22
 
 Units: 95,150 units were unmet in listed stockout months, 23,284 are estimated for unlisted months, and 13,321 units of double count were removed from backorders (from `outputs/unconstrained_validation.json`). The unit columns are in `data_taxonomy.parquet`.
 
@@ -314,7 +314,7 @@ The top 10 data errors carry 13.3% of all data-error impact; the top 10 demand e
 | demand_event | event: Marketing | 2 | 2 | 8,022.0 | 6,494.9 |
 | demand_event | event: Corporate | 2 | 2 | 4,647.4 | 3,583.3 |
 | demand_event | event: Market Entry | 1 | 1 | 3,203.3 | 3,203.3 |
-| demand_event | event: forecast adjustment (planned shutdown) |  | 1 | 3,149.6 | 3,149.6 |
+| demand_event | event: forecast adjustment (planned shutdown) |  | 1 | 3,147.5 | 3,147.5 |
 | demand_event | event: Logistics | 1 | 1 | 1,364.0 | 1,364.0 |
 
 ## 3.5 Stockout reconstruction error by segment

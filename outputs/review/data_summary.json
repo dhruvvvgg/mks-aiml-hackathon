@@ -343,7 +343,7 @@
     "data_error_items_scored": 7240,
     "demand_event_items_scored": 523,
     "top10_data_error_share_of_all_data_error_impact": 0.1333382400559098,
-    "top10_demand_event_share_of_all_demand_event_impact": 0.38134578755880755,
+    "top10_demand_event_share_of_all_demand_event_impact": 0.3813469354978156,
     "top_data_error": {
       "type": "unit scale error",
       "id": "CEL-0028705",
@@ -354,7 +354,7 @@
       "id": "EV-019",
       "impact_units": 78406.8
     },
-    "forecast_total_p50_units": 2764198.274375936
+    "forecast_total_p50_units": 2764310.7646363396
   },
   "stockout_segments": {
     "hidden_rows": 4314,

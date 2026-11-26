@@ -9,25 +9,25 @@ outputs (`outputs/scorecard.parquet` -> `docs/generated/SCORECARD.md`, `docs/gen
 
 | Measure | Sprint 2 final (LightGBM hybrid) | Sprint 3 final (ensemble) |
 |---|---|---|
-| Row WAPE | 0.2819 | 0.2757 |
+| Row WAPE | 0.2821 | 0.2758 |
 | Bias | -0.2% | -0.2% |
 | RMSSE (zero-safe, every series equal) | 0.937 | 0.913 |
-| Order-timing balanced accuracy | 0.961 | 0.912 |
-| Monthly WAPE: company / family / region / channel / customer | 0.054 / 0.077 / 0.062 / 0.061 / 0.063 | 0.054 / 0.076 / 0.061 / 0.059 / 0.062 |
-| SKU 19-month total WAPE | 0.138 | 0.130 |
-| Pinball P10 / P50 / P90 | 0.0531 / 0.1410 / 0.0816 | 0.0517 / 0.1378 / 0.0784 |
-| [P10, P90] coverage (target 0.80) | 0.808 | 0.813 |
-| Per-origin WAPE spread (max - min) | 0.024 | 0.016 |
+| Order-timing balanced accuracy | 0.963 | 0.913 |
+| Monthly WAPE: company / family / region / channel / customer | 0.055 / 0.077 / 0.063 / 0.062 / 0.064 | 0.054 / 0.077 / 0.061 / 0.060 / 0.063 |
+| SKU 19-month total WAPE | 0.139 | 0.130 |
+| Pinball P10 / P50 / P90 | 0.0533 / 0.1411 / 0.0811 | 0.0518 / 0.1379 / 0.0782 |
+| [P10, P90] coverage (target 0.80) | 0.808 | 0.818 |
+| Per-origin WAPE spread (max - min) | 0.023 | 0.016 |
 | Late windows (2024-10, 2025-03) WAPE / bias | 0.287 / +3.2% | 0.278 / +3.2% |
-| EV bias, all / late windows | +9.4% / +31.9% | +3.1% / +23.3% |
-| MEA WAPE / lumpy-erratic WAPE | 0.365 / 0.379 | 0.352 / 0.367 |
-| Procurement cost, plan on P50, shortage 4x holding | 0.708 | 0.693 |
-| Procurement cost, plan on P90, shortage 4x / 9x holding | 0.621 / 0.816 | 0.613 / 0.784 |
+| EV bias, all / late windows | +9.3% / +32.0% | +3.0% / +23.4% |
+| MEA WAPE / lumpy-erratic WAPE | 0.365 / 0.379 | 0.352 / 0.368 |
+| Procurement cost, plan on P50, shortage 4x holding | 0.709 | 0.693 |
+| Procurement cost, plan on P90, shortage 4x / 9x holding | 0.614 / 0.811 | 0.609 / 0.782 |
 
 The sprint 3 interval figures (pinball P90, coverage, P90 cost) are after the top-decile multiplier (D62), added later in the fix pass: D62 gives the before-and-after comparison. Point accuracy is unchanged.
 
-Row WAPE improves at every origin: 2023-04 0.286 -> 0.283, 2023-10 0.280 -> 0.274, 2024-04
-0.269 -> 0.266, 2024-10 0.282 -> 0.274, 2025-03 0.293 -> 0.282.
+Row WAPE improves at every origin: 2023-04 0.286 -> 0.282, 2023-10 0.280 -> 0.275, 2024-04
+0.270 -> 0.266, 2024-10 0.282 -> 0.274, 2025-03 0.293 -> 0.282.
 
 The trade-offs are stated, not hidden:
 - Order-timing accuracy falls, because the average puts small volumes into months where one model
@@ -61,7 +61,7 @@ section 10):
 
 It is a different kind of model from the LightGBM hybrid (explicit rules, simulated paths) and
 makes different errors. That is why the untuned 50/50 average beats the LightGBM hybrid at every origin and the generative
-model at four of five (at 2025-03 the generative model alone is 0.2809 against 0.2823). Its free
+model at four of five (at 2025-03 the generative model alone is 0.2809 against 0.2821). Its free
 parameters were re-chosen on the three early windows only, and gave the same settings.
 
 Deep global models were not run: no PyTorch is available offline, and the generative model already
@@ -73,8 +73,8 @@ EV bias by origin (clean backtest):
 
 | Model | 2023-04 | 2023-10 | 2024-04 | 2024-10 | 2025-03 |
 |---|---|---|---|---|---|
-| LightGBM hybrid | -14.6% | -9.2% | +0.2% | +22.6% | +41.2% |
-| Ensemble | -16.9% | -14.9% | -5.5% | +15.0% | +31.6% |
+| LightGBM hybrid | -15.4% | -10.7% | +1.0% | +23.4% | +40.7% |
+| Ensemble | -17.3% | -15.7% | -5.1% | +15.4% | +31.4% |
 
 The cause is a regime change: EV grew with launches until 2024 and then plateaued. Things that did
 not work for EV:
@@ -87,11 +87,11 @@ What changed in sprint 3 was a causal regime switch (D46). If EV same-store grow
 before the origin is below +10%, EV parts are held at the flat cycle level.
 - Before every backtest origin EV grew 63% or more, so the switch never fires there.
 - Before the forecast origin EV fell 3.7%, so it fired in sprint 3: the forecast's EV change against the
-  same months a year earlier went from +8.1% to +4.6% (corrected in sprint 4; the switch-off figure first quoted here had no stored source and is withdrawn). The rest is new EV parts ramping up.
+  same months a year earlier went from +8.3% to +4.6% (corrected in sprint 4; the switch-off figure first quoted here had no stored source and is withdrawn). The rest is new EV parts ramping up.
 - It cannot be validated by a backtest, because no backtest window had a plateau.
 - Superseded by D64: the hold now fires only when the 3, 6 and 12-month growth rates are all below
   +10%. At the forecast origin they are +21.7%, +10.8% and -3.7%, so it does not fire. The current
-  forecast does not hold EV: its EV change against the same 19 months a year earlier is +8.1%
+  forecast does not hold EV: its EV change against the same 19 months a year earlier is +8.3%
   (`outputs/insights.json`), and the hold (+4.6%) is a stored scenario.
 
 Level error by origin is unchanged (both models share the cycle level): +0.5%, -3.8%, -4.2%,
@@ -104,7 +104,7 @@ powertrain and total level. The best method on early windows lost on later ones 
   folds: WAPE 0.522, bias +12%. Per pair the bias runs from -17% to +58%. The range is the
   message; nothing was tuned further (D44).
 - **Exception list.** It is ranked by units at risk. The headline is 56 series: the top 50 plus the
-  top 3 of every reason. They cover 30% of all units at risk. The full list of 440 series is kept
+  top 3 of every reason. They cover 31% of all units at risk. The full list of 440 series is kept
   (`outputs/exception_headline.parquet`, `outputs/exception_list.parquet`; D47).
 
 ## 5. Ablation (clean subset, from docs/generated/ABLATION.md)
@@ -115,18 +115,18 @@ powertrain and total level. The best method on early windows lost on later ones 
 | + stockout correction | 0.364 | 0.162 | 0.081 |
 | + order-cycle model | 0.334 | 0.167 | 0.060 |
 | + global ML model (no event features) | 0.290 | 0.152 | 0.087 |
-| + calendar-event features | 0.288 | 0.152 | 0.087 |
-| + hybrid rescaling to the cycle family level | 0.282 | 0.138 | 0.054 |
+| + calendar-event features | 0.288 | 0.152 | 0.088 |
+| + hybrid rescaling to the cycle family level | 0.282 | 0.139 | 0.055 |
 | + generative model, equal-weight ensemble | 0.276 | 0.130 | 0.054 |
 | + lifecycle rules | 0.276 | 0.130 | 0.054 |
 
-Interval calibration brings coverage from 0.814 to 0.813 (target 0.80; after the top-decile multiplier, D62).
+Interval calibration brings coverage from 0.815 to 0.818 (target 0.80; after the top-decile multiplier, D62).
 
 ## 6. Remaining risks
 
 - **EV.** The plateau hold rested on regime evidence, not on a backtest, and since D64 it is a scenario
   rather than the forecast: the forecast carries EV at the model level, and if EV keeps falling as the
-  12-month window says it over-calls it (the hold is 9,265 EV units lower, `outputs/ev_switch.json`).
+  12-month window says it over-calls it (the hold is 9,741 EV units lower, `outputs/ev_switch.json`).
   EV parts stay on the exception list.
 - **Level.** Error of -4.2% to +5.3% by window; nothing beat the flat level out of sample.
 - **Order timing.** The ensemble is softer on timing than either model alone. A planner scheduling

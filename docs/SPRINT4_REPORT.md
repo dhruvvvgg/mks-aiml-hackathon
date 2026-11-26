@@ -1,10 +1,12 @@
 # Sprint 4 report: closing the gaps from the sprint 3 review
 
 Scope: five gaps from an outside review of sprint 3, then a dashboard-ready backend. No dashboard,
-app or chart work. The final P50 model's backtest is unchanged: row WAPE 0.2757, bias -0.2%; the
-current forecast is 2,764,167 units as rounded point forecasts (`outputs/forecast_checks.json`; P50 sum
-2,764,198, against 2,764,171 under the earlier mix-shift design and 2,754,945 with the EV hold applied;
-`outputs/ev_switch.json`). The forecast no longer holds EV (D64, which supersedes the hold described
+app or chart work. The final P50 model's backtest is unchanged by this sprint: row WAPE 0.2758, bias -0.2%; the
+current forecast is 2,764,379 units as rounded point forecasts (`outputs/forecast_checks.json`; P50 sum
+2,764,311, against 2,764,282 under the earlier mix-shift design and 2,754,542 with the EV hold applied;
+`outputs/ev_switch.json`). These figures are the stored values after D86 (the `announced_next` leak fix,
+`docs/leak_fix_d86.json`); before D86 they were row WAPE 0.2757, 2,764,167 units, P50 sum 2,764,198,
+2,764,171 and 2,754,945. The forecast no longer holds EV (D64, which supersedes the hold described
 in section 1). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
 outputs named next to it.
 
@@ -20,8 +22,8 @@ showed its cost and fragility instead (`outputs/ev_switch.json`, `outputs/ev_swi
 
 | | Hold (scenario) | No hold (the forecast) |
 |---|---|---|
-| EV units, 19 months | 275,009 | 284,274 |
-| Change against the same 19 months a year earlier | +4.6% | +8.1% |
+| EV units, 19 months | 275,009 | 284,750 |
+| Change against the same 19 months a year earlier | +4.6% | +8.3% |
 
 - The switch-off series is stored as `p50_ev_switch_off` in `forecast_full` and
   `hybrid_ev_switch_off` in `backtest_predictions`.
@@ -35,7 +37,7 @@ showed its cost and fragility instead (`outputs/ev_switch.json`, `outputs/ev_swi
 - What a planner should watch: monthly EV same-store growth against a year earlier. The hold would
   apply only if the 3, 6 and 12-month rates all fell below +10%.
 - Correction: sprint 3 quoted an earlier figure for the switch-off case. It had no stored source and
-  could not be reproduced; that figure is withdrawn and the stored value is +8.1%.
+  could not be reproduced; that figure is withdrawn and the stored value is +8.3% (+8.1% before D86).
 
 ## 2. Order timing in the blended P50 (D55)
 
@@ -43,15 +45,15 @@ showed its cost and fragility instead (`outputs/ev_switch.json`, `outputs/ev_swi
 |---|---|
 | Generative model order probability >= 0.5 | 0.990 |
 | Seasonal naive | 0.983 |
-| LightGBM hybrid | 0.961 |
-| Blended P50 (final) | 0.912 |
+| LightGBM hybrid | 0.963 |
+| Blended P50 (final) | 0.913 |
 
 - `forecast_full` gained `p_order` (the generative model's probability that an order falls in the
   month) and `expected_order_month` (p_order >= 0.5). Launches, which have no fitted cycle, follow
   the launch curve's monthly orders.
 - Cheap fix tested: the blend moved onto the generative model's order months, each series' total
-  kept. Timing rose to 0.986 but row WAPE went from 0.2757 to 0.2786, late-window WAPE from 0.2779
-  to 0.2814 and customer monthly WAPE from 0.0622 to 0.0626. Rejected; P50 stays the blend.
+  kept. Timing rose to 0.986 but row WAPE went from 0.2758 to 0.2787, late-window WAPE from 0.2780
+  to 0.2816 and customer monthly WAPE from 0.0629 to 0.0632. Rejected; P50 stays the blend.
 - `docs/METHODS.md` section 6c explains why an expected-value P50 shows small values in months
   without an order.
 
@@ -62,11 +64,11 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 
 | Source | Pinball P10 | Pinball P90 | Coverage | P90 cost at 2x / 4x / 9x |
 |---|---|---|---|---|
-| (a) blended quantiles | 0.0518 | 0.0790 | 0.809 | 0.534 / 0.607 / 0.790 |
-| (b) sprint 2 LightGBM hybrid quantiles | 0.0532 | 0.0819 | 0.806 | 0.542 / 0.621 / 0.819 |
-| (c) blend recalibrated by cycle group x horizon | 0.0519 | 0.0796 | 0.808 | 0.534 / 0.609 / 0.796 |
+| (a) blended quantiles | 0.0518 | 0.0788 | 0.811 | 0.530 / 0.604 / 0.788 |
+| (b) sprint 2 LightGBM hybrid quantiles | 0.0534 | 0.0813 | 0.808 | 0.539 / 0.617 / 0.813 |
+| (c) blend recalibrated by cycle group x horizon | 0.0520 | 0.0794 | 0.809 | 0.532 / 0.607 / 0.794 |
 
-- This table scores the sources before the top-decile multiplier (D62). The final model after D62 has pinball P10 0.0517, P90 0.0784, coverage 0.813 and P90 cost 0.544 / 0.613 / 0.784 at 2x / 4x / 9x (`outputs/scorecard.parquet`).
+- This table scores the sources before the top-decile multiplier (D62). The final model after D62 has pinball P10 0.0518, P90 0.0782, coverage 0.818 and P90 cost 0.540 / 0.609 / 0.782 at 2x / 4x / 9x (`outputs/scorecard.parquet`).
 - The blended quantiles stay the procurement source; P10 <= P50 <= P90 and aggregate ranges still
   come from `forecast_hierarchy`.
 - Correction: sprint 3 reported that P90 planning got costlier at 9x. The sprint 2 column had been
@@ -86,7 +88,7 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 - Every figure that earlier reports quoted without a stored source was rerun and compared with its
   table (see `docs/generated/EXPERIMENTS.md`). Most reproduced. The ones that did not were corrected
   in the docs:
-  - the EV switch-off change (the earlier unsourced figure is withdrawn; the stored value is +8.1%,
+  - the EV switch-off change (the earlier unsourced figure is withdrawn; the stored value is +8.3%,
     section 1);
   - distributors and aftermarket before the 2023 increase: the earlier approximate figure is
     replaced by +42% and +44%;
@@ -136,7 +138,7 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 
 - The EV hold rested on judgement, and the latest three months argue against it. Since D64 the
   forecast does not apply it; it is the largest single call that no backtest supports, now shown as a
-  scenario (hold 275,009 EV units, forecast 284,274, rounded point forecasts).
+  scenario (hold 275,009 EV units, forecast 284,750, rounded point forecasts).
 - Order timing: the P50 stays soft month by month; planners scheduling by month should use
   `expected_order_month`.
 - The what-if covers only four indicator-family pairs. The validation windows overlap, so the

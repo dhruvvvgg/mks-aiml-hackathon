@@ -39,13 +39,13 @@ is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
 | SBA | 0.503 | -10.2% | 0.115 | 0.162 | 0.177 | 0.926 |
 | TSB | 0.501 | -5.5% | 0.086 | 0.143 | 0.171 | 0.908 |
 | order-cycle model | 0.334 | -0.2% | 0.059 | 0.113 | 0.167 | 0.830 |
-| LightGBM L1 + tweedie (raw) | 0.288 | -1.3% | 0.083 | 0.104 | 0.151 | 0.713 |
-| **final hybrid** | **0.282** | **-0.2%** | **0.054** | **0.086** | **0.138** | **0.695** |
+| LightGBM L1 + tweedie (raw) | 0.288 | -1.7% | 0.084 | 0.105 | 0.151 | 0.711 |
+| **final hybrid** | **0.282** | **-0.2%** | **0.055** | **0.087** | **0.138** | **0.695** |
 
 - Against seasonal naive (the best simple baseline) the final model is 8.2 WAPE points better per
   row and better in every family, region, channel, customer, powertrain, intermittency class,
   cycle type and horizon in the segment tables.
-- Intervals: calibrated row P10-P90 coverage 0.813 in the current pipeline (after the top-decile multiplier, D62) (leave-one-origin-out 0.80-0.82
+- Intervals: calibrated row P10-P90 coverage 0.818 in the current pipeline (after the top-decile multiplier, D62) (leave-one-origin-out 0.80-0.82
   by origin). Aggregate intervals cover 0.81-0.85 leave-one-origin-out at every level.
 - Hierarchy: bottom-up, coherent by construction; checked to zero difference at every level.
 
@@ -54,13 +54,13 @@ is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
 - **Level.** The final model's level is the order-cycle model's flat level; by origin its bias was
   +0.5%, -3.8%, -4.2%, +1.1% and +5.3%. Nothing tried predicted the level better (macro path,
   momentum: all worse out of sample).
-- **Raw global model drift.** Without anchoring, LightGBM's bias swung from -11.8% to +8.9% by
+- **Raw global model drift.** Without anchoring, LightGBM's bias swung from -12.2% to +8.4% by
   origin; this is why the hybrid exists. At short horizons (1-4 months) the raw model is slightly
-  better than the anchored one (h = 1-3: 0.262 vs 0.266).
-- **Two origins where the hybrid loses on rows**: 2023-04 (raw LightGBM 0.283 vs hybrid 0.286) and
-  2024-04 (0.268 vs 0.269).
-- **Middle East & Africa** (WAPE 0.365), **Latin America** (0.308), **EV SKUs** (0.372, bias +9.5%).
-- **Lumpy and erratic series** (0.374 and 0.384) and series with no ordering pattern (0.86, 0.3% of volume; `outputs/backtest_segments.parquet`, cycle k = 0).
+  better than the anchored one (h = 1-3: 0.261 vs 0.266).
+- **Two origins where the hybrid loses on rows**: 2023-04 (raw LightGBM 0.282 vs hybrid 0.286) and
+  2024-04 (0.268 vs 0.270).
+- **Middle East & Africa** (WAPE 0.365), **Latin America** (0.308), **EV SKUs** (0.373, bias +9.3%).
+- **Lumpy and erratic series** (0.378 and 0.381) and series with no ordering pattern (0.85, 0.3% of volume; `outputs/backtest_segments.parquet`, hybrid_lgb, cycle k = 0).
 - **New launches**: 230 cold-start series, WAPE 0.648, bias -7.5%. The P10 of a launch row is 0
   because many early months have no order.
 - **One-off orders** (about 5x normal; 451 flagged in the current pipeline, median 5.28x the trailing
@@ -93,10 +93,10 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 
 ## 4. The forecast
 
-- 2.76M units over Nov 2026-May 2028 (rounded point forecasts: 2026: 277,088; 2027: 1,747,675; 2028 Jan-May: 739,404;
+- 2.76M units over Nov 2026-May 2028 (rounded point forecasts: 2026: 276,804; 2027: 1,747,069; 2028 Jan-May: 740,506;
   `outputs/insights.json` forecast_by_year), about $2.48B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
-- 3.8% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +8.1%,
-  ICE -1.9% (`outputs/insights.json`; current pipeline). The forecast carries EV parts at the model level; the EV hold
+- 3.8% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +8.3%,
+  ICE -1.8% (`outputs/insights.json`; current pipeline). The forecast carries EV parts at the model level; the EV hold
   of sprint 3 no longer applies (D64, see section 1 of the sprint 4 report).
 - Rule 5: 156 rows after EOL are zero; launches are zero before their launch month.
 - North America July 2027 and Europe August 2027 dips present (0.57 and 0.44 of the April-May / October-November level, `outputs/forecast_sanity.json`); the Orion shutdown is

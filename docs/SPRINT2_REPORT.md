@@ -31,12 +31,12 @@ Five rolling origins x 19 months, 270,713 clean series-months (97.3% of all).
 |---|---|---|
 | Row WAPE, final model | 0.282 | 0.282 |
 | Bias | -0.2% | -0.2% |
-| Monthly company-total WAPE (per-origin, as in the scorecard) | 0.054 | 0.054 |
-| Family x region x month WAPE | 0.086 | 0.087 |
-| SKU 19-month total WAPE | 0.138 | 0.138 |
+| Monthly company-total WAPE (per-origin, as in the scorecard) | 0.055 | 0.055 |
+| Family x region x month WAPE | 0.087 | 0.087 |
+| SKU 19-month total WAPE | 0.138 | 0.139 |
 | Seasonal naive row WAPE | 0.364 | 0.364 |
 | [P10, P90] coverage (target 0.80) | - | 0.808 |
-| Coverage monthly / every 2nd-3rd month / other order patterns | - | 0.80 / 0.85 / 0.81 |
+| Coverage monthly / every 2nd-3rd month / other order patterns | - | 0.80 / 0.86 / 0.82 |
 | Replacement-launch WAPE / bias (six past successors) | 0.558 / +21.3% | 0.522 / +12.0% |
 | All launches (230 cold-start series) WAPE / bias | 0.648 / -7.5% | 0.648 / -7.5% |
 
@@ -60,13 +60,13 @@ From `docs/generated/ABLATION.md`; each step adds one piece to the previous one.
 | 1 + stockout correction | 0.364 | -0.009 | -4.3% | 0.081 | 0.162 |
 | 2 + order-cycle model | 0.334 | -0.030 | -0.2% | 0.060 | 0.167 |
 | 3 + global ML model (no event features) | 0.290 | -0.044 | -1.0% | 0.087 | 0.152 |
-| 4 + calendar-event features | 0.288 | -0.002 | -1.3% | 0.087 | 0.152 |
-| 5 + hybrid rescaling to the cycle family level | 0.282 | -0.006 | -0.2% | 0.054 | 0.138 |
+| 4 + calendar-event features | 0.288 | -0.002 | -1.6% | 0.088 | 0.152 |
+| 5 + hybrid rescaling to the cycle family level | 0.282 | -0.006 | -0.2% | 0.055 | 0.139 |
 | (sprint 3) + generative model, equal-weight ensemble | 0.276 | -0.006 | -0.2% | 0.054 | 0.130 |
 | 6 + lifecycle rules (lost accounts, EOL run-down) | 0.276 | 0.000 | -0.2% | 0.054 | 0.130 |
 | 7 + interval calibration | 0.276 | 0.000 | -0.2% | 0.054 | 0.130 |
 
-In the current pipeline interval calibration moves [P10, P90] coverage from 0.814 to 0.813 (with the top-decile multiplier, D62)
+In the current pipeline interval calibration moves [P10, P90] coverage from 0.815 to 0.818 (with the top-decile multiplier, D62)
 (`outputs/ablation.parquet`); for the sprint 2 hybrid the calibrated coverage is 0.808 (scorecard),
 and its uncalibrated coverage was not stored. Every piece except the
 lifecycle rules earns its place on the backtest. The lifecycle rules change nothing measurable
@@ -96,13 +96,13 @@ they are business rule 5 and because the lost-account rule has its own backtest 
      active; history gives no basis for expecting them back.
 4. **EV bias.**
    - Cause: the shape model learned EV growth from the 2021-23 ramp. EV bias by origin is
-     -14.6%, -9.2%, +0.2%, +22.6%, +41.2%: under-forecast while EV grew, over-forecast once EV
+     -15.4%, -10.7%, +1.0%, +23.4%, +40.7% (`outputs/backtest_predictions.parquet`, EV, clean rows, LightGBM hybrid): under-forecast while EV grew, over-forecast once EV
      demand plateaued in 2024-25. The flat cycle level has the opposite pattern (-48% early,
      -1% late).
    - Tried: rescaling per family x powertrain (EV -28%, row WAPE 0.2879); an EV level driven by the EV
      adoption index (the implied elasticity is not stable).
    - None held up, so nothing is changed. All EV parts are on the exception list. The forecast
-     still has EV +11.0% (LightGBM hybrid alone, current pipeline) against the same months a year earlier.
+     still has EV +11.4% (LightGBM hybrid alone, current pipeline, `outputs/forecast_full.parquet`; `outputs/experiments/discovery_stats.parquet` keeps the pre-D86 figure, +11.0%) against the same months a year earlier.
 5. **Ablation.** Section 3.
 6. **Overall level.**
    - Tried on every monthly origin since 2021-10: 12- and 24-month means, damped trends (0.25,
@@ -125,7 +125,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
    - December and January excess was measured for every increase 2020-2026, overall and by
      family, region, channel and customer, against placebo months and same-size random groups.
    - The six unannounced 2-5% increases are all inside the noise. Pooled 2024-2026 December excess
-     is -1.3% (95% CI -4.8% to +2.3%); the minimum detectable single-year effect is 5.4%.
+     is -1.3% (95% CI -4.8% to +2.3%); the minimum detectable single-year effect is 5.3% (`outputs/price_effects.json`, 0.0526).
    - The announced 9% increase of 2023 gave a +19.1% percent change in December (p 0.027) and -12.9% in January.
      This is the only estimate of the effect: `drivers.py` no longer computes its own (D53).
      This was a timing shift with no net gain, concentrated in Tier-1 distributors and the
@@ -135,7 +135,7 @@ they are business rule 5 and because the lost-account rule has its own backtest 
    - Orion's history shows no shutdown of its own (exploratory check, not stored).
    - The Nexon strike is the only single-customer collapse in history: 0.22 of normal, with a
      no rebound afterwards (0.92 of normal in the following months).
-   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,150 units
+   - Adjustment made modest with a wide band (D31): P50 x0.47, P10 x0.22, P90 unadjusted. 3,148 units
      fewer than a normal July-August (`outputs/insights.json`).
 
 ## 5. First-pass findings re-checked (`tests/test_first_pass.py`)
