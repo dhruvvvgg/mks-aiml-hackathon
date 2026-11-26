@@ -57,14 +57,14 @@ Measured on `web/public/data/` with `stat` and `gzip -9` per file. Production se
 
 | Group | Files | Bytes | Gzipped bytes |
 |---|---:|---:|---:|
-| All of `web/public/data/` | 44 | 23,415,531 | 3,290,443 |
-| JSON only | 38 | 9,735,818 | 1,825,168 |
-| `download/*.csv` | 6 | 13,679,713 | 1,465,275 |
+| All of `web/public/data/` | 44 | 23,415,179 | 3,290,220 |
+| JSON only | 38 | 9,735,850 | 1,825,960 |
+| `download/*.csv` | 6 | 13,679,329 | 1,464,260 |
 
-- Largest file gzipped: `download/forecast_p10_p50_p90.csv`, 6,119,378 bytes, 848,480 gzipped. It loads only when a person clicks the download.
-- Largest JSON gzipped: `series/PMP.json`, 595,497 bytes, 160,658 gzipped.
+- Largest file gzipped: `download/forecast_p10_p50_p90.csv`, 6,118,981 bytes, 847,674 gzipped. It loads only when a person clicks the download.
+- Largest JSON gzipped: `series/PMP.json`, 595,263 bytes, 160,755 gzipped.
 - Every file is under the 5 MB gzipped limit in the sprint spec, and so is the whole folder.
-- Page weight in the Lighthouse run (`web/e2e/results/lighthouse.json`, `transfer_kb`): Today 908 KB, Forecast and accuracy 901 KB, Demand explorer 1,966 KB.
+- Page weight in the Lighthouse run (`web/e2e/results/lighthouse.json`, `transfer_kb`): Today 911 KB, Forecast and accuracy 887 KB, Demand explorer 1,952 KB.
 
 ## Filters
 
@@ -84,9 +84,9 @@ Where a filter does not apply:
 | Check | Command | Result when this page was written |
 |---|---|---|
 | Export (pytest) | `PYTHONPATH=src python3 -m pytest -q tests/test_export_web.py` | 12 passed |
-| Freeze | `PYTHONPATH=src python3 -m pytest -q tests/test_freeze.py` | see the verification line in `docs/PROGRESS.md` |
-| Unit (Vitest) | `cd web && npm test` | 38 passed, 7 files |
-| End to end (Playwright) | `cd web && npm run build && npm run test:e2e` | 431 tests, 5 files |
+| Freeze | `PYTHONPATH=src python3 -m pytest -q tests/test_freeze.py` | 68 passed |
+| Unit (Vitest) | `cd web && npm test` | 67 passed, 8 files |
+| End to end (Playwright) | `cd web && npm run build && npm run test:e2e` | 467 tests, 6 files |
 | No typed-in numbers | `cd web && npm run check:numbers` | `web/scripts/check-no-numbers.mjs` |
 | Types | `cd web && npm run typecheck` | |
 
@@ -98,7 +98,7 @@ What the 431 end-to-end tests cover (`npx playwright test --list`):
 - `filters-url.spec.ts`, 4: filters persist across pages through the URL.
 - `landing.spec.ts`, 5: every Today headline number equals its exported value, and the filtered tiles.
 - `seam.spec.ts`, 99: one test per page for several filter sets, plus one manifest test. On every combined chart the last history month is 2026-10 and the first forecast month is 2026-11.
-- `a11y.spec.ts`, 28: axe on all 14 pages at 1440 and at 390 px wide, with no serious or critical violations.
+- `a11y.spec.ts`, 59: axe on all 14 pages at 1440 and at 390 px wide, in light and dark, with no serious or critical violations.
 
 `check:numbers` fails if a file under `web/src/` has a numeric literal used as data. Layout constants and thresholds live in `web/src/config.ts` and `web/src/lib/chartTheme.ts`.
 
@@ -123,7 +123,7 @@ The filter-change median on a family's first visit is 20 ms on Today and 16 ms o
 
 ## Screenshot review
 
-28 screenshots (14 pages at 1440 and 390 px wide) are in `docs/screenshots/`. They were taken with `web/e2e/screenshots.mjs` against the production build, and every one was reviewed.
+28 light-theme screenshots (14 pages at 1440 and 390 px wide) and 28 dark-theme ones are in `docs/screenshots/`. They were taken with `web/e2e/screenshots.mjs` against the production build, and reviewed: all 28 light ones, and the 14 dark desktop ones plus two dark phone ones.
 
 - The review found 68 items: 19 rated high, 25 medium, 24 low.
 - 12 of the 19 high items were false positives. They describe a wide table that is cut off at 390 px, but the table scrolls sideways. This was checked by comparing `scrollWidth` with `clientWidth` on each table. The real problem was that nothing told the reader the table scrolls.
