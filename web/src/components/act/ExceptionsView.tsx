@@ -2,14 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Hint } from '@/components/Hint';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame } from '@/components/PageFrame';
 import { InsetList, ListItem } from '@/components/ui/list';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { EmptyState } from '@/components/EmptyState';
-import { colors } from '@/lib/chartTheme';
+import { colors, topBars } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { useFilters, type FilterState } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
@@ -222,10 +221,10 @@ export function ExceptionsView() {
               <Panel
                 variant="primary"
                 title="Exceptions"
-                description="Sortable, filterable and downloadable. The shared filters apply; the series in the URL is marked."
+                description="Sortable and filterable. The shared filters apply; the series in the URL is marked."
                 actions={
                   scoped ? (
-                    <label className="flex min-h-10 items-center gap-2 text-label max-lg:min-h-11">
+                    <label className="flex min-h-10 items-center gap-2 text-callout max-lg:min-h-11">
                       <input type="checkbox" checked={limit} onChange={(e) => setLimit(e.target.checked)} className="size-4 accent-history" />
                       Only rows matching the filters
                     </label>
@@ -289,13 +288,14 @@ export function ExceptionsView() {
                 </Panel>
                 <Panel
                   title="Portfolio groups"
-                  description="Each group covers many series at once and overlaps the series rows, so never add the two together."
+                  description="Each group overlaps the series rows, so never add the two together."
                   bodyClassName="px-0 pb-0"
-                  actions={
-                    <Hint label="the value at risk" ariaLabel="How value at risk and confidence are set">
+                  hint={
+                    <>
+                      <p>Each group covers many series at once and overlaps the series rows, so never add the two together.</p>
                       <p>{d.summary.actions.rules.value_at_risk}.</p>
-                      <p className="mt-2">Confidence rule: {d.summary.actions.rules.confidence}.</p>
-                    </Hint>
+                      <p>Confidence rule: {d.summary.actions.rules.confidence}.</p>
+                    </>
                   }
                 >
                   <InsetList flush label="Portfolio groups">
@@ -307,7 +307,7 @@ export function ExceptionsView() {
                         trailing={
                           <span className="flex flex-col items-end leading-tight">
                             <span className="font-semibold text-risk">{formatUsd(g.value_at_risk_usd)}</span>
-                            <span className="text-caption-1 text-ink-2">{formatInt(g.units_at_risk)} units, {g.confidence}</span>
+                            <span className="text-footnote text-ink-2">{formatInt(g.units_at_risk)} units, {g.confidence}</span>
                           </span>
                         }
                       />
@@ -325,23 +325,23 @@ export function ExceptionsView() {
 
 function GroupBars({ rows, by, label }: { rows: Action[]; by: (r: Action) => string; label: string }) {
   const names = Array.from(new Set(rows.map(by)));
-  const totals = names.map((n) => ({ n, v: sumAll(rows.filter((r) => by(r) === n).map((r) => r.value_at_risk_usd)) })).sort((a, b) => b.v - a.v);
-  if (totals.length === 0) return <EmptyState className="h-56" title="No actions in this selection" hint="Broaden the filters: clear the SKU or customer first." />;
+  // a bar list shows at most eight bars: the largest groups; Portfolio groups and the table list the rest
+  const totals = topBars(names.map((n) => ({ n, v: sumAll(rows.filter((r) => by(r) === n).map((r) => r.value_at_risk_usd)) })).sort((a, b) => b.v - a.v));
+  if (totals.length === 0) return <EmptyState className="min-h-40" title="No actions in this selection" hint="Broaden the filters: clear the SKU or customer first." />;
   return (
     <BarCompare
       categories={totals.map((t) => t.n)}
       horizontal
       format={(v) => formatUsd(v)}
       label={label}
-      className="h-56 w-full"
       worst="max"
-      series={[{ name: 'Value at risk', data: totals.map((t) => t.v), color: colors.risk }]}
+      series={[{ name: 'Value at risk', data: totals.map((t) => t.v), color: colors.history }]}
     />
   );
 }
 
 function ConfidenceTag({ c }: { c: string }) {
-  return <span className={cn('rounded-full px-2 py-0.5 text-caption-1 font-medium', c === 'low' ? 'bg-[color-mix(in_srgb,var(--risk)_8%,var(--surface))] text-risk' : 'bg-fill-4 text-ink-2')}>{c}</span>;
+  return <span className={cn('rounded-full px-2 py-0.5 text-footnote font-medium', c === 'low' ? 'bg-[color-mix(in_srgb,var(--risk)_8%,var(--surface))] text-risk' : 'bg-fill-4 text-ink-2')}>{c}</span>;
 }
 
 function useMark(target: Where) {

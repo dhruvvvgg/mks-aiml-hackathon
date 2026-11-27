@@ -20,33 +20,42 @@ interface KpiTileProps {
 const toneClass = { neutral: 'text-ink', good: 'text-good', risk: 'text-risk' } as const;
 
 /**
- * One headline figure, read as "label: value" (a definition list), always in this order: the label (footnote, secondaryLabel),
- * the figure (large title, tabular numerals), one detail line (caption) and an optional scope line. The info button sits in the
- * corner and holds the source and the long footnote; nothing else is drawn, so a row of tiles has the same structure.
+ * One headline figure, read as "label: value" (a definition list), always in this order: the label (footnote, secondaryLabel,
+ * 16 px line), the figure (26/28 bold, tabular numerals; it shrinks with the tile's width, so 11,723,504 fits a phone tile), one
+ * detail line (footnote, 16 px, one line: it ends in an ellipsis and keeps its full text in `title`) and, only where this tile
+ * differs from the page's filters, a scope line. The tile is 16 px padded and 92 px high. The info button sits in the corner and holds
+ * the source, the footnote and the full detail; nothing else is drawn, so a row of tiles has the same structure.
  * In a `kpiGrid` row each tile is a subgrid of three rows (label, figure, detail): the labels, the figures and the detail lines
- * line up across the row, and a tile with a shorter detail line is centred in its slot rather than left with a gap at the foot.
+ * line up across the row.
  */
 export function KpiTile({ label, value, detail, tone = 'neutral', source, footnote, tag, className }: KpiTileProps) {
   const info = source || footnote;
   return (
-    <div className={cn('relative grid min-w-0 grid-rows-[auto_auto_1fr] p-4', cardSurface, className)}>
+    <div className={cn('kpi-tile relative grid min-h-[92px] min-w-0 grid-rows-[auto_auto_1fr] p-4', cardSurface, className)}>
       <dl className="row-span-2 grid grid-rows-subgrid">
-        <dt className={cn('text-footnote font-medium text-ink-2', info && 'pr-7')}>{label}</dt>
-        <dd className={cn('mt-1 text-large-title font-bold leading-none tracking-[-0.02em] tabular-nums', toneClass[tone])}>{value}</dd>
+        <dt className={cn('text-footnote font-medium text-ink-2', info && 'pr-8')}>{label}</dt>
+        <dd className={cn('kpi-figure h-7 truncate font-bold tracking-[-0.02em] tabular-nums', toneClass[tone])} title={value}>
+          {value}
+        </dd>
       </dl>
       {detail || tag ? (
-        <div className="flex flex-col items-start justify-center gap-2 pt-2">
-          {detail ? <p className="text-caption-1 tabular-nums text-ink-2">{detail}</p> : null}
-          {tag ? <p className="rounded-full bg-fill-4 px-2 py-0.5 text-caption-1 font-medium text-ink-2">{tag}</p> : null}
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          {detail ? (
+            <p title={detail} className="h-4 w-full truncate text-footnote tabular-nums text-ink-2">
+              {detail}
+            </p>
+          ) : null}
+          {tag ? <p className="rounded-full bg-fill-4 px-2 py-0.5 text-footnote font-medium text-ink-2">{tag}</p> : null}
         </div>
       ) : (
         <div aria-hidden />
       )}
       {info ? (
-        <span className="absolute right-1 top-1">
+        <span className="absolute right-2 top-2">
           <Hint label={label}>
+            {detail ? <p className="tabular-nums">{detail}</p> : null}
             {footnote ? <p>{footnote}</p> : null}
-            {source ? <p className={cn('text-caption-1 text-ink-2', footnote && 'mt-2')}>Source: {source}</p> : null}
+            {source ? <p className="text-footnote text-ink-2">Source: {source}</p> : null}
           </Hint>
         </span>
       ) : null}

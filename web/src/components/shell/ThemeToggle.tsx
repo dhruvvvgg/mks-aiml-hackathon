@@ -53,15 +53,15 @@ export function ThemeToggle({ variant, className }: { variant: 'sidebar' | 'shee
       type="button"
       aria-label={label}
       className={cn(
-        'interactive flex min-h-8 w-full items-center gap-2.5 rounded-control px-2.5 text-callout font-medium text-ink-2 hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-sidebar-hover aria-expanded:text-ink max-lg:min-h-9',
+        'interactive flex min-h-7 w-full items-center gap-3 rounded-control px-3 text-callout font-medium text-ink-2 hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-sidebar-hover aria-expanded:text-ink max-lg:min-h-9',
         variant === 'sheet' && 'min-h-11',
         rail && 'max-lg:justify-center max-lg:px-0',
         className,
       )}
     >
-      <Icon className="size-[18px] shrink-0" strokeWidth={config.icon.stroke} aria-hidden />
+      <Icon className="size-4 shrink-0" strokeWidth={config.icon.stroke} aria-hidden />
       <span className={cn('min-w-0 flex-1 truncate text-left', rail && 'max-lg:sr-only')}>Theme: {NAME[pref]}</span>
-      <ChevronsUpDown className={cn('size-3.5 shrink-0 text-ink-3', rail && 'max-lg:hidden')} aria-hidden />
+      <ChevronsUpDown className={cn('size-4 shrink-0 text-ink-3', rail && 'max-lg:hidden')} aria-hidden />
     </button>
   );
   return (

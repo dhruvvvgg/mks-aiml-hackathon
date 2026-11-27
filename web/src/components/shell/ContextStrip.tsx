@@ -79,7 +79,7 @@ function NotesButton({ notes }: { notes: string[] }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="interactive relative -mx-1.5 inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-control px-1.5 text-scenario hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-fill-3 max-lg:min-h-11"
+          className="interactive relative -mx-2 inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-control px-2 text-scenario hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-fill-3 max-lg:min-h-11"
         >
           <TriangleAlert className="size-4 shrink-0" aria-hidden />
           <span className="font-medium">{n === 1 ? '1 data note' : `${n} data notes`}</span>

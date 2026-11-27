@@ -87,13 +87,13 @@ changes. DOM styles and tooltip HTML use the references directly.
 - The system font first: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display"`, then Inter (variable,
   self-hosted through `@fontsource-variable/inter`, pinned to 5.2.8, no network at build time) so other machines get a close
   match, then `system-ui`. Charts use the same stack.
-- Apple's text styles, macOS and iPadOS proportions scaled to a comfortable web density, as `--text-*` tokens (class
-  `text-<name>`): large-title 30, title-1 24, title-2 19, title-3 16, headline 14 (semibold), body 14, callout 13,
-  subheadline 12.5, footnote 12, caption-1 11.5, caption-2 11. Weights: large title and KPI figures bold, headlines
-  semibold, the rest regular or medium. Sentence case everywhere; no all-caps labels.
-- The older names stay as aliases so pages keep working: caption (12), label (13), body (14), section (16), heading (18),
-  title (24), kpi (30). `src/lib/utils.ts` tells tailwind-merge about every size token; without that `cn()` reads
-  `text-kpi` as a colour and drops it next to `text-ink`.
+- The type scale is six steps, one size each (px / line height), as `--text-*` tokens (class `text-<name>`): large-title 30/36
+  (the page title), title-2 19/24 (a titled section), title-3 16/22 (the one primary card's title), headline 14/20 (card titles;
+  `body` is the same size at regular weight), callout 13/18 (table cells, lists, notes, controls) and footnote 12/16
+  (descriptions, axis labels, legends, footers, captions; the smallest size in the app). The KPI figure, `kpi` 26/28, is the one
+  display numeral outside the scale and shrinks to 18 in a narrow tile. 12.5, 11.5 and 11 are gone. Weights: large title and
+  KPI figures bold, headlines semibold, the rest regular or medium. Sentence case everywhere; no all-caps labels.
+  `src/lib/utils.ts` tells tailwind-merge about every size token; without that `cn()` reads `text-kpi` as a colour and drops it next to `text-ink`.
 - Numbers: `tabular-nums` on every figure, thousands separators, units named, USD as $2.48M or $48.2K, percentages to one
   decimal.
 
@@ -132,45 +132,52 @@ changes. DOM styles and tooltip HTML use the references directly.
   measures its own room, so it stays one row and never scrolls sideways. Being in the toolbar, the context stays in view while the page scrolls.
 - Page header: the title and the lede (up to 90 characters a line) on the left; on wide screens a right-hand column holds the view's
   other computed sentences and its sources (`PageAside`), so the header uses the full content width. A page with one sentence has no column.
-- Spacing: page margins 24 px (16 px on a phone), 24 px between page blocks, 16 px between cards. Tailwind's root is 14 px, so one
-  step (`p-4`) is 14 px, not 16.
-- Cards (`Panel`): secondarySystemGroupedBackground on the grouped page, 12 px radius, a hairline ring in light, no shadow. Header:
-  title (headline) with an optional description (subheadline, secondaryLabel) and an actions slot; then the body, which centres its
-  content vertically (`data-panel-body`): spare height splits equally above and below. Alone on a page a card is as tall as its content.
-  `collapsible`: the whole header row is the button; hover and keyboard focus tint the full row (fill-3, the card's 12 px radius,
-  the focus ring follows that shape), the chevron sits left of the title (right when closed, down when open) and the description
-  lines up under the title. Closed, the whole card shrinks to its header row: the body's height animates to nothing and the
-  header carries all the card's padding, so no background or height is left over, and the cards below reflow. Bodies stay
-  mounted (a chart re-measures when the card opens); `keepMounted={false}` unmounts a heavy body after it has closed. `plain`
-  has no card, only a hairline above the title.
+- Spacing is a 4 px base (`--spacing: 4px` in `globals.css`, so `p-4` is 16 and `size-9` is 36; the root font size stays 14 px for
+  rem sizes): 4, 8, 12, 16, 24, 32. Page margins 24 px (16 px on a phone), 24 px between page blocks, 16 px between cards, 12 px
+  from a card's header to its body, 16 px card padding, 12 px table cell padding, 8 px between controls. Nothing at 10, 14, 18 or 28.
+- Cards (`Panel`), one anatomy: secondarySystemGroupedBackground on the grouped page, 12 px radius, 16 px padding on all four sides, a
+  hairline ring and a 1 px shadow in light (10% black and 6% black: the card edge reads against the page), neither in dark. Header: a
+  two-column grid that never wraps (title in headline, 28 px high at least, and an actions slot at the right; at most one `Hint`
+  per card, in that slot, passed as the `hint` prop); under the title one line of description (footnote, secondaryLabel, 90 characters,
+  ending in an ellipsis; the longer text goes in the Hint). 12 px, then an optional `legend` slot (24 px, always above the plot), then
+  the body, which is TOP-aligned (`data-panel-body`: content starts at the top, spare height is left at the bottom), then an
+  optional `footer` (a hairline and one or two footnote lines at the bottom edge of the card). Alone on a page a card is as tall as its content.
+  `collapsible`: the whole header row is the button; only a closed card tints on hover (fill-3, the card's 12 px radius; an open card
+  never does, so a click leaves no second surface over the body); keyboard focus outlines the row; the chevron sits left of the title
+  (right when closed, down when open) and the description lines up under the title. Closed, the whole card shrinks to its header row:
+  the body's height animates to nothing and the header carries all the card's padding, so no background or height is left over, and
+  the cards below reflow. Bodies stay mounted (a chart re-measures when the card opens); `keepMounted={false}` unmounts a heavy body
+  after it has closed. There is no `plain` card.
 - Card rows (`components/CardGrid.tsx`, rules in `globals.css`): sibling cards sit in a 12-column grid, 1 column below md, 2 from md,
   and with `cols="three"` a third from xl, `cols="four"` a fourth from 2xl. Every card spans two rows as a subgrid (header, body),
   so the cards of a row are the same height (tops and bottoms flush), the headers of a row share the tallest header's height and
   the bodies start on one line. A last row that is not full shares the width between its cards. Pair cards by content: the same
   number of list rows (Today: five actions, five events), the same chart height, the same slots in a KPI tile. Collapsible cards
-  never sit in a shared row: they take a full-width row of their own, outside the grid. Layout tests hold the alignment (1 px) and the centring (2 px).
+  never sit in a shared row: they take a full-width row of their own, outside the grid. Layout tests hold the alignment (1 px) and the top alignment (content starts at the body's top within 2 px).
 - Lists (`ui/list.tsx`): `InsetList` and `ListItem`, inset grouped rows with leading, title, subtitle, trailing value and a
   chevron where the row navigates; 44 px rows, hairlines inset by the row padding.
-- KPI tiles: label (footnote, secondaryLabel), figure (large title, bold, tabular), one detail line (caption) and an info button
-  that holds the source and the long footnote. Rows use `kpiGrid`: each tile is a three-row subgrid, so the labels, the figures and
-  the detail lines line up across the row, and a tile with less to say is centred in its slot.
+- KPI tiles: 16 px padded, 92 px high: label (footnote, secondaryLabel), figure (26/28, bold, tabular, shrinking with the tile's width),
+  one detail line (footnote, one line, full text in `title` and the Hint) and an info button that holds the source, the detail and the long
+  footnote. A scope line ("Portfolio, filter not applied") appears only on a tile that differs from the page's filters. Rows use `kpiGrid`:
+  each tile is a three-row subgrid, so the labels, the figures and the detail lines line up across the row.
 - Callouts: one `Note` (amber, red or neutral): a tinted solid fill mixed from the tone and the surface, an SF-style symbol, no border.
 - Tables: Apple table style. No alternating rows, 1 px `rule` separators, a sticky header (footnote, secondaryLabel, a strong
   hairline under it), rows about 38 px, numbers right-aligned and tabular, one sort arrow that shows on hover, focus and the
   active column.
 - Controls: buttons are prominent (filled tint), bordered, plain or destructive (the old `default`, `outline`, `ghost` still
-  work); 36 px tall on desktop, 44 px below lg. The segmented control is a thumb on a `fill` track.
+  work); 36 px tall on desktop, 44 px below lg; the small size is 32 px with a 40 px hit area. An icon button is at least 36 px (44 on a phone), its glyph smaller;
+  the Hint is a 28 px glyph button with a pseudo-element hit area of 36 px (44). Bordered controls take the strong hairline, so they show on white in light. The segmented control is a thumb on a `fill` track.
 - Floating surface (`popSurface` in `lib/utils.ts`), one for every popover, pop-up menu, combobox list, the Filters popover, the
   context popovers, `Hint`, tooltips and the sheets: solid `raised`, a 12 px radius, a hairline ring (`--hairline`), a soft small shadow
-  (`--shadow-float`), a 7 px inner pad and rows of 35 px (`menuRow`, 6 px corner; 42 px on touch). The selected row has a check; a list of more
+  (`--shadow-float`), an 8 px inner pad and rows of 36 px (`menuRow`, 6 px corner; 44 px on touch). The selected row has a check; a list of more
   than `config.combobox.searchMin` options gets an Apple search field (a magnifier on a rounded `fill-2` ground); arrow keys, Home,
   End and Enter work, the menu opens with the current choice highlighted, the list scrolls inside (max 288 px or the room on
   screen). A popover aligns to its trigger, moves back inside the window (12 px from the edge) and opens and closes with opacity and a 0.98 scale over 150 ms.
 - Scrollbars: thin, rounded, a thumb in `--scroll-thumb` (the label colour at 26%, 44% on hover) on a transparent track, in both
   themes and everywhere (page, sidebar, tables, menus, heatmap regions). WebKit and Blink use `::-webkit-scrollbar`; Firefox gets `scrollbar-width: thin` and `scrollbar-color`.
 - Loading is a skeleton in the shape of the page, drawn in `fill-2` (no shimmer); an empty state is one sentence with a symbol and a reset action.
-- Radius: 12 px cards and floating surfaces, 10 px groups (segmented track, notes), 8 px controls, 6 px menu rows, full for pills. Nested corners step down by the padding.
-- Depth comes from the grouped background against the card and from hairlines, not from shadow; only floating surfaces carry the small shadow.
+- Radius: 12 px cards and floating surfaces, 8 px controls, groups of controls (the segmented track) and notes, 6 px rows and chips inside a padded surface, full for pills. Nested corners step down by the padding.
+- Depth comes from the grouped background against the card, from hairlines and, in light, a 1 px card shadow; only floating surfaces carry the larger shadow. The sidebar's fill and hairline belong to a column as tall as the page, so nothing shows under it.
 
 ## Charts (ECharts)
 
@@ -178,20 +185,28 @@ changes. DOM styles and tooltip HTML use the references directly.
 - A vertical seam line at 2026-11 with a hatched background over the forecast months on every combined chart; the words
   "Forecast starts" sit horizontally inside the top of the hatched field (two short lines on a phone; dropped when the
   field is too narrow to hold them, the line and hatch stay).
-- Gridlines horizontal only, solid, the separator colour at 70% alpha; axis labels in caption 1 (11.5 px) and secondaryLabel,
-  never rotated. Month axes read "Jan 2027" (every sixth month) or, over more than three years, the year at each January;
-  one formatter, `monthAxisLabel`, applied by `adaptOption`, which also keeps 20 px free right of a month axis (the grid is
-  `containLabel`, so the last label is not clipped) and starts the plot right under the legend row. Category labels wrap inside their slot (never rotated, never cut to a stub) and carry a tooltip;
-  horizontal-bar rows grow to fit wrapped labels.
+- Gridlines horizontal only, solid (the separator colour at 40% in dark, the stronger separator at 70% in light); axis labels in footnote
+  (12 px) and secondaryLabel, never rotated. Month axes read "Jan 2027" (every sixth month) or, over more than three years, the year
+  at each January; one formatter, `monthAxisLabel`, applied by `adaptOption`, which also keeps 28 px free right of a month axis and
+  puts `containLabel` on every grid, so no label is drawn outside the canvas. Category labels on a month-less x axis wrap inside their slot; on a
+  horizontal bar list a label takes at most 40% of the width, wraps to two lines and then ends in an ellipsis; the full text is in the tooltip.
+- The chart standard (`config.chart`, `<EChart size>`): a hero timeline (one per page) is 320 px (260 on a phone), a secondary line, column or
+  stacked column 240 (220), a horizontal bar list rows x 32 + 40 (160 to 360) with at most eight bars (the rest in "Other" or the table), a
+  small multiple 140. The height is the plot's; the legend sits above it. At most 24 columns on a column chart and four lines on a line chart:
+  a longer series is a line, and more than four lines are small multiples (`<SmallMultiples>`) or select-one (`focusSeries`). A monthly column chart of
+  hundreds of months is a line with a 12-month mean.
+- Bars: 62% of the category band, 6 to 22 px thick, a 4 px rounded data end, a 2 px surface gap between stacked segments.
 - Tooltips: the shared floating surface (solid `raised`, a 12 px radius, a hairline ring, the small shadow), tabular
   figures; they list the month, every series with units, and P10 to P90 when shown.
-- Every chart with more than one series keeps a compact legend row above the plot (top-left, wrapping on a phone, never
-  overlapping data). Line ends are not labelled in a right-hand gutter, so the plot runs the full width of its card.
-- Bars: red only for the bar the text calls the worst; the rest take the quiet `shipments` tint. A chart whose bars are
-  families takes the family colours, so a family legend beside it matches (P90 exposure by family).
-- Charts with several lines that a reader must match to a legend give each line its own hue from the family palette
-  (`lineHues`) and, where lines sit close, its own dash.
-- Many marker types are legended by effect (shape), not by type: colour is the type, named in the hover.
+- The legend is HTML, never ECharts: `<ChartLegend>`, 24 px, left aligned, above the plot, in footnote and secondaryLabel (the mark beside the
+  text carries the colour and the stroke), only with two or more series (one series: the title names it). `<EChart>` draws it from the
+  option's legend names and series styles; `legend={false}` hands it to the page (the card's `legend` slot, or toggles). `adaptOption` removes
+  the ECharts legend and guesses nothing about legend heights. Line ends are not labelled in a right-hand gutter, so the plot runs the full width.
+- Colour: one hue for a chart with one measure (`history` blue; at most one bar in the accent, and the card's text says why); status colours only
+  for status (value at risk, lost demand, an error above target); blue is recorded, green forecast or model, orange scenario or estimate, red
+  risk or loss, grey a naive or reference series. A chart whose colours must match the same entity elsewhere on the page (family lines) takes
+  the family colours (`lineHues`); a single-measure bar chart on a labelled axis does not. A second year of the same measure is the same hue at a lower opacity.
+- Marker types are explained once, in the card's info popover; the legend lists series only.
 - Backtest charts and future-forecast charts sit in separate panels with titles that say which they are.
 
 ## Motion

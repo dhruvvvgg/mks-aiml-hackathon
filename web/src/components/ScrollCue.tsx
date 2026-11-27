@@ -34,7 +34,7 @@ export function ScrollCue({ children, watch, scrollClassName }: { children: Reac
   return (
     <>
       {overflow !== 'none' ? (
-        <p className="text-caption text-ink-2" data-testid="table-scroll-hint">
+        <p className="text-footnote text-ink-2" data-testid="table-scroll-hint">
           Scroll sideways for more columns
         </p>
       ) : null}

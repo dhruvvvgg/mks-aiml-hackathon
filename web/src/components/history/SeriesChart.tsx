@@ -29,7 +29,8 @@ interface SeriesChartProps {
   markers?: Marker[];
   /** HTML added to the hover for one month (flagged points, lifecycle events). */
   extraHover?: (month: string) => string;
-  className?: string;
+  /** The chart standard: "hero" (default) or "secondary". */
+  size?: 'hero' | 'secondary';
 }
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -48,7 +49,7 @@ export const yearAxisLabel = (value: string) => (monthNumber(value) === 1 ? year
  * The three distinct series on one timeline: recorded shipments (pale, wide, underneath), reconstructed
  * demand (solid), forecast (dashed, forecast green) with the "Forecast starts" line and hatched field.
  */
-export function SeriesChart({ agg, forecastStart, label, markers = [], extraHover, className }: SeriesChartProps) {
+export function SeriesChart({ agg, forecastStart, label, markers = [], extraHover, size = 'hero' }: SeriesChartProps) {
   const option = useMemo<EChartsOption>(() => {
     const last = agg.months[agg.months.length - 1];
     const hasForecast = agg.p50.some((v) => v != null);
@@ -95,7 +96,6 @@ export function SeriesChart({ agg, forecastStart, label, markers = [], extraHove
         itemStyle: { color: m.color, borderColor: colors.surface, borderWidth: 1 },
         z: SIZE.zMarker,
       });
-      legend.push(m.name);
     }
     for (const [group, list] of grouped) {
       series.push({
@@ -107,11 +107,10 @@ export function SeriesChart({ agg, forecastStart, label, markers = [], extraHove
         itemStyle: { color: colors.ink2 },
         z: SIZE.zMarker,
       });
-      legend.push(group);
     }
+    // the legend lists the series only (at most four); the marker shapes and colours are explained once, in the card's info popover and the hover
     return {
-      legend: { type: 'scroll', data: legend.map((n) => (grouped.has(n) ? { name: n, icon: 'none' } : n)), top: 0, left: 0, right: 0, itemGap: SIZE.legendGap },
-      grid: { top: markers.length > SIZE.manyMarkers ? SIZE.gridTopTall : SIZE.gridTop },
+      legend: { data: legend },
       tooltip: {
         trigger: 'axis',
         confine: true,
@@ -150,7 +149,7 @@ export function SeriesChart({ agg, forecastStart, label, markers = [], extraHove
       data-forecast-start={seam.firstForecast ?? ''}
       data-expected-forecast-start={forecastStart}
     >
-      <EChart option={option} label={label} className={className ?? 'h-80 w-full max-sm:h-72'} />
+      <EChart option={option} label={label} size={size} />
     </div>
   );
 }

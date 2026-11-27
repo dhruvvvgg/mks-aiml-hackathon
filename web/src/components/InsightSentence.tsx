@@ -20,7 +20,7 @@ export function InsightSources({ sources }: { sources: string[] }) {
   const unique = [...new Set(sources.filter(Boolean))];
   if (unique.length === 0) return null;
   return (
-    <Disclosure className="max-w-[90ch] text-caption-1 text-ink-2" buttonClassName="-ml-1.5 min-h-8 text-caption-1 hover:bg-transparent hover:text-ink" summary="Sources">
+    <Disclosure className="max-w-[90ch] text-footnote text-ink-2" buttonClassName="-ml-1.5 min-h-8 text-footnote hover:bg-transparent hover:text-ink" summary="Sources">
       <ul className="mt-0.5 flex flex-col gap-0.5 pl-5 break-words [overflow-wrap:anywhere]">
         {unique.map((s) => (
           <li key={s}>{s}</li>

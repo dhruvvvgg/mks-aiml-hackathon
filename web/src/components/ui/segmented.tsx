@@ -58,7 +58,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
-        className="min-h-11 max-w-full rounded-control bg-control px-2.5 text-callout text-ink ring-1 ring-inset ring-rule focus-visible:outline-2 focus-visible:outline-focus sm:hidden"
+        className="min-h-11 max-w-full rounded-control bg-control px-3 text-callout text-ink ring-1 ring-inset ring-rule-strong focus-visible:outline-2 focus-visible:outline-focus sm:hidden"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

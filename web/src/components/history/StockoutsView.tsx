@@ -5,13 +5,13 @@ import type { EChartsOption } from 'echarts';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
-import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { colors, familyColors } from '@/lib/chartTheme';
+import { colors, topBars } from '@/lib/chartTheme';
+import { config } from '@/config';
 import { useJson } from '@/lib/data';
 import { tableObjects, type Table } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
@@ -174,7 +174,8 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
           defaultOpen={false}
           keepMounted={false}
           title="By family and reason"
-          description="Listed stockouts only: the reason is recorded in the stockout file. Estimated months carry no reason."
+          description="Listed stockouts only: the reason is recorded in the stockout file."
+          hint="Estimated months carry no reason, so they are not in this table."
         >
           <ReasonTable listed={listed} />
         </Panel>
@@ -184,7 +185,8 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
           defaultOpen={false}
           keepMounted={false}
           title="Stockout months missing from the stockout file"
-          description="A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region."
+          description="A backorder was carried in, so the month before was a stockout the file does not list."
+          hint="A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region."
         >
           <MissingTable rows={missing} />
         </Panel>
@@ -194,8 +196,13 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
           defaultOpen={false}
           keepMounted={false}
           title="How well the reconstruction was tested"
-          description={`Listed stockout rows were hidden and re-estimated. ${file.note}`}
-          actions={<Hint label="WAPE here">WAPE is the total miss in units divided by total units. A lower figure means the rebuilt demand was closer to the real demand on the rows hidden for the test.</Hint>}
+          description="Listed stockout rows were hidden, re-estimated and compared with the real figure."
+          hint={
+            <>
+              <p>{file.note}</p>
+              <p>WAPE is the total miss in units divided by total units. A lower figure means the rebuilt demand was closer to the real demand on the rows hidden for the test.</p>
+            </>
+          }
         >
           <MethodTables file={file} />
         </Panel>
@@ -211,7 +218,6 @@ function monthsOf(...lists: { Date: string }[][]): string[] {
 function stackedMonths(months: string[], names: string[], series: number[][], colorsList: string[], extra?: Record<string, unknown>): EChartsOption {
   return {
     legend: { data: names },
-    grid: { top: SIZE.gridTop },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
@@ -229,7 +235,6 @@ function stackedMonths(months: string[], names: string[], series: number[][], co
       stack: 'units',
       data: series[i],
       itemStyle: { color: colorsList[i] },
-      barCategoryGap: SIZE.barGap,
       ...(extra ?? {}),
     })),
   } as EChartsOption;
@@ -254,11 +259,17 @@ function MonthlyLost({ listed, est }: { listed: Listed[]; est: Est[] }) {
     <Panel
       variant="primary"
       title="Lost demand by month"
-      description="Units customers asked for and never got. Red is recorded in the stockout file; amber is estimated for months the file does not list."
+      description="Units customers asked for and never got."
+      hint="Units customers asked for and never got. Red is recorded in the stockout file; amber is estimated for months the file does not list."
     >
-      <EChart option={option} label="Monthly units lost to stockouts, recorded and estimated, stacked" className="h-72 w-full" />
+      <EChart option={option} label="Monthly units lost to stockouts, recorded and estimated, stacked" size="hero" />
     </Panel>
   );
+}
+
+/** Trailing mean over `n` months; null until a full window exists. */
+function trailingMean(values: number[], n: number): (number | null)[] {
+  return values.map((_, i) => (i + 1 < n ? null : values.slice(i + 1 - n, i + 1).reduce((t, v) => t + v, 0) / n));
 }
 
 function MonthlyBackorders({ listed, carried }: { listed: Listed[]; carried: Carried[] }) {
@@ -269,14 +280,27 @@ function MonthlyBackorders({ listed, carried }: { listed: Listed[]; carried: Car
       rows.forEach((r) => m.set(r.Date, (m.get(r.Date) ?? 0) + pick(r)));
       return months.map((d) => m.get(d) ?? 0);
     };
-    const base = stackedMonths(months, ['Backordered in listed stockouts', 'Backorders carried in and shipped'], [], [colors.history, colors.shipments]);
     const owed = by(listed, (r) => r.backordered_units);
     const shipped = by(carried, (r) => r.backorder_carried_in_units);
+    const meanName = `Owed, ${config.chart.meanMonths}-month mean`;
+    const thin = { symbol: 'none', lineStyle: { width: 1 } };
+    // a monthly column chart this long is a texture, not a chart: monthly lines, and the mean that carries the reading
     return {
-      ...base,
+      legend: { data: ['Owed in listed stockouts', 'Carried in and shipped', meanName] },
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        formatter: (raw: unknown) => {
+          const ps = raw as { axisValue: string; seriesName: string; value: number | null; marker: string }[];
+          return `<b>${formatMonthLabel(ps[0].axisValue)}</b>${ps.filter((p) => p.value != null).map((p) => `<div>${p.marker} ${p.seriesName}: <b>${formatInt(p.value as number)}</b> units</div>`).join('')}`;
+        },
+      },
+      xAxis: { type: 'category', data: months, boundaryGap: false, axisLabel: { interval: 0, formatter: yearAxisLabel, hideOverlap: true } },
+      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
       series: [
-        { type: 'bar', name: 'Backordered in listed stockouts', data: owed, itemStyle: { color: colors.history }, barCategoryGap: SIZE.barGap },
-        { type: 'bar', name: 'Backorders carried in and shipped', data: shipped, itemStyle: { color: colors.shipments } },
+        { type: 'line', name: 'Owed in listed stockouts', data: owed, ...thin, lineStyle: { color: colors.shipments, width: 1 }, itemStyle: { color: colors.shipments } },
+        { type: 'line', name: 'Carried in and shipped', data: shipped, ...thin, lineStyle: { color: colors.ink3, width: 1 }, itemStyle: { color: colors.ink3 } },
+        { type: 'line', name: meanName, data: trailingMean(owed, config.chart.meanMonths), symbol: 'none', lineStyle: { color: colors.history, width: 2 }, itemStyle: { color: colors.history }, z: 2 },
       ],
     } as EChartsOption;
   }, [listed, carried]);
@@ -284,9 +308,9 @@ function MonthlyBackorders({ listed, carried }: { listed: Listed[]; carried: Car
     <Panel
       title="Confirmed backorders by month"
       description="Kept apart from lost demand: a backorder is shipped late, so it is not lost."
-      actions={<Hint label="backorders">Blue: units owed in a stockout month. Grey: units shipped the month after, which are removed from that month's demand.</Hint>}
+      hint="Light blue: units owed in a stockout month. Grey: units shipped the month after, which are removed from that month's demand. The dark line is the 12-month mean of the units owed."
     >
-      <EChart option={option} label="Monthly confirmed backorders: units owed and units carried in" className="h-72 w-full" />
+      <EChart option={option} label="Monthly confirmed backorders: units owed and units carried in, with the 12-month mean of units owed" />
     </Panel>
   );
 }
@@ -294,17 +318,18 @@ function MonthlyBackorders({ listed, carried }: { listed: Listed[]; carried: Car
 function ByFamily({ listed, est, selected }: { listed: Listed[]; est: Est[]; selected?: string }) {
   const rows = useMemo(() => {
     const fams = [...new Set([...listed.map((r) => r.Family_Code), ...est.map((r) => r.Family_Code)])].sort();
-    return fams.map((f) => ({
-      f,
-      lost: sumBy(listed.filter((r) => r.Family_Code === f), (r) => r.lost_units),
-      est: sumBy(est.filter((r) => r.Family_Code === f), (r) => r.estimated_lost_units),
-    }));
+    return topBars(
+      fams.map((f) => ({
+        f,
+        lost: sumBy(listed.filter((r) => r.Family_Code === f), (r) => r.lost_units),
+        est: sumBy(est.filter((r) => r.Family_Code === f), (r) => r.estimated_lost_units),
+      })),
+    );
   }, [listed, est]);
   const option = useMemo<EChartsOption>(
     () =>
       ({
         legend: { data: ['Lost in listed stockouts', 'Estimated lost demand'] },
-        grid: { top: SIZE.gridTop, left: 0 },
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
         yAxis: {
@@ -322,15 +347,7 @@ function ByFamily({ listed, est, selected }: { listed: Listed[]; est: Est[]; sel
   );
   return (
     <Panel title="Lost demand by family" description="Every family; the filtered one stays solid.">
-      <EChart option={option} label="Lost demand by product family, recorded and estimated" className="h-72 w-full" />
-      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-caption text-ink-2">
-        {rows.map((r) => (
-          <span key={r.f} className="inline-flex items-center gap-1">
-            <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: familyColors[r.f] }} />
-            {r.f}: {formatInt(r.lost + r.est)}
-          </span>
-        ))}
-      </p>
+      <EChart option={option} label="Lost demand by product family, recorded and estimated" size={{ bars: rows.length }} />
     </Panel>
   );
 }
@@ -339,22 +356,25 @@ function ByReason({ listed }: { listed: Listed[] }) {
   const rows = useMemo(() => {
     const m = new Map<string, number>();
     listed.forEach((r) => m.set(r.Reason, (m.get(r.Reason) ?? 0) + r.lost_units));
-    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+    const all = [...m.entries()].sort((a, b) => b[1] - a[1]);
+    // at most eight bars: the smaller reasons are one "Other reasons" bar, and the table below lists them all
+    const keep = config.chart.barsMax - 1;
+    return all.length > config.chart.barsMax ? [...all.slice(0, keep), ['Other reasons', all.slice(keep).reduce((t, r) => t + r[1], 0)] as [string, number]] : all;
   }, [listed]);
   const option = useMemo<EChartsOption>(
     () =>
       ({
-        grid: { top: SIZE.gridSmall, left: 0 },
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
-        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r[0]), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
-        series: [{ type: 'bar', name: 'Lost units', barWidth: SIZE.barWidth, data: rows.map((r, i) => ({ value: r[1], itemStyle: { color: i === 0 ? colors.risk : colors.shipments } })) }],
+        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r[0]), axisLabel: { interval: 0 } },
+        // one measure, one hue; the largest reason is the one bar in the accent (lost demand is a loss, so red)
+        series: [{ type: 'bar', name: 'Lost units', data: rows.map((r, i) => ({ value: r[1], itemStyle: { color: i === 0 ? colors.risk : colors.history } })) }],
       }) as EChartsOption,
     [rows],
   );
   return (
-    <Panel title="Lost demand by reason" description="Listed stockouts only.">
-      {rows.length ? <EChart option={option} label="Units lost by stockout reason" className="h-72 w-full" /> : <EmptyState className="h-72" title="No listed stockouts here" hint="The estimated months carry no reason. Broaden the filters." />}
+    <Panel title="Lost demand by reason" description="Listed stockouts only. The largest reason is in red.">
+      {rows.length ? <EChart option={option} label="Units lost by stockout reason" size={{ bars: rows.length }} /> : <EmptyState className="min-h-40" title="No listed stockouts here" hint="The estimated months carry no reason. Broaden the filters." />}
     </Panel>
   );
 }

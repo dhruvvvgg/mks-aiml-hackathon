@@ -131,7 +131,7 @@ export function LifecycleView() {
                   {launchCards({ life: life.data, loose, first, hLen, fLen, forecastStart: manifest.data?.forecast_start, skuFilter: filters.sku })}
                 </CardGrid>
                 <Section title="All series" description="The tables behind the charts: every series reaching end of life and every planned launch.">
-                  <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life run-downs" description="Series with an announced end of life, with the month the run-down starts and the month P50 reaches zero.">
+                  <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life run-downs" description="Series with an announced end of life: run-down start and the month P50 reaches zero.">
                     <EolPanel part="table" matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
                   </Panel>
                   <Panel collapsible defaultOpen={false} keepMounted={false} title="Planned launches and the SKU each one replaces" description="Each planned launch replaces an SKU that reaches end of life.">
@@ -170,9 +170,10 @@ function StatusPanel({ statuses, matched, fLen, months }: { statuses: Array<{ na
     <Panel
       variant="primary"
       title="Series that are not plain active, by forecast month"
-      description={`Count of series in each lifecycle status. ${active ? `${formatInt(active.series)} series are plain active and are left out of the bars.` : ''}`}
+      description="Count of series in each lifecycle status."
+      hint={active ? `${formatInt(active.series)} series are plain active and are left out of the bars.` : undefined}
     >
-      <EChart option={option} label="Number of series in each non-active lifecycle status by forecast month" className="h-64 w-full" />
+      <EChart option={option} label="Number of series in each non-active lifecycle status by forecast month" />
     </Panel>
   );
 }
@@ -212,15 +213,14 @@ function EolPanel({ part, matched, life, first, hLen, fLen, forecastStart }: { p
     return <DataTable caption="Series reaching end of life" columns={cols} rows={rows} csvName="eol_run_downs" rowKey={(r) => `${r.sku}-${r.region}`} emptyTitle="No end-of-life series in this selection" emptyHint="Clear the SKU, region or customer filter." />;
   }
   return (
-    <Panel title="End-of-life run-downs" description="History, then the P50 run-down to zero, summed over the series with an announced end of life.">
+    <Panel title="End-of-life run-downs" description="History, then the P50 run-down to zero, summed over the series." hint="Summed over the series with an announced end of life.">
       {eol.length === 0 ? (
-        <EmptyState className="h-72" title="No end-of-life series in this selection" hint="Clear the SKU, region or customer filter, or pick a family with an announced end of life." />
+        <EmptyState className="min-h-40" title="No end-of-life series in this selection" hint="Clear the SKU, region or customer filter, or pick a family with an announced end of life." />
       ) : (
         <TimelineLines
           months={months}
           forecastStart={forecastStart}
           label="Demand history and P50 run-down of series reaching end of life"
-          className="h-72 w-full"
           lines={[
             { name: 'Reconstructed demand', data: [...sumHist(eol, hLen), ...pad(fLen)], kind: 'history' },
             { name: 'P50 run-down', data: [...pad(hLen), ...sumFc(eol, 'p50', fLen)], kind: 'forecast' },
@@ -269,10 +269,11 @@ function LaunchBandPanel({ life }: { life: LifecycleJson }) {
   return (
     <Panel
       title="Launch band: how a new launch ramps up"
-      description="Share of the steady monthly level by months since launch, against launches in the backtest. This is the backtest, not the future forecast."
+      description="Share of the steady monthly level by months since launch, in the backtest."
+      hint="Share of the steady monthly level by months since launch, against launches in the backtest. This is the backtest, not the future forecast."
+      footer={limit ? `At the last month shown, ${formatPct(limit.share_inside_band)} of ${formatInt(limit.rows_in_backtest)} backtest launches sat inside the band.` : undefined}
     >
-      <EChart option={option} label="Modelled launch ramp with P10 to P90 band against realised launch months" className="h-72 w-full max-sm:h-64" />
-      {limit ? <Caption>At the last month shown, {formatPct(limit.share_inside_band)} of {formatInt(limit.rows_in_backtest)} backtest launches sat inside the band.</Caption> : null}
+      <EChart option={option} label="Modelled launch ramp with P10 to P90 band against realised launch months" />
     </Panel>
   );
 }
@@ -312,7 +313,6 @@ function launchCards({ life, loose, first, hLen, fLen, forecastStart, skuFilter 
             months={months}
             forecastStart={forecastStart}
             label={`Predecessor ${l.Replaces_SKU} history and run-down against successor ${l.SKU_ID} P50`}
-            className="h-72 w-full"
             seamLabel={false}
             lines={[
               { name: `${l.Replaces_SKU} demand`, data: [...sumHist(pred, hLen), ...pad(fLen)], kind: 'history' },

@@ -29,7 +29,10 @@ export interface TimelineLinesProps {
   /** Text alternative for the chart. */
   label: string;
   unit?: string;
-  className?: string;
+  /** The chart standard (config.chart): "hero" for a page's timeline, "secondary" (default) for the rest, "multiple" for one of a set of small charts. */
+  size?: 'hero' | 'secondary' | 'multiple';
+  /** The HTML legend above the plot (two or more lines). False on small multiples. */
+  legend?: boolean;
   /** False on small multiples: keep the seam line, drop its text, which would sit over the lines. */
   seamLabel?: boolean;
 }
@@ -39,7 +42,7 @@ const dashType = (d?: LineSpec['dash']) => (d === 'dashDot' ? [...dashStyles.das
 const escape = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c);
 
 /** Line chart on a month axis in the Celeris style: solid history, dashed forecast, dotted scenarios, a band and the seam. */
-export function TimelineLines({ months, lines, band, forecastStart, label, unit = 'units', className, seamLabel = true }: TimelineLinesProps) {
+export function TimelineLines({ months, lines, band, forecastStart, label, unit = 'units', size = 'secondary', legend = true, seamLabel = true }: TimelineLinesProps) {
   const option = useMemo<EChartsOption>(() => {
     const series: Array<Record<string, unknown>> = [];
     const hasBand = band && band.p10.some((v) => v !== null) && band.p90.some((v) => v !== null);
@@ -76,7 +79,6 @@ export function TimelineLines({ months, lines, band, forecastStart, label, unit 
     });
 
     return {
-      grid: { top: 64 }, // check-numbers: allow room for a legend that wraps to two rows on a phone, px
       legend: { data: [...lines.map((l) => l.name), ...(hasBand && band ? [band.name] : [])] },
       tooltip: {
         trigger: 'axis',
@@ -110,7 +112,7 @@ export function TimelineLines({ months, lines, band, forecastStart, label, unit 
       data-forecast-start={seam.firstForecast ?? ''}
       data-expected-forecast-start={forecastStart ?? ''}
     >
-      <EChart option={option} label={label} className={className ?? 'h-72 w-full max-sm:h-64'} />
+      <EChart option={option} label={label} size={size} legend={legend} />
     </div>
   );
 }

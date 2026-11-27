@@ -59,13 +59,13 @@ export function FilterBar({ inline, className }: { inline: boolean; className?: 
                 <ListFilter aria-hidden />
                 Filters
                 {count > 0 ? (
-                  <span aria-hidden className="inline-flex min-w-5 items-center justify-center rounded-full bg-history px-1.5 text-caption-1 font-semibold tabular-nums text-on-history">
+                  <span aria-hidden className="inline-flex min-w-5 items-center justify-center rounded-full bg-history px-1.5 text-footnote font-semibold tabular-nums text-on-history">
                     {count}
                   </span>
                 ) : null}
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-2">
+            <PopoverContent align="start" className="w-80 p-2">
               <div className="flex flex-col gap-2">
                 {FILTER_KEYS.map((key) => field(key, 'field'))}
                 <div className="flex justify-end pt-1">

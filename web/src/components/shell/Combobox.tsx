@@ -83,16 +83,16 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
             setQuery('');
           } : undefined}
       className={cn(
-        'interactive flex min-h-10 min-w-0 items-center justify-between gap-1.5 rounded-control bg-control px-2.5 text-left ring-1 ring-inset hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
+        'interactive flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-control bg-control px-3 text-left ring-1 ring-inset hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
         inline ? 'w-full' : 'w-32 shrink-0',
-        value ? 'ring-history' : 'ring-rule',
+        value ? 'ring-history' : 'ring-rule-strong',
       )}
     >
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-caption-2 text-ink-2">{label}</span>
+        <span className="truncate text-footnote text-ink-2">{label}</span>
         <span className={cn('truncate text-callout', value ? 'font-semibold text-tint' : 'text-ink')}>{shownValue}</span>
       </span>
-      {inline ? <ChevronDown className={cn('turn size-3.5 shrink-0 text-ink-3', open && 'rotate-180')} aria-hidden /> : <ChevronsUpDown className="size-3.5 shrink-0 text-ink-3" aria-hidden />}
+      {inline ? <ChevronDown className={cn('turn size-4 shrink-0 text-ink-3', open && 'rotate-180')} aria-hidden /> : <ChevronsUpDown className="size-4 shrink-0 text-ink-3" aria-hidden />}
     </button>
   );
 
@@ -153,7 +153,7 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
-        className="w-72"
+        className="w-80"
         onOpenAutoFocus={(e) => {
           // a menu with no search field has nothing to focus: focus the list itself, so the arrow keys work at once
           if (!searchable) {

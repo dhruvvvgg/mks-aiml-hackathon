@@ -24,7 +24,7 @@ export function BiasCell({ value, limit }: { value: number | null | undefined; l
 /** One-line key for the diverging bias scale. */
 export function BiasLegend() {
   return (
-    <p className="flex flex-wrap items-center gap-2 text-caption text-ink-2">
+    <p className="flex flex-wrap items-center gap-2 text-footnote text-ink-2">
       <span className="inline-flex items-center gap-1">
         <span className="inline-block size-3 rounded-control" style={{ background: colors.risk }} aria-hidden />
         Negative bias: forecast below actual (short)
@@ -43,5 +43,5 @@ export function BiasLegend() {
 
 /** A small caption for model notes. */
 export function Caption({ children }: { children: React.ReactNode }) {
-  return <p className="text-label text-ink-2">{children}</p>;
+  return <p className="text-callout text-ink-2">{children}</p>;
 }

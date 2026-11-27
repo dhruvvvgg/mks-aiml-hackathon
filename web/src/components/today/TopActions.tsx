@@ -28,7 +28,7 @@ export function TopActions({ decisions, totalSeries, className }: { decisions: D
             trailing={
               <span className="flex flex-col items-end leading-tight">
                 <span className="font-semibold text-risk">{formatUsd(d.value_at_risk_usd)}</span>
-                <span className="text-caption-1 text-ink-2">{formatInt(d.units_at_risk)} units</span>
+                <span className="text-footnote text-ink-2">{formatInt(d.units_at_risk)} units</span>
               </span>
             }
           />

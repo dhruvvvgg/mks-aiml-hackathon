@@ -137,7 +137,8 @@ function FilteredPanel({ m }: { m: Manifest }) {
   return (
     <Panel
       title="Filtered history and forecast"
-      description={`Built in your browser for the current filters (${label}). History runs ${m.history_start} to ${m.history_end}; the forecast runs ${m.forecast_start} to ${m.forecast_end}.`}
+      description={`Built in your browser for the current filters (${label}).`}
+      hint={`History runs ${m.history_start} to ${m.history_end}; the forecast runs ${m.forecast_start} to ${m.forecast_end}.`}
     >
       {!files.loading && (files.error || !files.data) ? (
         <EmptyState title="Could not load the series files" hint="Run the export step (make app) so the data files exist, then reload this page." kind="error" />
@@ -149,7 +150,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
             <div className="flex flex-col gap-5">
               <div className="flex min-w-0 flex-col items-start gap-2">
                 <p className="font-semibold">History: recorded shipments and reconstructed demand</p>
-                <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.hist)} rows from {formatInt(matched.length)} series, with the data-quality flag of each month.</p>
+                <p className="text-callout text-ink-2 tabular-nums">{formatInt(counts.hist)} rows from {formatInt(matched.length)} series, with the data-quality flag of each month.</p>
                 <Button variant="prominent" onClick={history} className="mt-1">
                   <Download aria-hidden />
                   Download history_filtered.csv
@@ -157,7 +158,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
               </div>
               <div className="flex min-w-0 flex-col items-start gap-2">
                 <p className="font-semibold">Forecast with P10, P50 and P90</p>
-                <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(counts.fcSeries)} series. Row P10 and P90 do not add up across rows.</p>
+                <p className="text-callout text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(counts.fcSeries)} series. Row P10 and P90 do not add up across rows.</p>
                 <Button variant="bordered" onClick={forecast} className="mt-1">
                   <Download aria-hidden />
                   Download forecast_filtered.csv

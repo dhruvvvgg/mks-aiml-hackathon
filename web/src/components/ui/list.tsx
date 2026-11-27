@@ -49,7 +49,7 @@ export function ListItem({ leading, title, subtitle, trailing, href, onClick, ch
       {leading ? <span className="flex min-w-5 shrink-0 items-center justify-center text-tint [&_svg]:size-5">{leading}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col">
         <span title={typeof title === 'string' ? title : undefined} className="truncate text-body text-ink">{title}</span>
-        {subtitle ? <span title={typeof subtitle === 'string' ? subtitle : undefined} className="truncate text-subheadline text-ink-2">{subtitle}</span> : null}
+        {subtitle ? <span title={typeof subtitle === 'string' ? subtitle : undefined} className="truncate text-footnote text-ink-2">{subtitle}</span> : null}
       </span>
       {trailing ? <span className="shrink-0 text-right text-body tabular-nums text-ink-2">{trailing}</span> : null}
       {showChevron ? <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden /> : null}

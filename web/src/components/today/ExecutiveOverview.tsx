@@ -4,11 +4,11 @@ import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
-import { Hint } from '@/components/Hint';
 import { pickInsights } from '@/components/Insight';
 import { Panel } from '@/components/Panel';
 import { Reveal } from '@/components/Reveal';
 import { TimelineChart, type TimelineMode } from '@/components/charts/TimelineChart';
+import { chartBox, chartVars } from '@/lib/chartTheme';
 import { formatInt, formatUsd } from '@/lib/format';
 import { useFilters } from '@/lib/filters';
 import { useSelection } from '@/lib/useSelection';
@@ -69,7 +69,7 @@ export function ExecutiveOverview() {
   const note = landing.data?.landing.range_note;
   const defs = landing.data?.definitions;
   const readMore = (
-    <Hint label="the P10 to P90 range" ariaLabel="About the forecast range">
+    <>
       <div className="flex flex-col gap-2">
         {sel.active ? null : (insights.data ? pickInsights(insights.data, 'executive') : []).map((r) => <p key={r.id}>{r.text}</p>)}
         {landing.data ? (
@@ -84,7 +84,7 @@ export function ExecutiveOverview() {
         ) : null}
         {note ? <p className="text-footnote text-ink-2">{note.charAt(0).toUpperCase() + note.slice(1)}.</p> : null}
       </div>
-    </Hint>
+    </>
   );
 
   return (
@@ -92,12 +92,12 @@ export function ExecutiveOverview() {
       variant="primary"
       title="Demand and forecast timeline"
       description={sel.active ? 'Follows the filters. History is reconstructed demand; the forecast is P50 with its P10 to P90 band.' : 'All products, regions and customers. History is reconstructed demand; the forecast is P50 with its P10 to P90 band.'}
-      actions={readMore}
+      hint={readMore}
     >
-      <Reveal ready={sel.status !== 'loading' && Boolean(axis)} placeholder={<LoadingState what="the selection" shape="chart" className="h-[300px] lg:h-[340px]" />}>
+      <Reveal ready={sel.status !== 'loading' && Boolean(axis)} placeholder={<div style={chartVars('hero')}><LoadingState what="the selection" shape="chart" className={chartBox} /></div>}>
         {sel.empty || !data || !axis ? (
           <EmptyState
-            className="min-h-[300px] justify-center lg:min-h-[340px]"
+            className="justify-center"
             title="No series match these filters"
             hint="Broaden the selection: clear the SKU or customer first, or pick a different region."
             action={

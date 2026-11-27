@@ -4,12 +4,13 @@ import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EChart } from '@/components/EChart';
-import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { ShareBar } from '@/components/charts/ShareBar';
+import { config } from '@/config';
 import { colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { tableObjects, type Table } from '@/lib/dataTypes';
@@ -143,13 +144,13 @@ function Body({ dh }: { dh: DataHealth }) {
       </Section>
 
       <Section title="All checks" description="The full tables behind the figures above.">
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Target taxonomy: what each row became" description="Every product-region-month falls in exactly one partition row; overlays are repairs or events on top of those rows.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Target taxonomy: what each row became" description="Every product-region-month falls in exactly one partition row." hint="Overlays are repairs or events on top of those rows.">
           <TaxonomyTable taxonomy={taxonomy} />
         </Panel>
         <Panel collapsible defaultOpen={false} keepMounted={false} title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did.">
           <IssuesTable issues={issues} />
         </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Checked and ruled out" description="Hypotheses that were tested and did not hold, or were already handled. Nothing here changes the data.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Checked and ruled out" description="Hypotheses that were tested and did not hold, or were already handled." hint="Nothing here changes the data.">
           <RuledOut dh={dh} />
         </Panel>
       </Section>
@@ -163,14 +164,12 @@ function IssuesChart({ issues }: { issues: Issue[] }) {
     const rows = issues
       .filter((i) => i.rows_affected > 0)
       .sort((a, b) => b.rows_affected - a.rows_affected)
-      .slice(0, SIZE.topIssues);
+      .slice(0, config.chart.barsMax);
     return { rows, files };
   }, [issues]);
   const option = useMemo<EChartsOption>(
     () =>
       ({
-        legend: { show: false },
-        grid: { top: SIZE.gridSmall, left: 0 },
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'shadow' },
@@ -182,12 +181,11 @@ function IssuesChart({ issues }: { issues: Issue[] }) {
           },
         },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
-        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r.issue_type), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
+        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r.issue_type), axisLabel: { interval: 0 } },
         series: [
           {
             type: 'bar',
             name: 'Rows affected',
-            barWidth: SIZE.barWidth,
             data: rows.map((r) => ({ value: r.rows_affected, itemStyle: { color: colors.history } })),
           },
         ],
@@ -198,9 +196,10 @@ function IssuesChart({ issues }: { issues: Issue[] }) {
     <Panel
       variant="primary"
       title="Where the problems were"
-      description={`The largest issue types by rows affected, across ${formatInt(files.length)} source files. Hover for the file, rule and action.`}
+      description={`The ${formatInt(rows.length)} largest issue types by rows affected, across ${formatInt(files.length)} source files.`}
+      hint="Hover a bar for the file, rule and action. Only the largest issue types are drawn; every issue is in the tables below."
     >
-      <EChart option={option} label="Rows affected by issue type, largest first" className="h-96 w-full max-sm:h-80" />
+      <EChart option={option} label="Rows affected by issue type, largest first" size={{ bars: rows.length }} />
     </Panel>
   );
 }
@@ -221,38 +220,18 @@ function SharesPanel({
     { name: 'Left out of the target', value: shares.sums.excluded, color: colors.scenario },
     { name: 'Still uncertain', value: shares.sums.uncertain, color: colors.risk },
   ];
-  const option = useMemo<EChartsOption>(
-    () =>
-      ({
-        legend: { show: false },
-        grid: { top: SIZE.gridSmall, bottom: SIZE.gridSmall, left: 0 },
-        tooltip: { trigger: 'item', confine: true, formatter: (p: { name: string; value: number }) => `${p.name}<br/><b>${formatInt(p.value)}</b> rows (${formatPct(p.value / shares.total)})` },
-        xAxis: { type: 'value', max: shares.total, show: false },
-        yAxis: { type: 'category', data: ['Rows'], show: false },
-        series: parts.map((p) => ({
-          type: 'bar',
-          name: p.name,
-          stack: 'all',
-          data: [p.value],
-          itemStyle: { color: p.color },
-          barWidth: SIZE.barWidth,
-        })),
-      }) as EChartsOption,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shares],
-  );
   return (
     <Panel
       title="Share of rows by treatment"
-      description={`${formatPct(decisions / shares.total)} of ${formatInt(panelRows)} product-region-months needed a decision beyond taking the shipment as demand.`}
-      actions={
-        <Hint label="these shares">
+      description={`${formatPct(decisions / shares.total)} of ${formatInt(panelRows)} product-region-months needed a decision.`}
+      hint={
+        <p>
           Plain rows are the stored categories observed shipment plus observed zero month. Corrected in place ({formatInt(shares.corrected)} rows: sign, scale and {formatInt(shares.recovered)} unit counts recovered from revenue) are repairs on top of these rows, not a separate slice, so they are not added again here. Each row of the history lands in one bucket. Corrected rows had a wrong value fixed from revenue, sign or scale; they stay in the bucket they were in and are not a bucket of their own. Reconstructed rows had a stockout or backorder added back so demand is not understated. Left-out rows have no usable value and are skipped in training. Uncertain rows are estimates that could not be checked against a listed value.
-        </Hint>
+        </p>
       }
     >
-      <EChart option={option} label="Stacked share of history rows by treatment" className="h-16 w-full" />
-      <table className="mt-2 w-full border-collapse text-label tabular-nums">
+      <ShareBar parts={parts} />
+      <table className="mt-3 w-full border-collapse text-callout tabular-nums">
         <caption className="sr-only">Rows and share by treatment</caption>
         <tbody>
           {parts.map((p) => (
@@ -276,19 +255,20 @@ function UnitsBeforeAfter({ taxonomy }: { taxonomy: Taxon[] }) {
     () =>
       taxonomy
         .filter((t) => t.units_shipped != null && t.units_demand != null && Math.abs(t.units_demand - t.units_shipped) > 0)
-        .map((t) => ({ name: t.situation, before: t.units_shipped as number, after: t.units_demand as number })),
+        .map((t) => ({ name: t.situation, before: t.units_shipped as number, after: t.units_demand as number }))
+        .sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before))
+        .slice(0, config.chart.barsMax),
     [taxonomy],
   );
   const option = useMemo<EChartsOption>(
     () =>
       ({
         legend: { data: ['Recorded shipments (before)', 'Target demand (after)'] },
-        grid: { top: SIZE.gridTop, left: 0 },
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
-        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r.name), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
+        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r.name), axisLabel: { interval: 0 } },
         series: [
-          { type: 'bar', name: 'Recorded shipments (before)', data: rows.map((r) => r.before), itemStyle: { color: colors.shipments }, barGap: SIZE.barGap },
+          { type: 'bar', name: 'Recorded shipments (before)', data: rows.map((r) => r.before), itemStyle: { color: colors.shipments } },
           { type: 'bar', name: 'Target demand (after)', data: rows.map((r) => r.after), itemStyle: { color: colors.history } },
         ],
       }) as EChartsOption,
@@ -297,9 +277,10 @@ function UnitsBeforeAfter({ taxonomy }: { taxonomy: Taxon[] }) {
   return (
     <Panel
       title="Units before and after cleaning"
-      description="Only the situations where the training target differs from what shipped. Plain shipments are unchanged and left out."
+      description="Only the situations where the training target differs from what shipped."
+      hint="Plain shipments are unchanged by the cleaning and are left out. The largest changes are drawn; the taxonomy table lists every situation."
     >
-      <EChart option={option} label="Units shipped versus target demand for each situation that changed" className="h-72 w-full" />
+      <EChart option={option} label="Units shipped versus target demand for each situation that changed" size={{ bars: rows.length }} />
     </Panel>
   );
 }
@@ -350,7 +331,7 @@ function RuledOut({ dh }: { dh: DataHealth }) {
 function Fig({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-caption-1 text-ink-2">{label}</dt>
+      <dt className="text-footnote text-ink-2">{label}</dt>
       <dd className="text-body font-semibold tabular-nums">{value}</dd>
     </div>
   );

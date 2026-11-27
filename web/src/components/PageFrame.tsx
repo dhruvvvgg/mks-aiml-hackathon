@@ -48,7 +48,7 @@ export function Section({ title, description, actions, className, children }: Se
         <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
             <h2 className="text-title-2 font-semibold">{title}</h2>
-            {description ? <p className="mt-0.5 max-w-[90ch] text-subheadline text-ink-2">{description}</p> : null}
+            {description ? <p className="mt-0.5 max-w-[90ch] text-footnote text-ink-2">{description}</p> : null}
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </header>

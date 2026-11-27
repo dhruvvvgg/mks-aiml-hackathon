@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 /**
- * Apple's four button styles.
+ * Apple's four button styles. A button is at least 36 px high (44 on a phone); the small size is 32 px with a 40 px hit area from a pseudo-element, so two buttons never overlap.
  *   prominent    filled with the tint: the one primary action of an area.
  *   bordered     a control surface with a hairline: the default.
  *   plain        text in the tint, a fill on hover: the quiet action.
@@ -17,16 +17,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         prominent: 'bg-history text-on-history hover:bg-[color-mix(in_srgb,var(--history)_88%,var(--ink))] active:bg-[color-mix(in_srgb,var(--history)_80%,var(--ink))]',
-        bordered: 'bg-control text-ink ring-1 ring-inset ring-rule hover:bg-fill-3 active:bg-fill-2',
+        bordered: 'bg-control text-ink ring-1 ring-inset ring-rule-strong hover:bg-fill-3 active:bg-fill-2',
         plain: 'text-tint hover:bg-fill-3 active:bg-fill-2',
-        destructive: 'bg-control text-risk ring-1 ring-inset ring-rule hover:bg-fill-3 active:bg-fill-2',
+        destructive: 'bg-control text-risk ring-1 ring-inset ring-rule-strong hover:bg-fill-3 active:bg-fill-2',
         default: 'bg-history text-on-history hover:bg-[color-mix(in_srgb,var(--history)_88%,var(--ink))] active:bg-[color-mix(in_srgb,var(--history)_80%,var(--ink))]',
-        outline: 'bg-control text-ink ring-1 ring-inset ring-rule hover:bg-fill-3 active:bg-fill-2',
+        outline: 'bg-control text-ink ring-1 ring-inset ring-rule-strong hover:bg-fill-3 active:bg-fill-2',
         ghost: 'text-ink-2 hover:bg-fill-3 hover:text-ink active:bg-fill-2',
       },
       size: {
-        default: 'min-h-9 px-3.5 max-lg:min-h-11',
-        sm: 'min-h-8 px-2.5 max-lg:min-h-11',
+        default: 'min-h-9 px-4 max-lg:min-h-11',
+        sm: 'relative min-h-8 px-3 after:absolute after:-inset-y-1 after:inset-x-0 after:content-[\'\'] max-lg:min-h-11 max-lg:after:inset-y-0',
         icon: 'size-9 max-lg:size-11',
       },
     },

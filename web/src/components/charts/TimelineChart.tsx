@@ -5,12 +5,10 @@ import { useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
-import { Hint } from '@/components/Hint';
 import { Segmented } from '@/components/ui/segmented';
 import { colors, chartSizes, forecastSeam, seriesStyle, timelineGrid, timelineGridWithAxis } from '@/lib/chartTheme';
 import type { Nums } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { seamOf } from '@/lib/timelineSeam';
 
 /**
@@ -28,9 +26,9 @@ import { seamOf } from '@/lib/timelineSeam';
  *                     scenarios   dotted amber lines [{ name, data }]
  *     mode.secondary  optional second axis line { name, data, unit, format } (right-hand axis)
  *     mode.unit       "units" or "USD": named in the tooltip next to every figure
- *     mode.note       one line under the chart (price assumption, missing history, no range)
+ *     mode.note       one caption line under the chart (price assumption, missing history, no range)
  *   label           text alternative for the chart
- *   className       height classes for the chart area
+ *   size            the chart standard (config.chart): "hero" (default; the timeline is the page's one hero chart) or "secondary"
  *
  * Pure seam logic lives in lib/timelineSeam.ts. It draws the seam (a "Forecast starts" line and a hatched forecast field) and renders data attributes so
  * tests can check it:  data-history-end, data-forecast-start (what the data holds), data-expected-history-end,
@@ -64,7 +62,7 @@ export interface TimelineChartProps {
   modes: TimelineMode[];
   defaultMode?: string;
   label: string;
-  className?: string;
+  size?: 'hero' | 'secondary';
   /** Shown instead of the chart when no mode has any value. */
   emptyHint?: string;
 }
@@ -73,7 +71,7 @@ const hasValue = (data: Nums | undefined) => (data ?? []).some((v) => v != null)
 
 const axisYear = (value: string) => (/-01$/.test(value) ? (value.split('-')[0] ?? '') : '');
 
-export function TimelineChart({ months, historyEnd, forecastStart, modes, defaultMode, label, className, emptyHint }: TimelineChartProps) {
+export function TimelineChart({ months, historyEnd, forecastStart, modes, defaultMode, label, size = 'hero', emptyHint }: TimelineChartProps) {
   const [modeId, setModeId] = useState(defaultMode ?? modes[0]?.id);
   const mode = modes.find((m) => m.id === modeId) ?? modes[0];
 
@@ -140,7 +138,7 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
 
     return {
       grid: secondary ? timelineGridWithAxis : timelineGrid,
-      legend: { data: legendNames, left: 0, top: 0 },
+      legend: { data: legendNames },
       tooltip: {
         trigger: 'axis',
         confine: true,
@@ -199,14 +197,9 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
 
   return (
     <div {...attrs} className="flex min-w-0 flex-col gap-2">
-      {modes.length > 1 || mode.note ? (
+      {modes.length > 1 ? (
         <div className="flex min-h-9 items-center justify-between gap-2">
-          {modes.length > 1 ? <Segmented label="Chart values" value={mode.id} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} /> : <span />}
-          {mode.note ? (
-            <Hint label="this chart" ariaLabel="About this chart">
-              {mode.note}
-            </Hint>
-          ) : null}
+          <Segmented label="Chart values" value={mode.id} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} />
         </div>
       ) : null}
       {!seamOk ? (
@@ -214,8 +207,9 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
           The data runs from {seam.lastHistory ?? 'no month'} (last history month) to {seam.firstForecast ?? 'no month'} (first forecast month), but the manifest says history ends {historyEnd} and the forecast starts {forecastStart}.
         </Note>
       ) : option ? (
-        <EChart option={option} label={label} className={cn('w-full', className ?? 'h-[300px] lg:h-[340px]')} />
+        <EChart option={option} label={label} size={size} />
       ) : null}
+      {mode.note ? <p className="text-footnote text-ink-2">{mode.note}</p> : null}
     </div>
   );
 }

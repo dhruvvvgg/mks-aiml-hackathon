@@ -2,7 +2,6 @@
 
 import { Note } from '@/components/Note';
 import { useMemo } from 'react';
-import { Hint } from '@/components/Hint';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
@@ -127,14 +126,15 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
         <Panel
           variant="primary"
           title="Future forecast: high case against central case by month"
-          description={`${t.label}. The P10 to P90 band is this group's own interval.`}
+          description={`${t.label}. The band is this group's own P10 to P90 interval.`}
         >
           <TimelineLines
             months={fcMonths}
             label={`P50 and P90 demand by forecast month for ${t.label}`}
+            size="hero"
             band={{ name: 'P10 to P90', p10: node.p10, p90: node.p90 }}
             lines={[
-              { name: 'P90 (high case)', data: node.p90, kind: 'plain', color: colors.risk, dash: 'dashed' },
+              { name: 'P90 (high case)', data: node.p90, kind: 'plain', color: colors.scenario, dash: 'dashed' },
               { name: 'P50 (central case)', data: node.p50, kind: 'forecast' },
             ]}
           />
@@ -144,7 +144,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
       <CardGrid cols="three">
         <FamilyPanel part="chart" money={money} filterFamily={sel.filters.family} />
         <CostPanel part="chart" money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
-        <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand.">
+        <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand." footer={e.note}>
           <ul className="flex flex-col text-body">
             {e.summary.p90_demand_exposure.inputs_a_real_plan_needs.map((i) => (
               <li key={i} className="border-t border-rule py-2 first:border-t-0 first:pt-0">
@@ -152,14 +152,11 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
               </li>
             ))}
           </ul>
-          <div className="mt-2">
-            <Caption>{e.note}</Caption>
-          </div>
         </Panel>
       </CardGrid>
 
       <Section title="All tables" description="The tables behind the charts, to sort, search and download.">
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Exposure by family" description="Family P90s come from the family's own interval, so rows do not add to the total.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Exposure by family" description="Family P90s are the family's own interval; rows do not add up.">
           <FamilyPanel part="table" money={money} filterFamily={sel.filters.family} />
         </Panel>
         <Panel collapsible defaultOpen={false} keepMounted={false} title="Planning cost at stated ratios" description="Scored on past forecasts, not the future.">
@@ -200,15 +197,13 @@ function FamilyPanel({ part, money, filterFamily }: { part: 'chart' | 'table'; m
     return <DataTable caption="P90 exposure by family" columns={cols} rows={rows} csvName="p90_exposure_by_family" rowKey={(r) => r.family} />;
   }
   return (
-    <Panel title="Where the exposure sits, by family" description="High-case demand above the central case. Family P90s come from the family's own interval, so rows do not add to the total.">
+    <Panel title="Where the exposure sits, by family" description="High-case demand above the central case." hint="Family P90s come from the family's own interval, so rows do not add to the total.">
       <BarCompare
         categories={rows.map((r) => r.family)}
         highlight={filterFamily ? [filterFamily] : []}
         format={(v) => formatInt(v)}
         label="Extra units at P90 above P50 by family"
-        className="h-64 w-full"
-        categoryColors={rows.map((r) => familyColors[r.family] ?? colors.ink3)}
-        series={[{ name: 'Extra units at P90', data: rows.map((r) => r.gap), color: colors.risk }]}
+        series={[{ name: 'Extra units at P90', data: rows.map((r) => r.gap), color: colors.history }]}
       />
     </Panel>
   );
@@ -242,30 +237,26 @@ function CostPanel({ part, money, basis, before }: { part: 'chart' | 'table'; mo
   return (
     <Panel
       title="Backtest: planning at P90 instead of P50"
-      description="Scored on past forecasts, not the future. One unit of holding cost is the unit; no currency is in the data, so the ratios are assumptions."
-      actions={
-        <Hint label="this cost comparison" ariaLabel="How the cost is measured">
-          <p>Cost is measured in units of holding cost per actual unit. Lower is better.</p>
-          <p className="mt-2">
+      description="Scored on past forecasts, not the future. The ratios are assumptions."
+      hint={
+        <>
+          <p>One unit of holding cost is the unit; no currency is in the data. Cost is measured in units of holding cost per actual unit. Lower is better.</p>
+          <p>
             Plan on P90 in the table is {fmtCost(rows.find((r) => r.ratio === ratioTwo)?.p90)} at {ratioTwo} to 1: {basis.final} The same plan reads {fmtCost(before[`P90_r${ratioTwo}`])} at {ratioTwo} to 1 in the exported summary block and exposure table rows: {basis.before_top_decile}
           </p>
-        </Hint>
+        </>
       }
+      footer={`Planning at P50 left ${formatPct(short50)} of actual units short and ${formatPct(hold50)} over. Planning at P90 left ${formatPct(short90)} of actual units short and ${formatPct(hold90)} over.`}
     >
       <BarCompare
         categories={rows.map((r) => `${r.ratio} to 1`)}
         format={(v) => fmtCost(v)}
         label="Backtest planning cost per actual unit at each shortage-to-holding ratio"
-        className="h-64 w-full"
         series={[
           { name: 'Plan on P50', data: rows.map((r) => r.p50), color: colors.history },
-          { name: 'Plan on P90', data: rows.map((r) => r.p90), color: colors.risk },
+          { name: 'Plan on P90', data: rows.map((r) => r.p90), color: colors.scenario },
         ]}
       />
-      <div className="mt-3 flex flex-col gap-1">
-        <Caption>Planning at P50 left {formatPct(short50)} of actual units short and {formatPct(hold50)} over.</Caption>
-        <Caption>Planning at P90 left {formatPct(short90)} of actual units short and {formatPct(hold90)} over.</Caption>
-      </div>
     </Panel>
   );
 }
@@ -283,7 +274,7 @@ function DetailPanel({ e, filters }: { e: ExposureJson; filters: { family?: stri
     { key: 'cov', header: 'Backtest coverage', numeric: true, value: (r) => r.coverage_80, render: (r) => formatPct(r.coverage_80) },
   ];
   return (
-    <Panel collapsible defaultOpen={false} keepMounted={false} title="Detail: family, region and month" description="High-case demand per cell of the plan grid. Do not add the P90 column across rows or months.">
+    <Panel collapsible defaultOpen={false} keepMounted={false} title="Detail: family, region and month" description="High-case demand per cell of the plan grid." hint="Do not add the P90 column across rows or months.">
       <DataTable caption="P90 demand exposure by family, region and month" columns={cols} rows={rows} csvName="p90_exposure_detail" emptyTitle="No family and region cells match these filters" emptyHint="Clear the channel, customer or SKU filter, or choose another region." rowKey={(r) => `${r.Family_Code}-${r.Region}-${r.Date}`} />
     </Panel>
   );

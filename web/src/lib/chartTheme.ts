@@ -4,6 +4,8 @@
  * they got from the data manifest/landing JSON (see lib/data.ts, useForecastStart).
  */
 
+import type { CSSProperties } from 'react';
+import { config } from '../config';
 import { formatMonthLabel } from './format';
 
 export type ThemeName = 'light' | 'dark';
@@ -28,7 +30,7 @@ export const palettes = {
     band: 'rgba(63, 122, 18, 0.09)',
     /** Legend swatch for the band (the band itself is too faint to read as a swatch). */
     bandSwatch: 'rgba(63, 122, 18, 0.4)',
-    hatch: 'rgba(63, 122, 18, 0.15)',
+    hatch: 'rgba(63, 122, 18, 0.12)',
     scenario: '#A04A00',
     risk: '#D70015',
     good: '#1A7F37',
@@ -54,7 +56,7 @@ export const palettes = {
     forecast: '#8CC63F',
     band: 'rgba(140, 198, 63, 0.14)',
     bandSwatch: 'rgba(140, 198, 63, 0.4)',
-    hatch: 'rgba(140, 198, 63, 0.22)',
+    hatch: 'rgba(140, 198, 63, 0.14)',
     scenario: '#FF9F0A',
     risk: '#FF453A',
     good: '#30D158',
@@ -158,68 +160,53 @@ export const sequentialScale = (theme: ThemeName) => [palettes[theme].surface, p
 export const divergingScale = (theme: ThemeName) => [palettes[theme].risk, palettes[theme].surface, palettes[theme].history] as const;
 
 export const chartSizes = {
-  /** Caption 1 (11.5 px): axis labels and legends read in secondaryLabel. */
-  axisLabel: 11.5,
-  legend: 11.5,
+  /** Footnote (12 px): axis labels, legends and chart captions read in secondaryLabel; 12 is the smallest size in the app. */
+  axisLabel: 12,
+  legend: 12,
   tooltip: 13,
   tooltipRadius: 12,
-  /** Gridlines are the separator colour at this alpha. */
-  gridAlpha: 0.7,
+  /** Gridlines are the separator colour at this alpha, solid. */
+  gridAlpha: 0.4,
+  /** In the light theme the separator is already pale, so the gridline uses the stronger one at a higher alpha. */
+  gridAlphaLight: 0.7,
   lineWidth: 2,
   hatchTile: 8,
 } as const;
 
-/** Grid for combined charts: room on top for a legend that may wrap on narrow screens. */
-export const timelineGrid = { top: 64, left: 8, right: 16, bottom: 8, containLabel: true } as const;
+/** Grid for combined charts: the plot starts 16 px under the legend row (the legend is HTML, above the canvas) and keeps room for the last month label. */
+export const timelineGrid = { top: 16, left: 8, right: 28, bottom: 8, containLabel: true } as const;
 export const timelineGridWithAxis = { ...timelineGrid, right: 8 } as const;
 
 /** Line dash patterns beyond solid/dashed/dotted, for series that share a hue family. */
 export const dashStyles = { dashDot: [10, 4, 2, 4] } as const;
 
-/** Responsive adaptation of any chart option (applied by EChart from the measured size). */
+/** Responsive adaptation of any chart option (applied by EChart from the measured width). */
 export const adapt = {
   /** Under this width, px, a chart counts as narrow (a phone). */
   narrowBelow: 560,
-  /** Legend item estimate: marker plus text gap, px, and px per character; the gap between items; one row's height. */
-  legendMarker: 26,
-  legendChar: 6.6,
-  legendGap: 12,
-  legendRow: 24,
-  legendPad: 10,
   /** Room kept right of the plot on narrow charts so the last axis label is not clipped. */
   narrowRight: 24,
-  /** Share of a narrow chart that horizontal-bar category labels may take; labels wrap inside it (two lines, three at most) before anything is cut. */
+  /** Share of the chart width that horizontal-bar category labels may take; labels wrap to two lines, then end in an ellipsis (the full text is in the tooltip). */
   labelShare: 0.4,
-  /** Wrapped label lines: px per line, the most lines a row is sized for, and px of padding around them. */
-  labelLine: 15,
-  labelLines: 3,
-  labelRowPad: 5,
+  /** Category labels: px per line, and the most lines. */
+  labelLine: 16,
+  labelLines: 2,
   /** Room kept right of the plot on a month axis so the last label (centred on the final tick) is not clipped. */
-  edgeLabel: 20,
+  edgeLabel: 28,
   /** Room left of the plot for the value axis labels, px: used to estimate how wide the hatched forecast field is. */
   leftAxis: 48,
-  /** Padding of the seam label inside the hatched field, left and right, px. */
+  /** Estimated px per character of a 12 px label, and the padding of the seam label inside the hatched field, left and right, px. */
+  char: 6.6,
   seamPad: 10,
-  /** Share of the chart width the x-axis category labels share, and the narrowest a label may be cut to, px. Labels are cut with an ellipsis and never rotated. */
+  /** Share of the chart width the x-axis category labels share, and the narrowest a label may be cut to, px. Labels wrap inside their slot and are never rotated. */
   labelSlotShare: 0.78,
   labelMin: 36,
   /** Month axes: more months than this counts as a long range (years only); a short range labels every `monthTickEvery`th month. */
   longRangeMonths: 36,
   monthTickEvery: 6,
-  /**
-   * Line ends are not labelled in a right-hand gutter: every chart keeps a compact legend row above the plot, so the plot
-   * runs the full width of the card. (0 turns the direct labels off; the code for them stays for a chart that wants a gutter.)
-   */
-  directLabelMax: 0,
-  /** Grid top, px, once the legend is gone: room for the seam label and the end labels. */
-  directTop: 28,
-  /** Gap, px, between the legend row and the plot. */
-  legendToPlot: 6,
-  /** Gap above or below the point an end label belongs to, px. */
-  endLabelGap: 6,
-  /** Height each category of a horizontal bar chart needs per bar, px, and the room for axis and padding. */
-  categoryRow: 20,
-  plotPad: 56,
+  /** Bars: the surface-coloured gap between stacked segments (a border of half this on each), and the rounded data end, px. */
+  stackGap: 2,
+  barRadius: 4,
 } as const;
 
 const SEAM_LABEL = 'Forecast starts';
@@ -227,27 +214,6 @@ const SEAM_LABEL = 'Forecast starts';
 type Loose = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const asList = (v: unknown): Loose[] => (Array.isArray(v) ? (v as Loose[]) : v && typeof v === 'object' ? [v as Loose] : []);
-
-function legendNames(legend: Loose, series: Loose[]): string[] {
-  if (Array.isArray(legend.data)) return legend.data.map((d: unknown) => (typeof d === 'string' ? d : String((d as Loose)?.name ?? '')));
-  return series.map((s) => String(s.name ?? '')).filter(Boolean);
-}
-
-/** Rows a wrapping legend needs: items are packed left to right and wrap when the next one does not fit. */
-function legendRowCount(names: string[], width: number): number {
-  const room = Math.max(width - adapt.legendGap, 1);
-  let rows = 1;
-  let used = 0;
-  names.forEach((n) => {
-    const w = adapt.legendMarker + n.length * adapt.legendChar;
-    if (used > 0 && used + w > room) {
-      rows += 1;
-      used = 0;
-    }
-    used += w + adapt.legendGap;
-  });
-  return rows;
-}
 
 const MONTH_NAME = /^\d{4}-\d{2}$/;
 
@@ -268,71 +234,106 @@ export function monthAxisLabel(months: string[]) {
   };
 }
 
-const lastFilled = (data: unknown): number => {
-  if (!Array.isArray(data)) return -1;
-  for (let i = data.length - 1; i >= 0; i -= 1) {
-    const v = data[i];
-    const raw = v && typeof v === 'object' && !Array.isArray(v) ? (v as Loose).value : v;
-    if (raw !== null && raw !== undefined && !(typeof raw === 'number' && Number.isNaN(raw))) return i;
-  }
-  return -1;
-};
+/* ---- Heights of the chart standard ---- */
 
-/** Colour a series draws with, as written in the option (a variable reference or a colour). */
-const seriesColor = (s: Loose): string => s.lineStyle?.color ?? s.itemStyle?.color ?? colors.ink2;
+export type ChartSize = 'hero' | 'secondary' | 'multiple' | { bars: number };
+
+/** Height of a horizontal bar list: rows x 32 + 40, never under 160 or over 360. Draw at most config.chart.barsMax bars. */
+export const barListHeight = (rows: number) => Math.min(config.chart.barMax, Math.max(config.chart.barMin, rows * config.chart.barRow + config.chart.barPad));
+
+/** Plot height, px, on a desktop and on a phone, for a size of the standard. */
+export function chartHeights(size: ChartSize): { desktop: number; mobile: number } {
+  if (typeof size === 'object') {
+    const h = barListHeight(Math.min(size.bars, config.chart.barsMax));
+    return { desktop: h, mobile: h };
+  }
+  if (size === 'hero') return { desktop: config.chart.hero, mobile: config.chart.heroMobile };
+  if (size === 'multiple') return { desktop: config.chart.multiple, mobile: config.chart.multiple };
+  return { desktop: config.chart.secondary, mobile: config.chart.secondaryMobile };
+}
+
+/** Style that sets the plot height of a size of the standard as two custom properties; pair it with `chartBox` on the box that takes the height (a chart, its loading placeholder or its empty state). */
+export const chartVars = (size: ChartSize) => {
+  const { desktop, mobile } = chartHeights(size);
+  return { '--chart-h': `${desktop}px`, '--chart-hm': `${mobile}px` } as CSSProperties;
+};
+export const chartBox = 'h-(--chart-h) max-sm:h-(--chart-hm)';
+
+/** The first `max` rows of an already sorted list, for a bar list: the rest belong in "Other" or in the table below. */
+export const topBars = <T,>(rows: readonly T[], max: number = config.chart.barsMax): T[] => rows.slice(0, max);
+
+/**
+ * Pick-one for a chart with too many lines: the selected series keeps its colour and width and sits on top, the others are drawn
+ * thin in the quaternary label grey. Pair it with a picker; with no selection nothing changes.
+ */
+export function focusSeries<S extends object>(series: S[], selected: string | null | undefined): S[] {
+  if (!selected) return series;
+  return series.map((raw) => {
+    const s = raw as Loose;
+    const on = String(s.name ?? '') === selected;
+    return (on ? { ...s, z: 10 } : { ...s, z: 1, lineStyle: { ...(s.lineStyle ?? {}), color: colors.ink4, width: 1, type: 'solid' }, itemStyle: { ...(s.itemStyle ?? {}), color: colors.ink4 } }) as unknown as S;
+  });
+}
+
+/* ---- Legend: derived from the option, drawn as HTML above the plot ---- */
+
+export interface LegendItem {
+  name: string;
+  /** A colour or a variable reference (usable in a DOM style as written). */
+  color: string;
+  kind: 'line' | 'dashed' | 'dotted' | 'bar' | 'band' | 'marker';
+  /** A tint of the colour (a second year of the same measure), 0 to 1; absent is solid. */
+  opacity?: number;
+}
+
+const FALLBACK_COLORS = [colors.history, colors.forecast, colors.scenario, colors.risk, colors.shipments, colors.good];
 
 /** A drawn band: a stacked area with a visible fill (the invisible base below it has none). */
 const isBand = (s: Loose) => s.stack !== undefined && s.areaStyle?.color !== undefined;
 
+/** A series that only exists to carry a drawing (a band's invisible base), never listed. */
+const isHelper = (s: Loose) => s.lineStyle?.opacity === 0 && s.areaStyle?.color === undefined;
+
+/** Colour a series draws with, as written in the option (a variable reference or a colour). */
+const seriesColor = (s: Loose, index: number): string => {
+  const c = s.lineStyle?.color ?? s.itemStyle?.color ?? s.areaStyle?.color;
+  return typeof c === 'string' ? c : FALLBACK_COLORS[index % FALLBACK_COLORS.length];
+};
+
 /**
- * Labels each line at its end, for a chart with a few line series; the caller drops the legend. Lines that stop before
- * the right edge (history) are labelled up and to the left of their last point; lines that reach it are labelled in the
- * right margin, pushed apart vertically where they would touch. Phones keep the legend (no room for a margin). Returns null when the chart does not qualify.
+ * The legend entries of an option: the names in option.legend.data (or, without a legend, every named series), each with
+ * the colour and the stroke its series draws with. A chart with fewer than two entries has no legend: the title names it.
  */
-function directLabels(series: Loose[], names: string[]): { series: Loose[]; margin: number } | null {
-  if (names.length === 0 || names.length > adapt.directLabelMax) return null;
-  const named = series.filter((s) => names.includes(String(s.name ?? '')));
-  if (named.length === 0 || !named.every((s) => s.type === 'line')) return null;
-  const length = series.reduce((m, s) => Math.max(m, Array.isArray(s.data) ? s.data.length : 0), 0);
-  let margin = 0;
-  const mapped = series.map((s) => {
-    if (!names.includes(String(s.name ?? ''))) return s;
-    const band = isBand(s);
-    const early = !band && lastFilled(s.data) < length - 1;
-    const text = String(s.name);
-    if (!early) margin = Math.max(margin, text.length * adapt.legendChar + adapt.endLabelGap * 2);
-    return {
-      ...s,
-      endLabel: {
-        show: true,
-        formatter: () => text,
-        color: band ? colors.ink2 : seriesColor(s),
-        fontSize: chartSizes.axisLabel,
-        fontFamily,
-        // history stops inside the plot: label it above-left of its last point; a line that reaches the edge is labelled in the right margin
-        align: early ? 'right' : 'left',
-        verticalAlign: early ? 'bottom' : 'middle',
-        distance: 0,
-        offset: early ? [0, -adapt.endLabelGap] : [adapt.endLabelGap, 0],
-      },
-      // labels in the margin keep their own height order: any that would touch are pushed apart vertically
-      labelLayout: early ? { hideOverlap: true } : { moveOverlap: 'shiftY' },
-    };
+export function legendItemsOf(option: object): LegendItem[] {
+  const o = option as Loose;
+  const series = asList(o.series);
+  const declared = asList(o.legend).flatMap((l) => (Array.isArray(l.data) ? (l.data as unknown[]) : []));
+  const names: string[] =
+    declared.length > 0
+      ? declared.map((d) => (typeof d === 'string' ? d : String((d as Loose)?.name ?? '')))
+      : series.filter((s) => !isHelper(s) && s.name !== undefined).map((s) => String(s.name));
+  const items: LegendItem[] = [];
+  names.forEach((name) => {
+    const at = series.findIndex((s) => String(s.name ?? '') === name);
+    if (at < 0 || isHelper(series[at])) return;
+    const s = series[at];
+    const kind: LegendItem['kind'] = isBand(s) ? 'band' : s.type === 'bar' ? 'bar' : s.type === 'scatter' ? 'marker' : s.lineStyle?.type === 'dashed' || Array.isArray(s.lineStyle?.type) ? 'dashed' : s.lineStyle?.type === 'dotted' ? 'dotted' : 'line';
+    const opacity = typeof s.itemStyle?.opacity === 'number' ? s.itemStyle.opacity : undefined;
+    items.push({ name, color: kind === 'band' ? colors.bandSwatch : seriesColor(s, at), kind, ...(opacity !== undefined ? { opacity } : {}) });
   });
-  return { series: mapped, margin: Math.ceil(margin) };
+  return items.length >= 2 ? items : [];
 }
 
 /**
- * Makes an option readable at the measured size, in one place for every chart:
- *  - a month axis gets the shared month format; other category labels are cut to their slot with an ellipsis (full text
- *    in a tooltip) and never rotated;
- *  - three lines or fewer are labelled at their ends and lose the legend; more keep a wrapping legend (never paged)
- *    with room reserved above the grid;
- *  - room for the last label, truncated category labels on horizontal bars, and extra height where a legend or a long
- *    list of bars would not fit. Returns the option and the extra px of height.
+ * Makes an option readable at the measured width, in one place for every chart. There is no ECharts legend and nothing
+ * here guesses at legend heights: the legend is HTML above the canvas (see <ChartLegend>), so the plot always starts at the top.
+ *  - containLabel on the grid, so no axis label is ever drawn outside the canvas;
+ *  - a month axis gets the shared month format and room right of the plot for its last label; other x labels wrap inside their slot, never rotate;
+ *  - category labels on a horizontal bar chart take at most 40% of the width, wrap to two lines and then end in an ellipsis (the full text is in the tooltip);
+ *  - bars: 62% of the category band, 6 to 22 px thick, a 4 px rounded data end, a 2 px surface gap between stacked segments.
  */
-export function adaptOption<T extends object>(option: T, width: number, height = 0): { option: T; extra: number } {
-  if (!width) return { option, extra: 0 };
+export function adaptOption<T extends object>(option: T, width: number): T {
+  if (!width) return option;
   const o = { ...(option as Loose) };
   const narrow = width < adapt.narrowBelow;
   let series = asList(o.series);
@@ -341,53 +342,16 @@ export function adaptOption<T extends object>(option: T, width: number, height =
     series = list;
     o.series = seriesIsList ? list : list[0];
   };
-  let extra = 0;
 
-  function fixLegend(l: Loose): Loose {
-    if (l.show === false) return l;
-    const { type: _type, ...rest } = l;
-    void _type;
-    return { ...rest, left: rest.left ?? 0, ...(rest.width === undefined ? { right: rest.right ?? 0 } : {}), top: rest.top ?? 0 };
-  }
-  const legends = asList(o.legend).filter((l) => l.show !== false);
-  let legendNeed = 0;
-  let direct = false;
-  let directMargin = 0;
-  if (legends.length === 1 && legendNames(legends[0], series).length === 1 && series.length === 1 && series[0].type === 'bar') {
-    // one bar series: the title already says what the bars are
-    o.legend = Array.isArray(o.legend) ? (o.legend as Loose[]).map((l) => ({ ...l, show: false })) : { ...(o.legend as Loose), show: false };
-    legends.length = 0;
-  }
-  if (legends.length === 1 && !narrow) {
-    const labelled = directLabels(series, legendNames(legends[0], series));
-    if (labelled) {
-      direct = true;
-      directMargin = labelled.margin;
-      setSeries(labelled.series);
-      o.legend = Array.isArray(o.legend) ? (o.legend as Loose[]).map((l) => ({ ...l, show: false })) : { ...(o.legend as Loose), show: false };
-    }
-  }
-  if (!direct && legends.length) {
-    o.legend = Array.isArray(o.legend) ? (o.legend as Loose[]).map(fixLegend) : fixLegend(o.legend as Loose);
-    legendNeed = legendRowCount(legendNames(legends[0], series), width) * adapt.legendRow + adapt.legendPad;
-  }
+  o.legend = { show: false };
 
   const grids = asList(o.grid);
   if (grids.length <= 1) {
     const g = { ...(grids[0] ?? {}) };
-    const original = typeof g.top === 'number' ? g.top : baseGrid.top;
-    if (direct) {
-      if (original > adapt.directTop) g.top = adapt.directTop;
-    } else if (legendNeed > 0) {
-      // the plot starts right under the legend rows: a taller grid top than that is empty space, a shorter one grows the chart
-      g.top = legendNeed + adapt.legendToPlot;
-      if (g.top > original) extra += g.top - original;
-    }
     if (narrow) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, adapt.narrowRight);
     if (asList(o.xAxis).some((ax) => ax.type === 'category' && Array.isArray(ax.data) && isMonthAxis(ax.data.map((d: unknown) => String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d))))) {
       g.right = Math.max(typeof g.right === 'number' ? g.right : 0, adapt.edgeLabel);
     }
-    if (direct) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, directMargin);
     g.containLabel = true;
     o.grid = g;
   }
@@ -406,7 +370,7 @@ export function adaptOption<T extends object>(option: T, width: number, height =
       const text = narrow ? SEAM_LABEL.replace(' ', '\n') : SEAM_LABEL;
       if (at < 0) return s;
       const field = ((monthsOn.length - 1 - at) / Math.max(monthsOn.length - 1, 1)) * (width - adapt.leftAxis - rightRoom);
-      const need = Math.max(...text.split('\n').map((l) => l.length)) * adapt.legendChar + adapt.seamPad;
+      const need = Math.max(...text.split('\n').map((l) => l.length)) * adapt.char + adapt.seamPad;
       return { ...s, markArea: { ...s.markArea, label: { ...s.markArea.label, show: field >= need, formatter: text } } };
     };
     if (series.length) setSeries(series.map(fit));
@@ -421,6 +385,9 @@ export function adaptOption<T extends object>(option: T, width: number, height =
     if (names.length > 1 && label.formatter === undefined) {
       label.width = Math.max(adapt.labelMin, Math.floor((width * adapt.labelSlotShare) / names.length));
       label.overflow = 'break'; // wrap at spaces inside the slot; the full text is also in the tooltip
+      label.lineHeight = adapt.labelLine;
+      label.height = adapt.labelLine * adapt.labelLines;
+      label.lineOverflow = 'truncate';
       label.interval = 0;
       label.hideOverlap = false; // each label already fits its own slot
     }
@@ -430,33 +397,38 @@ export function adaptOption<T extends object>(option: T, width: number, height =
 
   const fixY = (ax: Loose): Loose => {
     if (ax.type !== 'category') return ax;
+    const cap = Math.floor(width * adapt.labelShare);
     const label = { ...(ax.axisLabel ?? {}) };
-    if (narrow) {
-      const cap = Math.floor(width * adapt.labelShare);
-      label.width = typeof label.width === 'number' ? Math.min(label.width, cap) : cap;
-      label.interval = 0;
-    }
-    if (typeof label.width === 'number' && (label.overflow === undefined || label.overflow === 'truncate')) label.overflow = 'break';
+    label.width = typeof label.width === 'number' ? Math.min(label.width, cap) : cap;
+    label.overflow = 'break';
+    label.lineHeight = adapt.labelLine;
+    label.height = adapt.labelLine * adapt.labelLines;
+    label.lineOverflow = 'truncate';
+    label.interval = 0;
     return { ...ax, axisLabel: label, triggerEvent: true, tooltip: { show: true, ...(ax.tooltip ?? {}) } };
   };
   if (o.yAxis) o.yAxis = Array.isArray(o.yAxis) ? (o.yAxis as Loose[]).map(fixY) : fixY(o.yAxis as Loose);
 
-  /* Horizontal bars: every category gets a readable row, so a long list grows the chart instead of squashing it. */
-  const yAxes = asList(o.yAxis);
-  const bars = series.filter((s) => s.type === 'bar');
-  if (height && yAxes.length === 1 && yAxes[0].type === 'category' && bars.length && Array.isArray(yAxes[0].data)) {
-    const stacked = bars.some((s) => s.stack !== undefined);
-    const labelWidth = (yAxes[0].axisLabel as Loose | undefined)?.width;
-    const longest = yAxes[0].data.reduce((m: number, d: unknown) => Math.max(m, String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d).length), 0);
-    const lines = typeof labelWidth === 'number' ? Math.min(adapt.labelLines, Math.max(1, Math.ceil((longest * adapt.legendChar) / labelWidth))) : 1;
-    const wrapped = lines > 1 ? lines * adapt.labelLine + adapt.labelRowPad : 0;
-    const perCategory = Math.max((stacked ? 1 : bars.length) * adapt.categoryRow, wrapped);
-    const grid = o.grid as Loose;
-    const need = yAxes[0].data.length * perCategory + adapt.plotPad + (typeof grid.top === 'number' ? grid.top : 0);
-    extra = Math.max(extra, need - height);
+  /* Bars: one thickness rule, a rounded data end, a gap between stacked segments. A series that sets its own style keeps it. */
+  const horizontal = asList(o.yAxis).some((ax) => ax.type === 'category');
+  if (series.some((s) => s.type === 'bar')) {
+    setSeries(
+      series.map((s) => {
+        if (s.type !== 'bar') return s;
+        const stacked = s.stack !== undefined;
+        const radius = horizontal ? [0, adapt.barRadius, adapt.barRadius, 0] : [adapt.barRadius, adapt.barRadius, 0, 0];
+        return {
+          ...s,
+          barMinWidth: s.barMinWidth ?? config.chart.barMinWidth,
+          barMaxWidth: s.barMaxWidth ?? config.chart.barMaxWidth,
+          barCategoryGap: s.barCategoryGap ?? `${100 - config.chart.barShare}%`,
+          itemStyle: { ...(stacked ? { borderColor: colors.surface, borderWidth: adapt.stackGap / 2 } : { borderRadius: radius }), ...(s.itemStyle ?? {}) },
+        };
+      }),
+    );
   }
 
-  return { option: o as T, extra: Math.max(0, Math.round(extra)) };
+  return o as T;
 }
 
 /** Inline style that makes the chart fill its wrapper. */
@@ -465,7 +437,7 @@ export const chartFillStyle = { height: '100%', width: '100%' } as const;
 /** The same stack as the page: the system font first, Inter (self-hosted) after it. */
 const fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', Inter, system-ui, sans-serif";
 
-const baseGrid = { left: 8, right: 16, top: 40, bottom: 8, containLabel: true } as const;
+const baseGrid = { left: 8, right: 24, top: 16, bottom: 8, containLabel: true } as const;
 
 /**
  * Chart motion: a gentle draw on first render (300 ms ease-out) and a shorter move when the data changes (200 ms).
@@ -493,18 +465,12 @@ export function echartsThemeFor(theme: ThemeName) {
     ...chartMotion,
     textStyle: { fontFamily, color: c.ink2, fontSize: chartSizes.axisLabel },
     title: { textStyle: { color: c.ink, fontFamily } },
-    legend: {
-      left: 0,
-      top: 0,
-      icon: 'roundRect',
-      itemWidth: 16,
-      itemHeight: 3,
-      textStyle: { color: c.ink2, fontSize: chartSizes.legend, fontFamily },
-    },
+    // no ECharts legend: the legend is HTML above the plot (see <ChartLegend>)
+    legend: { show: false },
     grid: baseGrid,
     categoryAxis: axis,
     timeAxis: axis,
-    valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: true, lineStyle: { color: c.rule, type: 'solid' as const, width: 1, opacity: chartSizes.gridAlpha } } },
+    valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: true, lineStyle: { color: theme === 'light' ? c.ruleStrong : c.rule, type: 'solid' as const, width: 1, opacity: theme === 'light' ? chartSizes.gridAlphaLight : chartSizes.gridAlpha } } },
     line: { symbol: 'none', smooth: false, lineStyle: { width: chartSizes.lineWidth } },
     tooltip: {
       trigger: 'axis',

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { adaptOption, colors, familyColors, familyPalettes, forecastSeam, heatStyle, isMonthAxis, monthAxisLabel, palettes, resolveColor, resolveTokens, typePalettes, type ThemeName } from './chartTheme';
+import { adaptOption, barListHeight, chartHeights, colors, focusSeries, legendItemsOf, topBars, familyColors, familyPalettes, forecastSeam, heatStyle, isMonthAxis, monthAxisLabel, palettes, resolveColor, resolveTokens, typePalettes, type ThemeName } from './chartTheme';
 
 const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
 
@@ -140,55 +140,59 @@ describe('month axis', () => {
 describe('adaptOption', () => {
   const line = (name: string, data: (number | null)[], extra = {}) => ({ type: 'line', name, data, lineStyle: { color: colors.history }, ...extra });
   const months = ['2026-09', '2026-10', '2026-11', '2026-12'];
-  it('keeps a compact legend row above the plot instead of labelling line ends in a right gutter', () => {
-    const opt = { legend: { data: ['A', 'B'] }, grid: { top: 64 }, xAxis: { type: 'category', data: months }, series: [line('A', [1, 2, null, null]), line('B', [null, null, 3, 4])] };
-    const { option } = adaptOption(opt, 800, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(option.legend.show).not.toBe(false);
-    expect(option.series[0].endLabel).toBeUndefined();
-    expect(option.series[1].endLabel).toBeUndefined();
-    // the plot starts right under one legend row, and runs close to the right edge
-    expect(option.grid.top).toBeLessThan(64);
-    expect(option.grid.right).toBeLessThanOrEqual(24);
+  const adapt = (opt: object, width: number) => adaptOption(opt, width) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  it('never draws an ECharts legend: the legend is HTML above the plot, and the plot starts at the grid top', () => {
+    const opt = { legend: { data: ['A', 'B'] }, grid: { top: 16 }, xAxis: { type: 'category', data: months }, series: [line('A', [1, 2, null, null]), line('B', [null, null, 3, 4])] };
+    const o = adapt(opt, 800);
+    expect(o.legend.show).toBe(false);
+    expect(o.grid.top).toBe(16);
+    expect(o.series[0].endLabel).toBeUndefined();
   });
-  it('gives a wrapping legend more room above the plot', () => {
-    const names = ['A long series name', 'Another long series name', 'A third long series name', 'A fourth long series name'];
-    const opt = { legend: { data: names }, grid: { top: 40 }, xAxis: { type: 'category', data: months }, series: names.map((n) => line(n, [1, 2, 3, 4])) };
-    const narrow = adaptOption(opt, 300, 300) as { option: any; extra: number }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    const wide = adaptOption(opt, 1200, 300) as { option: any; extra: number }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(narrow.option.grid.top).toBeGreaterThan(wide.option.grid.top);
-    expect(narrow.extra).toBeGreaterThan(0);
-    expect(wide.option.legend.show).not.toBe(false);
+  it('puts containLabel on the grid, so no axis label is drawn outside the canvas', () => {
+    const o = adapt({ grid: { left: 0 }, xAxis: { type: 'value' }, yAxis: { type: 'category', data: ['A very long category name', 'B'] }, series: [{ type: 'bar', data: [3, 2] }] }, 800);
+    expect(o.grid.containLabel).toBe(true);
   });
   it('never rotates category labels: it wraps them inside their slot', () => {
-    const cats = ['0.0% to 20.0%', '20.0% to 40.0%', 'No fixed cycle', 'Every two months'];
+    const cats = ['0-20%', '20-40%', 'No fixed cycle', 'Every two months'];
     const opt = { xAxis: { type: 'category', data: cats, axisLabel: { rotate: 45 } }, series: [{ type: 'bar', data: [1, 2, 3, 4] }] };
-    const { option } = adaptOption(opt, 300, 200) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(option.xAxis.axisLabel.rotate).toBe(0);
-    expect(option.xAxis.axisLabel.overflow).toBe('break');
-    expect(option.xAxis.axisLabel.width).toBeGreaterThan(0);
-    expect(option.xAxis.triggerEvent).toBe(true);
+    const o = adapt(opt, 300);
+    expect(o.xAxis.axisLabel.rotate).toBe(0);
+    expect(o.xAxis.axisLabel.overflow).toBe('break');
+    expect(o.xAxis.axisLabel.width).toBeGreaterThan(0);
+    expect(o.xAxis.triggerEvent).toBe(true);
   });
   it('keeps the month axis clear of a clipped last label', () => {
     const opt = { grid: { right: 8 }, xAxis: { type: 'category', data: months }, series: [line('A', [1, 2, 3, 4])] };
-    const { option } = adaptOption(opt, 900, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(option.grid.right).toBeGreaterThanOrEqual(20);
-    expect(option.grid.right).toBeLessThanOrEqual(24);
+    expect(adapt(opt, 900).grid.right).toBeGreaterThanOrEqual(24);
   });
   it('drops the seam label when the hatched field is too narrow for it, and keeps the line and hatch', () => {
     const many = Array.from({ length: 48 }, (_, i) => `${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
     const opt = { xAxis: { type: 'category', data: many }, series: [{ type: 'line', data: many.map(() => 1), ...forecastSeam('2026-11', '2026-12') }] };
-    const { option } = adaptOption(opt, 390, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(option.series[0].markArea.label.show).toBe(false);
-    expect(option.series[0].markLine).toBeDefined();
-    const wide = adaptOption({ ...opt, series: [{ type: 'line', data: many.map(() => 1), ...forecastSeam('2026-01', '2026-12') }] }, 1200, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(wide.option.series[0].markArea.label.show).toBe(true);
+    const o = adapt(opt, 390);
+    expect(o.series[0].markArea.label.show).toBe(false);
+    expect(o.series[0].markLine).toBeDefined();
+    const wide = adapt({ ...opt, series: [{ type: 'line', data: many.map(() => 1), ...forecastSeam('2026-01', '2026-12') }] }, 1200);
+    expect(wide.series[0].markArea.label.show).toBe(true);
   });
-  it('wraps long horizontal-bar labels and gives each wrapped row room', () => {
+  it('caps horizontal-bar labels at 40% of the width, wrapped to two lines and then cut with an ellipsis', () => {
     const cats = ['product manager at the customer', 'Sales', 'Ops'];
-    const opt = { grid: { top: 16 }, xAxis: { type: 'value' }, yAxis: { type: 'category', data: cats }, series: [{ type: 'bar', data: [3, 2, 1] }] };
-    const { option, extra } = adaptOption(opt, 390, 100) as { option: any; extra: number }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(option.yAxis.axisLabel.overflow).toBe('break');
-    expect(extra).toBeGreaterThan(0);
+    const opt = { grid: { left: 0 }, xAxis: { type: 'value' }, yAxis: { type: 'category', data: cats, axisLabel: { width: 300, overflow: 'truncate' } }, series: [{ type: 'bar', data: [3, 2, 1] }] };
+    const o = adapt(opt, 390);
+    expect(o.yAxis.axisLabel.overflow).toBe('break');
+    expect(o.yAxis.axisLabel.width).toBe(Math.floor(390 * 0.4));
+    expect(o.yAxis.axisLabel.lineOverflow).toBe('truncate');
+    expect(o.yAxis.axisLabel.height).toBe(2 * 16);
+    expect(adapt(opt, 1200).yAxis.axisLabel.width).toBe(300);
+  });
+  it('gives bars one thickness rule, a rounded data end and a gap between stacked segments', () => {
+    const o = adapt({ xAxis: { type: 'category', data: ['a', 'b'] }, series: [{ type: 'bar', data: [1, 2] }, { type: 'bar', stack: 's', data: [1, 2] }, { type: 'bar', stack: 's', data: [1, 2], itemStyle: { color: '#fff' } }] }, 800);
+    expect(o.series[0].barMaxWidth).toBe(22);
+    expect(o.series[0].barMinWidth).toBe(6);
+    expect(o.series[0].barCategoryGap).toBe('38%');
+    expect(o.series[0].itemStyle.borderRadius).toEqual([4, 4, 0, 0]);
+    expect(o.series[1].itemStyle.borderWidth).toBe(1);
+    expect(o.series[1].itemStyle.borderRadius).toBeUndefined();
+    expect(o.series[2].itemStyle.color).toBe('#fff');
   });
   it('sets the seam label horizontally inside the hatched field, not along the line', () => {
     const seam = forecastSeam('2026-11', '2028-05');
@@ -196,6 +200,48 @@ describe('adaptOption', () => {
     expect(seam.markArea.label.show).toBe(true);
     expect(seam.markArea.label.formatter).toBe('Forecast starts');
     expect(seam.markArea.label.position).toBe('insideTopLeft');
+  });
+});
+
+describe('the chart standard', () => {
+  it('sizes a bar list as rows x 32 + 40, between 160 and 360, and caps it at eight bars', () => {
+    expect(chartHeights({ bars: 3 }).desktop).toBe(160);
+    expect(chartHeights({ bars: 5 }).desktop).toBe(5 * 32 + 40);
+    expect(chartHeights({ bars: 8 }).desktop).toBe(8 * 32 + 40);
+    expect(chartHeights({ bars: 30 }).desktop).toBe(8 * 32 + 40);
+    expect(barListHeight(30)).toBe(360);
+    expect(topBars([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toHaveLength(8);
+  });
+  it('has two heights for a timeline and a secondary chart, smaller on a phone', () => {
+    expect(chartHeights('hero')).toEqual({ desktop: 320, mobile: 260 });
+    expect(chartHeights('secondary')).toEqual({ desktop: 240, mobile: 220 });
+  });
+});
+
+describe('legendItemsOf', () => {
+  const line = (name: string, extra = {}) => ({ type: 'line', name, data: [1], lineStyle: { color: colors.history }, ...extra });
+  it('lists the named series with the stroke each draws with, and skips a band base', () => {
+    const items = legendItemsOf({ series: [line('Recorded'), line('Forecast', { lineStyle: { color: colors.forecast, type: 'dashed' } }), line('Range base', { lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 } }), { type: 'line', name: 'Range', stack: 's', data: [1], lineStyle: { opacity: 0 }, areaStyle: { color: colors.band } }] });
+    expect(items.map((i) => [i.name, i.kind])).toEqual([['Recorded', 'line'], ['Forecast', 'dashed'], ['Range', 'band']]);
+    expect(items[1].color).toBe(colors.forecast);
+  });
+  it('has no legend for one series: the title names it', () => {
+    expect(legendItemsOf({ legend: { data: ['Only'] }, series: [line('Only')] })).toEqual([]);
+    expect(legendItemsOf({ series: [{ type: 'bar', name: 'Bars', data: [1] }] })).toEqual([]);
+  });
+  it('follows the order of legend.data and reads a bar colour', () => {
+    const items = legendItemsOf({ legend: { data: ['B', 'A'] }, series: [{ type: 'bar', name: 'A', data: [1], itemStyle: { color: colors.risk } }, { type: 'bar', name: 'B', data: [1], itemStyle: { color: colors.history } }] });
+    expect(items.map((i) => i.name)).toEqual(['B', 'A']);
+    expect(items[1]).toMatchObject({ kind: 'bar', color: colors.risk });
+  });
+});
+
+describe('focusSeries', () => {
+  it('keeps the selected series and greys the rest', () => {
+    const out = focusSeries([{ name: 'A', lineStyle: { color: colors.history, width: 2 } }, { name: 'B', lineStyle: { color: colors.risk, width: 2 } }], 'A') as any[]; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(out[0].lineStyle.color).toBe(colors.history);
+    expect(out[1].lineStyle.color).toBe(colors.ink4);
+    expect(focusSeries([{ name: 'A' }], null)).toEqual([{ name: 'A' }]);
   });
 });
 

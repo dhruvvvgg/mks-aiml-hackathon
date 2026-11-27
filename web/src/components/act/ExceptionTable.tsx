@@ -80,7 +80,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
         <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
           <label className="relative flex min-w-0 flex-1 items-center sm:max-w-xs">
             <span className="sr-only">Filter {caption}</span>
-            <Search className="pointer-events-none absolute left-2.5 size-4 text-ink-3" aria-hidden />
+            <Search className="pointer-events-none absolute left-3 size-4 text-ink-3" aria-hidden />
             <input
               type="search"
               value={filter}
@@ -105,7 +105,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
       ) : (
         <>
           <div className="overflow-x-auto rounded-control">
-            <table className="w-full border-collapse text-label tabular-nums">
+            <table className="w-full border-collapse text-callout tabular-nums">
               <caption className="sr-only">{caption}</caption>
               <thead>
                 <tr>
@@ -120,7 +120,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                           className={cn('flex min-h-10 w-full items-center gap-1 px-2 text-ink-2 interactive hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11', state && 'text-ink', c.numeric && 'justify-end')}
                         >
                           {c.header}
-                          <Icon className={cn('size-3.5 shrink-0 interactive', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100')} aria-hidden />
+                          <Icon className={cn('size-4 shrink-0 interactive', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100')} aria-hidden />
                         </button>
                       </th>
                     );
@@ -140,7 +140,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                     >
                       {columns.map((c, ci) => (
                         <td key={c.key} className={cn('px-2 py-2 align-top', c.numeric && 'text-right')}>
-                          {ci === 0 && mark ? <span className="mr-1 rounded-full bg-fill-3 px-2 py-0.5 text-caption-1 font-medium text-tint">Selected</span> : null}
+                          {ci === 0 && mark ? <span className="mr-1 rounded-full bg-fill-3 px-2 py-0.5 text-footnote font-medium text-tint">Selected</span> : null}
                           {c.render ? c.render(row) : (c.value(row) ?? '-')}
                         </td>
                       ))}
@@ -160,7 +160,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                 </Button>
               }
             /> : null}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-label text-ink-2" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-callout text-ink-2" aria-live="polite">
             <span>
               Showing {Math.min(shown, processed.length).toLocaleString(config.format.locale)} of {processed.length.toLocaleString(config.format.locale)} rows
             </span>
@@ -186,12 +186,12 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
 /** A labelled native select for table filters; empty value means all. */
 export function SelectFilter({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
   return (
-    <label className="flex flex-col gap-0.5 text-caption-1 text-ink-2">
+    <label className="flex flex-col gap-0.5 text-footnote text-ink-2">
       {label}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-10 max-w-52 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule max-lg:min-h-11"
+        className="min-h-10 max-w-52 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule-strong max-lg:min-h-11"
       >
         <option value="">All</option>
         {options.map((o) => (

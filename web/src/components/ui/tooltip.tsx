@@ -29,7 +29,7 @@ export const Tooltip = React.forwardRef<HTMLButtonElement, TooltipProps>(({ labe
         side={side}
         sideOffset={config.layout.tooltipOffset}
         data-pop=""
-        className={cn(popSurface, 'px-2.5 py-1.5 text-footnote font-medium', className)}
+        className={cn(popSurface, 'px-3 py-1.5 text-footnote font-medium', className)}
       >
         {label}
       </TooltipPrimitive.Content>

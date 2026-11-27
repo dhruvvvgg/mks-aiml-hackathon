@@ -3,13 +3,13 @@
 import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Hint } from '@/components/Hint';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
-import { colors, familyColors } from '@/lib/chartTheme';
+import { config } from '@/config';
+import { colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { useFilters, type FilterState } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct, formatSignedPct } from '@/lib/format';
@@ -103,7 +103,7 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
     key: 'p50_hold',
     name: 'EV switch on (hold)',
     kind: 'scenario',
-    color: familyColors.PTC,
+    color: colors.scenario,
     dash: 'dotted',
     assumption: () => 'The EV switch is turned on: EV series follow the stored EV-switch forecast instead of the base.',
   },
@@ -119,7 +119,7 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
     key: 'p50_recovery',
     name: 'EV recovery',
     kind: 'scenario',
-    color: colors.history,
+    color: colors.scenario,
     dash: 'dashed',
     assumption: (s) => `EV level grows at ${formatSignedPct(s.growth.recovery_6m)} a year, the recent 6-month rate.`,
   },
@@ -127,7 +127,7 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
     key: 'p50_3m',
     name: 'EV 3-month path',
     kind: 'scenario',
-    color: familyColors.CSS,
+    color: colors.scenario,
     dash: 'dashDot',
     assumption: (s) => `EV level grows at ${formatSignedPct(s.growth.path_3m)} a year, the latest 3-month rate.`,
   },
@@ -240,14 +240,14 @@ function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJs
     <Panel
       variant="primary"
       title="EV parts: decline, hold, recovery and the 3-month path"
-      description="Scenario lines for EV series only. Each changes one assumption: the growth rate of the EV level. Future forecast months."
-      actions={
-        <Hint label="the EV scenarios" ariaLabel="About the EV scenarios">
+      description="Scenario lines for EV series only; each changes the growth rate of the EV level."
+      hint={
+        <p>
           {scoped
             ? `Showing ${formatInt(picked.length)} of ${formatInt(ev.summary.ev_series)} EV series that match your filters.`
             : `All ${formatInt(ev.summary.ev_series)} EV series; the scenario applies to ${formatInt(ev.summary.ev_series_scenario_applies)} of them (dormant, new and lifecycle-flagged series keep the base).`}
           {channelNote ? ' The channel filter does not apply: EV scenarios are stored by family, SKU, region and customer.' : ''} {ev.note}.
-        </Hint>
+        </p>
       }
     >
       {picked.length === 0 ? (
@@ -265,6 +265,7 @@ function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJs
           <TimelineLines
             months={months}
             label="EV base forecast with decline, hold, recovery and 3-month path scenarios"
+            size="hero"
             lines={EV_SCENARIOS.filter((d) => visible(d.key)).map((d) => ({ name: d.name, data: curves[d.key], kind: d.kind, color: d.color, dash: d.dash }))}
           />
         </>
@@ -282,18 +283,18 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
     <div className="min-w-0">
       <dt className="text-footnote text-ink-2">{label}</dt>
       <dd className={cn('mt-0.5 text-title-2 font-bold tabular-nums', tone)}>{value}</dd>
-      <dd className="text-caption-1 text-ink-2">{detail}</dd>
+      <dd className="text-footnote text-ink-2">{detail}</dd>
     </div>
   );
   return (
     <Panel
       title={`Upswing persists, months 1 to ${q.max_horizon}`}
-      description="Recent year-on-year growth carries on and fades by half every few months, applied to the company total for the first months only."
-      actions={
-        <Hint label="the upswing rule" ariaLabel="About the upswing rule">
-          <p>{q.method}</p>
-          {filtered ? <p className="mt-2">This scenario is stored for the company total only; your filters do not change it.</p> : null}
-        </Hint>
+      description="Recent year-on-year growth carries on and fades by half every few months."
+      hint={
+        <>
+          <p>Applied to the company total for the first months only. {q.method}</p>
+          {filtered ? <p>This scenario is stored for the company total only; your filters do not change it.</p> : null}
+        </>
       }
     >
       <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3">
@@ -305,7 +306,6 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
       <TimelineLines
         months={months}
         label="Company total base forecast against the upswing scenario"
-        className="h-64 w-full"
         lines={[
           { name: 'Base forecast', data: rows.map((r) => r.base), kind: 'forecast', dash: 'dashed' },
           { name: 'Upswing scenario', data: rows.map((r) => r.scenario), kind: 'scenario', dash: 'dashDot' },
@@ -335,29 +335,34 @@ function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: Scenario
     { key: 'd', header: 'Unit effect', numeric: true, value: (r) => r.delta, render: (r) => <span className={r.delta < 0 ? 'font-medium text-risk' : 'font-medium text-good'}>{r.delta > 0 ? '+' : ''}{formatInt(r.delta)}</span> },
   ];
   const roles = Array.from(new Set(shown.map((r) => `${formatMonthLabel(r.Date)} (${r.month_role})`)));
-  const palette = [colors.good, colors.risk, colors.history, colors.scenario];
-  const roleSeries = roles.map((name, i) => ({
+  // December is the recorded blue and January the scenario orange; the second year of each is the same hue, lighter
+  const years = Array.from(new Set(shown.map((r) => r.Date.slice(0, config.calendar.yearDigits)))).sort();
+  const roleSeries = roles.map((name) => {
+    const row = shown.find((r) => `${formatMonthLabel(r.Date)} (${r.month_role})` === name);
+    return {
     name,
-    color: palette[i % palette.length],
+    color: row && row.Date.endsWith(`-${config.calendar.monthsPerYear}`) ? colors.history : colors.scenario,
+    opacity: row && years.indexOf(row.Date.slice(0, config.calendar.yearDigits)) > 0 ? 0.55 : undefined, // check-numbers: allow a lighter tint for the second year
     data: channels.map((c) => {
       const row = shown.find((r) => r.channel === c && `${formatMonthLabel(r.Date)} (${r.month_role})` === name);
       return row ? row.delta : null;
     }),
-  }));
+  };
+  });
   if (part === 'table') {
     return <DataTable caption="Price pull-forward by rise and month" columns={cols} rows={byGroup} csvName="price_pull_forward" rowKey={(r) => r.group} emptyTitle="No price scenario rows for this channel" emptyHint="Clear the channel filter." />;
   }
   return (
     <Panel
       title="Price rise: pull-forward into December"
-      description="Customers buy ahead of an announced January price rise, then buy less in January. Applied only to channels where the last big rise showed a real effect."
-      actions={
-        <Hint label="the price scenario" ariaLabel="About the price scenario">
-          <p>{s.price.summary.base_assumption}</p>
-          <p className="mt-2">
+      description="Customers buy ahead of an announced January price rise, then buy less in January."
+      hint={
+        <>
+          <p>Applied only to channels where the last big rise showed a real effect. {s.price.summary.base_assumption}</p>
+          <p>
             Applied to: {s.price.summary.channels_included.join(', ')}. Left at base as noise: {s.price.summary.channels_excluded_as_noise.join(', ')}.
           </p>
-        </Hint>
+        </>
       }
     >
       {shown.length === 0 ? (
@@ -368,7 +373,6 @@ function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: Scenario
           highlight={channel ? [channel] : []}
           format={(v) => formatInt(v)}
           label="Price pull-forward unit effect by channel"
-          className="h-64 w-full"
           series={roleSeries}
         />
       )}
@@ -410,7 +414,8 @@ function OrionPanel({ part, s, filters }: { part: 'chart' | 'table'; s: Scenario
   return (
     <Panel
       title={`Orion shutdown depth: ${sum.customer}, ${sum.region}`}
-      description={`How much of normal ordering ${sum.customer} keeps during the planned shutdown (${sum.months.map(formatMonthLabel).join(' and ')}). ${sum.label}.`}
+      description={`How much normal ordering ${sum.customer} keeps in ${sum.months.map(formatMonthLabel).join(' and ')}.`}
+      hint={`How much of normal ordering ${sum.customer} keeps during the planned shutdown (${sum.months.map(formatMonthLabel).join(' and ')}). ${sum.label}.`}
     >
       {!inScope ? (
         <Note tone="neutral" className="mb-3">
@@ -431,7 +436,7 @@ function OrionPanel({ part, s, filters }: { part: 'chart' | 'table'; s: Scenario
               aria-valuetext={`${pt.what}, ${formatPct(pt.share)} of normal orders kept`}
               className="min-h-10 w-full accent-history max-lg:min-h-11"
             />
-            <span className="flex justify-between text-caption-1 text-ink-2">
+            <span className="flex justify-between text-footnote text-ink-2">
               <span>{points[0].what}</span>
               <span>{points[points.length - 1].what}</span>
             </span>
@@ -440,21 +445,20 @@ function OrionPanel({ part, s, filters }: { part: 'chart' | 'table'; s: Scenario
             <div className="min-w-0">
               <dt className="text-footnote text-ink-2">Orders kept</dt>
               <dd className="mt-0.5 text-title-2 font-bold tabular-nums">{formatPct(pt.share)}</dd>
-              <dd className="text-caption-1 text-ink-2">Shutdown depth {formatPct(pt.depth)}</dd>
+              <dd className="text-footnote text-ink-2">Shutdown depth {formatPct(pt.depth)}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-footnote text-ink-2">Effect against base P50</dt>
               <dd className={cn('mt-0.5 text-title-2 font-bold tabular-nums', total && total.change_vs_base_p50 < 0 ? 'text-risk' : total && total.change_vs_base_p50 > 0 ? 'text-good' : undefined)}>
                 {total ? `${total.change_vs_base_p50 > 0 ? '+' : ''}${formatInt(total.change_vs_base_p50)}` : '-'}
               </dd>
-              {total ? <dd className="text-caption-1 text-ink-2">{formatInt(total.orion_na_units_p50)} units in both months</dd> : null}
+              {total ? <dd className="text-footnote text-ink-2">{formatInt(total.orion_na_units_p50)} units in both months</dd> : null}
             </div>
           </dl>
           <BarCompare
             categories={monthRows.map((r) => formatMonthLabel(r.Date))}
             format={(v) => formatInt(v)}
             label="Orion North America units in the shutdown months: no effect, stored base and selected depth"
-            className="h-64 w-full"
             series={[
               { name: 'No shutdown effect', data: monthRows.map((r) => r.unadjusted_units), color: colors.shipments },
               { name: 'Base forecast P50', data: monthRows.map((r) => r.stored_base_p50_units), color: colors.forecast },
@@ -487,7 +491,8 @@ function MacroPanel({ part, s }: { part: 'chart' | 'table'; s: ScenariosJson }) 
   return (
     <Panel
       title="Macro support: what the indicators can change"
-      description="Macro indicators support monitoring and what-if overlays on the few pairs whose lead holds in both halves of history. They do not move the base forecast."
+      description="Indicators support monitoring and overlays; they do not move the base forecast."
+      hint="Macro indicators support monitoring and what-if overlays on the few pairs whose lead holds in both halves of history."
       actions={<Link href="/forecast/macro/" className="inline-flex min-h-10 items-center text-callout font-medium text-tint hover:underline max-lg:min-h-11">Open the heatmap</Link>}
     >
       <p className="text-body">

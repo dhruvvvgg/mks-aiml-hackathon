@@ -112,7 +112,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="relative flex min-w-0 flex-1 items-center sm:max-w-xs">
           <span className="sr-only">Filter {caption}</span>
-          <Search className="pointer-events-none absolute left-2.5 size-4 text-ink-3" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 size-4 text-ink-3" aria-hidden />
           <input
             type="search"
             value={filter}
@@ -160,7 +160,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
                     >
                       {c.header}
                       <ArrowUp
-                        className={cn('turn size-3.5 shrink-0', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100', state === 'desc' && 'rotate-180')}
+                        className={cn('turn size-4 shrink-0', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100', state === 'desc' && 'rotate-180')}
                         aria-hidden
                       />
                     </button>
@@ -176,7 +176,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
                   <td
                     key={c.key}
                     className={cn(
-                      'px-3 py-2.5 align-top leading-[1.4]',
+                      'px-3 py-3 align-top leading-[1.4]',
                       c.numeric && 'text-right',
                       fit[ci] === 'prose' && 'min-w-56',
                       fit[ci] === 'nowrap' && 'whitespace-nowrap',
@@ -213,7 +213,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
               setFresh(shown);
               setShown((n) => n + config.table.pageSize);
             }}
-            className="interactive -my-1 inline-flex min-h-9 items-center rounded-control px-2.5 text-callout font-medium text-tint hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
+            className="interactive -my-1 inline-flex min-h-9 items-center rounded-control px-3 text-callout font-medium text-tint hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
           >
             Show more rows
           </button>

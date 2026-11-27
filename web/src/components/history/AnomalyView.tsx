@@ -167,12 +167,12 @@ export function AnomalyView() {
             <Panel
               variant="primary"
               title="Flagged points on the series"
-              description="Each marker is a type in a month, drawn on the recorded line. Hover a month for type, reason, action and confidence."
-              actions={
-                <Hint label="the markers" ariaLabel="How to read the markers">
-                  Shape is the effect (circle data, diamond supply, triangle demand, square no effect) and is what the legend lists; colour is the type, named in the hover and in the chart below.
-                  {undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}
-                </Hint>
+              description="Each marker is a type in a month, drawn on the recorded line. Hover a month for the detail."
+              hint={
+                <>
+                  <p>Each marker is a type in a month, drawn on the recorded line. Hover a month for type, reason, action and confidence.</p>
+                  <p>Shape is the effect (circle data, diamond supply, triangle demand, square no effect); colour is the type, named in the hover.{undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}</p>
+                </>
               }
             >
               {markers.length ? (
@@ -182,10 +182,9 @@ export function AnomalyView() {
                   label="Monthly units for the selection with flagged points marked by type"
                   markers={markers}
                   extraHover={extraHover}
-                  className="h-96 w-full max-sm:h-80"
                 />
               ) : (
-                <EmptyState className="h-96 max-sm:h-80" title="No flagged points for this view" hint="Choose All, or broaden the filters." />
+                <EmptyState className="min-h-40" title="No flagged points for this view" hint="Choose All, or broaden the filters." />
               )}
             </Panel>
             <CardGrid>
@@ -193,7 +192,7 @@ export function AnomalyView() {
               <TopFlags rows={topRows} />
             </CardGrid>
             <Section title="Full register" description="Every ranked and every flagged point, as tables you can sort, search and download.">
-              <Panel collapsible defaultOpen={false} keepMounted={false} title="All ranked flags" description="From the review table of top anomalies. The ranking uses units changed or at stake. Whole portfolio, narrowed by SKU, region and family filters.">
+              <Panel collapsible defaultOpen={false} keepMounted={false} title="All ranked flags" description="From the review table of top anomalies, narrowed by SKU, region and family." hint="The ranking uses units changed or at stake. Whole portfolio, narrowed by SKU, region and family filters.">
                 <TopTable rows={topRows} />
               </Panel>
               <Panel collapsible defaultOpen={false} keepMounted={false} title="Every flagged point in this selection" description="Latest first. Sort or filter, then download the rows you see.">
@@ -222,30 +221,24 @@ function ImpactByType({ top, kind }: { top: TopFile | null; kind: Kind }) {
   const option = useMemo<EChartsOption>(
     () =>
       ({
-        grid: { top: SIZE.gridSmall, left: 0 },
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
-        yAxis: { type: 'category', inverse: true, data: shownRows.map((r) => r.type), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
-        series: [
-          {
-            type: 'bar',
-            name: 'Units moved',
-            barWidth: SIZE.barWidth,
-            data: shownRows.map((r) => ({ value: r.impact, itemStyle: { color: typeColor(r.type) } })),
-          },
-        ],
+        yAxis: { type: 'category', inverse: true, data: shownRows.map((r) => r.type), axisLabel: { interval: 0 } },
+        // one measure, one hue: the type is already the label on the axis
+        series: [{ type: 'bar', name: 'Units moved', data: shownRows.map((r) => ({ value: r.impact, itemStyle: { color: colors.history } })) }],
       }) as EChartsOption,
     [shownRows],
   );
   return (
     <Panel
       title="Effect on the forecast, by type"
-      description={`Units changed or at stake, summed per type. Ranked by effect, not by how often the flag fires. Whole portfolio${rows.length > shownRows.length ? `; the ${formatInt(shownRows.length)} largest of ${formatInt(rows.length)} types` : ''}.`}
+      description={`Units changed or at stake, per type${rows.length > shownRows.length ? `; the ${formatInt(shownRows.length)} largest of ${formatInt(rows.length)}` : ''}.`}
+      hint="Units changed or at stake, summed per type. Ranked by effect, not by how often the flag fires. Whole portfolio."
     >
       {rows.length ? (
-        <EChart option={option} label="Total units affected by each type of flagged point" className="h-72 w-full" />
+        <EChart option={option} label="Total units affected by each type of flagged point" size={{ bars: shownRows.length }} />
       ) : (
-        <EmptyState className="h-72" title="Nothing to rank" hint="Choose All flagged points." />
+        <EmptyState className="min-h-40" title="Nothing to rank" hint="Choose All flagged points." />
       )}
     </Panel>
   );
@@ -289,7 +282,7 @@ function useTopRows(top: TopFile | null, kind: Kind, anomalies: Anomaly[]): TopR
 function TopFlags({ rows }: { rows: TopRow[] }) {
   const shown = rows.slice(0, config.windows.topFlags);
   return (
-    <Panel title="Largest flagged points" description="Ranked by units changed or at stake, so one large scale error outranks many small fixes." bodyClassName="px-0 pb-0">
+    <Panel title="Largest flagged points" description="Ranked by units changed or at stake." hint="Ranked by units changed or at stake, so one large scale error outranks many small fixes." bodyClassName="px-0 pb-0">
       {shown.length ? (
         <InsetList ordered flush label="Largest flagged points">
           {shown.map((r) => (

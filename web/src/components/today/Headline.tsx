@@ -22,8 +22,6 @@ export function seasonalNaiveWape(accuracy: AccuracyFile | null | undefined): nu
 }
 
 const PORTFOLIO_TAG = 'Portfolio, filter not applied';
-const FOLLOWS_TAG = 'Follows the filters';
-const ALL_TAG = 'All data';
 
 export function Headline({
   landing,
@@ -52,8 +50,8 @@ export function Headline({
   const next12 = slice ? slice.c.next : l.forecast_p50_first12m_units;
   const last12 = slice ? slice.c.last : l.history_last12_demand_units;
   const change = slice ? slice.c.change : l.change_vs_last12_demand;
-  // every tile of the row ends with the same kind of scope line, so the four tiles share one structure
-  const scopeTag = (portfolio: boolean) => (portfolio ? PORTFOLIO_TAG : filtered ? FOLLOWS_TAG : ALL_TAG);
+  // a scope line only on a tile that differs from the page's filters: the portfolio figure shown while a filter is set
+  const scopeTag = (portfolio: boolean) => (portfolio ? PORTFOLIO_TAG : undefined);
   const waitText = sel.empty ? 'No series' : 'Loading';
   const bandText = lo != null && hi != null ? `P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}` : 'No P10 to P90 for this combination: ranges do not add up across series';
   return (

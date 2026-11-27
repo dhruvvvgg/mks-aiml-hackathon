@@ -23,7 +23,7 @@ export function LoadingState({ what, shape = 'page', className }: LoadingStatePr
         </div>
       ) : null}
       {shape === 'page' || shape === 'chart' ? (
-        <div aria-hidden className={cn('h-72', shape === 'page' && cardSurface, shape === 'page' && 'p-4')}>
+        <div aria-hidden className={cn(shape === 'page' ? 'h-60' : 'min-h-0 flex-1', shape === 'page' && cardSurface, shape === 'page' && 'p-4')}>
           <ChartSkeleton />
         </div>
       ) : null}

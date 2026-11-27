@@ -21,7 +21,7 @@ export function ChartSkeleton({ className }: { className?: string }) {
 /** KPI tile shape: label bar, figure bar, detail bar. */
 export function KpiSkeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden data-skeleton="kpi" className={cn('flex flex-col gap-2.5 p-4', cardSurface, className)}>
+    <div aria-hidden data-skeleton="kpi" className={cn('flex flex-col gap-3 p-4', cardSurface, className)}>
       <Skeleton className="h-3 w-24" />
       <Skeleton className="h-8 w-32" />
       <Skeleton className="h-3 w-40 max-w-full" />

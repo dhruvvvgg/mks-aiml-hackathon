@@ -94,10 +94,10 @@ export function MacroView() {
                 <>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     {filters.family ? (
-                      <span className="text-label text-ink-2">Family: {family} (from the filter)</span>
+                      <span className="text-callout text-ink-2">Family: {family} (from the filter)</span>
                     ) : (
                       <>
-                        <span className="text-label font-medium text-ink-2">Family</span>
+                        <span className="text-callout font-medium text-ink-2">Family</span>
                         <Segmented label="Family" value={family} options={families.map((f) => ({ value: f, label: f }))} onChange={setPicked} compact />
                       </>
                     )}
@@ -105,7 +105,8 @@ export function MacroView() {
                   <Panel
                     variant="primary"
                     title={`Correlation by lag, ${family}`}
-                    description="Months of lead between the indicator and the family's year-on-year growth. Darker means a stronger link; the sign is printed in the cell."
+                    description="Months of lead between the indicator and the family's growth."
+                    hint="Darker means a stronger link; the sign is printed in the cell. The lag is the months of lead between the indicator and the family's year-on-year growth."
                     actions={<Segmented label="Period" value={wide} options={[{ value: 'full', label: 'Full' }, { value: 'ex_covid', label: 'Without Covid' }]} onChange={setWide} />}
                   >
                     <Heatmap title={PERIOD_LABEL[wide]} cells={mine} indicators={indicators} lags={lags} period={wide} />
@@ -121,7 +122,7 @@ export function MacroView() {
                     <BestLagList cells={mine} indicators={indicators} family={family} />
                   </CardGrid>
                   <Section title="All lags" description="The full comparison of the best lag in each half.">
-                    <Panel collapsible defaultOpen={false} keepMounted={false} title={`Best lag in each half, ${family}`} description="A lag is only usable if it is the same in both halves and the slope keeps its sign. Most are not.">
+                    <Panel collapsible defaultOpen={false} keepMounted={false} title={`Best lag in each half, ${family}`} description="A lag is only usable if it is the same in both halves. Most are not." hint="A lag is only usable if it is the same in both halves and the slope keeps its sign.">
                       <BestLagTable cells={mine} indicators={indicators} family={family} />
                     </Panel>
                   </Section>
@@ -140,17 +141,17 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
   const theme = useActiveTheme();
   return (
     <div className="min-w-0">
-      <h3 className="mb-1 text-label font-semibold">{title}</h3>
+      <h3 className="mb-1 text-callout font-semibold">{title}</h3>
       <div tabIndex={0} role="region" aria-label={title} className="overflow-x-auto rounded-control focus-visible:outline-2 focus-visible:outline-focus">
-        <table className="w-full border-collapse text-caption tabular-nums">
+        <table className="w-full border-collapse text-footnote tabular-nums">
           <caption className="sr-only">{`Correlation of each indicator with the family's growth by lag in months, ${title}`}</caption>
           <thead className="bg-paper">
             <tr>
-              <th scope="col" className="sticky left-0 z-10 min-w-36 bg-paper px-2 py-1 text-left text-label font-semibold">Indicator</th>
+              <th scope="col" className="sticky left-0 z-10 min-w-36 bg-paper px-2 py-1 text-left text-callout font-semibold">Indicator</th>
               {lags.map((l) => (
                 <th key={l} scope="col" className="px-1 py-1 text-center font-medium text-ink-2">{l}</th>
               ))}
-              <th scope="col" className="px-2 py-1 text-right text-label font-semibold">Best lag</th>
+              <th scope="col" className="px-2 py-1 text-right text-callout font-semibold">Best lag</th>
             </tr>
           </thead>
           <tbody>
@@ -159,9 +160,9 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
               const best = row.find((c) => c.is_best_lag);
               return (
                 <tr key={ind} className="border-t border-rule">
-                  <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-1 text-left text-label font-normal">
+                  <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-1 text-left text-callout font-normal">
                     {indicatorName(ind)}
-                    {row.some((c) => c.stable) ? <span className="ml-1 rounded-full bg-[color-mix(in_srgb,var(--good)_8%,var(--surface))] px-1.5 text-caption-1 font-medium text-good">holds</span> : null}
+                    {row.some((c) => c.stable) ? <span className="ml-1 rounded-full bg-[color-mix(in_srgb,var(--good)_8%,var(--surface))] px-1.5 text-footnote font-medium text-good">holds</span> : null}
                   </th>
                   {lags.map((l) => {
                     const c = row.find((x) => x.lag === l);
@@ -178,7 +179,7 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
                       </td>
                     );
                   })}
-                  <td className="px-2 py-1 text-right text-label font-semibold">{best ? formatInt(best.lag) : '-'}</td>
+                  <td className="px-2 py-1 text-right text-callout font-semibold">{best ? formatInt(best.lag) : '-'}</td>
                 </tr>
               );
             })}
@@ -192,7 +193,7 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
 function Scale() {
   const theme = useActiveTheme();
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-2" aria-label="Colour scale: empty is no link, solid blue is a strong link">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-footnote text-ink-2" aria-label="Colour scale: empty is no link, solid blue is a strong link">
       <span>No link</span>
       <span className="flex overflow-hidden rounded-control border border-rule" aria-hidden>
         {config.heat.steps.map((v) => (

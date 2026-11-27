@@ -8,15 +8,13 @@ import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Reveal } from '@/components/Reveal';
-import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
-import { Note } from '@/components/Note';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { config } from '@/config';
-import { colors, familyColors } from '@/lib/chartTheme';
+import { chartBox, chartVars, colors, familyColors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { tableObjects, type Table } from '@/lib/dataTypes';
@@ -110,11 +108,12 @@ export function DemandExplorerView() {
             <Panel
               variant="primary"
               title="Recorded shipments, reconstructed demand and forecast"
-              description="Units per month for the selection. Pale line: what shipped. Solid line: demand once stockouts and backorders are added back. Dashed line: the forecast P50."
-              actions={
-                <Hint label="the three series">
-                  Recorded shipments are what left the plant. Reconstructed demand is what customers asked for: shipments plus units lost to stockouts, minus backorders shipped late. The forecast is the P50, our central estimate, for the months after the history ends.
-                </Hint>
+              footer={!agg.bandValid ? 'The P10 to P90 band appears when one series is selected: bands from different series do not add up.' : undefined}
+              description="Units per month for the selection: what shipped, what was asked for, and the forecast."
+              hint={
+                <>
+                  <p>Pale line: recorded shipments, what left the plant. Solid line: reconstructed demand, what customers asked for: shipments plus units lost to stockouts, minus backorders shipped late. Dashed line: the forecast P50, our central estimate, for the months after the history ends.</p>
+                </>
               }
             >
               <SeriesChart
@@ -124,11 +123,6 @@ export function DemandExplorerView() {
                 markers={markers}
                 extraHover={extraHover}
               />
-              {!agg.bandValid ? (
-                <Note tone="neutral" className="mt-3">
-                  The P10 to P90 band appears when one series is selected: bands from different series do not add up.
-                </Note>
-              ) : null}
             </Panel>
             <DrillPanel refs={refs} level={level} setMany={setMany} />
             <Section title="Profile of the selection" description="How seasonal it is, how often it sits at zero, how often it orders, and when orders are expected.">
@@ -150,7 +144,7 @@ function Breadcrumbs() {
   const { filters, setMany } = useHistFilters();
   const crumbs = LEVELS.filter((l) => filters[l]);
   return (
-    <nav aria-label="Drill-down path" className="flex flex-wrap items-center gap-1 text-label">
+    <nav aria-label="Drill-down path" className="flex flex-wrap items-center gap-1 text-callout">
       <button
         type="button"
         onClick={() => setMany({ family: null, sku: null, region: null, customer: null })}
@@ -178,7 +172,7 @@ function Breadcrumbs() {
         </span>
       ))}
       {filters.channel ? (
-        <span className="ml-2 rounded-full bg-fill-4 px-2.5 py-1 text-ink-2">
+        <span className="ml-2 rounded-full bg-fill-4 px-3 py-1 text-ink-2">
           {FILTER_LABELS.channel}: <span className="font-semibold text-ink">{filters.channel}</span>
         </span>
       ) : null}
@@ -292,7 +286,6 @@ function DrillPanel({
 
 function barOption(categories: string[], values: number[], color: string, yFormatter?: (v: number) => string, name?: string): EChartsOption {
   return {
-    grid: { top: SIZE.gridSmall },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true },
     xAxis: { type: 'category', data: categories, axisLabel: { interval: 0, hideOverlap: true } },
     yAxis: { type: 'value', axisLabel: { formatter: yFormatter ?? ((v: number) => formatInt(v)) } },
@@ -301,7 +294,6 @@ function barOption(categories: string[], values: number[], color: string, yForma
         type: 'bar',
         name: name ?? 'Value',
         data: values,
-        barWidth: SIZE.barWidth,
         itemStyle: { color },
       },
     ],
@@ -328,9 +320,9 @@ function SeasonalityPanel({ refs, histMonths }: { refs: Ref[]; histMonths: strin
     <Panel
       title="Seasonality profile"
       description={peak ? `Average month = 1. Strongest month: ${monthShort(peak.month, 'en-US')} (${peak.index.toFixed(2)}).` : 'Average month = 1.'}
-      actions={<Hint label="the seasonal index">Each series is divided by its own average, then the selection is averaged. A bar above the dashed line is a month that usually runs above a normal month.</Hint>}
+      hint="Each series is divided by its own average, then the selection is averaged. A bar above the dashed line is a month that usually runs above a normal month."
     >
-      {idx.length ? <EChart option={option} label="Seasonal index by calendar month" className="h-52 w-full" /> : <EmptyState className="h-52" title="No history to profile" hint="Broaden the filters." />}
+      {idx.length ? <EChart option={option} label="Seasonal index by calendar month" /> : <EmptyState className="min-h-40" title="No history to profile" hint="Broaden the filters." />}
     </Panel>
   );
 }
@@ -356,10 +348,15 @@ function ZeroPanel({ refs, cut }: { refs: Ref[]; cut: number }) {
   return (
     <Panel
       title="Zero months"
-      description={`Share of months with no order. Median ${formatPct(med)}; ${formatInt(lumpy)} of ${formatInt(shares.length)} series with a zero-month share on record sit above ${formatPct(cut)}.`}
-      actions={<Hint label="zero months">A zero month is a month with no order from that customer. In lumpy series it is normal ordering, so it is kept as zero demand and never treated as an error.</Hint>}
+      description={`Share of months with no order. Median ${formatPct(med)}.`}
+      hint={
+        <>
+          <p>{`${formatInt(lumpy)} of ${formatInt(shares.length)} series with a zero-month share on record sit above ${formatPct(cut)}.`}</p>
+          <p>A zero month is a month with no order from that customer. In lumpy series it is normal ordering, so it is kept as zero demand and never treated as an error.</p>
+        </>
+      }
     >
-      {shares.length ? <EChart option={option} label="Number of series by share of zero months" className="h-52 w-full" /> : <EmptyState className="h-52" title="No series" hint="Broaden the filters." />}
+      {shares.length ? <EChart option={option} label="Number of series by share of zero months" /> : <EmptyState className="min-h-40" title="No series" hint="Broaden the filters." />}
     </Panel>
   );
 }
@@ -392,10 +389,10 @@ function CyclePanel({ refs }: { refs: Ref[] }) {
   return (
     <Panel
       title="Order cycle"
-      description={`${formatInt(monthly)} of ${formatInt(total)} series with an ordering cycle on record order every month${peakMonths ? `; most often the peak month is ${monthShort(peakMonths[0], 'en-US')}` : ''}.`}
-      actions={<Hint label="the order cycle">Some customers order every few months, not monthly. The cycle is how many months pass between orders, found from each series history. The forecast puts its orders in the expected months only.</Hint>}
+      description={`${formatInt(monthly)} of ${formatInt(total)} series order every month${peakMonths ? `; the peak month is most often ${monthShort(peakMonths[0], 'en-US')}` : ''}.`}
+      hint="Some customers order every few months, not monthly. The cycle is how many months pass between orders, found from each series history. The forecast puts its orders in the expected months only."
     >
-      {cycles.length ? <EChart option={option} label="Number of series by ordering cycle" className="h-52 w-full" /> : <EmptyState className="h-52" title="No cycle data" hint="Broaden the filters." />}
+      {cycles.length ? <EChart option={option} label="Number of series by ordering cycle" /> : <EmptyState className="min-h-40" title="No cycle data" hint="Broaden the filters." />}
     </Panel>
   );
 }
@@ -441,17 +438,22 @@ function OrderTimingPanel({ family, region, narrowed }: { family?: string; regio
   return (
     <Panel
       title="Expected orders per month"
-      description={`Forecast months for ${scope}: how many of the ${series != null ? formatInt(series) : ''} series are expected to place an order.${narrowed ? ' Shown for the family and region only; SKU, customer and channel are not split further.' : ''}`}
-      actions={<Hint label="expected orders">A series that orders every few months has no order in most months. This counts the series expected to order in each forecast month, from each series order cycle. Months with fewer orders carry the zeros in the forecast.</Hint>}
+      description={`Series expected to place an order in each forecast month, for ${scope}.`}
+      hint={
+        <>
+          <p>{`How many of the ${series != null ? formatInt(series) : ''} series are expected to place an order.${narrowed ? ' Shown for the family and region only; SKU, customer and channel are not split further.' : ''}`}</p>
+          <p>A series that orders every few months has no order in most months. This counts the series expected to order in each forecast month, from each series order cycle. Months with fewer orders carry the zeros in the forecast.</p>
+        </>
+      }
     >
       {file.error ? (
         <ErrorBlock what="the order timing file" error={file.error} />
       ) : (
-        <Reveal ready={!file.loading} placeholder={<LoadingState what="order timing" shape="chart" className="h-52" />}>
+        <Reveal ready={!file.loading} placeholder={<div style={chartVars('secondary')}><LoadingState what="order timing" shape="chart" className={chartBox} /></div>}>
           {byMonth.length ? (
-            <EChart option={option} label={`Series expected to order in each forecast month for ${scope}`} className="h-52 w-full" />
+            <EChart option={option} label={`Series expected to order in each forecast month for ${scope}`} />
           ) : (
-            <EmptyState className="h-52" title="No forecast orders for this family and region" hint="Broaden the filters." />
+            <EmptyState className="min-h-40" title="No forecast orders for this family and region" hint="Broaden the filters." />
           )}
         </Reveal>
       )}

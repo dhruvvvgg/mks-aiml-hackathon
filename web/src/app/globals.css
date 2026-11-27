@@ -30,7 +30,7 @@
   --forecast: #3f7a12;
   --band: rgba(63, 122, 18, 0.09);
   --band-swatch: rgba(63, 122, 18, 0.4);
-  --hatch: rgba(63, 122, 18, 0.15);
+  --hatch: rgba(63, 122, 18, 0.12);
   --scenario: #a04a00;
   --risk: #d70015;
   --good: #1a7f37;
@@ -83,8 +83,9 @@
   --type-9: #117733;
   --type-10: #b5498a;
   --type-11: #1f78b4;
-  /* Hairline ring round a card: light only (dark cards separate by lightness). */
-  --card-ring: rgba(0, 0, 0, 0.06);
+  /* Hairline ring round a card: light only (dark cards separate by lightness). 10% black on white is 1.3:1 against the #f5f5f7 page, with the 1 px shadow under it the card edge reads at a glance. */
+  --card-ring: rgba(0, 0, 0, 0.1);
+  --card-shadow: rgba(0, 0, 0, 0.06);
   /* What a panel sits on: Panel overrides it for variants with no fill, so sticky table cells match their ground. */
   --panel-bg: var(--surface);
 }
@@ -108,7 +109,7 @@
   --forecast: #8cc63f;
   --band: rgba(140, 198, 63, 0.14);
   --band-swatch: rgba(140, 198, 63, 0.4);
-  --hatch: rgba(140, 198, 63, 0.22);
+  --hatch: rgba(140, 198, 63, 0.14);
   --scenario: #ff9f0a;
   --risk: #ff453a;
   --good: #30d158;
@@ -117,6 +118,7 @@
   --shadow-a: rgba(0, 0, 0, 0.4);
   --shadow-b: rgba(0, 0, 0, 0.5);
   --card-ring: transparent;
+  --card-shadow: transparent;
   --sys-bg: #000000;
   --sys-bg-2: #1c1c1e;
   --sys-bg-3: #2c2c2e;
@@ -180,7 +182,7 @@
     --forecast: #8cc63f;
     --band: rgba(140, 198, 63, 0.14);
     --band-swatch: rgba(140, 198, 63, 0.4);
-    --hatch: rgba(140, 198, 63, 0.22);
+    --hatch: rgba(140, 198, 63, 0.14);
     --scenario: #ff9f0a;
     --risk: #ff453a;
     --good: #30d158;
@@ -189,6 +191,7 @@
     --shadow-a: rgba(0, 0, 0, 0.4);
     --shadow-b: rgba(0, 0, 0, 0.5);
     --card-ring: transparent;
+    --card-shadow: transparent;
     --sys-bg: #000000;
     --sys-bg-2: #1c1c1e;
     --sys-bg-3: #2c2c2e;
@@ -267,7 +270,7 @@
   --sidebar-select: color-mix(in srgb, var(--history) 13%, var(--sidebar));
   --sidebar-hover: color-mix(in srgb, var(--ink) 6%, var(--sidebar));
   /* Hairline round a menu, popover or tooltip, and the scroll thumb: tints of the label colour, so both follow the theme. */
-  --hairline: color-mix(in srgb, var(--ink) 9%, transparent);
+  --hairline: color-mix(in srgb, var(--ink) 12%, transparent);
   --scroll-thumb: color-mix(in srgb, var(--ink) 26%, transparent);
   --scroll-thumb-hover: color-mix(in srgb, var(--ink) 44%, transparent);
 }
@@ -366,49 +369,38 @@
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
 
   /*
-   * Apple's text styles, macOS and iPadOS proportions scaled up to a comfortable web density (14 px body).
-   * large-title 30, title-1 24, title-2 19, title-3 16, headline 14 (semibold), body 14, callout 13,
-   * subheadline 12.5, footnote 12, caption-1 11.5, caption-2 11.
+   * The type scale: six steps, one size each (px / line height). Axis labels, legends, captions and footers are all
+   * footnote (12), the smallest size in the app. The KPI figure is the one display numeral outside the scale (26 / 28).
+   *   large-title 30/36   the page title
+   *   title-2     19/24   a titled section
+   *   title-3     16/22   the one primary card's title
+   *   headline    14/20   card titles; body is the same size at regular weight
+   *   callout     13/18   table cells, lists, notes, controls
+   *   footnote    12/16   descriptions, axis labels, legends, footers, captions
    */
   --text-large-title: 30px;
-  --text-large-title--line-height: 1.2;
-  --text-title-1: 24px;
-  --text-title-1--line-height: 1.25;
+  --text-large-title--line-height: calc(36 / 30);
   --text-title-2: 19px;
-  --text-title-2--line-height: 1.3;
+  --text-title-2--line-height: calc(24 / 19);
   --text-title-3: 16px;
-  --text-title-3--line-height: 1.35;
+  --text-title-3--line-height: calc(22 / 16);
   --text-headline: 14px;
-  --text-headline--line-height: 1.4;
+  --text-headline--line-height: calc(20 / 14);
   --text-body: 14px;
-  --text-body--line-height: 1.45;
+  --text-body--line-height: calc(20 / 14);
   --text-callout: 13px;
-  --text-callout--line-height: 1.4;
-  --text-subheadline: 12.5px;
-  --text-subheadline--line-height: 1.4;
+  --text-callout--line-height: calc(18 / 13);
   --text-footnote: 12px;
-  --text-footnote--line-height: 1.35;
-  --text-caption-1: 11.5px;
-  --text-caption-1--line-height: 1.3;
-  --text-caption-2: 11px;
-  --text-caption-2--line-height: 1.3;
-  /* Names the pages already use, kept as aliases of the styles above: caption = footnote, label = callout, section = title 3, title = title 1, kpi = large title. heading is a step between. */
-  --text-caption: 12px;
-  --text-caption--line-height: 1.35;
-  --text-label: 13px;
-  --text-label--line-height: 1.4;
-  --text-section: 16px;
-  --text-section--line-height: 1.35;
-  --text-heading: 18px;
-  --text-heading--line-height: 1.3;
-  --text-title: 24px;
-  --text-title--line-height: 1.25;
-  --text-kpi: 30px;
-  --text-kpi--line-height: 1.1;
+  --text-footnote--line-height: calc(16 / 12);
+  --text-kpi: 26px;
+  --text-kpi--line-height: calc(28 / 26);
 
-  /* Continuous-feel corners: a card 12, a group of controls 10, a control 8, a pill full. Nested corners step down by the padding between them. */
+  /* Spacing is a 4 px base: p-4 is 16, gap-6 is 24, size-9 is 36 (the root font size stays 14 px for rem-based sizes). Steps: 4, 8, 12, 16, 24, 32. */
+  --spacing: 4px;
+
+  /* Corners: a card 12, a control or a group of controls 8, a row or a chip inside a padded surface 6, a pill full. Nested corners step down by the padding between them. */
   --radius-panel: 12px;
-  --radius-group: 10px;
+  --radius-group: 8px;
   --radius-control: 8px;
   /* One surface for every popover, menu, tooltip and sheet: a 12 px corner; the rows inside it sit in a 7 px pad with a 6 px corner (12 minus the pad, rounded down). */
   --radius-pop: 12px;
@@ -421,9 +413,9 @@
   /* Widest the page content grows on very wide screens; it sits centred. */
   --container-page: 1600px;
 
-  /* Elevation only for menus and popovers, and then barely. A card has a hairline ring (light theme) and no shadow. */
+  /* Elevation: menus and popovers float; a card has a hairline ring and a 1 px shadow in the light theme, and neither in dark (dark cards separate by lightness). */
   --shadow-float: 0 6px 18px var(--shadow-a), 0 1px 2px var(--shadow-a);
-  --shadow-card: 0 0 0 1px var(--card-ring);
+  --shadow-card: 0 0 0 1px var(--card-ring), 0 1px 2px var(--card-shadow);
 }
 
 html {
@@ -709,10 +701,11 @@ details[open] > summary::after {
 
 /*
  * Card rows. <CardGrid> lays sibling cards out in a 12-column grid; every card spans two rows of it (its header, then its
- * body) as a subgrid. So the cards of one row get the same height, tops and bottoms flush, their headers share the
- * tallest header's height (a body starts at the same line in each card) and each body centres its content, which splits any
- * spare height equally above and below. A last row that is not full shares the width between the cards it holds.
- * 1 column below 768 px; 2 from md; data-cols three adds a third column from xl (1280) and four a fourth from 2xl (1536).
+ * body) as a subgrid. So the cards of one row get the same height, tops and bottoms flush, and their headers share the
+ * tallest header's height, so each body starts on one line. A body is top-aligned: its content starts at the top of the body
+ * and any spare height is left at the bottom (a card's footer sits at the bottom edge). A last row that is not full shares the
+ * width between the cards it holds. 1 column below 768 px; 2 from md; data-cols three adds a third column from xl (1280) and
+ * four a fourth from 2xl (1536).
  */
 .card-grid {
   display: grid;
@@ -776,6 +769,15 @@ details[open] > summary::after {
   .card-grid[data-cols='four'] > :nth-last-child(3):nth-child(4n + 1) {
     grid-column: span 4;
   }
+}
+
+/* The KPI figure: 26 px with a 28 px line, shrinking to 18 px in a narrow tile (a container query on the tile's width), so an 8-digit figure fits a phone's two-column tile. */
+.kpi-tile {
+  container-type: inline-size;
+}
+.kpi-figure {
+  font-size: clamp(18px, 15cqw, 26px);
+  line-height: 28px;
 }
 
 /* A row of KPI tiles: each tile spans three rows (label, figure, detail) as a subgrid, so the labels, the figures and the detail lines line up across the row. */

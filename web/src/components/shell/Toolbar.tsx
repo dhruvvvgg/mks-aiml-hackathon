@@ -68,9 +68,9 @@ function ToolbarControls() {
 
 /**
  * The top toolbar: one row, solid, with a hairline below, sticky. From left to right: the menu button (phones), the page
- * title in a compact style (it appears only once the page's own large title has scrolled away, so the two are never on screen
- * together), the filters, the context of the view (see ToolbarControls) and the theme button (phones; elsewhere the theme menu is
- * in the sidebar). It never wraps: the filters fold into one "Filters" button when they would not fit, and the context into one "i" button.
+ * title in a compact style (phones only, once the page's own large title has scrolled away; from md the sidebar names the page),
+ * the filters, which start on the content's left edge (the page margin, 24 px, the same x as the page title and the cards below), the
+ * context of the view (see ToolbarControls) and the theme button (phones; elsewhere the theme menu is in the sidebar). It never wraps: the filters fold into one "Filters" button when they would not fit, and the context into one "i" button.
  */
 export function Toolbar() {
   const pathname = usePathname();
@@ -91,7 +91,7 @@ export function Toolbar() {
           aria-hidden
           title={title}
           className={cn(
-            'min-w-0 shrink truncate text-headline font-semibold md:w-40 md:shrink-0',
+            'min-w-0 shrink truncate text-headline font-semibold md:hidden',
             'transition-opacity duration-[var(--dur-base)] ease-[var(--ease-standard)]',
             scrolled ? 'opacity-100' : 'opacity-0',
           )}

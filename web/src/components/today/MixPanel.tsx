@@ -35,8 +35,8 @@ function MixTable({ title, rows, windowMonths, family }: { title: string; rows: 
   const max = Math.max(0, ...rows.map((r) => Math.max(r.shareLast, r.shareNext)));
   return (
     <div className="min-w-0">
-      <h3 className="mb-1 text-label font-semibold text-ink">{title}</h3>
-      <table className="w-full border-collapse text-label tabular-nums">
+      <h3 className="mb-1 text-callout font-semibold text-ink">{title}</h3>
+      <table className="w-full border-collapse text-callout tabular-nums">
         <caption className="sr-only">
           {title}: demand in the last {windowMonths} months against the forecast for the next {windowMonths} months
         </caption>
@@ -83,7 +83,7 @@ function MixTable({ title, rows, windowMonths, family }: { title: string; rows: 
 function MixGrain({ file, title }: { file: string; title: string }) {
   const { data, error, loading } = useJson<MonthlyFile>(file);
   const w = config.windows.mixMonths;
-  if (error || (!loading && !data)) return <p className="text-label text-risk">Could not load {file}.json</p>;
+  if (error || (!loading && !data)) return <p className="text-callout text-risk">Could not load {file}.json</p>;
   return (
     <Reveal ready={!loading && Boolean(data)} placeholder={<LoadingState what={title.toLowerCase()} shape="table" />}>
       {data ? <MixTable title={title} rows={mixFromMonthly(data, w)} windowMonths={w} family={file === 'monthly/family'} /> : null}
@@ -99,7 +99,8 @@ export function MixPanel() {
       defaultOpen={false}
       keepMounted={false}
       title="Mix by family, region and channel"
-      description={`Units in the last ${w} months of history against the P50 forecast for the next ${w} months. In each row the upper bar is history and the lower bar is forecast; bar length is share of the total.`}
+      description={`Units in the last ${w} months of history against the P50 forecast for the next ${w} months.`}
+      hint="In each row the upper bar is history and the lower bar is forecast; bar length is share of the total."
     >
       <div className="grid items-start gap-6 md:grid-cols-3 md:gap-6">
         {GRAINS.map((g) => (

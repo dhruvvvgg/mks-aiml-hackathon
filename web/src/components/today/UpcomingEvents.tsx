@@ -106,7 +106,7 @@ export function UpcomingEvents({
         {items.slice(0, FIRST_SHOWN).map(row)}
       </InsetList>
       {rest.length > 0 ? (
-        <Disclosure className="border-t border-rule px-2.5" bodyClassName="-mx-2.5" summary={`${rest.length} more events`} buttonClassName="min-h-11 text-callout">
+        <Disclosure className="border-t border-rule px-3" bodyClassName="-mx-3" summary={`${rest.length} more events`} buttonClassName="min-h-11 text-callout">
           <InsetList flush label="More upcoming events">
             {rest.map(row)}
           </InsetList>

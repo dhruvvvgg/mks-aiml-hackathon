@@ -3,12 +3,14 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
-import { colors } from '@/lib/chartTheme';
+import { colors, type ChartSize } from '@/lib/chartTheme';
 
 export interface BarSeries {
   name: string;
   data: Array<number | null>;
   color: string;
+  /** A tint (0 to 1) for a second year of the same measure: same hue, lighter. */
+  opacity?: number;
 }
 
 interface BarCompareProps {
@@ -20,15 +22,16 @@ interface BarCompareProps {
   reference?: { value: number; label: string } | null;
   horizontal?: boolean;
   label: string;
-  className?: string;
+  /** The chart standard (config.chart). Defaults to a bar list sized to its categories when horizontal, otherwise "secondary" (240). A horizontal list shows at most eight categories: pass the top ones. */
+  size?: ChartSize;
   /** Category names to emphasise (the active filters). */
   highlight?: string[];
   /**
-   * Single-series charts: the series colour (for example risk red) goes only to the bar the text calls the worst, and
-   * every other bar takes a quiet tint. "max" picks the largest value; a number picks that category index.
+   * Single-series charts: one hue for every bar (the series colour) and the status red for the one bar the card's description
+   * calls the worst. "max" picks the largest value; a number picks that category index.
    */
   worst?: 'max' | number;
-  /** Single-series charts: one colour per category (for example the family colours a legend beside the chart shows). Wins over `worst`. */
+  /** Single-series charts: one colour per category, only where the colour must match the same entity elsewhere on the page (a measure on a labelled axis is one hue). Wins over `worst`. */
   categoryColors?: string[];
 }
 
@@ -43,7 +46,7 @@ function worstIndex(data: Array<number | null>, worst: 'max' | number): number {
 }
 
 /** Grouped bars: one group per category, one bar per series. */
-export function BarCompare({ categories, series, format, reference, horizontal, label, className, highlight = [], worst, categoryColors }: BarCompareProps) {
+export function BarCompare({ categories, series, format, reference, horizontal, label, size, highlight = [], worst, categoryColors }: BarCompareProps) {
   const option = useMemo<EChartsOption>(() => {
     const value = { type: 'value', axisLabel: { formatter: (v: number) => format(v) } };
     const cat = {
@@ -52,14 +55,11 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
       axisLabel: {
         interval: 0,
         hideOverlap: true,
-        formatter: (name: string) => name,
         color: colors.ink2,
-        rich: {},
       },
     };
     return {
       legend: { data: series.map((s) => s.name) },
-      grid: { right: 24 }, // check-numbers: allow room right of the plot for the last axis label, px
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
@@ -73,10 +73,9 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
         name: s.name,
         data: s.data.map((v, i) => ({
           value: v,
-          itemStyle: { color: categoryColors?.[i] ?? (worst !== undefined && series.length === 1 && i !== worstIndex(s.data, worst) ? colors.shipments : s.color), opacity: highlight.length && !highlight.includes(categories[i]) ? 0.45 : 1 }, // check-numbers: allow dimmed opacity
+          itemStyle: { color: categoryColors?.[i] ?? (worst !== undefined && series.length === 1 && i === worstIndex(s.data, worst) ? colors.risk : s.color), opacity: (highlight.length && !highlight.includes(categories[i]) ? 0.45 : 1) * (s.opacity ?? 1) }, // check-numbers: allow dimmed opacity
         })),
-        itemStyle: { color: s.color },
-        barMaxWidth: horizontal ? 14 : 28, // check-numbers: allow bar thickness in px
+        itemStyle: { color: s.color, ...(s.opacity !== undefined ? { opacity: s.opacity } : {}) },
         ...(reference && idx === 0
           ? {
               markLine: {
@@ -92,5 +91,5 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
     } as EChartsOption;
   }, [categories, series, format, reference, horizontal, highlight, worst, categoryColors]);
 
-  return <EChart option={option} label={label} className={className ?? 'h-72 w-full max-sm:h-64'} />;
+  return <EChart option={option} label={label} size={size ?? (horizontal ? { bars: categories.length } : 'secondary')} />;
 }

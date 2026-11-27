@@ -5,7 +5,7 @@ import { settle } from './helpers';
 /**
  * The shell never overflows: no sideways scroll on the page or in the sidebar, the toolbar is one row, a collapsed card is
  * exactly as tall as its header (no leftover background, no reserved height), the sidebar fits a short window without
- * scrolling, and sibling cards sit in aligned rows: flush tops and bottoms, content centred in each card's body.
+ * scrolling, and sibling cards sit in aligned rows: flush tops and bottoms, content top-aligned in each card's body.
  */
 const WIDTHS = [1440, 1024, 768, 390] as const;
 const ROUTES = ['/', '/history/demand-explorer/', '/forecast/accuracy/', '/act/exceptions/'] as const;
@@ -216,7 +216,7 @@ test.describe('every page, cards at 1440px', () => {
       }
     });
 
-    test(`${p.slug}: cards in one grid row share top and bottom, and each body centres its content`, async ({ page }) => {
+    test(`${p.slug}: cards in one grid row share top and bottom, and each body is top-aligned`, async ({ page }) => {
       await page.goto(p.path);
       await settle(page);
       const problems = await page.evaluate(() => {
@@ -242,18 +242,15 @@ test.describe('every page, cards at 1440px', () => {
           const right = Math.max(...cards.map((c) => c.getBoundingClientRect().right));
           if (Math.abs(right - grid.getBoundingClientRect().right) > 1) out.push('the grid has an empty right side');
         });
-        // each card's body: the spare height above the content equals the spare height below it
+        // each card's body is top-aligned: its content starts at the top of the body (below the padding), within 2 px
         document.querySelectorAll<HTMLElement>('[data-card-grid] > [data-panel] [data-panel-body]').forEach((body) => {
           const kids = [...body.children].filter((k): k is HTMLElement => k instanceof HTMLElement && k.getBoundingClientRect().height > 0 && getComputedStyle(k).position !== 'absolute');
           if (kids.length === 0) return;
           const cs = getComputedStyle(body);
-          const box = body.getBoundingClientRect();
-          const inTop = box.top + parseFloat(cs.paddingTop);
-          const inBottom = box.bottom - parseFloat(cs.paddingBottom);
+          const inTop = body.getBoundingClientRect().top + parseFloat(cs.paddingTop);
           const above = Math.min(...kids.map((k) => k.getBoundingClientRect().top)) - inTop;
-          const below = inBottom - Math.max(...kids.map((k) => k.getBoundingClientRect().bottom));
           const name = body.closest('section')?.querySelector('h2')?.textContent ?? 'card';
-          if (Math.abs(above - below) > 2) out.push(`${name}: ${above.toFixed(1)}px above the content, ${below.toFixed(1)}px below`);
+          if (Math.abs(above) > 2) out.push(`${name}: content starts ${above.toFixed(1)}px below the top of the body`);
         });
         return out;
       });

@@ -68,15 +68,40 @@ export const config = {
     topFlags: 7,
   },
 
-  /** Timeline chart heights, px. */
+  /**
+   * The chart standard, px. Every chart is one of these sizes (see <EChart size>): a hero timeline (one per page), a secondary
+   * line / column / stacked column, a horizontal bar list (rows x barRow + barPad, between barMin and barMax, at most barsMax
+   * bars: the rest go in "Other" or the table), or one small multiple. The height is the plot's: a legend row sits above it.
+   */
   chart: {
-    timelineHeightDesktop: 340,
-    timelineHeightMobile: 300,
+    hero: 320,
+    heroMobile: 260,
+    secondary: 240,
+    secondaryMobile: 220,
+    multiple: 140,
+    barRow: 32,
+    barPad: 40,
+    barMin: 160,
+    barMax: 360,
+    barsMax: 8,
+    /** Most columns a column chart draws; a longer series is a line. */
+    columnsMax: 24,
+    /** Bars: share of the category band a bar fills, and the thinnest and thickest a bar gets, px. */
+    barShare: 62,
+    barMinWidth: 6,
+    barMaxWidth: 22,
+    /** Most line series drawn on one chart; more are small multiples or a pick-one (see <SmallMultiples>). */
+    linesMax: 4,
+    /** The mean drawn over a monthly line that is too noisy to read raw (the backorders line), in months. */
+    meanMonths: 12,
   },
 
   /** Popover distance from its trigger, px; the room a popover keeps from the window edge; a tooltip's distance from its control. */
   layout: {
     popoverOffset: 4,
+    /** Widths mirrored by --spacing-rail and --spacing-rail-icon in globals.css: a popover keeps clear of the sidebar nav. */
+    sidebarWidth: 240,
+    railWidth: 64,
     /** Most KPI tiles in one row. */
     kpiMax: 4,
     popoverEdge: 12,
@@ -103,17 +128,17 @@ export const config = {
    * filters when there are contextStripMinPx left beside them; with less it is one "i" button with a popover.
    */
   toolbar: {
-    inlineFiltersMinPx: 750,
-    contextStripMinPx: 420,
+    inlineFiltersMinPx: 770,
+    contextStripMinPx: 380,
     titleScrollPx: 56,
   },
 
   /** Heatmap legend: the strengths drawn as steps (no gradient). */
   heat: { steps: [0, 0.25, 0.5, 0.75, 1] },
 
-  /** Hit areas in px, mirrored by the min-h-10 / min-h-11 utilities. */
+  /** Hit areas in px, mirrored by the size-9 / size-11 utilities: an icon button is at least 36 px (44 on a phone), its glyph smaller. */
   hitArea: {
-    desktop: 40,
+    desktop: 36,
     touch: 44,
   },
 } as const;

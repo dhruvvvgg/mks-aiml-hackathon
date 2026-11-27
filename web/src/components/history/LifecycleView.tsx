@@ -5,8 +5,8 @@ import Link from 'next/link';
 import type { EChartsOption } from 'echarts';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EChart } from '@/components/EChart';
+import { SmallMultiples, needsMultiples } from '@/components/charts/SmallMultiples';
 import { EmptyState } from '@/components/EmptyState';
-import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
@@ -22,7 +22,7 @@ import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { FilterNote, Gate, NoMatch } from './common';
 import { SIZE } from './consts';
 import { launchPairs, lifecycleSkus, monthsBetween, quantile, valueAtOffset, type LifecycleFile, type LifecycleSku } from './lifecycleData';
-import { NAMES, esc, yearAxisLabel } from './SeriesChart';
+import { esc, yearAxisLabel } from './SeriesChart';
 import { selectSeries, sum, useSeriesFiles } from './seriesData';
 import { useHistFilters } from './selection';
 
@@ -124,13 +124,13 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
       </CardGrid>
 
       <Section title="All SKUs" description="Every SKU that ended, every SKU that launched and every replacement pair inside the history.">
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life history" description="SKUs that reached their end-of-life date inside the history.">
           <EolTable eols={eols} stats={stats} all={skus} />
         </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Past launches" description="SKUs launched inside the history, with the first month an order arrived and the units in their first year.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Past launches" description="SKUs launched inside the history, with their first order and first-year units.">
           <LaunchTable launches={launches} stats={stats} hist={hist} />
         </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Replacement pairs and predecessor mapping" description="A launch that names the SKU it replaces. The forecast borrows the predecessor's level for the successor, so the hand-over matters.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Replacement pairs and predecessor mapping" description="A launch that names the SKU it replaces." hint="The forecast borrows the predecessor's level for the successor, so the hand-over matters.">
           <PairsTable hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />
         </Panel>
       </Section>
@@ -140,29 +140,30 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
 
 function EolPanel({ hist, eols, stats }: { hist: string[]; eols: LifecycleSku[]; stats: Map<string, SkuStats> }) {
   const offsets = useMemo(() => Array.from({ length: SIZE.eolBefore + SIZE.eolAfter + 1 }, (_, i) => i - SIZE.eolBefore), []);
-  const option = useMemo<EChartsOption>(() => {
-    const lines = eols
-      .filter((s) => stats.has(s.sku))
-      .map((s, i) => ({
-        ...seriesStyle.history,
-        type: 'line' as const,
-        name: s.sku,
-        data: offsets.map((o) => valueAtOffset(hist, stats.get(s.sku)?.monthly ?? [], s.eol as string, o)),
-        lineStyle: { color: lineHues[i % lineHues.length], width: config.calendar.yearDigits / YEAR + 1, type: i < lineHues.length ? 'solid' : 'dashed' },
-        itemStyle: { color: lineHues[i % lineHues.length] },
-      }));
-    if (lines.length) {
-      (lines[0] as Record<string, unknown>).markLine = {
-        silent: true,
-        symbol: 'none',
-        lineStyle: { color: colors.ink2, type: 'solid', width: 1 },
-        label: { formatter: 'End of life', color: colors.ink2, position: 'insideEndTop' },
-        data: [{ xAxis: String(0) }],
-      };
-    }
+  const items = useMemo(
+    () =>
+      eols
+        .filter((s) => stats.has(s.sku))
+        .map((s, i) => ({
+          sku: s.sku,
+          color: lineHues[i % lineHues.length],
+          data: offsets.map((o) => valueAtOffset(hist, stats.get(s.sku)?.monthly ?? [], s.eol as string, o)),
+        })),
+    [eols, stats, hist, offsets],
+  );
+  /** One line per ended SKU, on a shared category axis; the end-of-life month is the vertical line at 0. */
+  const build = (list: typeof items, shared: boolean): EChartsOption => {
+    const top = Math.max(0, ...items.flatMap((l) => l.data.map((v) => v ?? 0)));
+    const lines = list.map((l, i) => ({
+      ...seriesStyle.history,
+      type: 'line' as const,
+      name: l.sku,
+      data: l.data,
+      lineStyle: { color: l.color, width: 2 },
+      itemStyle: { color: l.color },
+      ...(i === 0 ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: colors.ink2, type: 'solid', width: 1 }, label: { show: false }, data: [{ xAxis: String(0) }] } } : {}),
+    }));
     return {
-      legend: { type: 'scroll' },
-      grid: { top: SIZE.gridTop },
       tooltip: { trigger: 'axis', confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
       xAxis: {
         type: 'category',
@@ -170,21 +171,24 @@ function EolPanel({ hist, eols, stats }: { hist: string[]; eols: LifecycleSku[];
         boundaryGap: false,
         axisLabel: { interval: 0, hideOverlap: true, formatter: (v: string) => (Number(v) === 0 ? 'EOL' : Number(v) % YEAR === 0 ? `${Number(v) / YEAR} yr` : '') },
       },
-      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
+      yAxis: { type: 'value', min: 0, ...(shared ? { max: top } : {}), axisLabel: { formatter: (v: number) => formatInt(v) } },
       series: lines,
     } as EChartsOption;
-  }, [eols, stats, hist, offsets]);
+  };
+  const many = needsMultiples(items.length);
   return (
     <Panel
       variant="primary"
       title="Run-down around end of life"
-      description="Monthly demand per ended SKU, all regions, lined up on its end-of-life month. Left of EOL is before; right is after."
-      actions={<Hint label="the run-down">Orders taper before the end-of-life date and should stop at it. Lines are coloured by product family.</Hint>}
+      description="Monthly demand per ended SKU, lined up on its end-of-life month (EOL)."
+      hint="All regions. Left of EOL is before the end-of-life month; right is after. Orders taper before the end-of-life date and should stop at it. Lines are coloured by product family; with more than four SKUs each gets its own small chart on a shared scale."
     >
-      {eols.some((s) => stats.has(s.sku)) ? (
-        <EChart option={option} label="Monthly demand of each ended SKU relative to its end-of-life month" className="h-72 w-full" />
+      {items.length === 0 ? (
+        <EmptyState className="min-h-40" title="No ended SKUs in this selection" hint="Broaden the family or region filter." />
+      ) : many ? (
+        <SmallMultiples items={items} name={(l) => l.sku} color={(l) => l.color} option={(l) => build([l], true)} label={(l) => `Monthly demand of ${l.sku} relative to its end-of-life month`} />
       ) : (
-        <EmptyState className="h-72" title="No ended SKUs in this selection" hint="Broaden the family or region filter." />
+        <EChart option={build(items, false)} label="Monthly demand of each ended SKU relative to its end-of-life month" size="secondary" />
       )}
     </Panel>
   );
@@ -209,7 +213,6 @@ function RampPanel({ hist, launches, stats, file }: { hist: string[]; launches: 
     () =>
       ({
         legend: { data: ['Median launch', 'P10 to P90 across launches'] },
-        grid: { top: SIZE.gridTop },
         tooltip: { trigger: 'axis', confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
         xAxis: { type: 'category', data: ages.map(String), boundaryGap: false },
         yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
@@ -223,12 +226,13 @@ function RampPanel({ hist, launches, stats, file }: { hist: string[]; launches: 
   return (
     <Panel
       title="How past launches ramped up"
-      description={`Monthly units per SKU, all regions, by months since launch (axis: 0 is the launch month). Median and the P10 to P90 spread across ${formatInt(ramp.n)} launches with a full window.`}
+      description={`Median and P10 to P90 spread across ${formatInt(ramp.n)} launches with a full window.`}
+      hint="Monthly units per SKU, all regions, by months since launch (0 is the launch month)."
     >
       {ramp.n ? (
-        <EChart option={option} label="Median monthly units by months since launch with a P10 to P90 spread" className="h-72 w-full" />
+        <EChart option={option} label="Median monthly units by months since launch with a P10 to P90 spread" />
       ) : (
-        <EmptyState className="h-72" title="No launch has a full window here" hint="Broaden the filters: a launch needs the whole ramp inside the history." />
+        <EmptyState className="min-h-40" title="No launch has a full window here" hint="Broaden the filters: a launch needs the whole ramp inside the history." />
       )}
     </Panel>
   );
@@ -245,7 +249,6 @@ function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: Lifecy
     const sucM = stats.get(chosen.sku)?.monthly ?? [];
     return {
       legend: { data: [pred.sku, chosen.sku] },
-      grid: { top: SIZE.gridTop },
       tooltip: { trigger: 'axis', confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
       xAxis: { type: 'category', data: hist, boundaryGap: false, axisLabel: { interval: 0, formatter: yearAxisLabel, hideOverlap: true } },
       yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
@@ -273,7 +276,7 @@ function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: Lifecy
   return (
     <Panel
       title="A launch that replaced another SKU"
-      description={chosen ? `${esc(chosen.sku)} (${NAMES.demand.toLowerCase()}, all regions) against its predecessor ${esc(pred?.sku ?? '')}.` : 'A launch that names the SKU it replaces.'}
+      description={chosen ? `${esc(chosen.sku)} (all regions) against its predecessor ${esc(pred?.sku ?? '')}.` : 'A launch that names the SKU it replaces.'}
       actions={
         pairs.length > 1 ? (
           <label className="flex items-center gap-2 text-callout text-ink-2">
@@ -281,7 +284,7 @@ function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: Lifecy
             <select
               value={chosen?.sku ?? ''}
               onChange={(e) => setPick(e.target.value)}
-              className="min-h-10 max-w-48 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule max-lg:min-h-11"
+              className="min-h-10 max-w-48 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule-strong max-lg:min-h-11"
             >
               {pairs.map((p) => (
                 <option key={p.sku} value={p.sku}>
@@ -294,9 +297,9 @@ function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: Lifecy
       }
     >
       {pairs.length === 0 ? (
-        <EmptyState className="h-72" title="No replacement pair in this selection" hint="Clear the family or SKU filter: pairs sit in a few product families." />
+        <EmptyState className="min-h-40" title="No replacement pair in this selection" hint="Clear the family or SKU filter: pairs sit in a few product families." />
       ) : (
-        <EChart option={option} label={`Monthly demand of ${pred?.sku ?? 'the predecessor'} and ${chosen?.sku ?? 'the successor'} with the hand-over marked`} className="h-72 w-full" />
+        <EChart option={option} label={`Monthly demand of ${pred?.sku ?? 'the predecessor'} and ${chosen?.sku ?? 'the successor'} with the hand-over marked`} />
       )}
     </Panel>
   );

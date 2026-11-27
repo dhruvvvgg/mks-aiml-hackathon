@@ -10,9 +10,8 @@ import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
-import { Hint } from '@/components/Hint';
 import { config } from '@/config';
-import { colors } from '@/lib/chartTheme';
+import { chartBox, chartVars, colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { GLOSSARY } from '@/lib/glossary';
 import { formatInt, formatMonthLabel, formatPct, formatSignedPct } from '@/lib/format';
@@ -99,19 +98,28 @@ export function AccuracyView() {
         <Panel
           variant="primary"
           title={fc ? `Future forecast: ${formatMonthLabel(fc.forecast_start)} to ${formatMonthLabel(fc.forecast_end)}` : 'Future forecast'}
-          description={`History and the forecast on one timeline for ${t?.label ?? 'the selection'}. This panel is the future, not a backtest.`}
-          actions={
-            <Hint label="P10, P50 and P90">
-              <div className="flex flex-col gap-2">
-                <p>{GLOSSARY.find((g) => g.term.startsWith('P10'))?.definition} Totals and groups use their own range; a P90 never adds up across rows.</p>
-                <p>The P50 total here is the sum of unrounded monthly P50 (monthly files). Today sums rounded point forecasts (landing.json) and the demand explorer sums series files to one decimal, so the totals, and next month, differ slightly: rounding each series month adds up across thousands of series.</p>
-              </div>
-            </Hint>
+          description={`History and the forecast for ${t?.label ?? 'the selection'}: the future, not a backtest.`}
+          hint={
+            <>
+              <p>{GLOSSARY.find((g) => g.term.startsWith('P10'))?.definition} Totals and groups use their own range; a P90 never adds up across rows.</p>
+              <p>The P50 total here is the sum of unrounded monthly P50 (monthly files). Today sums rounded point forecasts (landing.json) and the demand explorer sums series files to one decimal, so the totals, and next month, differ slightly: rounding each series month adds up across thousands of series.</p>
+            </>
+          }
+          footer={
+            t
+              ? `${
+                  t.band === 'group'
+                    ? 'The band is the interval of this group itself, not a sum of row intervals.'
+                    : t.band === 'series'
+                      ? 'The band is the interval of this single series.'
+                      : 'No band for this selection: row quantiles do not add up. Pick a total, family, region, channel, customer, family and region, or a single series to see one.'
+                } P50 over the window: ${formatInt(sumAll(t.p50))} units.`
+              : undefined
           }
         >
-          <Reveal ready={!sel.loading} placeholder={<LoadingState what="the forecast" shape="chart" className="h-80 max-sm:h-64" />}>
+          <Reveal ready={!sel.loading} placeholder={<div style={chartVars('hero')}><LoadingState what="the forecast" shape="chart" className={chartBox} /></div>}>
             {!t ? (
-              <EmptyState className="h-80 max-sm:h-64" title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
+              <EmptyState className="min-h-40" title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
             ) : (
               <>
                 <TimelineLines
@@ -124,18 +132,8 @@ export function AccuracyView() {
                     { name: 'Reconstructed demand', data: t.demand, kind: 'history' },
                     { name: 'P50 forecast', data: t.p50, kind: 'forecast' },
                   ]}
-                  className="h-80 w-full max-sm:h-64"
+                  size="hero"
                 />
-                <div className="mt-3 flex flex-col gap-1">
-                  <Caption>
-                    {t.band === 'group'
-                      ? 'The band is the interval of this group itself, not a sum of row intervals.'
-                      : t.band === 'series'
-                        ? 'The band is the interval of this single series.'
-                        : 'No band for this selection: row quantiles do not add up. Pick a total, family, region, channel, customer, family and region, or a single series to see one.'}{' '}
-                    P50 over the window: {formatInt(sumAll(t.p50))} units.
-                  </Caption>
-                </div>
               </>
             )}
           </Reveal>
@@ -203,6 +201,10 @@ function BacktestPanels({
   const rows = segs.filter((s) => s.dimension === dim && s.subset === subset);
   const selected = dimInfo.filter ? filters[dimInfo.filter] : undefined;
   const cats = rows.map((r) => r.segment);
+  const horizontal = dim === 'Customer_Name';
+  // a bar list shows at most eight bars: the customers with the most units; the tables below list every segment
+  const shown = horizontal ? [...rows].sort((x, y) => y.units - x.units).slice(0, config.chart.barsMax) : rows;
+  const shownCats = shown.map((r) => r.segment);
   const limit = Math.max(...rows.flatMap((r) => [Math.abs(r.bias_final), Math.abs(r.bias_snaive)]), 0);
   const cover = cats.map((c) => ({
     seg: c,
@@ -210,7 +212,6 @@ function BacktestPanels({
     naive: widths.find((w) => w.dimension === dim && w.segment === c && w.model === NAIVE_WIDTH_MODEL),
   }));
   const worse = records<{ group: string; share_worse_unweighted: number; series: number }>(a.series_vs_snaive)[0];
-  const horizontal = dim === 'Customer_Name';
 
   const segCols: Column<Seg>[] = [
     {
@@ -241,7 +242,6 @@ function BacktestPanels({
     { key: 'hi', header: 'Actual above P90', numeric: true, value: (r) => r.final?.above_p90, render: (r) => formatPct(r.final?.above_p90) },
   ];
 
-  const chartClass = 'h-96 w-full';
   return (
     <>
       <Section
@@ -261,30 +261,28 @@ function BacktestPanels({
           <CardGrid>
             <Panel title="Error (WAPE): lower is better" description="Final model next to the seasonal naive forecast.">
               <BarCompare
-                categories={cats}
+                categories={shownCats}
                 highlight={selected ? [selected] : []}
                 horizontal={horizontal}
                 format={(v) => formatPct(v)}
                 label={`Backtest WAPE by ${dimInfo.label}, final model next to seasonal naive`}
-                className={chartClass}
                 series={[
-                  { name: 'Final model', data: rows.map((r) => r.wape_final), color: colors.forecast },
-                  { name: 'Seasonal naive', data: rows.map((r) => r.wape_snaive), color: colors.shipments },
+                  { name: 'Final model', data: shown.map((r) => r.wape_final), color: colors.forecast },
+                  { name: 'Seasonal naive', data: shown.map((r) => r.wape_snaive), color: colors.ink3 },
                 ]}
               />
             </Panel>
             <Panel title="Range coverage: share of actuals inside P10 to P90" description="The nominal level is the dashed line.">
               <BarCompare
-                categories={cats}
+                categories={shownCats}
                 highlight={selected ? [selected] : []}
                 horizontal={horizontal}
                 format={(v) => formatPct(v)}
                 reference={{ value: nominalCoverage, label: `Nominal ${formatPct(nominalCoverage)}` }}
                 label={`Interval coverage by ${dimInfo.label}`}
-                className={chartClass}
                 series={[
-                  { name: 'Final model', data: cover.map((c) => c.final?.coverage_80 ?? null), color: colors.forecast },
-                  { name: 'Seasonal naive range', data: cover.map((c) => c.naive?.coverage_80 ?? null), color: colors.shipments },
+                  { name: 'Final model', data: shownCats.map((c) => cover.find((x) => x.seg === c)?.final?.coverage_80 ?? null), color: colors.forecast },
+                  { name: 'Seasonal naive range', data: shownCats.map((c) => cover.find((x) => x.seg === c)?.naive?.coverage_80 ?? null), color: colors.ink3 },
                 ]}
               />
             </Panel>
@@ -299,7 +297,7 @@ function BacktestPanels({
             <DataTable caption={`Backtest accuracy by ${dimInfo.label}`} columns={segCols} rows={rows} csvName={`backtest_by_${dim}`} rowKey={(r) => r.segment} />
           </div>
         </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title={`Interval width and coverage by ${dimInfo.label}`} description="Width is P90 minus P10 as a share of P50, weighted by units. A narrower range with the same coverage is better.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title={`Interval width and coverage by ${dimInfo.label}`} description="A narrower range with the same coverage is better." hint="Width is P90 minus P10 as a share of P50, weighted by units.">
           <DataTable caption={`Interval coverage and width by ${dimInfo.label}`} columns={covCols} rows={cover} csvName={`interval_by_${dim}`} rowKey={(r) => r.seg} />
           {worse ? (
             <div className="mt-3">
@@ -335,23 +333,23 @@ const levelName = (lv: string) => lv.replace(/_/g, ' ');
 
 function LaunchCharts({ l, overall }: { l: LifecycleJson; overall: AccuracyJson | null }) {
   const { heads, levels, byPair } = useLaunch(l);
-  const levelColors = [colors.shipments, colors.scenario, colors.risk];
+  /** Reference level: recorded blue; the predecessor's level: grey (the comparison); the blend: forecast green (the model). Anything else: scenario orange. */
+  const levelColor = (lv: string) => (lv === 'blend' ? colors.forecast : lv === 'reference_level' ? colors.history : lv === 'predecessor_level' ? colors.ink3 : colors.scenario);
   const overallRow = records<Seg>(overall?.segments).find((s) => s.dimension === 'all' && s.subset === 'all origins');
   return (
     <Section
       title="Launches are the weakest area"
-      description="New launches with little or no history are scored on their own backtest. A seasonal naive forecast needs a year of history, so it cannot score them."
+      description="New launches with little or no history are scored on their own backtest, without a naive comparison."
     >
       <CardGrid>
-        <Panel title="Error (WAPE) by group">
+        <Panel title="Error (WAPE) by group" description="The highest error is in red.">
           <BarCompare
             categories={[...(overallRow ? ['All rows, final model'] : []), ...heads.map((h) => h.headline)]}
             horizontal
             format={(v) => formatPct(v)}
             label="Backtest WAPE for launches against the whole portfolio"
-            className="h-80 w-full"
             worst="max"
-            series={[{ name: 'WAPE', data: [...(overallRow ? [overallRow.wape_final] : []), ...heads.map((h) => h.wape_recomputed)], color: colors.risk }]}
+            series={[{ name: 'WAPE', data: [...(overallRow ? [overallRow.wape_final] : []), ...heads.map((h) => h.wape_recomputed)], color: colors.history }]}
           />
         </Panel>
         <Panel title="Per replacement pair, by level method">
@@ -360,11 +358,10 @@ function LaunchCharts({ l, overall }: { l: LifecycleJson; overall: AccuracyJson 
             horizontal
             format={(v) => formatPct(v)}
             label="Backtest WAPE for each replacement pair and method"
-            className="h-80 w-full"
-            series={levels.map((lv, i) => ({
+            series={levels.map((lv) => ({
               name: levelName(lv),
               data: byPair.map((p) => p.mine.find((m) => m.level === lv)?.wape ?? null),
-              color: levelColors[i % levelColors.length],
+              color: levelColor(lv),
             }))}
           />
         </Panel>

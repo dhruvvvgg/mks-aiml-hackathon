@@ -3,9 +3,12 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { EChartsOption } from 'echarts';
-import { adaptOption, chartFillStyle, chartThemeId, echartsThemeFor, resolveTokens } from '@/lib/chartTheme';
+import { adaptOption, chartFillStyle, chartBox, chartThemeId, echartsThemeFor, chartVars, legendItemsOf, resolveTokens, type ChartSize } from '@/lib/chartTheme';
 import { useActiveTheme } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { ChartLegend } from '@/components/ChartLegend';
 import { EmptyState } from '@/components/EmptyState';
+import { ChartSkeleton } from '@/components/ui/skeleton';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const subscribeReduced = (cb: () => void) => {
@@ -18,35 +21,43 @@ const useReducedMotion = () => useSyncExternalStore(subscribeReduced, () => wind
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), {
   ssr: false,
-  loading: () => <div className="h-full w-full" aria-hidden />,
+  loading: () => <ChartSkeleton />,
 });
 
 interface EChartProps {
   option: EChartsOption;
   /** Text alternative: what the chart shows, in one sentence. */
   label: string;
-  /** CSS height, e.g. from a Tailwind class on the wrapper; defaults to filling the parent. */
+  /**
+   * The chart standard (config.chart): "hero" (the one timeline of a page, 320), "secondary" (240, the default), "multiple" (one small
+   * multiple) or { bars: n } for a horizontal bar list (n x 32 + 40, 160 to 360, at most 8 bars). The size is the plot's; a legend sits above it.
+   */
+  size?: ChartSize;
+  /** The HTML legend above the plot (two or more series only), derived from the option. Pass false when the page draws <ChartLegend> itself. */
+  legend?: boolean;
+  /** Extra classes for the wrapper (never a height: the size sets it). */
   className?: string;
 }
 
-/** ECharts with the Celeris themes registered once; the chart follows the active theme. An option with no series shows an empty state. */
-export function EChart({ option, label, className }: EChartProps) {
+/**
+ * ECharts with the Celeris themes registered once; the chart follows the active theme. An option with no series shows an empty
+ * state. The wrapper is a column: the HTML legend (when the option has two or more series), then the plot at the height of its size.
+ * While ECharts loads the plot is a skeleton of the same height, so nothing jumps.
+ */
+export function EChart({ option, label, size = 'secondary', legend = true, className }: EChartProps) {
   const [ready, setReady] = useState(false);
   /** Counts completed renders; tests and the filter-timing script read it from data-render-seq. */
   const [seq, setSeq] = useState(0);
   const series = (option as { series?: unknown }).series;
   const empty = Array.isArray(series) ? series.length === 0 : !series;
   const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [width, setWidth] = useState(0);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    /** Content-box size: the height the caller asked for, without the extra the chart adds below. */
     const read = () => {
-      const cs = getComputedStyle(el);
       const w = Math.round(el.getBoundingClientRect().width);
-      const h = Math.round(el.getBoundingClientRect().height - parseFloat(cs.paddingBottom || '0'));
-      setSize((p) => (p.width === w && p.height === h ? p : { width: w, height: h }));
+      setWidth((p) => (p === w ? p : w));
     };
     read();
     if (typeof ResizeObserver === 'undefined') return;
@@ -55,7 +66,8 @@ export function EChart({ option, label, className }: EChartProps) {
     return () => ro.disconnect();
   }, [empty]);
   const theme = useActiveTheme();
-  const { option: adapted, extra } = useMemo(() => adaptOption(option, size.width, size.height), [option, size]);
+  const items = useMemo(() => (legend ? legendItemsOf(option) : []), [option, legend]);
+  const adapted = useMemo(() => adaptOption(option, width), [option, width]);
   const reduced = useReducedMotion();
   const themed = useMemo(() => {
     const o = resolveTokens(adapted, theme);
@@ -74,12 +86,20 @@ export function EChart({ option, label, className }: EChartProps) {
     };
   }, []);
 
+  const heights = chartVars(size);
   if (empty) {
-    return <EmptyState title="Nothing to chart for this selection" hint="Clear the SKU or customer filter to see more" />;
+    return (
+      <div style={heights} className="w-full min-w-0">
+        <EmptyState title="Nothing to chart for this selection" hint="Clear the SKU or customer filter to see more" className={cn(chartBox, 'min-h-0')} />
+      </div>
+    );
   }
   return (
-    <div ref={box} role="img" aria-label={label} data-render-seq={seq} className={`${className ?? 'h-72 w-full'} box-content`} style={extra ? { paddingBottom: extra } : undefined}>
-      {ready ? <ReactECharts option={themed} theme={chartThemeId(theme)} style={extra ? { ...chartFillStyle, height: `calc(100% + ${extra}px)` } : chartFillStyle} notMerge onEvents={events} /> : null}
+    <div className={cn('flex w-full min-w-0 flex-col gap-2', className)} style={heights}>
+      {items.length >= 2 ? <ChartLegend items={items} /> : null}
+      <div ref={box} role="img" aria-label={label} data-render-seq={seq} className={cn(chartBox, 'w-full')}>
+        {ready ? <ReactECharts option={themed} theme={chartThemeId(theme)} style={chartFillStyle} notMerge onEvents={events} /> : <ChartSkeleton />}
+      </div>
     </div>
   );
 }
