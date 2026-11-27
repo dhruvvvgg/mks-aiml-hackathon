@@ -2,7 +2,7 @@
 
 We model how customers create demand (release cycles, plant shutdowns, stockouts) rather than treating 3,068 series as generic time series, and every forecast adjustment traces to a data fix, a business rule or a tested mechanism.
 
-This is a demand forecasting pipeline for Celeris Automobili Industrial: it cleans the raw ERP extract, reconstructs unconstrained demand (what customers asked for, not what was shipped), analyses drivers and forecasts monthly demand per SKU and region for November 2026 to May 2028. On the backtest the final model's row WAPE (weighted absolute percentage error) is 0.2757 against 0.3641 for seasonal naive (repeating last year's month); both figures come from a retrospective backtest with no untouched holdout.
+This is a demand forecasting pipeline for Celeris Automobili Industrial: it cleans the raw ERP extract, reconstructs unconstrained demand (what customers asked for, not what was shipped), analyses drivers and forecasts monthly demand per SKU and region for November 2026 to May 2028. On the backtest the final model's row WAPE (weighted absolute percentage error) is 0.2758 against 0.3641 for seasonal naive (repeating last year's month); both figures come from a retrospective backtest with no untouched holdout.
 
 Read next:
 

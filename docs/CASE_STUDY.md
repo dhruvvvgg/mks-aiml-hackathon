@@ -8,7 +8,7 @@ Two series are used. Case 1 is about the data: demand reconstruction fixes the s
 
 ## Case 1: PTC-034 | Asia Pacific, demand reconstruction fixes the shipment-based error
 
-Lead result. Seasonal naive on recorded shipments scores WAPE 0.373 for this series at origin 2025-03; the same method on reconstructed demand scores 0.172 (over all 5 origins: 0.247 on shipments, 0.203 on demand). The only change is the input: the stockout months are no longer read as low demand. On this series the final ensemble (0.234 at origin 2025-03, 0.209 over all origins) does not beat seasonal naive on reconstructed demand. Its gain is over many series, not on this one (see Case 2 and the pooled figures below).
+Lead result. Seasonal naive on recorded shipments scores WAPE 0.373 for this series at origin 2025-03; the same method on reconstructed demand scores 0.172 (over all 5 origins: 0.247 on shipments, 0.203 on demand). The only change is the input: the stockout months are no longer read as low demand. On this series the final ensemble (0.236 at origin 2025-03, 0.211 over all origins) does not beat seasonal naive on reconstructed demand. Its gain is over many series, not on this one (see Case 2 and the pooled figures below).
 
 ### Why this series
 
@@ -102,11 +102,11 @@ Seasonal naive copies the same calendar month of the latest year available at th
 
 | origin | clean rows | target months with a stockout source month | WAPE seasonal naive on recorded shipments | WAPE seasonal naive on reconstructed demand | WAPE order-cycle model | WAPE generative model | WAPE final ensemble |
 |---|---|---|---|---|---|---|---|
-| 2023-04 | 19 | 0 | 0.301 | 0.301 | 0.353 | 0.203 | 0.208 |
-| 2023-10 | 16 | 0 | 0.185 | 0.185 | 0.225 | 0.201 | 0.159 |
+| 2023-04 | 19 | 0 | 0.301 | 0.301 | 0.353 | 0.203 | 0.207 |
+| 2023-10 | 16 | 0 | 0.185 | 0.185 | 0.225 | 0.201 | 0.166 |
 | 2024-04 | 16 | 0 | 0.222 | 0.222 | 0.223 | 0.213 | 0.204 |
 | 2024-10 | 16 | 0 | 0.119 | 0.119 | 0.265 | 0.266 | 0.234 |
-| 2025-03 | 19 | 2 | 0.373 | 0.172 | 0.254 | 0.248 | 0.234 |
+| 2025-03 | 19 | 2 | 0.373 | 0.172 | 0.254 | 0.248 | 0.236 |
 
 Forecasts made at origin 2025-03 against the actual (`y`, unconstrained demand). `clean` means the target month was read straight from the raw file with no reconstruction; scores use clean rows only. `source month` is the month seasonal naive copied.
 
@@ -114,22 +114,22 @@ Forecasts made at origin 2025-03 against the actual (`y`, unconstrained demand).
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2025-04 | 1 | 2024-04 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
 | 2025-05 | 2 | 2024-05 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
-| 2025-06 | 3 | 2024-06 | observed | 308 | 301 | 301 | 202 | 242 | 240 | 160 | 312 | 0.991 | yes |
+| 2025-06 | 3 | 2024-06 | observed | 308 | 301 | 301 | 202 | 242 | 239 | 158 | 300 | 0.991 | yes |
 | 2025-07 | 4 | 2024-07 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
 | 2025-08 | 5 | 2024-08 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
-| 2025-09 | 6 | 2024-09 | observed | 212 | 223 | 223 | 217 | 227 | 229 | 153 | 298 | 0.998 | yes |
+| 2025-09 | 6 | 2024-09 | observed | 212 | 223 | 223 | 217 | 227 | 228 | 154 | 288 | 0.998 | yes |
 | 2025-10 | 7 | 2024-10 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
 | 2025-11 | 8 | 2024-11 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
-| 2025-12 | 9 | 2024-12 | stockout_listed | 294 | 41 | 264 | 209 | 217 | 228 | 157 | 299 | 0.988 | yes |
+| 2025-12 | 9 | 2024-12 | stockout_listed | 294 | 41 | 264 | 209 | 217 | 226 | 155 | 285 | 0.988 | yes |
 | 2026-01 | 10 | 2025-01 | stockout_listed | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
 | 2026-02 | 11 | 2025-02 | backorder_adjusted | 0 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
-| 2026-03 | 12 | 2025-03 | observed | 145 | 188 | 188 | 223 | 242 | 227 | 156 | 303 | 0.998 | yes |
+| 2026-03 | 12 | 2025-03 | observed | 145 | 188 | 188 | 223 | 242 | 227 | 155 | 302 | 0.998 | yes |
 | 2026-04 | 13 | 2024-04 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
 | 2026-05 | 14 | 2024-05 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
-| 2026-06 | 15 | 2024-06 | observed | 218 | 301 | 301 | 202 | 235 | 237 | 156 | 318 | 0.991 | yes |
+| 2026-06 | 15 | 2024-06 | observed | 218 | 301 | 301 | 202 | 235 | 239 | 157 | 302 | 0.991 | yes |
 | 2026-07 | 16 | 2024-07 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
 | 2026-08 | 17 | 2024-08 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
-| 2026-09 | 18 | 2024-09 | observed | 166 | 223 | 223 | 217 | 227 | 227 | 152 | 304 | 0.998 | yes |
+| 2026-09 | 18 | 2024-09 | observed | 166 | 223 | 223 | 217 | 227 | 227 | 155 | 292 | 0.998 | yes |
 | 2026-10 | 19 | 2024-10 | observed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.000 | yes |
 
 Row WAPE on this series, clean rows (19 rows at origin 2025-03; all 5 origins pooled in the last two columns). Bias is (forecast minus actual) divided by actual.
@@ -140,41 +140,41 @@ Row WAPE on this series, clean rows (19 rows at origin 2025-03; all 5 origins po
 | seasonal naive on reconstructed demand | 0.172 | 0.117 | 0.203 | -0.068 |
 | order-cycle model | 0.254 | -0.056 | 0.267 | -0.179 |
 | generative model | 0.248 | 0.036 | 0.226 | -0.053 |
-| final ensemble | 0.234 | 0.033 | 0.209 | -0.074 |
+| final ensemble | 0.236 | 0.032 | 0.211 | -0.072 |
 
-The largest miss of seasonal naive on recorded shipments at this origin is 2025-12: it copied 2024-12 (a stockout listed month, 41 units shipped) and forecast 41; the actual was 294, an error of 253 units. Seasonal naive on reconstructed demand forecast 264 (error 30) and the final ensemble 228 (error 66).
+The largest miss of seasonal naive on recorded shipments at this origin is 2025-12: it copied 2024-12 (a stockout listed month, 41 units shipped) and forecast 41; the actual was 294, an error of 253 units. Seasonal naive on reconstructed demand forecast 264 (error 30) and the final ensemble 226 (error 68).
 
-Reading the table: the reconstruction removes the shipments-based miss above. On this series at this origin the final ensemble (WAPE 0.234) does not beat seasonal naive on reconstructed demand (WAPE 0.172); the ensemble's gains show over many series, not on every one.
+Reading the table: the reconstruction removes the shipments-based miss above. On this series at this origin the final ensemble (WAPE 0.236) does not beat seasonal naive on reconstructed demand (WAPE 0.172); the ensemble's gains show over many series, not on every one.
 
-Coverage: 18 of the 19 clean months at this origin fell inside [P10, P90] (94.7%; the target for a P10 to P90 range is 80%). One series cannot confirm calibration; the pooled figures are in `docs/generated/VALIDATION.md`.
+Coverage: 16 of the 19 clean months at this origin fell inside [P10, P90] (84.2%; the target for a P10 to P90 range is 80%). One series cannot confirm calibration; the pooled figures are in `docs/generated/VALIDATION.md`.
 
-How typical is this series? Across the 90 series that pass the selection rules (all clean backtest rows, 7,980 rows), row WAPE is seasonal naive on recorded shipments 0.371, seasonal naive on reconstructed demand 0.352, order-cycle model 0.341, generative model 0.276, final ensemble 0.273. The final ensemble has the lower WAPE than seasonal naive on 85 of 90 of those series. This is a worked example, not evidence of accuracy.
+How typical is this series? Across the 90 series that pass the selection rules (all clean backtest rows, 7,980 rows), row WAPE is seasonal naive on recorded shipments 0.371, seasonal naive on reconstructed demand 0.352, order-cycle model 0.341, generative model 0.276, final ensemble 0.272. The final ensemble has the lower WAPE than seasonal naive on 85 of 90 of those series. This is a worked example, not evidence of accuracy.
 
 ### Step 5: the forecast with its range
 
 | Date | months ahead | p10 | p50 | p90 | submitted units | p_order | order expected | status |
 |---|---|---|---|---|---|---|---|---|
 | 2026-11 | 1 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
-| 2026-12 | 2 | 140.8 | 221.5 | 275.0 | 221 | 0.989 | yes | active |
+| 2026-12 | 2 | 136.8 | 218.0 | 276.9 | 218 | 0.989 | yes | active |
 | 2027-01 | 3 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
 | 2027-02 | 4 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
-| 2027-03 | 5 | 150.2 | 223.7 | 301.2 | 224 | 0.998 | yes | active |
+| 2027-03 | 5 | 147.2 | 224.8 | 300.5 | 225 | 0.998 | yes | active |
 | 2027-04 | 6 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
 | 2027-05 | 7 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
-| 2027-06 | 8 | 142.8 | 224.8 | 291.5 | 225 | 0.994 | yes | active |
+| 2027-06 | 8 | 139.3 | 222.4 | 292.6 | 222 | 0.994 | yes | active |
 | 2027-07 | 9 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
 | 2027-08 | 10 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
-| 2027-09 | 11 | 141.1 | 227.4 | 291.2 | 227 | 0.998 | yes | active |
+| 2027-09 | 11 | 133.5 | 227.3 | 292.8 | 227 | 0.998 | yes | active |
 | 2027-10 | 12 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
 | 2027-11 | 13 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
-| 2027-12 | 14 | 146.4 | 233.8 | 288.2 | 234 | 0.989 | yes | active |
+| 2027-12 | 14 | 143.3 | 230.7 | 288.2 | 231 | 0.989 | yes | active |
 | 2028-01 | 15 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
 | 2028-02 | 16 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
-| 2028-03 | 17 | 148.6 | 237.6 | 306.3 | 238 | 0.998 | yes | active |
+| 2028-03 | 17 | 150.6 | 242.7 | 306.5 | 243 | 0.998 | yes | active |
 | 2028-04 | 18 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
 | 2028-05 | 19 | 0.0 | 0.0 | 0.2 | 0 | 0.000 | no | active |
 
-Over the 19 forecast months the P50 adds to 1,368.8 units (1,369 submitted, rounded per month); an order is expected in 6 of them. P10 and P90 are per-month cases and do not add across months. The first 12 forecast months total 897.3 units at P50 against 823 units of reconstructed demand in the last 12 months (+9.0%).
+Over the 19 forecast months the P50 adds to 1,366.0 units (1,366 submitted, rounded per month); an order is expected in 6 of them. P10 and P90 are per-month cases and do not add across months. The first 12 forecast months total 892.5 units at P50 against 823 units of reconstructed demand in the last 12 months (+8.4%).
 
 ### Step 6: the planner action
 
@@ -184,142 +184,142 @@ The next expected order months:
 
 | Date | p10 | p50 | p90 | P90 minus P50 (flexible cover) | p_order |
 |---|---|---|---|---|---|
-| 2026-12 | 140.8 | 221.5 | 275.0 | 53.6 | 0.989 |
-| 2027-03 | 150.2 | 223.7 | 301.2 | 77.6 | 0.998 |
-| 2027-06 | 142.8 | 224.8 | 291.5 | 66.7 | 0.994 |
+| 2026-12 | 136.8 | 218.0 | 276.9 | 58.9 | 0.989 |
+| 2027-03 | 147.2 | 224.8 | 300.5 | 75.7 | 0.998 |
+| 2027-06 | 139.3 | 222.4 | 292.6 | 70.2 | 0.994 |
 
 In the other 13 forecast months the order probability is at most 0.000, below the 0.5 threshold, so no cover is planned for them. A planner who used recorded shipments would have read the stockout months as lower demand: over the window that is 176 units, 7.0% of shipments, and it would have copied the shipped figure into the next year.
 
-How far to trust it: family PTC backtest WAPE 0.273 (medium), region Asia Pacific 0.261 (medium) (`outputs/review/plan_filter_context.parquet`). On the whole backtest, planning to P90 instead of P50 costs 0.613 against 0.693 per unit of demand when a missing unit costs 4 times a surplus unit (`outputs/scorecard.parquet`, columns cost_p90_r4 and cost_p50_r4), but that is a portfolio figure, not a result for this series.
+How far to trust it: family PTC backtest WAPE 0.274 (medium), region Asia Pacific 0.261 (medium) (`outputs/review/plan_filter_context.parquet`). On the whole backtest, planning to P90 instead of P50 costs 0.609 against 0.693 per unit of demand when a missing unit costs 4 times a surplus unit (`outputs/scorecard.parquet`, columns cost_p90_r4 and cost_p50_r4), but that is a portfolio figure, not a result for this series.
 
-## Case 2: HYD-035 | Asia Pacific, what the model adds on a typical series
+## Case 2: THM-056 | Latin America, what the model adds on a typical series
 
 ### Why this series
 
-The rule: among series that have clean backtest rows at all backtest origins, take the gain of the final ensemble over seasonal naive (seasonal naive WAPE minus final WAPE, both pooled over the origins' clean rows). Pick the series whose gain is nearest the median gain; ties go to the larger volume (clean actual units), then SKU_ID, then Region. Of the 3,042 series with clean backtest rows, 2,828 have them at all 5 origins. The final ensemble has the lower WAPE than seasonal naive on 2,765 of those. The median gain is 0.089. The five series nearest the median (the first is the one used):
+The rule: among series that have clean backtest rows at all backtest origins, take the gain of the final ensemble over seasonal naive (seasonal naive WAPE minus final WAPE, both pooled over the origins' clean rows). Pick the series whose gain is nearest the median gain; ties go to the larger volume (clean actual units), then SKU_ID, then Region. Of the 3,042 series with clean backtest rows, 2,828 have them at all 5 origins. The final ensemble has the lower WAPE than seasonal naive on 2,770 of those. The median gain is 0.089. The five series nearest the median (the first is the one used):
 
 | series | gain over seasonal naive (WAPE points) | distance to median gain | clean units, all origins |
 |---|---|---|---|
-| HYD-035 / Asia Pacific | 0.089 | 0.00001 | 3,010 |
-| HYD-024 / Middle East & Africa | 0.089 | 0.00001 | 1,302 |
-| CSS-083 / Middle East & Africa | 0.089 | 0.00002 | 1,650 |
-| CSS-066 / India | 0.089 | 0.00004 | 3,960 |
-| HYD-022 / Middle East & Africa | 0.089 | 0.00005 | 982 |
+| THM-056 / Latin America | 0.089 | 0.00000 | 5,327 |
+| PTC-062 / Latin America | 0.089 | 0.00000 | 2,797 |
+| PMP-077 / Europe | 0.089 | 0.00004 | 6,970 |
+| HYD-030 / Latin America | 0.089 | 0.00004 | 3,655 |
+| PTC-036 / North America | 0.089 | 0.00005 | 3,795 |
 
-Series: **HYD-035 | Asia Pacific**, Industrial 100 mm Hydraulic Manifold (family HYD, Universal powertrain, Tier-1 Distributor channel), customer Solaris Automotive. History runs from 2019-01 to 2026-10. Over all 5 origins its WAPE is 0.293 for seasonal naive and 0.204 for the final ensemble, a gain of 0.089.
+Series: **THM-056 | Latin America**, Industrial 100 mm Expansion Tank (family THM, Universal powertrain, Export channel), customer Helios Auto Parts. History runs from 2019-01 to 2026-10. Over all 5 origins its WAPE is 0.445 for seasonal naive and 0.357 for the final ensemble, a gain of 0.089.
 
 ### History
 
-The series orders every month; in the last 36 months, 36 months had shipments, 0 were zero months and 0 were stockout months, so shipments and reconstructed demand are the same numbers. Over the last 12 months demand averaged 32.8 units a month, between 16 and 54.
+The series orders every month; in the last 36 months, 36 months had shipments, 0 were zero months and 0 were stockout months, so shipments and reconstructed demand are the same numbers. Over the last 12 months demand averaged 56.8 units a month, between 15 and 97.
 
 | Date | shipments | demand | difference | flag |
 |---|---|---|---|---|
-| 2023-11 | 27 | 27 |  | observed |
-| 2023-12 | 40 | 40 |  | observed |
-| 2024-01 | 38 | 38 |  | observed |
-| 2024-02 | 19 | 19 |  | observed |
-| 2024-03 | 36 | 36 |  | observed |
-| 2024-04 | 29 | 29 |  | observed |
-| 2024-05 | 37 | 37 |  | observed |
-| 2024-06 | 34 | 34 |  | observed |
-| 2024-07 | 32 | 32 |  | observed |
-| 2024-08 | 26 | 26 |  | observed |
-| 2024-09 | 44 | 44 |  | observed |
-| 2024-10 | 25 | 25 |  | observed |
-| 2024-11 | 39 | 39 |  | observed |
-| 2024-12 | 37 | 37 |  | observed |
-| 2025-01 | 7 | 7 |  | observed |
-| 2025-02 | 28 | 28 |  | observed |
-| 2025-03 | 44 | 44 |  | observed |
-| 2025-04 | 32 | 32 |  | observed |
-| 2025-05 | 41 | 41 |  | observed |
-| 2025-06 | 29 | 29 |  | observed |
-| 2025-07 | 24 | 24 |  | observed |
-| 2025-08 | 37 | 37 |  | observed |
-| 2025-09 | 28 | 28 |  | observed |
-| 2025-10 | 36 | 36 |  | observed |
-| 2025-11 | 26 | 26 |  | observed |
-| 2025-12 | 40 | 40 |  | observed |
-| 2026-01 | 43 | 43 |  | observed |
-| 2026-02 | 16 | 16 |  | observed |
-| 2026-03 | 29 | 29 |  | observed |
-| 2026-04 | 22 | 22 |  | observed |
-| 2026-05 | 35 | 35 |  | observed |
-| 2026-06 | 49 | 49 |  | observed |
-| 2026-07 | 27 | 27 |  | observed |
-| 2026-08 | 20 | 20 |  | observed |
-| 2026-09 | 54 | 54 |  | observed |
-| 2026-10 | 33 | 33 |  | observed |
+| 2023-11 | 76 | 76 |  | observed |
+| 2023-12 | 22 | 22 |  | observed |
+| 2024-01 | 48 | 48 |  | observed |
+| 2024-02 | 38 | 38 |  | observed |
+| 2024-03 | 41 | 41 |  | observed |
+| 2024-04 | 79 | 79 |  | observed |
+| 2024-05 | 57 | 57 |  | observed |
+| 2024-06 | 47 | 47 |  | observed |
+| 2024-07 | 22 | 22 |  | observed |
+| 2024-08 | 83 | 83 |  | observed |
+| 2024-09 | 78 | 78 |  | observed |
+| 2024-10 | 61 | 61 |  | observed |
+| 2024-11 | 80 | 80 |  | observed |
+| 2024-12 | 25 | 25 |  | observed |
+| 2025-01 | 54 | 54 |  | observed |
+| 2025-02 | 72 | 72 |  | observed |
+| 2025-03 | 67 | 67 |  | observed |
+| 2025-04 | 73 | 73 |  | observed |
+| 2025-05 | 90 | 90 |  | observed |
+| 2025-06 | 64 | 64 |  | observed |
+| 2025-07 | 89 | 89 |  | observed |
+| 2025-08 | 35 | 35 |  | observed |
+| 2025-09 | 29 | 29 |  | observed |
+| 2025-10 | 74 | 74 |  | observed |
+| 2025-11 | 52 | 52 |  | observed |
+| 2025-12 | 27 | 27 |  | observed |
+| 2026-01 | 15 | 15 |  | observed |
+| 2026-02 | 45 | 45 |  | observed |
+| 2026-03 | 58 | 58 |  | observed |
+| 2026-04 | 93 | 93 |  | observed |
+| 2026-05 | 97 | 97 |  | observed |
+| 2026-06 | 50 | 50 |  | observed |
+| 2026-07 | 83 | 83 |  | observed |
+| 2026-08 | 22 | 22 |  | observed |
+| 2026-09 | 77 | 77 |  | observed |
+| 2026-10 | 62 | 62 |  | observed |
 
 ### Backtest at the most recent origin (2025-03)
 
-Forecasts made at origin 2025-03 against the actual (`y`). Scores use clean rows (18 of the 19 months). `source month` is the month seasonal naive copied.
+Forecasts made at origin 2025-03 against the actual (`y`). Scores use clean rows (19 of the 19 months). `source month` is the month seasonal naive copied.
 
 | Date | months ahead | source month | actual | seasonal naive | order-cycle | generative | final | p10 | p90 | p_order | clean |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 2025-04 | 1 | 2024-04 | 32 | 29 | 35 | 35 | 34 | 21 | 47 | 0.998 | yes |
-| 2025-05 | 2 | 2024-05 | 41 | 37 | 34 | 36 | 35 | 21 | 48 | 0.998 | yes |
-| 2025-06 | 3 | 2024-06 | 29 | 34 | 31 | 34 | 34 | 21 | 48 | 0.993 | yes |
-| 2025-07 | 4 | 2024-07 | 24 | 32 | 36 | 35 | 34 | 21 | 48 | 0.998 | yes |
-| 2025-08 | 5 | 2024-08 | 37 | 26 | 30 | 33 | 33 | 21 | 46 | 0.998 | yes |
-| 2025-09 | 6 | 2024-09 | 28 | 44 | 34 | 33 | 34 | 21 | 46 | 0.998 | yes |
-| 2025-10 | 7 | 2024-10 | 36 | 25 | 30 | 30 | 31 | 19 | 44 | 0.998 | yes |
-| 2025-11 | 8 | 2024-11 | 26 | 39 | 31 | 34 | 34 | 21 | 47 | 0.998 | yes |
-| 2025-12 | 9 | 2024-12 | 40 | 37 | 36 | 35 | 35 | 22 | 49 | 0.989 | yes |
-| 2026-01 | 10 | 2025-01 | 43 | 7 | 26 | 30 | 30 | 19 | 43 | 0.993 | yes |
-| 2026-02 | 11 | 2025-02 | 16 | 28 | 21 | 23 | 24 | 14 | 34 | 0.986 | yes |
-| 2026-03 | 12 | 2025-03 | 29 | 44 | 36 | 38 | 36 | 24 | 50 | 0.998 | yes |
-| 2026-04 | 13 | 2024-04 | 22 | 29 | 35 | 34 | 34 | 21 | 48 | 0.998 | yes |
-| 2026-05 | 14 | 2024-05 | 35 | 37 | 34 | 35 | 35 | 22 | 48 | 0.998 | yes |
-| 2026-06 | 15 | 2024-06 | 49 | 34 | 31 | 35 | 34 | 21 | 48 | 0.993 | yes |
-| 2026-07 | 16 | 2024-07 | 27 | 32 | 36 | 35 | 35 | 22 | 49 | 0.998 | yes |
-| 2026-08 | 17 | 2024-08 | 20 | 26 | 30 | 31 | 33 | 20 | 46 | 0.998 | yes |
-| 2026-09 | 18 | 2024-09 | 54 | 44 | 34 | 34 | 34 | 21 | 48 | 0.998 | yes |
-| 2026-10 | 19 | 2024-10 | 33 | 25 | 30 | 29 | 30 | 19 | 43 | 0.998 | no |
+| 2025-04 | 1 | 2024-04 | 73 | 79 | 68 | 58 | 59 | 33 | 87 | 0.998 | yes |
+| 2025-05 | 2 | 2024-05 | 90 | 57 | 73 | 60 | 59 | 34 | 89 | 0.998 | yes |
+| 2025-06 | 3 | 2024-06 | 64 | 47 | 63 | 59 | 60 | 34 | 89 | 0.988 | yes |
+| 2025-07 | 4 | 2024-07 | 89 | 22 | 69 | 61 | 61 | 32 | 88 | 0.998 | yes |
+| 2025-08 | 5 | 2024-08 | 35 | 83 | 67 | 58 | 59 | 33 | 86 | 0.998 | yes |
+| 2025-09 | 6 | 2024-09 | 29 | 78 | 60 | 59 | 60 | 35 | 86 | 0.998 | yes |
+| 2025-10 | 7 | 2024-10 | 74 | 61 | 66 | 58 | 60 | 34 | 89 | 0.998 | yes |
+| 2025-11 | 8 | 2024-11 | 52 | 80 | 59 | 55 | 57 | 35 | 84 | 0.998 | yes |
+| 2025-12 | 9 | 2024-12 | 27 | 25 | 53 | 50 | 50 | 30 | 78 | 0.972 | yes |
+| 2026-01 | 10 | 2025-01 | 15 | 54 | 44 | 45 | 47 | 25 | 72 | 0.989 | yes |
+| 2026-02 | 11 | 2025-02 | 45 | 72 | 57 | 53 | 53 | 29 | 80 | 0.998 | yes |
+| 2026-03 | 12 | 2025-03 | 58 | 67 | 56 | 59 | 58 | 33 | 85 | 0.998 | yes |
+| 2026-04 | 13 | 2024-04 | 93 | 79 | 68 | 58 | 59 | 33 | 86 | 0.998 | yes |
+| 2026-05 | 14 | 2024-05 | 97 | 57 | 73 | 61 | 60 | 33 | 90 | 0.998 | yes |
+| 2026-06 | 15 | 2024-06 | 50 | 47 | 63 | 60 | 60 | 34 | 91 | 0.988 | yes |
+| 2026-07 | 16 | 2024-07 | 83 | 22 | 69 | 63 | 61 | 35 | 87 | 0.998 | yes |
+| 2026-08 | 17 | 2024-08 | 22 | 83 | 67 | 60 | 60 | 35 | 88 | 0.998 | yes |
+| 2026-09 | 18 | 2024-09 | 77 | 78 | 60 | 60 | 59 | 34 | 86 | 0.998 | yes |
+| 2026-10 | 19 | 2024-10 | 62 | 61 | 66 | 54 | 57 | 34 | 86 | 0.998 | yes |
 
 | model | WAPE, origin 2025-03 | bias, origin 2025-03 | WAPE, all origins | bias, all origins |
 |---|---|---|---|---|
-| seasonal naive on reconstructed demand | 0.310 | -0.007 | 0.293 | -0.019 |
-| order-cycle model | 0.262 | -0.013 | 0.209 | -0.010 |
-| generative model | 0.250 | 0.021 | 0.207 | 0.038 |
-| final ensemble | 0.249 | 0.018 | 0.204 | 0.019 |
+| seasonal naive on reconstructed demand | 0.457 | 0.015 | 0.445 | -0.161 |
+| order-cycle model | 0.292 | 0.058 | 0.333 | -0.134 |
+| generative model | 0.332 | -0.040 | 0.369 | -0.214 |
+| final ensemble | 0.334 | -0.032 | 0.357 | -0.184 |
 
-15 of the 18 clean months fell inside [P10, P90] (83.3%; the target is 80%).
+11 of the 19 clean months fell inside [P10, P90] (57.9%; the target is 80%).
 
 ### What the model added
 
-At origin 2025-03 the final ensemble has WAPE 0.249 against 0.310 for seasonal naive, and it is closer to the actual in 11 of the 18 clean months (seasonal naive is closer in 7).
+At origin 2025-03 the final ensemble has WAPE 0.334 against 0.457 for seasonal naive, and it is closer to the actual in 12 of the 19 clean months (seasonal naive is closer in 7).
 
-- **It does not repeat a one-off month.** For 2026-01, seasonal naive copied 2025-01, a month with 7 units; the actual was 43 and the ensemble forecast 30. That one month is 19.8% of seasonal naive's total error at this origin (error 36 units against 13 for the ensemble). Without that month the two WAPEs are 0.268 for seasonal naive and 0.245 for the ensemble, so the gain does not rest on that month alone.
-- **It gets the level right.** Over the 18 clean months the actual total is 588 units; the ensemble forecast 598 and seasonal naive 584 (bias 1.8% against -0.7%). Seasonal naive moves between 7 and 44 units a month, the ensemble between 24 and 36, while the actual ranged from 16 to 54.
-- **Order timing is not the issue here.** The series orders every month and the actual was zero in 0 of the 18 months, so there was no timing to get wrong; the ensemble keeps p_order near 1 in every month.
-- **What it does not do.** It cannot predict the swings. Its largest miss is 2026-09: actual 54, ensemble 34 (error 20 units), where seasonal naive forecast 44 (error 10). The ensemble stays close to the series level and the P10 to P90 range carries the swings.
+- **It does not repeat a one-off month.** For 2026-07, seasonal naive copied 2024-07, a month with 22 units; the actual was 83 and the ensemble forecast 61. That one month is 11.8% of seasonal naive's total error at this origin (error 61 units against 22 for the ensemble). Without that month the two WAPEs are 0.435 for seasonal naive and 0.340 for the ensemble, so the gain does not rest on that month alone.
+- **It gets the level right.** Over the 19 clean months the actual total is 1,135 units; the ensemble forecast 1,099 and seasonal naive 1,152 (bias -3.2% against 1.5%). Seasonal naive moves between 22 and 83 units a month, the ensemble between 47 and 61, while the actual ranged from 15 to 97.
+- **Order timing is not the issue here.** The series orders every month and the actual was zero in 0 of the 19 months, so there was no timing to get wrong; the ensemble keeps p_order near 1 in every month.
+- **What it does not do.** It cannot predict the swings. Its largest miss is 2026-08: actual 22, ensemble 60 (error 38 units), where seasonal naive forecast 83 (error 61). The ensemble stays close to the series level and the P10 to P90 range carries the swings.
 
 ### The forecast with its range
 
 | Date | months ahead | p10 | p50 | p90 | submitted units | p_order | order expected | status |
 |---|---|---|---|---|---|---|---|---|
-| 2026-11 | 1 | 20.2 | 33.3 | 47.3 | 33 | 0.998 | yes | active |
-| 2026-12 | 2 | 20.2 | 32.9 | 47.0 | 33 | 0.991 | yes | active |
-| 2027-01 | 3 | 19.6 | 32.1 | 45.2 | 32 | 0.994 | yes | active |
-| 2027-02 | 4 | 14.5 | 23.0 | 33.7 | 23 | 0.988 | yes | active |
-| 2027-03 | 5 | 22.0 | 36.2 | 49.3 | 36 | 0.998 | yes | active |
-| 2027-04 | 6 | 21.0 | 34.5 | 48.9 | 35 | 0.998 | yes | active |
-| 2027-05 | 7 | 21.8 | 35.6 | 51.3 | 36 | 0.998 | yes | active |
-| 2027-06 | 8 | 20.5 | 34.0 | 48.6 | 34 | 0.994 | yes | active |
-| 2027-07 | 9 | 21.0 | 34.5 | 48.4 | 35 | 0.998 | yes | active |
-| 2027-08 | 10 | 20.2 | 33.1 | 46.7 | 33 | 0.998 | yes | active |
-| 2027-09 | 11 | 20.8 | 35.1 | 49.7 | 35 | 0.998 | yes | active |
-| 2027-10 | 12 | 19.2 | 30.3 | 44.4 | 30 | 0.998 | yes | active |
-| 2027-11 | 13 | 20.6 | 32.9 | 46.3 | 33 | 0.998 | yes | active |
-| 2027-12 | 14 | 20.5 | 33.5 | 47.3 | 33 | 0.991 | yes | active |
-| 2028-01 | 15 | 16.9 | 28.2 | 40.4 | 28 | 0.994 | yes | active |
-| 2028-02 | 16 | 16.5 | 28.2 | 40.1 | 28 | 0.988 | yes | active |
-| 2028-03 | 17 | 21.6 | 35.8 | 50.8 | 36 | 0.998 | yes | active |
-| 2028-04 | 18 | 20.3 | 34.7 | 49.3 | 35 | 0.998 | yes | active |
-| 2028-05 | 19 | 20.9 | 34.8 | 49.3 | 35 | 0.998 | yes | active |
+| 2026-11 | 1 | 34.4 | 60.2 | 90.5 | 60 | 0.998 | yes | active |
+| 2026-12 | 2 | 28.0 | 49.0 | 78.1 | 49 | 0.976 | yes | active |
+| 2027-01 | 3 | 26.0 | 47.4 | 73.6 | 47 | 0.990 | yes | active |
+| 2027-02 | 4 | 31.7 | 55.4 | 80.1 | 55 | 0.998 | yes | active |
+| 2027-03 | 5 | 33.7 | 59.3 | 87.4 | 59 | 0.998 | yes | active |
+| 2027-04 | 6 | 36.3 | 62.4 | 93.3 | 62 | 0.998 | yes | active |
+| 2027-05 | 7 | 36.3 | 65.6 | 97.5 | 66 | 0.998 | yes | active |
+| 2027-06 | 8 | 34.9 | 64.0 | 91.8 | 64 | 0.991 | yes | active |
+| 2027-07 | 9 | 37.8 | 65.4 | 96.7 | 65 | 0.998 | yes | active |
+| 2027-08 | 10 | 35.3 | 62.6 | 91.5 | 63 | 0.998 | yes | active |
+| 2027-09 | 11 | 35.8 | 60.5 | 89.2 | 60 | 0.998 | yes | active |
+| 2027-10 | 12 | 35.1 | 62.6 | 93.4 | 63 | 0.998 | yes | active |
+| 2027-11 | 13 | 33.5 | 59.5 | 90.8 | 59 | 0.998 | yes | active |
+| 2027-12 | 14 | 28.7 | 51.1 | 80.2 | 51 | 0.976 | yes | active |
+| 2028-01 | 15 | 25.9 | 48.5 | 74.9 | 49 | 0.990 | yes | active |
+| 2028-02 | 16 | 30.9 | 55.8 | 83.9 | 56 | 0.998 | yes | active |
+| 2028-03 | 17 | 33.6 | 59.8 | 87.8 | 60 | 0.998 | yes | active |
+| 2028-04 | 18 | 36.8 | 62.9 | 94.6 | 63 | 0.998 | yes | active |
+| 2028-05 | 19 | 37.0 | 66.0 | 99.4 | 66 | 0.998 | yes | active |
 
-Over the 19 forecast months the P50 adds to 622.6 units; an order is expected in 19 of them (p_order is at least 0.988 in every month). The first 12 months total 394.6 units at P50 against 394 units of demand in the last 12 months (+0.1%).
+Over the 19 forecast months the P50 adds to 1,118.0 units; an order is expected in 19 of them (p_order is at least 0.976 in every month). The first 12 months total 714.3 units at P50 against 681 units of demand in the last 12 months (+4.9%).
 
 ### The planner action
 
@@ -327,8 +327,8 @@ This series is not in `outputs/review/plan_actions.parquet`, which lists only ex
 
 | Date | p10 | p50 | p90 | P90 minus P50 (flexible cover) | p_order |
 |---|---|---|---|---|---|
-| 2026-11 | 20.2 | 33.3 | 47.3 | 14.0 | 0.998 |
-| 2026-12 | 20.2 | 32.9 | 47.0 | 14.1 | 0.991 |
-| 2027-01 | 19.6 | 32.1 | 45.2 | 13.1 | 0.994 |
+| 2026-11 | 34.4 | 60.2 | 90.5 | 30.3 | 0.998 |
+| 2026-12 | 28.0 | 49.0 | 78.1 | 29.1 | 0.976 |
+| 2027-01 | 26.0 | 47.4 | 73.6 | 26.2 | 0.990 |
 
-How far to trust it: family HYD backtest WAPE 0.290 (medium), region Asia Pacific 0.261 (medium) (`outputs/review/plan_filter_context.parquet`). One series is a worked example, not evidence of accuracy; the pooled figures are in `docs/generated/VALIDATION.md`.
+How far to trust it: family THM backtest WAPE 0.267 (medium), region Latin America 0.302 (medium) (`outputs/review/plan_filter_context.parquet`). One series is a worked example, not evidence of accuracy; the pooled figures are in `docs/generated/VALIDATION.md`.

@@ -1,0 +1,47 @@
+{
+  "decision": "D86",
+  "review": "automated PR review: features.py:145 announced_next leaked the 15 Nov 2022 announcement (EV-030) into rows whose origin predates it",
+  "submission_total": {
+    "before": 2764167,
+    "after": 2764379
+  },
+  "rows": 58219,
+  "rows_changed": 22771,
+  "abs_change_units": 32302,
+  "model": "sprint 3 final (ensemble)",
+  "backtest": {
+    "row_wape": {
+      "before": 0.27569857989261726,
+      "after": 0.27576630240722655
+    },
+    "bias": {
+      "before": -0.002288133493148089,
+      "after": -0.002277234191786898
+    },
+    "coverage_80": {
+      "before": 0.8132302475315186,
+      "after": 0.8178957050455649
+    },
+    "pinball_p10": {
+      "before": 0.05172651137899957,
+      "after": 0.051764506543922895
+    },
+    "pinball_p90": {
+      "before": 0.07844496176402342,
+      "after": 0.07818937709173517
+    },
+    "late_wape": {
+      "before": 0.27793106800035555,
+      "after": 0.27803062185090444
+    },
+    "wape_month_total": {
+      "before": 0.05379778351271417,
+      "after": 0.05432111841783369
+    },
+    "order_balanced_acc": {
+      "before": 0.9116291455087715,
+      "after": 0.9130722852970257
+    }
+  },
+  "source_before": "submission.csv and outputs/scorecard.parquet at commit before D86 (tests/fixtures/submission_before_d86.csv)"
+}

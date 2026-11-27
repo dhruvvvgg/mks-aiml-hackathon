@@ -204,5 +204,23 @@
       "status": "belief",
       "note": "3,068 forecast series less the 10 new launches that have no history (3,068 - 10 = 3,058). Plausible, not confirmed against the chart's source."
     }
-  ]
+  ],
+  "d86_refreeze": {
+    "date": "2026-11-26",
+    "build": "web/out from the backend-freeze-v2 export",
+    "checked": 1774,
+    "pages": "14 default pages plus /?family=BSS, /?region=Europe, /?channel=Direct OEM",
+    "direct_matches": 1629,
+    "resolved": [
+      "2,485,071 (19-month P10) is landing.json 2,485,070.5 rounded on screen",
+      "BSS next-12 329,865 vs 329,864: one-unit rounding of summed monthly values, explained by the Today footnote",
+      "4,371 corrected in place: sign + scale rows + 3,164 recovered units, row counts identical before and after D86",
+      "remaining unmatched figures are in-page sums, recomputed and matching"
+    ],
+    "doc_stale_fixed": "14 audit items plus 13 more found while fixing (DECISIONS D75, D78, D81, D83; DASHBOARD.md; WALKTHROUGH_DASHBOARD.md)",
+    "result": {
+      "mismatch": 0,
+      "unsourced": 0
+    }
+  }
 }

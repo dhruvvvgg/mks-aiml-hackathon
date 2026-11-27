@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FREEZE_MD = ROOT / "docs" / "FREEZE.md"
 DEFAULT_OUT = ROOT / "web" / "public" / "data"
-FREEZE_TAG = "backend-freeze-v1"
+FREEZE_TAG = "backend-freeze-v2"
 
 # Files the export may read: everything listed in docs/FREEZE.md (md5 checked on every read), the frozen
 # data/clean/*.parquet, and outputs/review/* (tracked in git, written by the same pipeline, but not listed in

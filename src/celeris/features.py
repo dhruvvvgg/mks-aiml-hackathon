@@ -31,6 +31,7 @@ class Calendar:
         self.ramadan_days = np.zeros(n)      # Middle East & Africa Ramadan days in month
         self.price_pct = np.zeros(n)         # list-price increase effective this month
         self.announced = np.zeros(n)         # increase announced in advance (early-buying signal)
+        self.announced_at = np.full(n, np.inf)  # calendar index of the month the announcement was made
         self.customer_events = []            # (customer, region, start_i, end_i, kind)
         for e in ev.itertuples(index=False):
             if e.Event_Type == "Holiday" and e.Scope_Value in ("Asia Pacific", "Middle East & Africa") \
@@ -50,6 +51,8 @@ class Calendar:
                 m = f"{y}-01"
                 if m in idx:
                     self.announced[idx[m]] = 1
+                    if e.Start_Month in idx:
+                        self.announced_at[idx[m]] = idx[e.Start_Month]
             if e.Scope_Type == "Customer" and e.Event_Type == "Customer Event":
                 s = idx.get(e.Start_Month)
                 en = idx.get(e.End_Month) if isinstance(e.End_Month, str) else None
@@ -142,7 +145,12 @@ def origin_frame(D: Data, cal: Calendar, o: int, H: int = HORIZON, with_target: 
         df["ramadan_days"] = np.where(reg == "Middle East & Africa", cal.ramadan_days[c], 0)
         df["price_pct"] = cal.price_pct[c]
         df["price_pct_next"] = cal.price_pct[c + 1] if c + 1 < len(cal.price_pct) else 0.0
-        df["announced_next"] = cal.announced[c + 1] if c + 1 < len(cal.announced) else 0.0
+        # Known only once announced: the flag is 1 only if the announcement month is on or before
+        # the origin o (D86; EV-030 was announced on 15 Nov 2022). Gating on the full-history
+        # calendar leaked the Jan 2023 rise into rows whose origin predates the announcement.
+        nxt = c + 1
+        ann_known = nxt < len(cal.announced) and cal.announced_at[nxt] <= o
+        df["announced_next"] = cal.announced[nxt] if ann_known else 0.0
         cust = st.Customer_Name.astype(str).to_numpy()
         shut = np.zeros(len(sids))
         capup = np.zeros(len(sids))
