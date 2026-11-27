@@ -40,6 +40,8 @@ export const config = {
   /** Data tables: rows shown before "show more", and rows added per click. */
   table: {
     pageSize: 25,
+    /** Rows of a drill-down or ranking table shown before "Show more rows". */
+    drillRows: 8,
     /** A text column whose longest cell is over this many characters gets a minimum width (prose). */
     proseChars: 48,
     /** A text column whose longest cell is at most this many characters never wraps (dates, codes, names). */
@@ -58,6 +60,10 @@ export const config = {
   windows: {
     mixMonths: 12,
     topActions: 5,
+    /** Upcoming events listed before the rest open behind a disclosure. */
+    eventsShown: 6,
+    /** Largest flags listed on the anomaly page before the full ranking table. */
+    topFlags: 5,
   },
 
   /** Timeline chart heights, px. */
@@ -69,6 +75,8 @@ export const config = {
   /** Popover distance from its trigger, px; the room a popover keeps from the window edge; a tooltip's distance from its control. */
   layout: {
     popoverOffset: 4,
+    /** Most KPI tiles in one row. */
+    kpiMax: 4,
     popoverEdge: 12,
     tooltipOffset: 8,
   },
@@ -108,6 +116,9 @@ export const config = {
       { name: 'xl', minWidth: 1100, columns: 3, gap: 20 },
     ],
   },
+
+  /** Heatmap legend: the strengths drawn as steps (no gradient). */
+  heat: { steps: [0, 0.25, 0.5, 0.75, 1] },
 
   /** Hit areas in px, mirrored by the min-h-10 / min-h-11 utilities. */
   hitArea: {

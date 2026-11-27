@@ -9,6 +9,11 @@ export interface SegmentedProps<T extends string> {
   options: ReadonlyArray<{ value: T; label: string }>;
   onChange: (value: T) => void;
   className?: string;
+  /**
+   * For five or more options, or long labels: below the sm breakpoint the control becomes a pop-up button (a native select), so a
+   * phone never gets a strip that scrolls sideways. From sm up it is the segmented control.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -16,17 +21,17 @@ export interface SegmentedProps<T extends string> {
  * can slide under them with a transform. Each option is a toggle button (aria-pressed) with the usual hit area.
  * Keep it to a handful of nouns.
  */
-export function Segmented<T extends string>({ label, value, options, onChange, className }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ label, value, options, onChange, className, compact = false }: SegmentedProps<T>) {
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
-  return (
+  const control = (
     <div
       role="group"
       aria-label={label}
       style={{ '--n': options.length, '--i': index } as React.CSSProperties}
-      className={cn('relative inline-grid max-w-full auto-cols-fr grid-flow-col rounded-group bg-fill p-0.5', className)}
+      className={cn('relative inline-grid max-w-full auto-cols-fr grid-flow-col rounded-group bg-fill p-0.5', compact && 'max-sm:hidden', className)}
     >
       <span aria-hidden className="seg-indicator" />
       {options.map((o) => (
@@ -36,7 +41,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'interactive relative z-10 min-h-8 whitespace-nowrap rounded-control px-3 text-callout focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-10',
+            'interactive relative z-10 min-h-8 whitespace-nowrap rounded-control px-3 text-callout focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11',
             o.value === value ? 'font-semibold text-ink' : 'font-medium text-ink',
           )}
         >
@@ -44,5 +49,23 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
         </button>
       ))}
     </div>
+  );
+  if (!compact) return control;
+  return (
+    <>
+      {control}
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="min-h-11 max-w-full rounded-control bg-control px-2.5 text-callout text-ink ring-1 ring-inset ring-rule focus-visible:outline-2 focus-visible:outline-focus sm:hidden"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </>
   );
 }

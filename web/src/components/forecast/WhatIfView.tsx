@@ -3,9 +3,10 @@
 import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Hint } from '@/components/Hint';
+import { Masonry } from '@/components/Masonry';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
-import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { colors, familyColors } from '@/lib/chartTheme';
@@ -155,11 +156,29 @@ export function WhatIfView() {
             <Note tone="neutral" title="The base forecast is unchanged by every scenario on this page.">
               {s.base_forecast_note} Nothing is recomputed in the browser: each line is a stored curve, and a slider only moves between stored points.
             </Note>
-            <EvPanel s={s} filters={filters} />
-            <UpswingPanel s={s} filtered={Object.keys(filters).length > 0} />
-            <PricePanel s={s} channel={filters.channel} />
-            <OrionPanel s={s} filters={filters} />
-            <MacroPanel s={s} />
+            <EvPanel part="chart" s={s} filters={filters} />
+            <Section title="Other scenarios" description="Each one changes a single assumption and leaves the base forecast as published.">
+              <Masonry>
+                <UpswingPanel s={s} filtered={Object.keys(filters).length > 0} />
+                <PricePanel part="chart" s={s} channel={filters.channel} />
+                <OrionPanel part="chart" s={s} filters={filters} />
+                <MacroPanel part="chart" s={s} />
+              </Masonry>
+            </Section>
+            <Section title="All tables" description="The tables behind the scenarios, to sort, search and download.">
+              <Panel collapsible defaultOpen={false} keepMounted={false} title="EV scenarios: assumption and unit effect">
+                <EvPanel part="table" s={s} filters={filters} />
+              </Panel>
+              <Panel collapsible defaultOpen={false} keepMounted={false} title="Price pull-forward by rise and month">
+                <PricePanel part="table" s={s} channel={filters.channel} />
+              </Panel>
+              <Panel collapsible defaultOpen={false} keepMounted={false} title="Orion shutdown depth points">
+                <OrionPanel part="table" s={s} filters={filters} />
+              </Panel>
+              <Panel collapsible defaultOpen={false} keepMounted={false} title="Macro pairs allowed in a what-if">
+                <MacroPanel part="table" s={s} />
+              </Panel>
+            </Section>
           </>
         )}
       </Loadable>
@@ -167,7 +186,7 @@ export function WhatIfView() {
   );
 }
 
-function EvPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) {
+function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJson; filters: FilterState }) {
   const [on, setOn] = useState<Record<string, boolean>>({});
   const ev = s.ev;
   const months = ev.series.months;
@@ -214,18 +233,30 @@ function EvPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) {
       render: (r) => (r.effect === null ? '-' : <span className={r.effect < 0 ? 'font-medium text-risk' : 'font-medium text-good'}>{r.effect > 0 ? '+' : ''}{formatInt(r.effect)}</span>),
     },
   ];
+  if (part === 'table') {
+    return <DataTable caption="EV scenarios: assumption and unit effect" columns={cols} rows={rows} csvName="ev_scenarios" rowKey={(r) => r.key} />;
+  }
   return (
-    <Panel variant="primary"
+    <Panel
+      variant="primary"
       title="EV parts: decline, hold, recovery and the 3-month path"
       description="Scenario lines for EV series only. Each changes one assumption: the growth rate of the EV level. Future forecast months."
+      actions={
+        <Hint label="the EV scenarios" ariaLabel="About the EV scenarios">
+          {scoped
+            ? `Showing ${formatInt(picked.length)} of ${formatInt(ev.summary.ev_series)} EV series that match your filters.`
+            : `All ${formatInt(ev.summary.ev_series)} EV series; the scenario applies to ${formatInt(ev.summary.ev_series_scenario_applies)} of them (dormant, new and lifecycle-flagged series keep the base).`}
+          {channelNote ? ' The channel filter does not apply: EV scenarios are stored by family, SKU, region and customer.' : ''} {ev.note}.
+        </Hint>
+      }
     >
       {picked.length === 0 ? (
         <EmptyState title="No EV series match these filters" hint="Scenarios cover EV parts only. Clear the family, SKU, region or customer filter to see them." />
       ) : (
         <>
-          <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1" role="group" aria-label="Scenario lines to show">
+          <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1" role="group" aria-label="Scenario lines to show">
             {EV_SCENARIOS.filter((d) => d.key !== 'p50_base').map((d) => (
-              <label key={d.key} className="flex min-h-10 items-center gap-2 text-label max-lg:min-h-11">
+              <label key={d.key} className="flex min-h-10 items-center gap-2 text-callout max-lg:min-h-11">
                 <input type="checkbox" checked={visible(d.key)} onChange={(e) => setOn((o) => ({ ...o, [d.key]: e.target.checked }))} className="size-4 accent-history" />
                 {d.name}
               </label>
@@ -236,15 +267,6 @@ function EvPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) {
             label="EV base forecast with decline, hold, recovery and 3-month path scenarios"
             lines={EV_SCENARIOS.filter((d) => visible(d.key)).map((d) => ({ name: d.name, data: curves[d.key], kind: d.kind, color: d.color, dash: d.dash }))}
           />
-          <div className="mt-3 flex flex-col gap-2">
-            <DataTable caption="EV scenarios: assumption and unit effect" columns={cols} rows={rows} csvName="ev_scenarios" rowKey={(r) => r.key} />
-            <Caption>
-              {scoped
-                ? `Showing ${formatInt(picked.length)} of ${formatInt(ev.summary.ev_series)} EV series that match your filters.`
-                : `All ${formatInt(ev.summary.ev_series)} EV series; the scenario applies to ${formatInt(ev.summary.ev_series_scenario_applies)} of them (dormant, new and lifecycle-flagged series keep the base).`}
-              {channelNote ? ' The channel filter does not apply: EV scenarios are stored by family, SKU, region and customer.' : ''} {ev.note}.
-            </Caption>
-          </div>
         </>
       )}
     </Panel>
@@ -256,37 +278,45 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
   const rows = records<{ Date: string; base: number; scenario: number; delta: number; target: number }>(u.by_month);
   const months = rows.map((r) => r.Date);
   const q = u.summary;
+  const fig = (label: string, value: string, detail: string, tone?: string) => (
+    <div className="min-w-0">
+      <dt className="text-footnote text-ink-2">{label}</dt>
+      <dd className={cn('mt-0.5 text-title-2 font-bold tabular-nums', tone)}>{value}</dd>
+      <dd className="text-caption-1 text-ink-2">{detail}</dd>
+    </div>
+  );
   return (
-    <Section
+    <Panel
       title={`Upswing persists, months 1 to ${q.max_horizon}`}
-      description="The assumption that changed: recent year-on-year growth carries on and fades by half every few months, applied to the company total for the first months only."
+      description="Recent year-on-year growth carries on and fades by half every few months, applied to the company total for the first months only."
+      actions={
+        <Hint label="the upswing rule" ariaLabel="About the upswing rule">
+          <p>{q.method}</p>
+          {filtered ? <p className="mt-2">This scenario is stored for the company total only; your filters do not change it.</p> : null}
+        </Hint>
+      }
     >
-      <div className={`${kpiGrid} lg:grid-cols-4`}>
-        <KpiTile label={`Extra units, months 1 to ${q.max_horizon}`} value={formatInt(q.units.delta)} detail={`${formatPct(q.units.delta_pct)} of the window total`} tone="good" source="scenarios.json" />
-        <KpiTile label="Starting growth" value={formatSignedPct(q.g3)} detail="Latest quarter against the same quarter a year earlier" source="scenarios.json" />
-        <KpiTile label="Fades by half every" value={`${formatInt(q.half_life_months)} months`} detail={`Limited to months 1 to ${formatInt(q.max_horizon)}`} source="scenarios.json" />
-        <KpiTile label="Backtest of this rule" value={q.backtest_record.verdict} detail="Shown as a scenario only" tone="risk" source="scenarios.json" />
-      </div>
-      <Panel title="Company total: base forecast against the upswing">
-        <TimelineLines
-          months={months}
-          label="Company total base forecast against the upswing scenario"
-          lines={[
-            { name: 'Base forecast', data: rows.map((r) => r.base), kind: 'forecast', dash: 'dashed' },
-            { name: 'Upswing scenario', data: rows.map((r) => r.scenario), kind: 'scenario', dash: 'dashDot' },
-            { name: 'Same month a year earlier', data: rows.map((r) => r.target), kind: 'plain', color: colors.shipments, dash: 'solid' },
-          ]}
-        />
-        <div className="mt-2 flex flex-col gap-1">
-          <Caption>{q.method}</Caption>
-          {filtered ? <Caption>This scenario is stored for the company total only; your filters do not change it.</Caption> : null}
-        </div>
-      </Panel>
-    </Section>
+      <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3">
+        {fig(`Extra units, months 1 to ${q.max_horizon}`, formatInt(q.units.delta), `${formatPct(q.units.delta_pct)} of the window total`, 'text-good')}
+        {fig('Starting growth', formatSignedPct(q.g3), 'Latest quarter against a year earlier')}
+        {fig('Fades by half every', `${formatInt(q.half_life_months)} months`, `Limited to months 1 to ${formatInt(q.max_horizon)}`)}
+        {fig('Backtest of this rule', q.backtest_record.verdict, 'Shown as a scenario only', 'text-risk')}
+      </dl>
+      <TimelineLines
+        months={months}
+        label="Company total base forecast against the upswing scenario"
+        className="h-64 w-full"
+        lines={[
+          { name: 'Base forecast', data: rows.map((r) => r.base), kind: 'forecast', dash: 'dashed' },
+          { name: 'Upswing scenario', data: rows.map((r) => r.scenario), kind: 'scenario', dash: 'dashDot' },
+          { name: 'Same month a year earlier', data: rows.map((r) => r.target), kind: 'plain', color: colors.shipments, dash: 'solid' },
+        ]}
+      />
+    </Panel>
   );
 }
 
-function PricePanel({ s, channel }: { s: ScenariosJson; channel?: string }) {
+function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: ScenariosJson; channel?: string }) {
   const all = records<{ Date: string; channel: string; month_role: string; rise_month: string; rise_pct: number; included_in_scenario: boolean; inclusion_reason: string; base: number; scenario: number; delta: number }>(
     s.price.by_channel_month,
   );
@@ -314,44 +344,39 @@ function PricePanel({ s, channel }: { s: ScenariosJson; channel?: string }) {
       return row ? row.delta : null;
     }),
   }));
+  if (part === 'table') {
+    return <DataTable caption="Price pull-forward by rise and month" columns={cols} rows={byGroup} csvName="price_pull_forward" rowKey={(r) => r.group} emptyTitle="No price scenario rows for this channel" emptyHint="Clear the channel filter." />;
+  }
   return (
     <Panel
       title="Price rise: pull-forward into December"
-      description="The assumption that changed: customers buy ahead of an announced January price rise, then buy less in January. Applied only to channels where the last big rise showed a real effect."
+      description="Customers buy ahead of an announced January price rise, then buy less in January. Applied only to channels where the last big rise showed a real effect."
+      actions={
+        <Hint label="the price scenario" ariaLabel="About the price scenario">
+          <p>{s.price.summary.base_assumption}</p>
+          <p className="mt-2">
+            Applied to: {s.price.summary.channels_included.join(', ')}. Left at base as noise: {s.price.summary.channels_excluded_as_noise.join(', ')}.
+          </p>
+        </Hint>
+      }
     >
       {shown.length === 0 ? (
         <EmptyState title="No price scenario rows for this channel" hint="Clear the channel filter to see every channel." />
       ) : (
-        <>
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="min-w-0">
-              <h3 className="mb-1 text-label font-semibold">Unit effect by channel and month</h3>
-              <BarCompare
-                categories={channels}
-                highlight={channel ? [channel] : []}
-                format={(v) => formatInt(v)}
-                label="Price pull-forward unit effect by channel"
-                className="h-64 w-full"
-                series={roleSeries}
-              />
-            </div>
-            <div className="min-w-0">
-              <DataTable caption="Price pull-forward by rise and month" columns={cols} rows={byGroup} csvName="price_pull_forward" rowKey={(r) => r.group} />
-            </div>
-          </div>
-          <div className="mt-2 flex flex-col gap-1">
-            <Caption>{s.price.summary.base_assumption}</Caption>
-            <Caption>
-              Applied to: {s.price.summary.channels_included.join(', ')}. Left at base as noise: {s.price.summary.channels_excluded_as_noise.join(', ')}.
-            </Caption>
-          </div>
-        </>
+        <BarCompare
+          categories={channels}
+          highlight={channel ? [channel] : []}
+          format={(v) => formatInt(v)}
+          label="Price pull-forward unit effect by channel"
+          className="h-64 w-full"
+          series={roleSeries}
+        />
       )}
     </Panel>
   );
 }
 
-function OrionPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) {
+function OrionPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJson; filters: FilterState }) {
   const all = records<{ what_if: string; retained_share_of_normal: number; depth: number; Date: string; orion_na_units_p50: number; unadjusted_units: number; stored_base_p50_units: number; stored_p10_units: number; stored_p90_units: number; change_vs_base_p50: number }>(s.orion.table);
   const points = useMemo(() => {
     const seen = new Map<string, { what: string; share: number; depth: number }>();
@@ -372,10 +397,20 @@ function OrionPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) 
     { key: 'u', header: 'Units, both months', numeric: true, value: (r) => all.find((x) => x.what_if === r.what && !sum.months.includes(x.Date))?.orion_na_units_p50, render: (r) => formatInt(all.find((x) => x.what_if === r.what && !sum.months.includes(x.Date))?.orion_na_units_p50) },
     { key: 'c', header: 'Effect against base P50', numeric: true, value: (r) => all.find((x) => x.what_if === r.what && !sum.months.includes(x.Date))?.change_vs_base_p50, render: (r) => { const v = all.find((x) => x.what_if === r.what && !sum.months.includes(x.Date))?.change_vs_base_p50 ?? 0; return <span className={v < 0 ? 'font-medium text-risk' : v > 0 ? 'font-medium text-good' : undefined}>{v > 0 ? '+' : ''}{formatInt(v)}</span>; } },
   ];
+  if (part === 'table') {
+    return (
+      <>
+        <DataTable caption="Orion shutdown depth points" columns={cols} rows={points} csvName="orion_depth_points" rowKey={(r) => r.what} />
+        <div className="mt-3">
+          <Caption>{sum.how_applied}. {formatInt(sum.series)} series are affected.</Caption>
+        </div>
+      </>
+    );
+  }
   return (
     <Panel
       title={`Orion shutdown depth: ${sum.customer}, ${sum.region}`}
-      description={`The assumption that changed: how much of normal ordering ${sum.customer} keeps during the planned shutdown (${sum.months.map(formatMonthLabel).join(' and ')}). ${sum.label}.`}
+      description={`How much of normal ordering ${sum.customer} keeps during the planned shutdown (${sum.months.map(formatMonthLabel).join(' and ')}). ${sum.label}.`}
     >
       {!inScope ? (
         <Note tone="neutral" className="mb-3">
@@ -383,66 +418,58 @@ function OrionPanel({ s, filters }: { s: ScenariosJson; filters: FilterState }) 
         </Note>
       ) : null}
       {pt ? (
-        <div className="grid items-start gap-4 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col gap-3 lg:col-span-5">
-            <label className="flex flex-col gap-2 text-label">
-              <span className="font-semibold">Depth point: {pt.what}</span>
-              <input
-                type="range"
-                min={0}
-                max={points.length - 1}
-                step={1}
-                value={i}
-                onChange={(e) => setIdx(Number(e.target.value))}
-                aria-valuetext={`${pt.what}, ${formatPct(pt.share)} of normal orders kept`}
-                className="min-h-10 w-full accent-history max-lg:min-h-11"
-              />
-              <span className="flex justify-between text-caption text-ink-2">
-                <span>{points[0].what}</span>
-                <span>{points[points.length - 1].what}</span>
-              </span>
-            </label>
-            <dl className="grid grid-cols-2 gap-x-4 border-t border-rule/70 pt-3">
-              <div className="min-w-0">
-                <dt className="text-label text-ink-2">Orders kept</dt>
-                <dd className="mt-1 font-display text-section font-semibold tabular-nums">{formatPct(pt.share)}</dd>
-                <dd className="text-caption text-ink-2">Shutdown depth {formatPct(pt.depth)}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-label text-ink-2">Effect against base P50</dt>
-                <dd className={cn('mt-1 font-display text-section font-semibold tabular-nums', total && total.change_vs_base_p50 < 0 ? 'text-risk' : total && total.change_vs_base_p50 > 0 ? 'text-good' : undefined)}>
-                  {total ? `${total.change_vs_base_p50 > 0 ? '+' : ''}${formatInt(total.change_vs_base_p50)}` : '-'}
-                </dd>
-                {total ? <dd className="text-caption text-ink-2">{formatInt(total.orion_na_units_p50)} units in both months</dd> : null}
-              </div>
-            </dl>
-          </div>
-          <div className="min-w-0 lg:col-span-7">
-            <BarCompare
-              categories={monthRows.map((r) => formatMonthLabel(r.Date))}
-              format={(v) => formatInt(v)}
-              label="Orion North America units in the shutdown months: no effect, stored base and selected depth"
-              className="h-64 w-full"
-              series={[
-                { name: 'No shutdown effect', data: monthRows.map((r) => r.unadjusted_units), color: colors.shipments },
-                { name: 'Base forecast P50', data: monthRows.map((r) => r.stored_base_p50_units), color: colors.forecast },
-                { name: 'Selected depth', data: monthRows.map((r) => r.orion_na_units_p50), color: colors.scenario },
-              ]}
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-2 text-callout">
+            <span className="font-semibold">Depth point: {pt.what}</span>
+            <input
+              type="range"
+              min={0}
+              max={points.length - 1}
+              step={1}
+              value={i}
+              onChange={(e) => setIdx(Number(e.target.value))}
+              aria-valuetext={`${pt.what}, ${formatPct(pt.share)} of normal orders kept`}
+              className="min-h-10 w-full accent-history max-lg:min-h-11"
             />
-          </div>
+            <span className="flex justify-between text-caption-1 text-ink-2">
+              <span>{points[0].what}</span>
+              <span>{points[points.length - 1].what}</span>
+            </span>
+          </label>
+          <dl className="grid grid-cols-2 gap-x-4 border-t border-rule pt-3">
+            <div className="min-w-0">
+              <dt className="text-footnote text-ink-2">Orders kept</dt>
+              <dd className="mt-0.5 text-title-2 font-bold tabular-nums">{formatPct(pt.share)}</dd>
+              <dd className="text-caption-1 text-ink-2">Shutdown depth {formatPct(pt.depth)}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-footnote text-ink-2">Effect against base P50</dt>
+              <dd className={cn('mt-0.5 text-title-2 font-bold tabular-nums', total && total.change_vs_base_p50 < 0 ? 'text-risk' : total && total.change_vs_base_p50 > 0 ? 'text-good' : undefined)}>
+                {total ? `${total.change_vs_base_p50 > 0 ? '+' : ''}${formatInt(total.change_vs_base_p50)}` : '-'}
+              </dd>
+              {total ? <dd className="text-caption-1 text-ink-2">{formatInt(total.orion_na_units_p50)} units in both months</dd> : null}
+            </div>
+          </dl>
+          <BarCompare
+            categories={monthRows.map((r) => formatMonthLabel(r.Date))}
+            format={(v) => formatInt(v)}
+            label="Orion North America units in the shutdown months: no effect, stored base and selected depth"
+            className="h-64 w-full"
+            series={[
+              { name: 'No shutdown effect', data: monthRows.map((r) => r.unadjusted_units), color: colors.shipments },
+              { name: 'Base forecast P50', data: monthRows.map((r) => r.stored_base_p50_units), color: colors.forecast },
+              { name: 'Selected depth', data: monthRows.map((r) => r.orion_na_units_p50), color: colors.scenario },
+            ]}
+          />
         </div>
       ) : (
         <EmptyState title="No stored Orion scenario" hint="The export has no depth points." />
       )}
-      <div className="mt-3 flex flex-col gap-2">
-        <DataTable caption="Orion shutdown depth points" columns={cols} rows={points} csvName="orion_depth_points" rowKey={(r) => r.what} />
-        <Caption>{sum.how_applied}. {formatInt(sum.series)} series are affected.</Caption>
-      </div>
     </Panel>
   );
 }
 
-function MacroPanel({ s }: { s: ScenariosJson }) {
+function MacroPanel({ part, s }: { part: 'chart' | 'table'; s: ScenariosJson }) {
   const pairs = s.macro.stable_pairs;
   const tests = Object.entries(s.macro_interval_test.results);
   const cols: Column<StablePair>[] = [
@@ -454,29 +481,27 @@ function MacroPanel({ s }: { s: ScenariosJson }) {
     { key: 'c2', header: 'Correlation, second half', numeric: true, value: (r) => r.corr_second_half, render: (r) => r.corr_second_half.toFixed(2) },
     { key: 'r2', header: 'Out-of-sample R2', numeric: true, value: (r) => r.second_half_out_of_sample_r2, render: (r) => r.second_half_out_of_sample_r2.toFixed(2) },
   ];
+  if (part === 'table') {
+    return <DataTable caption="Macro pairs allowed in a what-if" columns={cols} rows={pairs} csvName="macro_stable_pairs" rowKey={(r) => `${r.Family_Code}-${r.indicator}`} />;
+  }
   return (
     <Panel
-      title="Macro support: what the indicators can and cannot change"
+      title="Macro support: what the indicators can change"
       description="Macro indicators support monitoring and what-if overlays on the few pairs whose lead holds in both halves of history. They do not move the base forecast."
-      actions={<Link href="/forecast/macro/" className="inline-flex min-h-10 items-center text-label font-medium text-history underline max-lg:min-h-11">Open the lead and lag heatmap</Link>}
+      actions={<Link href="/forecast/macro/" className="inline-flex min-h-10 items-center text-callout font-medium text-tint hover:underline max-lg:min-h-11">Open the heatmap</Link>}
     >
-      <div className="flex flex-col gap-3">
-        <p className="text-body">
-          {formatInt(s.macro.n_stable)} of {formatInt(s.macro.n_pairs)} family and indicator pairs are stable enough for a what-if. {s.macro.statement}
-        </p>
-        <DataTable caption="Macro pairs allowed in a what-if" columns={cols} rows={pairs} csvName="macro_stable_pairs" rowKey={(r) => `${r.Family_Code}-${r.indicator}`} />
-        <div>
-          <h3 className="mb-1 text-label font-semibold">Did macro-widened intervals help? {s.macro_interval_test.kept_any ? 'Some were kept.' : 'None was kept.'}</h3>
-          <ul className="grid gap-x-6 text-label sm:grid-cols-2">
-            {tests.map(([name, r]) => (
-              <li key={name} className="border-t border-rule/70 py-2 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
-                <span className="font-semibold">{name.replace(/_/g, ' ')}</span>: late pinball loss {r.late_pinball_sum_current.toFixed(4)} now, {r.late_pinball_sum_widened.toFixed(4)} widened. {r.keep ? 'Kept.' : 'Not kept.'}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-1"><Caption>{s.macro_interval_test.design}</Caption></div>
-        </div>
-      </div>
+      <p className="text-body">
+        {formatInt(s.macro.n_stable)} of {formatInt(s.macro.n_pairs)} family and indicator pairs are stable enough for a what-if. {s.macro.statement}
+      </p>
+      <h3 className="mb-1 mt-4 text-callout font-semibold">Did macro-widened intervals help? {s.macro_interval_test.kept_any ? 'Some were kept.' : 'None was kept.'}</h3>
+      <ul className="flex flex-col text-callout">
+        {tests.map(([name, r]) => (
+          <li key={name} className="border-t border-rule py-2 first:border-t-0">
+            <span className="font-semibold">{name.replace(/_/g, ' ')}</span>: late pinball loss {r.late_pinball_sum_current.toFixed(4)} now, {r.late_pinball_sum_widened.toFixed(4)} widened. {r.keep ? 'Kept.' : 'Not kept.'}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2"><Caption>{s.macro_interval_test.design}</Caption></div>
     </Panel>
   );
 }

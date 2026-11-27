@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
+import { Masonry } from '@/components/Masonry';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Reveal } from '@/components/Reveal';
 import { Panel } from '@/components/Panel';
@@ -11,6 +12,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { EChart } from '@/components/EChart';
 import { colors, familyColors } from '@/lib/chartTheme';
+import { config } from '@/config';
 import { useJson } from '@/lib/data';
 import { useFilters } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
@@ -103,12 +105,12 @@ export function LifecycleView() {
         <EmptyState title="Could not load lifecycle data" hint="Run the export step (make app) so the data files exist, then reload this page." kind="error" />
       ) : (
         <Reveal ready={!loading} placeholder={<LoadingState what="lifecycle data" />}>
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-6">
             {!files.data || !life.data || !first ? null : matched.length === 0 ? (
               <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
             ) : (
               <>
-                <div className={`${kpiGrid} lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]`} style={{ '--n': statuses.length } as React.CSSProperties}>
+                <div className={`${kpiGrid} lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]`} style={{ '--n': Math.min(statuses.length, config.layout.kpiMax) } as React.CSSProperties}>
                   {statuses.map((s) => (
                     <KpiTile
                       key={s.name}
@@ -116,18 +118,25 @@ export function LifecycleView() {
                       value={formatInt(s.series)}
                       detail={`${formatInt(s.rows)} forecast rows`}
                       tone={s.name === 'lost account' ? 'risk' : 'neutral'}
-                      source="lifecycle.json (series_status_exclusive)"
                     />
                   ))}
                 </div>
-                <p className="-mt-1 text-label text-ink-2">
+                <p className="-mt-3 text-footnote text-ink-2">
                   Each series is counted once, under its most specific status (lost account, then new launch, then end of life, then plain active), so the tiles add up to the {formatInt(statuses.reduce((a, s) => a + s.series, 0))} forecast series in this selection.
                 </p>
                 <StatusPanel statuses={statuses} matched={matched} fLen={fLen} months={first.fc_months} />
-                <EolPanel matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
-                <Section title="Launches" description="How new launches are modelled, and the launches planned inside the forecast window.">
+                <Masonry>
+                  <EolPanel part="chart" matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
                   <LaunchBandPanel life={life.data} />
-                  <LaunchMapPanel life={life.data} loose={loose} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} skuFilter={filters.sku} />
+                  {launchCards({ life: life.data, loose, first, hLen, fLen, forecastStart: manifest.data?.forecast_start, skuFilter: filters.sku })}
+                </Masonry>
+                <Section title="All series" description="The tables behind the charts: every series reaching end of life and every planned launch.">
+                  <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life run-downs" description="Series with an announced end of life, with the month the run-down starts and the month P50 reaches zero.">
+                    <EolPanel part="table" matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
+                  </Panel>
+                  <Panel collapsible defaultOpen={false} keepMounted={false} title="Planned launches and the SKU each one replaces" description="Each planned launch replaces an SKU that reaches end of life.">
+                    <LaunchTablePanel life={life.data} loose={loose} skuFilter={filters.sku} />
+                  </Panel>
                 </Section>
               </>
             )}
@@ -158,7 +167,8 @@ function StatusPanel({ statuses, matched, fLen, months }: { statuses: Array<{ na
   }, [statuses, matched, fLen, months]);
   const active = statuses.find((s) => s.name === ACTIVE);
   return (
-    <Panel variant="primary"
+    <Panel
+      variant="primary"
       title="Series that are not plain active, by forecast month"
       description={`Count of series in each lifecycle status. ${active ? `${formatInt(active.series)} series are plain active and are left out of the bars.` : ''}`}
     >
@@ -167,7 +177,7 @@ function StatusPanel({ statuses, matched, fLen, months }: { statuses: Array<{ na
   );
 }
 
-function EolPanel({ matched, life, first, hLen, fLen, forecastStart }: { matched: SeriesRef[]; life: LifecycleJson; first: SeriesFile; hLen: number; fLen: number; forecastStart?: string }) {
+function EolPanel({ part, matched, life, first, hLen, fLen, forecastStart }: { part: 'chart' | 'table'; matched: SeriesRef[]; life: LifecycleJson; first: SeriesFile; hLen: number; fLen: number; forecastStart?: string }) {
   const eol = useMemo(() => matched.filter((r) => Array.from({ length: fLen }, (_, m) => statusAt(r, m)).some((s) => s && EOL_STATUSES.includes(s))), [matched, fLen]);
   const eolDates = useMemo(() => new Map(records<{ SKU_ID: string; EOL_Date: string | null }>(life.sku_lifecycle).map((s) => [s.SKU_ID, s.EOL_Date])), [life]);
   const months = [...first.hist_months, ...first.fc_months];
@@ -198,28 +208,24 @@ function EolPanel({ matched, life, first, hLen, fLen, forecastStart }: { matched
     { key: 'last', header: 'Demand in the equal-length period before', numeric: true, value: (r) => r.last, render: (r) => formatInt(r.last) },
     { key: 'p50', header: 'P50 over the window', numeric: true, value: (r) => r.p50, render: (r) => formatInt(r.p50) },
   ];
+  if (part === 'table') {
+    return <DataTable caption="Series reaching end of life" columns={cols} rows={rows} csvName="eol_run_downs" rowKey={(r) => `${r.sku}-${r.region}`} emptyTitle="No end-of-life series in this selection" emptyHint="Clear the SKU, region or customer filter." />;
+  }
   return (
-    <Panel
-      title="End-of-life run-downs"
-      description="Series with an announced end of life: history, then the P50 run-down to zero. Sum of the series shown in the table."
-    >
+    <Panel title="End-of-life run-downs" description="History, then the P50 run-down to zero, summed over the series with an announced end of life.">
       {eol.length === 0 ? (
         <EmptyState className="h-72" title="No end-of-life series in this selection" hint="Clear the SKU, region or customer filter, or pick a family with an announced end of life." />
       ) : (
-        <>
-          <TimelineLines
-            months={months}
-            forecastStart={forecastStart}
-            label="Demand history and P50 run-down of series reaching end of life"
-            lines={[
-              { name: 'Reconstructed demand', data: [...sumHist(eol, hLen), ...pad(fLen)], kind: 'history' },
-              { name: 'P50 run-down', data: [...pad(hLen), ...sumFc(eol, 'p50', fLen)], kind: 'forecast' },
-            ]}
-          />
-          <div className="mt-3">
-            <DataTable caption="Series reaching end of life" columns={cols} rows={rows} csvName="eol_run_downs" rowKey={(r) => `${r.sku}-${r.region}`} />
-          </div>
-        </>
+        <TimelineLines
+          months={months}
+          forecastStart={forecastStart}
+          label="Demand history and P50 run-down of series reaching end of life"
+          className="h-72 w-full"
+          lines={[
+            { name: 'Reconstructed demand', data: [...sumHist(eol, hLen), ...pad(fLen)], kind: 'history' },
+            { name: 'P50 run-down', data: [...pad(hLen), ...sumFc(eol, 'p50', fLen)], kind: 'forecast' },
+          ]}
+        />
       )}
     </Panel>
   );
@@ -263,7 +269,7 @@ function LaunchBandPanel({ life }: { life: LifecycleJson }) {
   return (
     <Panel
       title="Launch band: how a new launch ramps up"
-      description="Share of the steady monthly level (vertical) by months since launch (horizontal). The modelled ramp with its P10 to P90 band, checked against launches in the backtest. This is the backtest, not the future forecast."
+      description="Share of the steady monthly level by months since launch, against launches in the backtest. This is the backtest, not the future forecast."
     >
       <EChart option={option} label="Modelled launch ramp with P10 to P90 band against realised launch months" className="h-72 w-full max-sm:h-64" />
       {limit ? <Caption>At the last month shown, {formatPct(limit.share_inside_band)} of {formatInt(limit.rows_in_backtest)} backtest launches sat inside the band.</Caption> : null}
@@ -271,13 +277,59 @@ function LaunchBandPanel({ life }: { life: LifecycleJson }) {
   );
 }
 
-function LaunchMapPanel({ life, loose, first, hLen, fLen, forecastStart, skuFilter }: { life: LifecycleJson; loose: SeriesRef[]; first: SeriesFile; hLen: number; fLen: number; forecastStart?: string; skuFilter?: string }) {
-  const detail = useMemo(() => records<{ SKU_ID: string; Region: string; insight: string; analogue: string; backtest_wape_of_method: number; units: number; p90: number }>(life.insight_detail).filter((d) => d.insight === 'launch and analogue quality'), [life]);
-  const eolDates = useMemo(() => new Map(records<{ SKU_ID: string; EOL_Date: string | null }>(life.sku_lifecycle).map((s) => [s.SKU_ID, s.EOL_Date])), [life]);
-  const launches = life.upcoming.launches.filter((l) => !skuFilter || l.SKU_ID === skuFilter || l.Replaces_SKU === skuFilter);
+interface LaunchProps {
+  life: LifecycleJson;
+  loose: SeriesRef[];
+  first: SeriesFile;
+  hLen: number;
+  fLen: number;
+  forecastStart?: string;
+  skuFilter?: string;
+}
+
+const launchesFor = (life: LifecycleJson, skuFilter?: string) => life.upcoming.launches.filter((l) => !skuFilter || l.SKU_ID === skuFilter || l.Replaces_SKU === skuFilter);
+
+/** One card per planned launch: the predecessor's history and run-down against the successor's P50. A plain function (not a component) so the cards are direct children of the page's <Masonry>. */
+function launchCards({ life, loose, first, hLen, fLen, forecastStart, skuFilter }: LaunchProps) {
+  const launches = launchesFor(life, skuFilter);
   const months = [...first.hist_months, ...first.fc_months];
   const pad = (n: number): Nums => Array.from({ length: n }, () => null);
+  if (launches.length === 0) {
+    return [
+      <Panel key="none" title="Planned launches" description="Each planned launch replaces an SKU that reaches end of life.">
+        <EmptyState inline title="No planned launch matches this selection" hint="Clear the SKU filter, or choose a family with a planned launch." />
+      </Panel>,
+    ];
+  }
+  return launches
+    .map((l) => {
+      const pred = loose.filter((r) => r.sku === l.Replaces_SKU);
+      const succ = loose.filter((r) => r.sku === l.SKU_ID);
+      if (pred.length + succ.length === 0) return null;
+      return (
+        <Panel key={l.SKU_ID} title={`${l.SKU_ID} replaces ${l.Replaces_SKU}`} description="Predecessor history and run-down against the successor's P50.">
+          <TimelineLines
+            months={months}
+            forecastStart={forecastStart}
+            label={`Predecessor ${l.Replaces_SKU} history and run-down against successor ${l.SKU_ID} P50`}
+            className="h-64 w-full"
+            seamLabel={false}
+            lines={[
+              { name: `${l.Replaces_SKU} demand`, data: [...sumHist(pred, hLen), ...pad(fLen)], kind: 'history' },
+              { name: `${l.Replaces_SKU} P50`, data: [...pad(hLen), ...sumFc(pred, 'p50', fLen)], kind: 'forecast' },
+              { name: `${l.SKU_ID} P50`, data: [...pad(hLen), ...sumFc(succ, 'p50', fLen)], kind: 'plain', color: familyColors[succ[0]?.family ?? pred[0]?.family ?? ''] ?? colors.ink, dash: 'solid' },
+            ]}
+          />
+        </Panel>
+      );
+    })
+    .filter(Boolean);
+}
 
+function LaunchTablePanel({ life, loose, skuFilter }: { life: LifecycleJson; loose: SeriesRef[]; skuFilter?: string }) {
+  const detail = useMemo(() => records<{ SKU_ID: string; Region: string; insight: string; analogue: string; backtest_wape_of_method: number; units: number; p90: number }>(life.insight_detail).filter((d) => d.insight === 'launch and analogue quality'), [life]);
+  const eolDates = useMemo(() => new Map(records<{ SKU_ID: string; EOL_Date: string | null }>(life.sku_lifecycle).map((s) => [s.SKU_ID, s.EOL_Date])), [life]);
+  const launches = launchesFor(life, skuFilter);
   const rows = launches.map((l) => {
     const mine = loose.filter((r) => r.sku === l.SKU_ID);
     const d = detail.filter((x) => x.SKU_ID === l.SKU_ID);
@@ -304,46 +356,5 @@ function LaunchMapPanel({ life, loose, first, hLen, fLen, forecastStart, skuFilt
     { key: 'm', header: 'Level method', value: (r) => r.method },
     { key: 'w', header: 'Backtest WAPE of method', numeric: true, value: (r) => r.wape, render: (r) => formatPct(r.wape) },
   ];
-  return (
-    <Panel variant="plain"
-      title="Launches and the SKU each one replaces"
-      description="Each planned launch replaces an SKU that reaches end of life. Successor P50 is shown against the predecessor's history and run-down."
-    >
-      {launches.length === 0 ? (
-        <EmptyState title="No planned launch matches this selection" hint="Clear the SKU filter, or choose a family with a planned launch." />
-      ) : (
-        <>
-          <div className="grid gap-4 lg:grid-cols-3">
-            {launches.map((l) => {
-              const pred = loose.filter((r) => r.sku === l.Replaces_SKU);
-              const succ = loose.filter((r) => r.sku === l.SKU_ID);
-              if (pred.length + succ.length === 0) return null;
-              return (
-                <div key={l.SKU_ID} className="min-w-0">
-                  <h3 className="mb-1 text-label font-semibold">
-                    {l.SKU_ID} replaces {l.Replaces_SKU}
-                  </h3>
-                  <TimelineLines
-                    months={months}
-                    forecastStart={forecastStart}
-                    label={`Predecessor ${l.Replaces_SKU} history and run-down against successor ${l.SKU_ID} P50`}
-                    className="h-64 w-full max-sm:h-72"
-                    seamLabel={false}
-                    lines={[
-                      { name: `${l.Replaces_SKU} demand`, data: [...sumHist(pred, hLen), ...pad(fLen)], kind: 'history' },
-                      { name: `${l.Replaces_SKU} P50`, data: [...pad(hLen), ...sumFc(pred, 'p50', fLen)], kind: 'forecast' },
-                      { name: `${l.SKU_ID} P50`, data: [...pad(hLen), ...sumFc(succ, 'p50', fLen)], kind: 'plain', color: familyColors[succ[0]?.family ?? pred[0]?.family ?? ''] ?? colors.ink, dash: 'solid' },
-                    ]}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-3">
-            <DataTable caption="Planned launches and the SKUs they replace" columns={cols} rows={rows} csvName="launch_mapping" rowKey={(r) => r.sku} />
-          </div>
-        </>
-      )}
-    </Panel>
-  );
+  return <DataTable caption="Planned launches and the SKUs they replace" columns={cols} rows={rows} csvName="launch_mapping" rowKey={(r) => r.sku} emptyTitle="No planned launch matches this selection" emptyHint="Clear the SKU filter." />;
 }

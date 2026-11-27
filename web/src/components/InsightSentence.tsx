@@ -7,30 +7,21 @@ interface InsightSentenceProps {
   text: string | null | undefined;
   /** false hides the sentence (selection below the reliability threshold). */
   reliable?: boolean | null;
-  /** The first sentence is the description; later ones are quieter. */
-  lead?: boolean;
 }
 
-/** One computed sentence. Its source is shown once, under all the sentences (see <Insight />). Hidden when the selection is thin. */
-export function InsightSentence({ text, reliable = true, lead = true }: InsightSentenceProps) {
+/** The page's lede: one computed sentence in the subheadline style and the secondary label colour. Hidden when the selection is thin. */
+export function InsightSentence({ text, reliable = true }: InsightSentenceProps) {
   if (reliable === false || !text) return null;
-  return <p className={lead ? 'max-w-[72ch] text-section text-ink' : 'max-w-[72ch] text-body text-ink-2'}>{text}</p>;
+  return <p className="max-w-[80ch] text-subheadline text-ink-2">{text}</p>;
 }
 
-/** Source note: one small muted line for one file, a disclosure (animated height) for several. */
+/** Where the figures come from: one small plain "Sources" disclosure under the lede, closed. Listed once per page, never repeated per card. */
 export function InsightSources({ sources }: { sources: string[] }) {
   const unique = [...new Set(sources.filter(Boolean))];
   if (unique.length === 0) return null;
-  if (unique.length === 1) {
-    return <p className="max-w-[72ch] break-words text-caption text-ink-2 [overflow-wrap:anywhere]">Source: {unique[0]}</p>;
-  }
   return (
-    <Disclosure
-      className="max-w-[72ch] text-caption text-ink-2"
-      buttonClassName="min-h-8 px-0 text-caption hover:bg-transparent"
-      summary={`Sources (${unique.length})`}
-    >
-      <ul className="mt-1 flex flex-col gap-0.5 break-words [overflow-wrap:anywhere]">
+    <Disclosure className="max-w-[80ch] text-caption-1 text-ink-2" buttonClassName="-ml-1.5 min-h-8 text-caption-1 hover:bg-transparent hover:text-ink" summary="Sources">
+      <ul className="mt-0.5 flex flex-col gap-0.5 pl-5 break-words [overflow-wrap:anywhere]">
         {unique.map((s) => (
           <li key={s}>{s}</li>
         ))}

@@ -90,7 +90,7 @@ export function Masonry({ children, presets = config.masonry.presets, className,
 
   const preset = pickPreset(measured.width, presets);
   const ready = measured.width > 0 && measured.heights.length === count && count > 0;
-  const layout = useMemo(() => (ready ? layoutMasonry(measured.heights, measured.width, preset) : null), [ready, measured, preset]);
+  const layout = useMemo(() => (ready ? layoutMasonry(measured.heights, measured.width, { ...preset, columns: Math.min(preset.columns, count) }) : null), [ready, measured, preset, count]);
 
   // Position changes ease only once the cards have been placed, so nothing slides in from the corner on load.
   useEffect(() => {

@@ -9,7 +9,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Masonry } from '@/components/Masonry';
+import { Note } from '@/components/Note';
+import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { config } from '@/config';
 import { ROUTES } from '@/lib/links';
@@ -101,34 +103,35 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
 
   return (
     <>
-      <div className={`${kpiGrid} lg:grid-cols-5`}>
-        <KpiTile label="Launches in the history" value={formatInt(launches.length)} detail="SKUs first sold after the history began" source="sku_master" />
-        <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" source="sku_master" />
-        <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" source="sku_master" />
-        <KpiTile label="Launches still to come" value={formatInt(plannedLaunch)} detail="planned, in the forecast window" source="sku_master" />
-        <KpiTile label="Ends still to come" value={formatInt(plannedEol)} detail="announced, in the forecast window" source="sku_master" />
+      <div className={`${kpiGrid} lg:grid-cols-3`}>
+        <KpiTile label="Launches in the history" value={formatInt(launches.length)} detail="SKUs first sold after the history began" />
+        <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" />
+        <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" />
       </div>
-      <p className="-mt-1 text-label text-ink-2">
-        Planned launches and announced ends of life look forward, so they are on{' '}
-        <Link className="font-semibold text-history underline-offset-2 hover:underline" href={forecastHref}>
+      <Note tone="neutral" className="w-fit max-w-[80ch]">
+        {formatInt(plannedLaunch)} planned launches and {formatInt(plannedEol)} announced ends of life look forward, so they are on{' '}
+        <Link className="font-semibold text-tint underline-offset-2 hover:underline" href={forecastHref}>
           Lifecycle: forecast side
         </Link>
         .
-      </p>
+      </Note>
 
-      <PageGrid className="xl:grid-cols-2">
-        <EolPanel hist={hist} eols={eols} stats={stats} />
+      <EolPanel hist={hist} eols={eols} stats={stats} />
+
+      <Masonry>
         <RampPanel hist={hist} launches={launches} stats={stats} file={file} />
-      </PageGrid>
+        <PairsPanel hist={hist} pairs={pairs} all={skus} stats={stats} />
+      </Masonry>
 
-      <PairsPanel hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />
-
-      <Section title="Detail" description="Every SKU that ended and every SKU that launched inside the history.">
-        <Panel variant="plain" title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
+      <Section title="All SKUs" description="Every SKU that ended, every SKU that launched and every replacement pair inside the history.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">
           <EolTable eols={eols} stats={stats} all={skus} />
         </Panel>
-        <Panel variant="plain" title="Past launches" description="SKUs launched inside the history, with the first month an order arrived and the units in their first year.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Past launches" description="SKUs launched inside the history, with the first month an order arrived and the units in their first year.">
           <LaunchTable launches={launches} stats={stats} hist={hist} />
+        </Panel>
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Replacement pairs and predecessor mapping" description="A launch that names the SKU it replaces. The forecast borrows the predecessor's level for the successor, so the hand-over matters.">
+          <PairsTable hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />
         </Panel>
       </Section>
     </>
@@ -172,7 +175,8 @@ function EolPanel({ hist, eols, stats }: { hist: string[]; eols: LifecycleSku[];
     } as EChartsOption;
   }, [eols, stats, hist, offsets]);
   return (
-    <Panel variant="primary"
+    <Panel
+      variant="primary"
       title="Run-down around end of life"
       description="Monthly demand per ended SKU, all regions, lined up on its end-of-life month. Left of EOL is before; right is after."
       actions={<Hint label="the run-down">Orders taper before the end-of-life date and should stop at it. Lines are coloured by product family.</Hint>}
@@ -230,35 +234,10 @@ function RampPanel({ hist, launches, stats, file }: { hist: string[]; launches: 
   );
 }
 
-function PairsPanel({ hist, pairs, all, stats, file }: { hist: string[]; pairs: LifecycleSku[]; all: LifecycleSku[]; stats: Map<string, SkuStats>; file: LifecycleFile }) {
+function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: LifecycleSku[]; all: LifecycleSku[]; stats: Map<string, SkuStats> }) {
   const [pick, setPick] = useState<string | null>(null);
-  const errors = useMemo(() => launchPairs(file), [file]);
   const chosen = pairs.find((p) => p.sku === pick) ?? pairs[0];
   const pred = chosen ? all.find((s) => s.sku === chosen.replaces) : undefined;
-
-  const rows = useMemo(
-    () =>
-      pairs.map((p) => {
-        const pre = all.find((s) => s.sku === p.replaces);
-        const preSeries = stats.get(p.replaces as string);
-        const sucSeries = stats.get(p.sku);
-        const preFinal = preSeries && pre?.eol ? sum(Array.from({ length: YEAR }, (_, k) => valueAtOffset(hist, preSeries.monthly, pre.eol as string, -k))) : null;
-        const sucFirst = sucSeries && p.launch ? sum(Array.from({ length: YEAR }, (_, k) => valueAtOffset(hist, sucSeries.monthly, p.launch as string, k))) : null;
-        const err = errors.find((e) => e.sku === p.sku && e.level === 'blend');
-        return {
-          sku: p.sku,
-          family: p.family,
-          predecessor: p.replaces as string,
-          preEol: pre?.eol ?? null,
-          launch: p.launch,
-          gap: pre?.eol && p.launch ? monthsBetween(p.launch, pre.eol) : null,
-          preFinal,
-          sucFirst,
-          wape: err?.wape ?? null,
-        };
-      }),
-    [pairs, all, stats, hist, errors],
-  );
 
   const option = useMemo<EChartsOption>(() => {
     if (!chosen || !pred) return { series: [] };
@@ -291,30 +270,18 @@ function PairsPanel({ hist, pairs, all, stats, file }: { hist: string[]; pairs: 
     } as EChartsOption;
   }, [chosen, pred, stats, hist]);
 
-  const columns: Column<(typeof rows)[number]>[] = [
-    { key: 'sku', header: 'Successor', value: (r) => r.sku },
-    { key: 'family', header: 'Family', value: (r) => r.family },
-    { key: 'pre', header: 'Replaces', value: (r) => r.predecessor },
-    { key: 'preEol', header: 'Predecessor ended', value: (r) => r.preEol, render: (r) => (r.preEol ? formatMonthLabel(r.preEol) : '-') },
-    { key: 'launch', header: 'Successor launched', value: (r) => r.launch, render: (r) => (r.launch ? formatMonthLabel(r.launch) : '-') },
-    { key: 'gap', header: 'Overlap (months both sold)', value: (r) => r.gap, render: (r) => (r.gap == null ? '-' : formatInt(r.gap)), numeric: true },
-    { key: 'preFinal', header: 'Predecessor, last year of demand', value: (r) => r.preFinal, render: (r) => formatInt(r.preFinal), numeric: true },
-    { key: 'sucFirst', header: 'Successor, first year of demand', value: (r) => r.sucFirst, render: (r) => formatInt(r.sucFirst), numeric: true },
-    { key: 'wape', header: 'Backtest error borrowing from predecessor', value: (r) => r.wape, render: (r) => formatPct(r.wape), numeric: true },
-  ];
-
   return (
-    <Panel variant="plain"
-      title="Replacement pairs and predecessor mapping"
-      description="A launch that names the SKU it replaces. The forecast borrows the predecessor's level for the successor, so the hand-over matters."
+    <Panel
+      title="A launch that replaced another SKU"
+      description={chosen ? `${esc(chosen.sku)} (${NAMES.demand.toLowerCase()}, all regions) against its predecessor ${esc(pred?.sku ?? '')}.` : 'A launch that names the SKU it replaces.'}
       actions={
         pairs.length > 1 ? (
-          <label className="flex items-center gap-2 text-label text-ink-2">
+          <label className="flex items-center gap-2 text-callout text-ink-2">
             Pair
             <select
               value={chosen?.sku ?? ''}
               onChange={(e) => setPick(e.target.value)}
-              className="min-h-10 rounded-control border border-rule bg-surface px-2 text-label text-ink max-lg:min-h-11"
+              className="min-h-10 max-w-48 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule max-lg:min-h-11"
             >
               {pairs.map((p) => (
                 <option key={p.sku} value={p.sku}>
@@ -327,18 +294,51 @@ function PairsPanel({ hist, pairs, all, stats, file }: { hist: string[]; pairs: 
       }
     >
       {pairs.length === 0 ? (
-        <EmptyState title="No replacement pair in this selection" hint="Clear the family or SKU filter: pairs sit in a few product families." />
+        <EmptyState className="h-72" title="No replacement pair in this selection" hint="Clear the family or SKU filter: pairs sit in a few product families." />
       ) : (
-        <div className="flex flex-col gap-4">
-          <EChart option={option} label={`Monthly demand of ${pred?.sku ?? 'the predecessor'} and ${chosen?.sku ?? 'the successor'} with the hand-over marked`} className="h-72 w-full" />
-          <p className="text-caption text-ink-2">
-            {esc(chosen?.sku ?? '')} ({NAMES.demand.toLowerCase()}, all regions) against its predecessor {esc(pred?.sku ?? '')}. Lines mark the launch and the predecessor end.
-          </p>
-          <DataTable caption="Replacement pairs" columns={columns} rows={rows} csvName="lifecycle-replacement-pairs" rowKey={(r) => r.sku} />
-        </div>
+        <EChart option={option} label={`Monthly demand of ${pred?.sku ?? 'the predecessor'} and ${chosen?.sku ?? 'the successor'} with the hand-over marked`} className="h-72 w-full" />
       )}
     </Panel>
   );
+}
+
+function PairsTable({ hist, pairs, all, stats, file }: { hist: string[]; pairs: LifecycleSku[]; all: LifecycleSku[]; stats: Map<string, SkuStats>; file: LifecycleFile }) {
+  const errors = useMemo(() => launchPairs(file), [file]);
+  const rows = useMemo(
+    () =>
+      pairs.map((p) => {
+        const pre = all.find((s) => s.sku === p.replaces);
+        const preSeries = stats.get(p.replaces as string);
+        const sucSeries = stats.get(p.sku);
+        const preFinal = preSeries && pre?.eol ? sum(Array.from({ length: YEAR }, (_, k) => valueAtOffset(hist, preSeries.monthly, pre.eol as string, -k))) : null;
+        const sucFirst = sucSeries && p.launch ? sum(Array.from({ length: YEAR }, (_, k) => valueAtOffset(hist, sucSeries.monthly, p.launch as string, k))) : null;
+        const err = errors.find((e) => e.sku === p.sku && e.level === 'blend');
+        return {
+          sku: p.sku,
+          family: p.family,
+          predecessor: p.replaces as string,
+          preEol: pre?.eol ?? null,
+          launch: p.launch,
+          gap: pre?.eol && p.launch ? monthsBetween(p.launch, pre.eol) : null,
+          preFinal,
+          sucFirst,
+          wape: err?.wape ?? null,
+        };
+      }),
+    [pairs, all, stats, hist, errors],
+  );
+  const columns: Column<(typeof rows)[number]>[] = [
+    { key: 'sku', header: 'Successor', value: (r) => r.sku },
+    { key: 'family', header: 'Family', value: (r) => r.family },
+    { key: 'pre', header: 'Replaces', value: (r) => r.predecessor },
+    { key: 'preEol', header: 'Predecessor ended', value: (r) => r.preEol, render: (r) => (r.preEol ? formatMonthLabel(r.preEol) : '-') },
+    { key: 'launch', header: 'Successor launched', value: (r) => r.launch, render: (r) => (r.launch ? formatMonthLabel(r.launch) : '-') },
+    { key: 'gap', header: 'Overlap (months both sold)', value: (r) => r.gap, render: (r) => (r.gap == null ? '-' : formatInt(r.gap)), numeric: true },
+    { key: 'preFinal', header: 'Predecessor, last year of demand', value: (r) => r.preFinal, render: (r) => formatInt(r.preFinal), numeric: true },
+    { key: 'sucFirst', header: 'Successor, first year of demand', value: (r) => r.sucFirst, render: (r) => formatInt(r.sucFirst), numeric: true },
+    { key: 'wape', header: 'Backtest error borrowing from predecessor', value: (r) => r.wape, render: (r) => formatPct(r.wape), numeric: true },
+  ];
+  return <DataTable caption="Replacement pairs" columns={columns} rows={rows} csvName="lifecycle-replacement-pairs" rowKey={(r) => r.sku} emptyTitle="No replacement pair in this selection" emptyHint="Clear the family or SKU filter: pairs sit in a few product families." />;
 }
 
 function EolTable({ eols, stats, all }: { eols: LifecycleSku[]; stats: Map<string, SkuStats>; all: LifecycleSku[] }) {

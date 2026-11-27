@@ -8,7 +8,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Masonry } from '@/components/Masonry';
+import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors, familyColors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
@@ -152,29 +153,26 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
 
   return (
     <>
-      <div className={`${kpiGrid} lg:grid-cols-5`}>
-        <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} detail="units asked for and never shipped" tone="risk" source="stockout file" />
-        <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} detail="units, for months missing from the file" source="estimate, not recorded" />
-        <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} detail="units owed, then shipped later" source="stockout file" />
-        <KpiTile label="Backorders carried in" value={formatInt(totals.carried)} detail="units shipped late, already counted" source="stockout file" />
-        <KpiTile
-          label="Lost demand at list price"
-          value={family ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)}
-          detail="an estimate at list prices"
-          source="stockout file"
-        />
+      <div className={`${kpiGrid} lg:grid-cols-4`}>
+        <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} detail="units asked for and never shipped" tone="risk" />
+        <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} detail="units, for months missing from the file" footnote="An estimate for months the stockout file does not list. It is not recorded." />
+        <KpiTile label="Lost demand at list price" value={family ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)} detail="an estimate at list prices" />
+        <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} detail={`units owed, then shipped later (${formatInt(totals.carried)} carried in, already counted)`} />
       </div>
 
-      <PageGrid>
-        <MonthlyLost className="xl:col-span-8" listed={listed} est={est} />
-        <ByFamily className="xl:col-span-4" listed={all.listed} est={all.est} selected={family} />
-        <MonthlyBackorders className="xl:col-span-8" listed={listed} carried={carried} />
-        <ByReason className="xl:col-span-4" listed={listed} />
-      </PageGrid>
+      <MonthlyLost listed={listed} est={est} />
 
-      <Section title="Detail" description="Where the lost demand sits, the months the stockout file misses, and how the reconstruction was tested.">
+      <Masonry>
+        <MonthlyBackorders listed={listed} carried={carried} />
+        <ByFamily listed={all.listed} est={all.est} selected={family} />
+        <ByReason listed={listed} />
+      </Masonry>
+
+      <Section title="All checks" description="Where the lost demand sits, the months the stockout file misses, and how the reconstruction was tested.">
         <Panel
-          variant="plain"
+          collapsible
+          defaultOpen={false}
+          keepMounted={false}
           title="By family and reason"
           description="Listed stockouts only: the reason is recorded in the stockout file. Estimated months carry no reason."
         >
@@ -182,7 +180,9 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
         </Panel>
 
         <Panel
-          variant="plain"
+          collapsible
+          defaultOpen={false}
+          keepMounted={false}
           title="Stockout months missing from the stockout file"
           description="A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region."
         >
@@ -190,7 +190,9 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
         </Panel>
 
         <Panel
-          variant="plain"
+          collapsible
+          defaultOpen={false}
+          keepMounted={false}
           title="How well the reconstruction was tested"
           description={`Listed stockout rows were hidden and re-estimated. ${file.note}`}
           actions={<Hint label="WAPE here">WAPE is the total miss in units divided by total units. A lower figure means the rebuilt demand was closer to the real demand on the rows hidden for the test.</Hint>}
@@ -233,7 +235,7 @@ function stackedMonths(months: string[], names: string[], series: number[][], co
   } as EChartsOption;
 }
 
-function MonthlyLost({ listed, est, className }: { listed: Listed[]; est: Est[]; className?: string }) {
+function MonthlyLost({ listed, est }: { listed: Listed[]; est: Est[] }) {
   const option = useMemo(() => {
     const months = monthsOf(listed, est);
     const by = <T extends { Date: string }>(rows: T[], pick: (r: T) => number) => {
@@ -249,17 +251,17 @@ function MonthlyLost({ listed, est, className }: { listed: Listed[]; est: Est[];
     );
   }, [listed, est]);
   return (
-    <Panel variant="primary"
-      className={className}
+    <Panel
+      variant="primary"
       title="Lost demand by month"
-      description="Units customers asked for and never got. Red: recorded in the stockout file. Amber: estimated for months the file does not list."
+      description="Units customers asked for and never got. Red is recorded in the stockout file; amber is estimated for months the file does not list."
     >
       <EChart option={option} label="Monthly units lost to stockouts, recorded and estimated, stacked" className="h-72 w-full" />
     </Panel>
   );
 }
 
-function MonthlyBackorders({ listed, carried, className }: { listed: Listed[]; carried: Carried[]; className?: string }) {
+function MonthlyBackorders({ listed, carried }: { listed: Listed[]; carried: Carried[] }) {
   const option = useMemo(() => {
     const months = monthsOf(listed, carried);
     const by = <T extends { Date: string }>(rows: T[], pick: (r: T) => number) => {
@@ -280,16 +282,16 @@ function MonthlyBackorders({ listed, carried, className }: { listed: Listed[]; c
   }, [listed, carried]);
   return (
     <Panel
-      className={className}
       title="Confirmed backorders by month"
-      description="Kept apart from lost demand: a backorder is shipped late, so it is not lost. Blue: units owed in a stockout month. Grey: units shipped the month after, which are removed from that month's demand."
+      description="Kept apart from lost demand: a backorder is shipped late, so it is not lost."
+      actions={<Hint label="backorders">Blue: units owed in a stockout month. Grey: units shipped the month after, which are removed from that month's demand.</Hint>}
     >
       <EChart option={option} label="Monthly confirmed backorders: units owed and units carried in" className="h-72 w-full" />
     </Panel>
   );
 }
 
-function ByFamily({ listed, est, selected, className }: { listed: Listed[]; est: Est[]; selected?: string; className?: string }) {
+function ByFamily({ listed, est, selected }: { listed: Listed[]; est: Est[]; selected?: string }) {
   const rows = useMemo(() => {
     const fams = [...new Set([...listed.map((r) => r.Family_Code), ...est.map((r) => r.Family_Code)])].sort();
     return fams.map((f) => ({
@@ -319,7 +321,7 @@ function ByFamily({ listed, est, selected, className }: { listed: Listed[]; est:
     [rows, selected],
   );
   return (
-    <Panel className={className} title="Lost demand by family" description="Every family; the filtered one stays solid.">
+    <Panel title="Lost demand by family" description="Every family; the filtered one stays solid.">
       <EChart option={option} label="Lost demand by product family, recorded and estimated" className="h-72 w-full" />
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-caption text-ink-2">
         {rows.map((r) => (
@@ -333,7 +335,7 @@ function ByFamily({ listed, est, selected, className }: { listed: Listed[]; est:
   );
 }
 
-function ByReason({ listed, className }: { listed: Listed[]; className?: string }) {
+function ByReason({ listed }: { listed: Listed[] }) {
   const rows = useMemo(() => {
     const m = new Map<string, number>();
     listed.forEach((r) => m.set(r.Reason, (m.get(r.Reason) ?? 0) + r.lost_units));
@@ -351,7 +353,7 @@ function ByReason({ listed, className }: { listed: Listed[]; className?: string 
     [rows],
   );
   return (
-    <Panel className={className} title="Lost demand by reason" description="Listed stockouts only.">
+    <Panel title="Lost demand by reason" description="Listed stockouts only.">
       {rows.length ? <EChart option={option} label="Units lost by stockout reason" className="h-72 w-full" /> : <EmptyState className="h-72" title="No listed stockouts here" hint="The estimated months carry no reason. Broaden the filters." />}
     </Panel>
   );

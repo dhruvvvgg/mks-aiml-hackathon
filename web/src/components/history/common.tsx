@@ -3,6 +3,7 @@
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Reveal } from '@/components/Reveal';
+import { Note } from '@/components/Note';
 import { Button } from '@/components/ui/button';
 import { FILTER_KEYS, FILTER_LABELS, type FilterState } from '@/lib/filters';
 
@@ -18,7 +19,7 @@ export function Gate({ loading, error, what, shape = 'page', children }: { loadi
   if (error) return <ErrorBlock what={what} error={error} />;
   return (
     <Reveal ready={!loading} placeholder={<LoadingBlock what={what} shape={shape} />}>
-      <div className="flex min-w-0 flex-col gap-4">{children}</div>
+      <div className="flex min-w-0 flex-col gap-6">{children}</div>
     </Reveal>
   );
 }
@@ -35,7 +36,7 @@ export function NoMatch({ filters, reset }: { filters: FilterState; reset: () =>
       title="No series match these filters"
       hint={`${active.join(', ')} has no data in this view. Clear the last filter you set, or reset them all.`}
       action={
-        <Button variant="outline" onClick={reset}>
+        <Button variant="bordered" onClick={reset}>
           Reset filters
         </Button>
       }
@@ -43,10 +44,11 @@ export function NoMatch({ filters, reset }: { filters: FilterState; reset: () =>
   );
 }
 
-/** Two-option or multi-option segmented control used for the anomaly toggle and chart switches: the shared sliding pill (ui/segmented). */
-export { Segmented } from '@/components/ui/segmented';
-
-/** Small note that says which filters do not narrow this view. */
+/** Says which filters do not narrow this view: one neutral inline banner under the lede. */
 export function FilterNote({ children }: { children: React.ReactNode }) {
-  return <p className="text-caption text-ink-2">{children}</p>;
+  return (
+    <Note tone="neutral" className="mt-2 w-fit max-w-[80ch]">
+      {children}
+    </Note>
+  );
 }

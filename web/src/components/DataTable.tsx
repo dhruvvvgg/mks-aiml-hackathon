@@ -37,6 +37,8 @@ interface DataTableProps<T> {
   emptyTitle?: string;
   emptyHint?: string;
   rowKey?: (row: T, index: number) => string;
+  /** Rows shown before "Show more rows"; defaults to config.table.pageSize. A short first page keeps a table inside a calm page; each click adds config.table.pageSize rows. */
+  initialRows?: number;
 }
 
 /** First column pinned on scroll: opaque background so the columns passing under it stay hidden. */
@@ -57,10 +59,10 @@ function compare(a: string | number | null | undefined, b: string | number | nul
 }
 
 /** Sortable, filterable table with a CSV download of the rows currently matching the filter. */
-export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyTitle, emptyHint, rowKey }: DataTableProps<T>) {
+export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyTitle, emptyHint, rowKey, initialRows = config.table.pageSize }: DataTableProps<T>) {
   const [filter, setFilter] = useState('');
   const [sort, setSort] = useState<SortState>(null);
-  const [shown, setShown] = useState<number>(config.table.pageSize);
+  const [shown, setShown] = useState<number>(initialRows);
   /** Rows from this index on were added by the last "Show more rows" and fade in. */
   const [fresh, setFresh] = useState<number>(Number.POSITIVE_INFINITY);
   /** Per column: prose gets a minimum width, short text never wraps. */
@@ -116,7 +118,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value);
-              setShown(config.table.pageSize);
+              setShown(initialRows);
               setFresh(Number.POSITIVE_INFINITY);
             }}
             placeholder="Filter rows"

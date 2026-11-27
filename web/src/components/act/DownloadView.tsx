@@ -5,7 +5,8 @@ import { Download } from 'lucide-react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { Reveal } from '@/components/Reveal';
-import { ScrollCue } from '@/components/ScrollCue';
+import { Masonry } from '@/components/Masonry';
+import { InsetList, ListItem } from '@/components/ui/list';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
@@ -16,7 +17,6 @@ import { useFilters, FILTER_KEYS, FILTER_LABELS } from '@/lib/filters';
 import { formatInt } from '@/lib/format';
 import { Insights } from '@/components/forecast/insights';
 import { Loadable } from '@/components/forecast/Loadable';
-import { Caption } from '@/components/forecast/cells';
 import { familiesFor, useMatchedSeries, useSeriesFiles } from '@/components/forecast/series';
 import type { Manifest } from '@/components/forecast/data';
 
@@ -44,51 +44,44 @@ export function DownloadView() {
     <PageFrame title="Data download" insight={<Insights view="download" />}>
       <Loadable state={manifest} what="the file list" shape="table">
         {(m) => (
-          <>
-            <Panel variant="primary" title="Files for the whole forecast" description="Exported from the frozen pipeline outputs. Row counts and sizes come from the export manifest.">
-              <ScrollCue>
-                <table className="w-full border-collapse text-label tabular-nums">
-                  <caption className="sr-only">Download files</caption>
-                  <thead className="bg-paper">
-                    <tr>
-                      <th scope="col" className="sticky left-0 z-10 bg-paper px-2 py-2 text-left font-semibold shadow-[1px_0_0_var(--color-rule)]">File</th>
-                      <th scope="col" className="min-w-56 px-2 py-2 text-left font-semibold">What it holds</th>
-                      <th scope="col" className="px-2 py-2 text-right font-semibold">Rows</th>
-                      <th scope="col" className="px-2 py-2 text-right font-semibold">Size</th>
-                      <th scope="col" className="px-2 py-2 text-left font-semibold">Download</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {FILES.map((f) => {
-                      const info = m.files.find((x) => x.path === f.path);
-                      return (
-                        <tr key={f.path} className="border-t border-rule align-top">
-                          <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-2 text-left font-semibold shadow-[1px_0_0_var(--color-rule)] max-sm:max-w-40">{f.title}</th>
-                          <td className="min-w-56 px-2 py-2 text-ink-2">{f.what}</td>
-                          <td className="px-2 py-2 text-right">{info ? formatInt(info.rows) : '-'}</td>
-                          <td className="px-2 py-2 text-right">{info ? size(info.bytes) : '-'}</td>
-                          <td className="px-2 py-2">
-                            <a
-                              href={`${config.dataBase}/${f.path}`}
-                              download
-                              className="inline-flex min-h-10 items-center gap-1 rounded-control border border-rule bg-surface px-3 font-medium text-history hover:bg-accent max-lg:min-h-11"
-                            >
-                              <Download className="size-4" aria-hidden />
-                              {f.path.split('/').pop()}
-                            </a>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </ScrollCue>
+          <Masonry>
+            <Panel
+              variant="primary"
+              title="Files for the whole forecast"
+              description="Exported from the frozen pipeline outputs. Select a file to download it."
+              bodyClassName="px-0 pb-0"
+            >
+              <InsetList flush label="Download files">
+                {FILES.map((f) => {
+                  const info = m.files.find((x) => x.path === f.path);
+                  return (
+                    <ListItem
+                      key={f.path}
+                      as={FileLink}
+                      href={`${config.dataBase}/${f.path}`}
+                      leading={<Download aria-hidden />}
+                      title={f.title}
+                      subtitle={f.what}
+                      trailing={info ? <span className="text-footnote">{formatInt(info.rows)} rows, {size(info.bytes)}</span> : undefined}
+                    />
+                  );
+                })}
+              </InsetList>
             </Panel>
             <FilteredPanel m={m} />
-          </>
+          </Masonry>
         )}
       </Loadable>
     </PageFrame>
+  );
+}
+
+/** A file row: the anchor carries the download attribute. */
+function FileLink({ href, className, children }: { href: string; className?: string; children?: React.ReactNode }) {
+  return (
+    <a href={href} download className={className}>
+      {children}
+    </a>
   );
 }
 
@@ -144,7 +137,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
   return (
     <Panel
       title="Filtered history and forecast"
-      description={`Built in your browser from the series files for the current filters (${label}). History runs ${m.history_start} to ${m.history_end}; the forecast runs ${m.forecast_start} to ${m.forecast_end}.`}
+      description={`Built in your browser for the current filters (${label}). History runs ${m.history_start} to ${m.history_end}; the forecast runs ${m.forecast_start} to ${m.forecast_end}.`}
     >
       {!files.loading && (files.error || !files.data) ? (
         <EmptyState title="Could not load the series files" hint="Run the export step (make app) so the data files exist, then reload this page." kind="error" />
@@ -153,11 +146,11 @@ function FilteredPanel({ m }: { m: Manifest }) {
           {matched.length === 0 ? (
             <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 md:[&>*+*]:border-l md:[&>*+*]:border-rule/70 md:[&>*+*]:pl-6">
+            <div className="flex flex-col gap-5">
               <div className="flex min-w-0 flex-col items-start gap-2">
                 <p className="font-semibold">History: recorded shipments and reconstructed demand</p>
                 <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.hist)} rows from {formatInt(matched.length)} series, with the data-quality flag of each month.</p>
-                <Button variant="default" onClick={history} className="mt-1">
+                <Button variant="prominent" onClick={history} className="mt-1">
                   <Download aria-hidden />
                   Download history_filtered.csv
                 </Button>
@@ -165,7 +158,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
               <div className="flex min-w-0 flex-col items-start gap-2">
                 <p className="font-semibold">Forecast with P10, P50 and P90</p>
                 <p className="text-label text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(counts.fcSeries)} series. Row P10 and P90 do not add up across rows.</p>
-                <Button variant="default" onClick={forecast} className="mt-1">
+                <Button variant="bordered" onClick={forecast} className="mt-1">
                   <Download aria-hidden />
                   Download forecast_filtered.csv
                 </Button>
@@ -174,9 +167,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
           )}
         </Reveal>
       )}
-      <div className="mt-2">
-        <Caption>A channel filter works here because the series files carry the channel of each series.</Caption>
-      </div>
+      <p className="mt-4 text-footnote text-ink-2">A channel filter works here because the series files carry the channel of each series.</p>
     </Panel>
   );
 }

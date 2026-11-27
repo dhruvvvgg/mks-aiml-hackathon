@@ -9,14 +9,12 @@ import { cn } from '@/lib/utils';
  *     <ListItem leading={<PackageX />} title="BSS-204" subtitle="Europe, Direct OEM" trailing="$41,200" href="/act/exceptions/" />
  *   </InsetList>
  */
-export function InsetList({ label, className, children }: { label?: string; className?: string; children: React.ReactNode }) {
+export function InsetList({ label, className, ordered = false, flush = false, children }: { label?: string; className?: string; /** A ranked list: renders an <ol>. */ ordered?: boolean; /** Inside a card that is already a grouped surface: no second background or corners, and no side padding in the card body (use bodyClassName="px-0"). */ flush?: boolean; children: React.ReactNode }) {
+  const List = ordered ? 'ol' : 'ul';
   return (
-    <ul
-      aria-label={label}
-      className={cn('m-0 flex list-none flex-col overflow-hidden rounded-panel bg-surface p-0', className)}
-    >
+    <List aria-label={label} className={cn('m-0 flex list-none flex-col overflow-hidden p-0', flush ? 'rounded-none' : 'rounded-panel bg-surface', className)}>
       {children}
-    </ul>
+    </List>
   );
 }
 
@@ -48,12 +46,12 @@ export function ListItem({ leading, title, subtitle, trailing, href, onClick, ch
   const showChevron = chevron ?? Boolean(href);
   const content = (
     <>
-      {leading ? <span className="flex size-5 shrink-0 items-center justify-center text-tint [&_svg]:size-5">{leading}</span> : null}
+      {leading ? <span className="flex min-w-5 shrink-0 items-center justify-center text-tint [&_svg]:size-5">{leading}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body text-ink">{title}</span>
-        {subtitle ? <span className="truncate text-subheadline text-ink-2">{subtitle}</span> : null}
+        <span title={typeof title === 'string' ? title : undefined} className="truncate text-body text-ink">{title}</span>
+        {subtitle ? <span title={typeof subtitle === 'string' ? subtitle : undefined} className="truncate text-subheadline text-ink-2">{subtitle}</span> : null}
       </span>
-      {trailing ? <span className="shrink-0 text-body tabular-nums text-ink-2">{trailing}</span> : null}
+      {trailing ? <span className="shrink-0 text-right text-body tabular-nums text-ink-2">{trailing}</span> : null}
       {showChevron ? <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden /> : null}
     </>
   );

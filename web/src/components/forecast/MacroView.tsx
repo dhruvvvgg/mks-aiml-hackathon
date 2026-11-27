@@ -2,7 +2,10 @@
 
 import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
-import { PageFrame } from '@/components/PageFrame';
+import { Masonry } from '@/components/Masonry';
+import { PageFrame, Section } from '@/components/PageFrame';
+import { InsetList, ListItem } from '@/components/ui/list';
+import { config } from '@/config';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -14,7 +17,7 @@ import { useFilters } from '@/lib/filters';
 import { formatInt } from '@/lib/format';
 import { Insights } from './insights';
 import { Loadable } from './Loadable';
-import { Segmented } from './Segmented';
+import { Segmented } from '@/components/ui/segmented';
 import { Caption } from './cells';
 import { records } from './data';
 import { ALL_FAMILIES } from './series';
@@ -81,9 +84,9 @@ export function MacroView() {
                 {m.note}
               </Note>
               <div className={`${kpiGrid} lg:grid-cols-3`}>
-                <KpiTile label="Family and indicator pairs tested" value={formatInt(m.stable.n_pairs)} detail="each family against each indicator" source="macro.json" />
-                <KpiTile label="Pairs whose lag holds in both halves" value={formatInt(m.stable.n_stable)} detail="pass the stability check" tone="risk" source="macro.json" />
-                <KpiTile label="Pairs where the best lag shifts" value={formatInt(m.stable.n_pairs - m.stable.n_stable)} detail="The lag found in one half is not the lag in the other" source="macro.json" />
+                <KpiTile label="Family and indicator pairs tested" value={formatInt(m.stable.n_pairs)} detail="each family against each indicator" />
+                <KpiTile label="Pairs whose lag holds in both halves" value={formatInt(m.stable.n_stable)} detail="pass the stability check" tone="risk" />
+                <KpiTile label="Pairs where the best lag shifts" value={formatInt(m.stable.n_pairs - m.stable.n_stable)} detail="The lag found in one half is not the lag in the other" />
               </div>
               {filters.family && !families.includes(filters.family) ? (
                 <EmptyState title="No macro data for this family" hint="Clear the family filter or pick another family." />
@@ -95,7 +98,7 @@ export function MacroView() {
                     ) : (
                       <>
                         <span className="text-label font-medium text-ink-2">Family</span>
-                        <Segmented label="Family" value={family} options={families.map((f) => ({ value: f, label: f }))} onChange={setPicked} className="max-sm:overflow-x-auto" />
+                        <Segmented label="Family" value={family} options={families.map((f) => ({ value: f, label: f }))} onChange={setPicked} compact />
                       </>
                     )}
                   </div>
@@ -108,13 +111,20 @@ export function MacroView() {
                     <Heatmap title={PERIOD_LABEL[wide]} cells={mine} indicators={indicators} lags={lags} period={wide} />
                     <Scale />
                   </Panel>
-                  <Panel title="Stability finding: the best lag does not hold in the second half" description={m.stable.statement}>
-                    <div className="grid gap-6">
-                      <Heatmap title={PERIOD_LABEL.first_half} cells={mine} indicators={indicators} lags={lags} period="first_half" />
-                      <Heatmap title={PERIOD_LABEL.second_half} cells={mine} indicators={indicators} lags={lags} period="second_half" />
-                    </div>
-                  </Panel>
-                  <BestLagTable cells={mine} indicators={indicators} family={family} />
+                  <Masonry>
+                    <Panel title="Stability finding: the best lag does not hold in the second half" description={m.stable.statement}>
+                      <div className="grid gap-6">
+                        <Heatmap title={PERIOD_LABEL.first_half} cells={mine} indicators={indicators} lags={lags} period="first_half" />
+                        <Heatmap title={PERIOD_LABEL.second_half} cells={mine} indicators={indicators} lags={lags} period="second_half" />
+                      </div>
+                    </Panel>
+                    <BestLagList cells={mine} indicators={indicators} family={family} />
+                  </Masonry>
+                  <Section title="All lags" description="The full comparison of the best lag in each half.">
+                    <Panel collapsible defaultOpen={false} keepMounted={false} title={`Best lag in each half, ${family}`} description="A lag is only usable if it is the same in both halves and the slope keeps its sign. Most are not.">
+                      <BestLagTable cells={mine} indicators={indicators} family={family} />
+                    </Panel>
+                  </Section>
                 </>
               )}
             </>
@@ -151,7 +161,7 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
                 <tr key={ind} className="border-t border-rule">
                   <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-1 text-left text-label font-normal">
                     {indicatorName(ind)}
-                    {row.some((c) => c.stable) ? <span className="ml-1 rounded-control border border-good px-1 text-caption text-good">holds</span> : null}
+                    {row.some((c) => c.stable) ? <span className="ml-1 rounded-full bg-[color-mix(in_srgb,var(--good)_8%,var(--surface))] px-1.5 text-caption-1 font-medium text-good">holds</span> : null}
                   </th>
                   {lags.map((l) => {
                     const c = row.find((x) => x.lag === l);
@@ -180,10 +190,15 @@ function Heatmap({ title, cells, indicators, lags, period }: { title: string; ce
 }
 
 function Scale() {
+  const theme = useActiveTheme();
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-ink-2" aria-label="Colour scale: empty is no link, solid blue is a strong link">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-2" aria-label="Colour scale: empty is no link, solid blue is a strong link">
       <span>No link</span>
-      <span className="h-3 w-40 rounded-control border border-rule" style={{ background: `linear-gradient(to right, ${colors.surface}, ${colors.history})` }} aria-hidden />
+      <span className="flex overflow-hidden rounded-control border border-rule" aria-hidden>
+        {config.heat.steps.map((v) => (
+          <span key={v} className="h-3 w-8" style={heatStyle(colors.history, v, theme)} />
+        ))}
+      </span>
       <span>Strong link (absolute correlation)</span>
       <span className="ml-2 inline-flex items-center gap-1">
         <span className="inline-block size-4 rounded-control outline-2 -outline-offset-2 outline-ink" aria-hidden />
@@ -193,8 +208,8 @@ function Scale() {
   );
 }
 
-function BestLagTable({ cells, indicators, family }: { cells: Cell[]; indicators: string[]; family: string }) {
-  const rows = indicators.map((ind) => {
+function bestLagRows(cells: Cell[], indicators: string[]) {
+  return indicators.map((ind) => {
     const pick = (period: string) => cells.find((c) => c.indicator === ind && c.period === period && c.is_best_lag);
     const a = pick('first_half');
     const b = pick('second_half');
@@ -210,6 +225,29 @@ function BestLagTable({ cells, indicators, family }: { cells: Cell[]; indicators
       corrB: b?.corr ?? null,
     };
   });
+}
+
+/** The best lag of every indicator as an inset list: the indicator, the lag in each half, and whether it holds. */
+function BestLagList({ cells, indicators, family }: { cells: Cell[]; indicators: string[]; family: string }) {
+  const rows = bestLagRows(cells, indicators);
+  return (
+    <Panel title={`Best lag per indicator, ${family}`} description="Months of lead found in each half of the history. Most do not repeat." bodyClassName="px-0 pb-0">
+      <InsetList flush label={`Best lag per indicator for ${family}`}>
+        {rows.map((r) => (
+          <ListItem
+            key={r.ind}
+            title={indicatorName(r.ind)}
+            subtitle={`First half ${r.first === null ? 'none' : formatInt(r.first)}, second half ${r.second === null ? 'none' : formatInt(r.second)}, full history ${r.full === null ? 'none' : formatInt(r.full)}`}
+            trailing={<span className={cn('text-callout font-medium', r.stable ? 'text-good' : 'text-ink-2')}>{r.stable ? 'Holds' : 'Shifts'}</span>}
+          />
+        ))}
+      </InsetList>
+    </Panel>
+  );
+}
+
+function BestLagTable({ cells, indicators, family }: { cells: Cell[]; indicators: string[]; family: string }) {
+  const rows = bestLagRows(cells, indicators);
   const cols: Column<(typeof rows)[number]>[] = [
     { key: 'i', header: 'Indicator', value: (r) => indicatorName(r.ind) },
     { key: 'a', header: 'Best lag, first half', numeric: true, value: (r) => r.first, render: (r) => formatInt(r.first) },
@@ -221,11 +259,11 @@ function BestLagTable({ cells, indicators, family }: { cells: Cell[]; indicators
     { key: 'st', header: 'Passes the stability check', value: (r) => (r.stable ? 'Yes' : 'No') },
   ];
   return (
-    <Panel variant="plain" title={`Best lag in each half, ${family}`} description="A lag is only usable if it is the same in both halves and the slope keeps its sign. Most are not.">
+    <>
       <DataTable caption={`Best lag by half for ${family}`} columns={cols} rows={rows} csvName={`macro_best_lag_${family}`} rowKey={(r) => r.ind} />
-      <div className="mt-2">
+      <div className="mt-3">
         <Caption>Correlation is not causation. These links are watched for early warning and used in what-if overlays only for the pairs that pass the check.</Caption>
       </div>
-    </Panel>
+    </>
   );
 }

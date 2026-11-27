@@ -28,7 +28,7 @@ export function Loadable<T>({
   }
   return (
     <Reveal ready={!state.loading && Boolean(state.data)} placeholder={<LoadingState what={what} shape={shape} className="max-h-[24rem] overflow-hidden" />}>
-      {state.data ? <div className="flex min-w-0 flex-col gap-4">{children(state.data)}</div> : null}
+      {state.data ? <div className="flex min-w-0 flex-col gap-6">{children(state.data)}</div> : null}
     </Reveal>
   );
 }

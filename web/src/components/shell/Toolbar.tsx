@@ -36,8 +36,7 @@ function MenuSheet() {
 
 /**
  * The top toolbar: one row, solid, with a hairline below, sticky. From left to right: the menu button (phones), the page
- * title in a compact style (it appears once the page's own large title has scrolled away; on a phone it is always
- * there), the filters and Reset, and the theme button (phones; elsewhere the theme toggle is in the sidebar). It
+ * title in a compact style (it appears only once the page's own large title has scrolled away, so the two are never on screen together), the filters and Reset, and the theme button (phones; elsewhere the theme toggle is in the sidebar). It
  * never wraps: the filters fold into one "Filters" button when they would not fit (see FilterBar).
  */
 export function Toolbar() {
@@ -61,7 +60,7 @@ export function Toolbar() {
           className={cn(
             'min-w-0 shrink truncate text-headline font-semibold md:w-48 md:shrink-0',
             'transition-opacity duration-[var(--dur-base)] ease-[var(--ease-standard)]',
-            scrolled ? 'opacity-100' : 'opacity-100 md:opacity-0',
+            scrolled ? 'opacity-100' : 'opacity-0',
           )}
         >
           {title}

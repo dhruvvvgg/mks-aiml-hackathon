@@ -38,7 +38,7 @@ export function ScrollCue({ children, watch, scrollClassName }: { children: Reac
           Scroll sideways for more columns
         </p>
       ) : null}
-      <div className="relative rounded-control border border-rule/70 group-data-[panel=default]/panel:border-transparent group-data-[panel=primary]/panel:border-transparent">
+      <div className="relative rounded-control border border-rule group-data-[panel=default]/panel:border-transparent group-data-[panel=primary]/panel:border-transparent">
         <div ref={scroller} onScroll={measure} className={cn('overflow-x-auto rounded-control', scrollClassName)}>
           {children}
         </div>

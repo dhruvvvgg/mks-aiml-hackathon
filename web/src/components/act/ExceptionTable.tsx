@@ -45,7 +45,7 @@ function compare(a: string | number | null | undefined, b: string | number | nul
 export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, highlight, toolbar, initialSort, emptyTitle, emptyHint }: ExceptionTableProps<T>) {
   const [filter, setFilter] = useState('');
   const [sort, setSort] = useState<Sort>(initialSort ?? null);
-  const [shown, setShown] = useState<number>(config.table.pageSize);
+  const [shown, setShown] = useState<number>(config.table.drillRows);
   /** Rows from this index on were added by the last "Show more rows" and fade in. */
   const [fresh, setFresh] = useState<number>(Number.POSITIVE_INFINITY);
   const firstMarked = useRef<HTMLTableRowElement | null>(null);
@@ -80,22 +80,22 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
         <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
           <label className="relative flex min-w-0 flex-1 items-center sm:max-w-xs">
             <span className="sr-only">Filter {caption}</span>
-            <Search className="pointer-events-none absolute left-2 size-4 text-ink-2" aria-hidden />
+            <Search className="pointer-events-none absolute left-2.5 size-4 text-ink-3" aria-hidden />
             <input
               type="search"
               value={filter}
               onChange={(e) => {
                 setFilter(e.target.value);
-                setShown(config.table.pageSize);
+                setShown(config.table.drillRows);
                 setFresh(Number.POSITIVE_INFINITY);
               }}
               placeholder="Filter rows"
-              className="min-h-10 w-full rounded-control border border-rule bg-surface pl-8 pr-2 text-label text-ink placeholder:text-ink-2 max-lg:min-h-11"
+              className="interactive min-h-9 w-full rounded-control bg-fill-3 pl-8 pr-2 text-callout text-ink placeholder:text-ink-2 hover:bg-fill-2 focus:bg-control focus:outline-2 focus:outline-focus max-lg:min-h-11"
             />
           </label>
           {toolbar}
         </div>
-        <Button variant="outline" onClick={download} disabled={processed.length === 0}>
+        <Button variant="bordered" onClick={download} disabled={processed.length === 0}>
           <Download aria-hidden />
           Download CSV
         </Button>
@@ -104,7 +104,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
         <EmptyState title={emptyTitle} hint={emptyHint} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-control border border-rule/70 group-data-[panel=default]/panel:border-transparent group-data-[panel=primary]/panel:border-transparent">
+          <div className="overflow-x-auto rounded-control">
             <table className="w-full border-collapse text-label tabular-nums">
               <caption className="sr-only">{caption}</caption>
               <thead>
@@ -113,7 +113,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                     const state = sort?.key === c.key ? sort.dir : null;
                     const Icon = state === 'asc' ? ArrowUp : state === 'desc' ? ArrowDown : ArrowUpDown;
                     return (
-                      <th key={c.key} scope="col" aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'} className={cn('group/th border-b border-rule p-0 font-medium', c.numeric ? 'text-right' : 'text-left')}>
+                      <th key={c.key} scope="col" aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'} className={cn('group/th border-b border-rule-strong p-0 text-footnote font-medium', c.numeric ? 'text-right' : 'text-left')}>
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
@@ -136,11 +136,11 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                       ref={mark && !firstMarked.current ? firstMarked : undefined}
                       data-highlight={mark ? 'true' : undefined}
                       aria-current={mark ? 'true' : undefined}
-                      className={cn('border-b border-rule/60 last:border-b-0 hover:bg-accent', mark && 'bg-history/10', i >= fresh && 'row-in')}
+                      className={cn('border-b border-rule last:border-b-0 hover:bg-accent', mark && 'bg-[color-mix(in_srgb,var(--history)_10%,var(--surface))]', i >= fresh && 'row-in')}
                     >
                       {columns.map((c, ci) => (
                         <td key={c.key} className={cn('px-2 py-2 align-top', c.numeric && 'text-right')}>
-                          {ci === 0 && mark ? <span className="mr-1 rounded-control border border-focus px-1 text-caption text-focus">Selected</span> : null}
+                          {ci === 0 && mark ? <span className="mr-1 rounded-full bg-fill-3 px-2 py-0.5 text-caption-1 font-medium text-tint">Selected</span> : null}
                           {c.render ? c.render(row) : (c.value(row) ?? '-')}
                         </td>
                       ))}
@@ -155,7 +155,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
               title="No rows match this search"
               hint="Shorten the text or reset the selects above"
               action={
-                <Button variant="outline" onClick={() => setFilter('')}>
+                <Button variant="bordered" onClick={() => setFilter('')}>
                   Clear search
                 </Button>
               }
@@ -171,7 +171,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                   setFresh(shown);
                   setShown((n) => n + config.table.pageSize);
                 }}
-                className="interactive -my-1 inline-flex min-h-10 items-center rounded-control px-2 text-label font-medium text-history hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
+                className="interactive -my-1 inline-flex min-h-10 items-center rounded-control px-2 text-callout font-medium text-tint hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
               >
                 Show more rows
               </button>
@@ -186,12 +186,12 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
 /** A labelled native select for table filters; empty value means all. */
 export function SelectFilter({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
   return (
-    <label className="flex flex-col gap-0.5 text-caption text-ink-2">
+    <label className="flex flex-col gap-0.5 text-caption-1 text-ink-2">
       {label}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-10 max-w-52 rounded-control border border-rule bg-surface px-2 text-label text-ink max-lg:min-h-11"
+        className="min-h-10 max-w-52 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule max-lg:min-h-11"
       >
         <option value="">All</option>
         {options.map((o) => (

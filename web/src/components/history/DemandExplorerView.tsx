@@ -11,8 +11,11 @@ import { Reveal } from '@/components/Reveal';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Masonry } from '@/components/Masonry';
+import { Note } from '@/components/Note';
+import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { config } from '@/config';
 import { colors, familyColors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
@@ -122,19 +125,19 @@ export function DemandExplorerView() {
                 extraHover={extraHover}
               />
               {!agg.bandValid ? (
-                <p className="mt-2 text-caption text-ink-2">
+                <Note tone="neutral" className="mt-3">
                   The P10 to P90 band appears when one series is selected: bands from different series do not add up.
-                </p>
+                </Note>
               ) : null}
             </Panel>
             <DrillPanel refs={refs} level={level} setMany={setMany} />
             <Section title="Profile of the selection" description="How seasonal it is, how often it sits at zero, how often it orders, and when orders are expected.">
-              <PageGrid className="lg:grid-cols-3 xl:grid-cols-3">
+              <Masonry>
                 <SeasonalityPanel refs={refs} histMonths={axis.historyMonths} />
                 <ZeroPanel refs={refs} cut={cut} />
                 <CyclePanel refs={refs} />
-              </PageGrid>
-              <OrderTimingPanel family={filters.family} region={filters.region} narrowed={Boolean(filters.sku || filters.customer || filters.channel)} />
+                <OrderTimingPanel family={filters.family} region={filters.region} narrowed={Boolean(filters.sku || filters.customer || filters.channel)} />
+              </Masonry>
             </Section>
           </>
         )}
@@ -151,7 +154,7 @@ function Breadcrumbs() {
       <button
         type="button"
         onClick={() => setMany({ family: null, sku: null, region: null, customer: null })}
-        className="min-h-9 rounded-control px-2 font-semibold text-history hover:bg-accent max-lg:min-h-11"
+        className="min-h-9 rounded-control px-2 font-semibold text-tint hover:bg-accent max-lg:min-h-11"
         aria-current={crumbs.length === 0 ? 'page' : undefined}
       >
         All families
@@ -166,7 +169,7 @@ function Breadcrumbs() {
             aria-current={idx === crumbs.length - 1 ? 'page' : undefined}
             className={cn(
               'min-h-9 rounded-control px-2 hover:bg-accent max-lg:min-h-11',
-              idx === crumbs.length - 1 ? 'font-semibold text-ink' : 'text-history',
+              idx === crumbs.length - 1 ? 'font-semibold text-ink' : 'text-tint',
             )}
           >
             <span className="text-ink-2">{LEVEL_LABEL[l]} </span>
@@ -175,7 +178,7 @@ function Breadcrumbs() {
         </span>
       ))}
       {filters.channel ? (
-        <span className="ml-2 rounded-control border border-rule bg-paper px-2 py-1 text-ink-2">
+        <span className="ml-2 rounded-full bg-fill-4 px-2.5 py-1 text-ink-2">
           {FILTER_LABELS.channel}: <span className="font-semibold text-ink">{filters.channel}</span>
         </span>
       ) : null}
@@ -251,7 +254,7 @@ function DrillPanel({
           <button
             type="button"
             onClick={() => setMany({ [level]: g.key })}
-            className="text-left font-semibold text-history underline-offset-2 hover:underline focus-visible:outline-2"
+            className="text-left font-semibold text-tint underline-offset-2 hover:underline focus-visible:outline-2"
           >
             {lvl === 'family' && g.family ? (
               <span aria-hidden className="mr-1 inline-block size-2 rounded-full" style={{ background: familyColors[g.family] }} />
@@ -270,8 +273,8 @@ function DrillPanel({
 
   return (
     <Panel
-      variant="plain"
       className={className}
+      collapsible
       title={level ? `Drill into ${LEVEL_PLURAL[level]}` : 'Customers in this series'}
       description={level ? `Pick a ${LEVEL_LABEL[level].toLowerCase()} to narrow the chart. The path above writes the URL filters.` : 'Every filter level is fixed.'}
     >
@@ -281,6 +284,7 @@ function DrillPanel({
         rows={groups}
         csvName={`demand-explorer-${LEVEL_PLURAL[lvl]}`}
         rowKey={(g) => g.key}
+        initialRows={config.table.drillRows}
       />
     </Panel>
   );

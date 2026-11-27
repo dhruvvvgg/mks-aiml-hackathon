@@ -1,5 +1,6 @@
 'use client';
 
+import { Hint } from '@/components/Hint';
 import { InsightSentence, InsightSources } from '@/components/InsightSentence';
 import { useJson } from '@/lib/data';
 import type { InsightRow, InsightsFile } from '@/lib/dataTypes';
@@ -37,15 +38,27 @@ export function Insight({ view, ids, scope = 'portfolio', className }: InsightPr
   const sel = useSelection();
   if (sel.reliable === false) return null;
   if (scope === 'portfolio' && sel.active) return null;
-  // reserve the sentences' height while insights.json loads, so the page below does not jump
-  if (!data) return <div aria-hidden className="min-h-[7rem]" />;
+  // reserve the lede and the Sources row while insights.json loads, so the page below does not jump
+  if (!data) return <div aria-hidden className="min-h-[3.75rem]" />;
   const rows = pickInsights(data, view, ids);
   if (rows.length === 0) return null;
+  const [lede, ...more] = rows;
   return (
-    <div className={cn('flex flex-col gap-1', className)} data-insight-view={view}>
-      {rows.map((r, i) => (
-        <InsightSentence key={r.id} text={r.text} lead={i === 0} reliable={sel.reliable} />
-      ))}
+    <div className={cn('flex flex-col', className)} data-insight-view={view}>
+      <div className="flex items-start gap-1">
+        <InsightSentence text={lede.text} reliable={sel.reliable} />
+        {more.length > 0 ? (
+          <span className="-my-2.5 shrink-0">
+            <Hint label="this page" ariaLabel="More about this page">
+              <div className="flex flex-col gap-2">
+                {more.map((r) => (
+                  <p key={r.id}>{r.text}</p>
+                ))}
+              </div>
+            </Hint>
+          </span>
+        ) : null}
+      </div>
       <InsightSources sources={rows.map((r) => r.source ?? '')} />
     </div>
   );

@@ -22,6 +22,8 @@ export function seasonalNaiveWape(accuracy: AccuracyFile | null | undefined): nu
 }
 
 const PORTFOLIO_TAG = 'Portfolio, filter not applied';
+const FOLLOWS_TAG = 'Follows the filters';
+const ALL_TAG = 'All data';
 
 export function Headline({
   landing,
@@ -50,6 +52,8 @@ export function Headline({
   const next12 = slice ? slice.c.next : l.forecast_p50_first12m_units;
   const last12 = slice ? slice.c.last : l.history_last12_demand_units;
   const change = slice ? slice.c.change : l.change_vs_last12_demand;
+  // every tile of the row ends with the same kind of scope line, so the four tiles share one structure
+  const scopeTag = (portfolio: boolean) => (portfolio ? PORTFOLIO_TAG : filtered ? FOLLOWS_TAG : ALL_TAG);
   const waitText = sel.empty ? 'No series' : 'Loading';
   const bandText = lo != null && hi != null ? `P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}` : 'No P10 to P90 for this combination: ranges do not add up across series';
   return (
@@ -60,6 +64,7 @@ export function Headline({
           label={forecastMonths ? `Forecast demand, ${formatMonths(forecastMonths)} (P50)` : 'Forecast demand (P50)'}
           value={waiting ? waitText : formatInt(p50)}
           detail={waiting ? undefined : `units, ${formatMonthLabel(from)} to ${formatMonthLabel(to)}. ${bandText}`}
+          tag={scopeTag(false)}
           source={slice ? slice.f.source : 'landing.json'}
           footnote={
             slice
@@ -71,13 +76,14 @@ export function Headline({
           label={`Next ${config.windows.mixMonths} months against the last ${config.windows.mixMonths}`}
           value={waiting ? waitText : formatSignedPct(change)}
           detail={waiting ? undefined : `${formatInt(next12)} forecast against ${formatInt(last12)} units of demand`}
+          tag={scopeTag(false)}
           source={slice ? slice.c.source : 'landing.json'}
         />
         <KpiTile
           label="Backtest error (WAPE)"
           value={formatPct(wape.wape)}
           tone={better ? 'good' : 'neutral'}
-          tag={wape.portfolio ? PORTFOLIO_TAG : undefined}
+          tag={scopeTag(wape.portfolio)}
           detail={naive != null ? `Seasonal naive: ${formatPct(naive)}. Lower is better.` : 'Seasonal naive figure not loaded.'}
           source={wape.source}
         />
@@ -86,12 +92,12 @@ export function Headline({
           label="Value at risk"
           value={formatUsd(risk.usd)}
           tone="risk"
-          tag={risk.portfolio ? PORTFOLIO_TAG : undefined}
+          tag={scopeTag(risk.portfolio)}
           detail={`${formatInt(risk.units)} units across ${formatInt(risk.series)} flagged series`}
           source={risk.source}
         />
       </div>
-      <p className="flex flex-wrap items-center gap-x-1 text-label text-ink-2">
+      <p className="flex flex-wrap items-center gap-x-1 text-footnote text-ink-2">
         <span>{l.range_note}</span>
         <Hint label="P10, P50 and P90">
           <dl className="flex flex-col gap-2">

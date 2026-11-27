@@ -8,12 +8,16 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Masonry } from '@/components/Masonry';
+import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { InsetList, ListItem } from '@/components/ui/list';
+import { config } from '@/config';
 import { colors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
-import { FilterNote, Gate, NoMatch, Segmented } from './common';
+import { Segmented } from '@/components/ui/segmented';
+import { FilterNote, Gate, NoMatch } from './common';
 import { EFFECT_LABEL, EFFECT_SHORT, EFFECT_SYMBOL, SIZE } from './consts';
 import { typeColor, useAnomalyRows } from './anomalyData';
 import { SeriesChart, esc, type Marker } from './SeriesChart';
@@ -124,6 +128,7 @@ export function AnomalyView() {
     return c;
   }, [anomalies.all]);
 
+  const topRows = useTopRows(top.data, kind, anomalies.raw);
   const loading = series.loading || months.loading || forecastStart.loading || anomalies.loading;
   const err = series.error ?? months.error ?? forecastStart.error ?? anomalies.error;
 
@@ -135,14 +140,13 @@ export function AnomalyView() {
     >
       <div className="flex flex-wrap items-center gap-3">
         <Segmented<Kind>
-          label="Which flagged points to show"
+          label="Which flagged points to show: all, data errors or events"
           value={kind}
           onChange={setKind}
-          className="max-sm:overflow-x-auto"
           options={[
-            { value: 'all', label: 'All flagged points' },
-            { value: 'error', label: 'Row-level data errors' },
-            { value: 'event', label: 'Demand and supply events' },
+            { value: 'all', label: 'All' },
+            { value: 'error', label: 'Data errors' },
+            { value: 'event', label: 'Events' },
           ]}
         />
         <Hint label="the two kinds of flag">
@@ -154,38 +158,47 @@ export function AnomalyView() {
           <NoMatch filters={filters} reset={reset} />
         ) : (
           <>
-            <div className={`${kpiGrid} lg:grid-cols-5`}>
-              <KpiTile label="Flagged points" value={formatInt(anomalies.all.length)} detail="in this selection" source="anomaly register" />
-              <KpiTile label="Data (recording)" value={formatInt(counts.observation)} detail={EFFECT_LABEL.observation} source="anomaly register" />
-              <KpiTile label="Supply events" value={formatInt(counts.supply)} detail={EFFECT_LABEL.supply} source="anomaly register" />
-              <KpiTile label="Demand events" value={formatInt(counts.demand)} detail={EFFECT_LABEL.demand} source="anomaly register" />
-              <KpiTile label="No effect" value={formatInt(counts.none)} detail="flagged, nothing changed" source="anomaly register" />
+            <div className={`${kpiGrid} lg:grid-cols-4`}>
+              <KpiTile label="Flagged points" value={formatInt(anomalies.all.length)} detail={`in this selection; ${formatInt(counts.none)} changed nothing`} />
+              <KpiTile label="Data (recording)" value={formatInt(counts.observation)} detail={EFFECT_LABEL.observation} />
+              <KpiTile label="Supply events" value={formatInt(counts.supply)} detail={EFFECT_LABEL.supply} />
+              <KpiTile label="Demand events" value={formatInt(counts.demand)} detail={EFFECT_LABEL.demand} />
             </div>
-            <PageGrid>
-              <Panel
-                variant="primary"
-                className="xl:col-span-8"
-                title="Flagged points on the series"
-                description={`Each marker is a type in a month, drawn on the recorded line. Shape is the effect (circle data, diamond supply, triangle demand, square no effect) and is what the legend lists; colour is the type, named in the hover and in the chart beside this one. Hover a month for type, reason, action and confidence.${undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}`}
-              >
-                {markers.length ? (
-                  <SeriesChart
-                    agg={agg}
-                    forecastStart={forecastStart.data}
-                    label="Monthly units for the selection with flagged points marked by type"
-                    markers={markers}
-                    extraHover={extraHover}
-                    className="h-96 w-full max-sm:h-80"
-                  />
-                ) : (
-                  <EmptyState className="h-96 max-sm:h-80" title="No flagged points for this view" hint="Choose All flagged points, or broaden the filters." />
-                )}
+            <Panel
+              variant="primary"
+              title="Flagged points on the series"
+              description="Each marker is a type in a month, drawn on the recorded line. Hover a month for type, reason, action and confidence."
+              actions={
+                <Hint label="the markers" ariaLabel="How to read the markers">
+                  Shape is the effect (circle data, diamond supply, triangle demand, square no effect) and is what the legend lists; colour is the type, named in the hover and in the chart below.
+                  {undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}
+                </Hint>
+              }
+            >
+              {markers.length ? (
+                <SeriesChart
+                  agg={agg}
+                  forecastStart={forecastStart.data}
+                  label="Monthly units for the selection with flagged points marked by type"
+                  markers={markers}
+                  extraHover={extraHover}
+                  className="h-96 w-full max-sm:h-80"
+                />
+              ) : (
+                <EmptyState className="h-96 max-sm:h-80" title="No flagged points for this view" hint="Choose All, or broaden the filters." />
+              )}
+            </Panel>
+            <Masonry>
+              <ImpactByType top={top.data} kind={kind} />
+              <TopFlags rows={topRows} />
+            </Masonry>
+            <Section title="Full register" description="Every ranked and every flagged point, as tables you can sort, search and download.">
+              <Panel collapsible defaultOpen={false} keepMounted={false} title="All ranked flags" description="From the review table of top anomalies. The ranking uses units changed or at stake. Whole portfolio, narrowed by SKU, region and family filters.">
+                <TopTable rows={topRows} />
               </Panel>
-              <ImpactByType className="xl:col-span-4" top={top.data} kind={kind} />
-            </PageGrid>
-            <Section title="Registers" description="The largest flags first, then every flag in this selection.">
-              <TopTable top={top.data} kind={kind} anomalies={anomalies.raw} />
-              <RegisterTable rows={shown} />
+              <Panel collapsible defaultOpen={false} keepMounted={false} title="Every flagged point in this selection" description="Latest first. Sort or filter, then download the rows you see.">
+                <RegisterTable rows={shown} />
+              </Panel>
             </Section>
           </>
         )}
@@ -194,7 +207,7 @@ export function AnomalyView() {
   );
 }
 
-function ImpactByType({ top, kind, className }: { top: TopFile | null; kind: Kind; className?: string }) {
+function ImpactByType({ top, kind }: { top: TopFile | null; kind: Kind }) {
   const rows = useMemo(() => {
     if (!top) return [];
     const want = kind === 'all' ? null : kind === 'error' ? 'data_error' : 'demand_event';
@@ -224,7 +237,6 @@ function ImpactByType({ top, kind, className }: { top: TopFile | null; kind: Kin
   );
   return (
     <Panel
-      className={className}
       title="Effect on the forecast, by type"
       description="Units changed or at stake, summed per type. Ranked by effect, not by how often the flag fires. Whole portfolio."
     >
@@ -237,9 +249,9 @@ function ImpactByType({ top, kind, className }: { top: TopFile | null; kind: Kin
   );
 }
 
-function TopTable({ top, kind, anomalies }: { top: TopFile | null; kind: Kind; anomalies: Anomaly[] }) {
+function useTopRows(top: TopFile | null, kind: Kind, anomalies: Anomaly[]): TopRow[] {
   const { filters } = useHistFilters();
-  const rows = useMemo<TopRow[]>(() => {
+  return useMemo<TopRow[]>(() => {
     if (!top) return [];
     const c = top.top.columns;
     const at = (name: string) => c.indexOf(name);
@@ -269,7 +281,35 @@ function TopTable({ top, kind, anomalies }: { top: TopFile | null; kind: Kind; a
       .filter((r) => (filters.region && r.region ? r.region === filters.region : true))
       .filter((r) => (filters.family && r.sku ? r.sku.startsWith(`${filters.family}-`) : true));
   }, [top, kind, anomalies, filters.sku, filters.region, filters.family]);
+}
 
+/** The few largest flags as an inset list: rank, type, where and when, and the units they moved. The full ranking is a table at the foot of the page. */
+function TopFlags({ rows }: { rows: TopRow[] }) {
+  const shown = rows.slice(0, config.windows.topFlags);
+  return (
+    <Panel title="Largest flagged points" description="Ranked by units changed or at stake, so one large scale error outranks many small fixes." bodyClassName="px-0 pb-0">
+      {shown.length ? (
+        <InsetList ordered flush label="Largest flagged points">
+          {shown.map((r) => (
+            <ListItem
+              key={`${r.id}-${r.rank}`}
+              leading={<span className="w-5 text-center text-callout font-semibold tabular-nums text-ink-2">{r.rank}</span>}
+              title={r.type}
+              subtitle={[r.sku, r.region, r.date ? formatMonthLabel(r.date) : 'Series level', r.detail].filter(Boolean).join(' · ')}
+              trailing={<span className="font-semibold text-ink">{formatInt(r.impact)} units</span>}
+            />
+          ))}
+        </InsetList>
+      ) : (
+        <div className="px-4 pb-4">
+          <EmptyState inline title="No ranked points match these filters" hint="Clear the SKU or region filter, or choose All." />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function TopTable({ rows }: { rows: TopRow[] }) {
   const columns: Column<TopRow>[] = [
     { key: 'rank', header: 'Rank', value: (r) => r.rank, numeric: true },
     { key: 'kind', header: 'Kind', value: (r) => KIND_LABEL[r.kind] ?? r.kind },
@@ -294,17 +334,15 @@ function TopTable({ top, kind, anomalies }: { top: TopFile | null; kind: Kind; a
     { key: 'changes', header: 'Changes forecast', value: (r) => (r.changes ? 'Yes' : 'No') },
   ];
   return (
-    <Panel variant="plain" title="Largest flagged points, ranked by effect on units" description="From the review table of top anomalies. The ranking uses units changed or at stake, so one large scale error outranks many small fixes. Whole portfolio, narrowed by SKU, region and family filters.">
-      <DataTable
-        caption="Largest flagged points ranked by effect"
-        columns={columns}
-        rows={rows}
-        csvName="anomaly-top-ranked"
-        emptyTitle="No ranked points match these filters"
-        emptyHint="The ranking covers only the largest flags; clear the SKU or region filter, or choose All flagged points."
-        rowKey={(r) => `${r.id}-${r.rank}`}
-      />
-    </Panel>
+    <DataTable
+      caption="Largest flagged points ranked by effect"
+      columns={columns}
+      rows={rows}
+      csvName="anomaly-top-ranked"
+      emptyTitle="No ranked points match these filters"
+      emptyHint="The ranking covers only the largest flags; clear the SKU or region filter, or choose All."
+      rowKey={(r) => `${r.id}-${r.rank}`}
+    />
   );
 }
 
@@ -331,9 +369,5 @@ function RegisterTable({ rows }: { rows: Anomaly[] }) {
     { key: 'confidence', header: 'Confidence', value: (r) => r.confidence, render: (r) => formatPct(r.confidence), numeric: true },
     { key: 'id', header: 'Register id', value: (r) => r.id },
   ];
-  return (
-    <Panel variant="plain" title="Register, every flagged point in this selection" description="Latest first. Sort or filter, then download the rows you see.">
-      <DataTable caption="Anomaly register for the selection" columns={columns} rows={sorted} csvName="anomaly-register-selection" rowKey={(r) => r.id} />
-    </Panel>
-  );
+  return <DataTable caption="Anomaly register for the selection" columns={columns} rows={sorted} csvName="anomaly-register-selection" rowKey={(r) => r.id} />;
 }

@@ -7,14 +7,14 @@ import { EChart } from '@/components/EChart';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { PageFrame, PageGrid, Section } from '@/components/PageFrame';
+import { Masonry } from '@/components/Masonry';
+import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { tableObjects, type Table } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
 import { Disclosure } from '@/components/ui/disclosure';
-import { cn } from '@/lib/utils';
 import { FilterNote, Gate } from './common';
 import { SIZE } from './consts';
 
@@ -124,48 +124,40 @@ function Body({ dh }: { dh: DataHealth }) {
 
   return (
     <>
-      <div className={`${kpiGrid} lg:grid-cols-5`}>
-        <KpiTile label="Product-region-months" value={formatInt(dh.summary.taxonomy.panel_rows)} detail="in the cleaned history" source="data_taxonomy" />
-        <KpiTile label="Corrected in place" value={formatInt(shares.corrected)} detail={`${formatPct(shares.corrected / shares.total)} of rows: sign, scale, recovered units`} source="data_taxonomy" />
-        <KpiTile label="Demand reconstructed" value={formatInt(shares.sums.reconstructed)} detail={`${formatPct(shares.sums.reconstructed / shares.total)} of rows: stockouts and backorders`} source="data_taxonomy" />
-        <KpiTile label="Left out of the target" value={formatInt(shares.sums.excluded)} detail={`${formatPct(shares.sums.excluded / shares.total)} of rows: lost rows and ERP gap`} source="data_taxonomy" />
-        <KpiTile label="Still uncertain" value={formatInt(shares.sums.uncertain)} detail={`${formatPct(shares.sums.uncertain / shares.total)} of rows: estimated stockouts`} tone="risk" source="data_taxonomy" />
+      <div className={`${kpiGrid} lg:grid-cols-4`}>
+        <KpiTile label="Corrected in place" value={formatInt(shares.corrected)} detail={`${formatPct(shares.corrected / shares.total)} of rows: sign, scale, recovered units`} />
+        <KpiTile label="Demand reconstructed" value={formatInt(shares.sums.reconstructed)} detail={`${formatPct(shares.sums.reconstructed / shares.total)} of rows: stockouts and backorders`} />
+        <KpiTile label="Left out of the target" value={formatInt(shares.sums.excluded)} detail={`${formatPct(shares.sums.excluded / shares.total)} of rows: lost rows and ERP gap`} />
+        <KpiTile label="Still uncertain" value={formatInt(shares.sums.uncertain)} detail={`${formatPct(shares.sums.uncertain / shares.total)} of rows: estimated stockouts`} tone="risk" />
       </div>
 
-      <PageGrid>
-        <IssuesChart className="xl:col-span-7" issues={issues} />
-        <SharesPanel className="xl:col-span-5" shares={shares} decisions={decisions} />
-        <UnitsBeforeAfter className="xl:col-span-5" taxonomy={taxonomy} />
-        <Panel
-          variant="plain"
-          className="xl:col-span-7"
-          title="Target taxonomy: what each row became"
-          description="Every product-region-month falls in exactly one partition row; overlays are repairs or events on top of those rows."
-        >
-          <TaxonomyTable taxonomy={taxonomy} />
-        </Panel>
-      </PageGrid>
+      <IssuesChart issues={issues} />
 
-      <Section title="Every check, in full" description="What the cleaning ran, and what was tested and ruled out.">
-        <Panel variant="plain" title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did. Before and after are shown where the rule records them.">
-          <IssuesTable issues={issues} />
-        </Panel>
-        <Panel variant="plain" title="Checked and ruled out" description="Hypotheses that were tested and did not hold, or were already handled. Nothing here changes the data.">
-          <RuledOut dh={dh} />
-        </Panel>
+      <Masonry>
+        <SharesPanel shares={shares} decisions={decisions} panelRows={dh.summary.taxonomy.panel_rows} />
+        <UnitsBeforeAfter taxonomy={taxonomy} />
+      </Masonry>
+
+      <Section title={`Open items (${formatInt(openCount)})`} description="Known, measured and left as they are. Open a card to see what was measured and why it was not changed.">
+        <OpenItems dh={dh} />
       </Section>
 
-      <Section
-        title={`Open items (${formatInt(openCount)}): known, measured and left as they are`}
-        description="Each card says what was measured and why it was not changed."
-      >
-        <OpenItems dh={dh} />
+      <Section title="All checks" description="The full tables behind the figures above.">
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Target taxonomy: what each row became" description="Every product-region-month falls in exactly one partition row; overlays are repairs or events on top of those rows.">
+          <TaxonomyTable taxonomy={taxonomy} />
+        </Panel>
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did.">
+          <IssuesTable issues={issues} />
+        </Panel>
+        <Panel collapsible defaultOpen={false} keepMounted={false} title="Checked and ruled out" description="Hypotheses that were tested and did not hold, or were already handled. Nothing here changes the data.">
+          <RuledOut dh={dh} />
+        </Panel>
       </Section>
     </>
   );
 }
 
-function IssuesChart({ issues, className }: { issues: Issue[]; className?: string }) {
+function IssuesChart({ issues }: { issues: Issue[] }) {
   const { rows, files } = useMemo(() => {
     const files = [...new Set(issues.map((i) => i.file))];
     const rows = issues
@@ -203,8 +195,8 @@ function IssuesChart({ issues, className }: { issues: Issue[]; className?: strin
     [rows],
   );
   return (
-    <Panel variant="primary"
-      className={className}
+    <Panel
+      variant="primary"
       title="Where the problems were"
       description={`The largest issue types by rows affected, across ${formatInt(files.length)} source files. Hover for the file, rule and action.`}
     >
@@ -216,11 +208,11 @@ function IssuesChart({ issues, className }: { issues: Issue[]; className?: strin
 function SharesPanel({
   shares,
   decisions,
-  className,
+  panelRows,
 }: {
   shares: { sums: Record<Bucket, number>; corrected: number; total: number; recovered: number };
   decisions: number;
-  className?: string;
+  panelRows: number;
 }) {
   const parts = [
     { name: 'Plain: shipped as recorded or a real zero month', value: shares.sums.plain, color: colors.shipments },
@@ -251,12 +243,11 @@ function SharesPanel({
   );
   return (
     <Panel
-      className={className}
       title="Share of rows by treatment"
-      description={`${formatPct(decisions / shares.total)} of rows needed a decision beyond taking the shipment as demand.`}
+      description={`${formatPct(decisions / shares.total)} of ${formatInt(panelRows)} product-region-months needed a decision beyond taking the shipment as demand.`}
       actions={
         <Hint label="these shares">
-          Each row of the history lands in one bucket. Corrected rows had a wrong value fixed from revenue, sign or scale; they stay in the bucket they were in and are not a bucket of their own. Reconstructed rows had a stockout or backorder added back so demand is not understated. Left-out rows have no usable value and are skipped in training. Uncertain rows are estimates that could not be checked against a listed value.
+          Plain rows are the stored categories observed shipment plus observed zero month. Corrected in place ({formatInt(shares.corrected)} rows: sign, scale and {formatInt(shares.recovered)} unit counts recovered from revenue) are repairs on top of these rows, not a separate slice, so they are not added again here. Each row of the history lands in one bucket. Corrected rows had a wrong value fixed from revenue, sign or scale; they stay in the bucket they were in and are not a bucket of their own. Reconstructed rows had a stockout or backorder added back so demand is not understated. Left-out rows have no usable value and are skipped in training. Uncertain rows are estimates that could not be checked against a listed value.
         </Hint>
       }
     >
@@ -276,14 +267,11 @@ function SharesPanel({
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-caption text-ink-2">
-        Plain rows are the stored categories observed shipment plus observed zero month. Corrected in place ({formatInt(shares.corrected)} rows: sign, scale and {formatInt(shares.recovered)} unit counts recovered from revenue) are repairs on top of these rows, not a separate slice, so they are not added again here.
-      </p>
     </Panel>
   );
 }
 
-function UnitsBeforeAfter({ taxonomy, className }: { taxonomy: Taxon[]; className?: string }) {
+function UnitsBeforeAfter({ taxonomy }: { taxonomy: Taxon[] }) {
   const rows = useMemo(
     () =>
       taxonomy
@@ -308,7 +296,6 @@ function UnitsBeforeAfter({ taxonomy, className }: { taxonomy: Taxon[]; classNam
   );
   return (
     <Panel
-      className={className}
       title="Units before and after cleaning"
       description="Only the situations where the training target differs from what shipped. Plain shipments are unchanged and left out."
     >
@@ -363,30 +350,27 @@ function RuledOut({ dh }: { dh: DataHealth }) {
 function Fig({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-caption text-ink-2">{label}</dt>
+      <dt className="text-caption-1 text-ink-2">{label}</dt>
       <dd className="text-body font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
 
-function OpenCard({ title, figures, why, children, className }: { title: string; figures: [string, string][]; why: string; children?: React.ReactNode; className?: string }) {
+/** One open item: a card that is just its title until it is opened, so six of them stay calm and the ones below reflow. */
+function OpenCard({ title, figures, why, children }: { title: string; figures: [string, string][]; why: string; children?: React.ReactNode }) {
   return (
-    <article data-panel="default" className={cn('group/panel flex min-w-0 flex-col gap-2 rounded-panel border border-rule/70 bg-surface p-4 shadow-card', className)}>
-      <header className="flex items-start justify-between gap-2">
-        <h3 className="text-section font-semibold">{title}</h3>
-        <span className="shrink-0 text-caption text-ink-2">Open</span>
-      </header>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1">{figures.map(([l, v]) => <Fig key={l} label={l} value={v} />)}</dl>
-      <p className="text-label text-ink-2">{why}</p>
+    <Panel collapsible defaultOpen={false} title={title}>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2">{figures.map(([l, v]) => <Fig key={l} label={l} value={v} />)}</dl>
+      <p className="mt-3 text-callout text-ink-2">{why}</p>
       {children}
-    </article>
+    </Panel>
   );
 }
 
 /** A closed table inside an open-item card: the card grows to the table's height and the cards below it move with it. */
 function Detail({ summary, children }: { summary: string; children: React.ReactNode }) {
   return (
-    <Disclosure summary={summary} className="-ml-1.5" buttonClassName="font-medium text-history" bodyClassName="pt-2">
+    <Disclosure summary={summary} className="-ml-1.5" buttonClassName="font-medium text-tint" bodyClassName="pt-2">
       {children}
     </Disclosure>
   );
@@ -407,7 +391,7 @@ function OpenItems({ dh }: { dh: DataHealth }) {
     return <DataTable caption={name} columns={cols} rows={rows} csvName={name.toLowerCase().replace(/\W+/g, '-')} />;
   };
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+    <Masonry>
       <OpenCard
         title={`${formatInt(d.recoverable_regions.unresolved_rows)} rows with a recoverable region`}
         figures={[
@@ -481,6 +465,6 @@ function OpenItems({ dh }: { dh: DataHealth }) {
         ]}
         why={d.off_phase_lost_rows.why_not_changed}
       />
-    </div>
+    </Masonry>
   );
 }

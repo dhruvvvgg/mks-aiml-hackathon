@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Hint } from '@/components/Hint';
+import { Masonry } from '@/components/Masonry';
 import { PageFrame } from '@/components/PageFrame';
-import { PageGrid, Section } from '@/components/PageFrame';
+import { InsetList, ListItem } from '@/components/ui/list';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { EmptyState } from '@/components/EmptyState';
@@ -14,9 +16,8 @@ import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format'
 import { cn } from '@/lib/utils';
 import { Insights } from '@/components/forecast/insights';
 import { Loadable } from '@/components/forecast/Loadable';
-import { Segmented } from '@/components/forecast/Segmented';
+import { Segmented } from '@/components/ui/segmented';
 import { BarCompare } from '@/components/forecast/BarCompare';
-import { Caption } from '@/components/forecast/cells';
 import { familyOfSku } from '@/components/forecast/series';
 import { records, sumAll, type Manifest, type Table } from '@/components/forecast/data';
 import { isReliable, resolveThresholds } from '@/lib/reliability';
@@ -207,14 +208,14 @@ export function ExceptionsView() {
           !parsed || !model || !counts ? null : (
             <>
               <div className={`${kpiGrid} lg:grid-cols-4`}>
-                <KpiTile label="Series flagged for action" value={formatInt(kpiRows.length)} detail={scoped ? 'Matching your filters' : 'All series-level actions'} source="actions.json" />
-                <KpiTile label="Value at risk" value={formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))} detail="Units at risk times assumed price" tone="risk" source="actions.json" />
-                <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} detail="Across the flagged series" source="actions.json" />
+                <KpiTile label="Series flagged for action" value={formatInt(kpiRows.length)} detail={scoped ? 'Matching your filters' : 'All series-level actions'} />
+                <KpiTile label="Value at risk" value={formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))} detail="Units at risk times assumed price" tone="risk" />
+                <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} detail="Across the flagged series" />
                 <KpiTile
                   label="Low-confidence actions"
                   value={formatInt(kpiRows.filter((r) => r.confidence === 'low').length)}
                   detail={`${formatInt(kpiRows.filter((r) => r.confidence !== 'low').length)} medium or high`}
-                  source="actions.json"
+                 
                 />
               </div>
 
@@ -233,20 +234,20 @@ export function ExceptionsView() {
               >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <Segmented
-                    className="max-sm:overflow-x-auto"
+                    compact
                     label="Exception table"
                     value={active}
                     onChange={(v) => setTab(v)}
                     options={[
                       { value: 'actions', label: `Planner actions (${formatInt(apply ? counts.actions : model.series.length)})` },
-                      { value: 'dormant', label: `Dormant accounts (${formatInt(apply ? counts.dormant : parsed.dormant.length)})` },
+                      { value: 'dormant', label: `Dormant (${formatInt(apply ? counts.dormant : parsed.dormant.length)})` },
                       { value: 'flags', label: `All flags (${formatInt(apply ? counts.flags : parsed.flags.length)})` },
                       { value: 'ev', label: `EV drivers (${formatInt(apply ? counts.ev : parsed.drivers.length)})` },
                     ]}
                   />
                   {DOWNLOADS[active] ? (
-                    <a href={`/data/download/${DOWNLOADS[active]}`} download className="inline-flex min-h-10 items-center text-label font-medium text-history underline max-lg:min-h-11">
-                      Download the full file: {DOWNLOADS[active]}
+                    <a href={`/data/download/${DOWNLOADS[active]}`} download className="inline-flex min-h-10 items-center text-callout font-medium text-tint hover:underline max-lg:min-h-11">
+                      Download the full file
                     </a>
                   ) : null}
                 </div>
@@ -279,36 +280,41 @@ export function ExceptionsView() {
                 </div>
               </Panel>
 
-              <Section title="Where the value at risk sits" description="By owner and by kind of risk, from the series-level actions in view.">
-                <PageGrid className="lg:grid-cols-2 xl:grid-cols-2">
-                  <Panel title="Value at risk by owner" description="Who has to act, from the series-level actions in view.">
-                    <GroupBars rows={kpiRows} by={(r) => r.owner} label="Value at risk by owner" />
-                  </Panel>
-                  <Panel title="Value at risk by risk type" description="What kind of risk it is. Group rows are left out so nothing is counted twice.">
-                    <GroupBars rows={kpiRows} by={(r) => r.risk_type} label="Value at risk by risk type" />
-                  </Panel>
-                </PageGrid>
-              </Section>
-
-              <Panel variant="plain" title="Portfolio groups" description="Group rows cover many series at once. They overlap the series rows above, so never add the two together.">
-                <div className="grid gap-3 md:grid-cols-3">
-                  {model.groups.map((g) => (
-                    <div key={g.series} className="min-w-0 rounded-panel border border-rule bg-paper p-3">
-                      <p className="text-label font-semibold">{g.series}</p>
-                      <p className="mt-1 text-label text-ink-2">{g.risk_type}</p>
-                      <p className="mt-2 font-display text-section font-semibold tabular-nums text-risk">{formatUsd(g.value_at_risk_usd)}</p>
-                      <p className="text-label tabular-nums text-ink-2">
-                        {formatInt(g.units_at_risk)} units at risk. Owner: {g.owner}. Confidence: {g.confidence}.
-                      </p>
-                      <p className="mt-1 text-label text-ink-2">{g.suggested_action}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-2 flex flex-col gap-1">
-                  <Caption>{d.summary.actions.rules.value_at_risk}.</Caption>
-                  <Caption>Confidence rule: {d.summary.actions.rules.confidence}.</Caption>
-                </div>
-              </Panel>
+              <Masonry>
+                <Panel title="Value at risk by owner" description="Who has to act, from the series-level actions in view.">
+                  <GroupBars rows={kpiRows} by={(r) => r.owner} label="Value at risk by owner" />
+                </Panel>
+                <Panel title="Value at risk by risk type" description="What kind of risk it is. Group rows are left out so nothing is counted twice.">
+                  <GroupBars rows={kpiRows} by={(r) => r.risk_type} label="Value at risk by risk type" />
+                </Panel>
+                <Panel
+                  title="Portfolio groups"
+                  description="Each group covers many series at once and overlaps the series rows, so never add the two together."
+                  bodyClassName="px-0 pb-0"
+                  actions={
+                    <Hint label="the value at risk" ariaLabel="How value at risk and confidence are set">
+                      <p>{d.summary.actions.rules.value_at_risk}.</p>
+                      <p className="mt-2">Confidence rule: {d.summary.actions.rules.confidence}.</p>
+                    </Hint>
+                  }
+                >
+                  <InsetList flush label="Portfolio groups">
+                    {model.groups.map((g) => (
+                      <ListItem
+                        key={g.series}
+                        title={g.series}
+                        subtitle={`${g.risk_type}: ${g.suggested_action}`}
+                        trailing={
+                          <span className="flex flex-col items-end leading-tight">
+                            <span className="font-semibold text-risk">{formatUsd(g.value_at_risk_usd)}</span>
+                            <span className="text-caption-1 text-ink-2">{formatInt(g.units_at_risk)} units, {g.confidence}</span>
+                          </span>
+                        }
+                      />
+                    ))}
+                  </InsetList>
+                </Panel>
+              </Masonry>
             </>
           )
         }
@@ -335,7 +341,7 @@ function GroupBars({ rows, by, label }: { rows: Action[]; by: (r: Action) => str
 }
 
 function ConfidenceTag({ c }: { c: string }) {
-  return <span className={cn('rounded-control border px-1 text-caption', c === 'low' ? 'border-risk text-risk' : 'border-rule text-ink-2')}>{c}</span>;
+  return <span className={cn('rounded-full px-2 py-0.5 text-caption-1 font-medium', c === 'low' ? 'bg-[color-mix(in_srgb,var(--risk)_8%,var(--surface))] text-risk' : 'bg-fill-4 text-ink-2')}>{c}</span>;
 }
 
 function useMark(target: Where) {

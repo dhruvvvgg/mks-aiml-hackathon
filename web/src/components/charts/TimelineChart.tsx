@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
+import { Hint } from '@/components/Hint';
 import { Segmented } from '@/components/ui/segmented';
 import { colors, chartSizes, forecastSeam, seriesStyle, timelineGrid, timelineGridWithAxis } from '@/lib/chartTheme';
 import type { Nums } from '@/lib/dataTypes';
@@ -198,8 +199,15 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
 
   return (
     <div {...attrs} className="flex min-w-0 flex-col gap-2">
-      {modes.length > 1 ? (
-        <Segmented label="Chart values" value={mode.id} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} />
+      {modes.length > 1 || mode.note ? (
+        <div className="flex min-h-9 items-center justify-between gap-2">
+          {modes.length > 1 ? <Segmented label="Chart values" value={mode.id} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} /> : <span />}
+          {mode.note ? (
+            <Hint label="this chart" ariaLabel="About this chart">
+              {mode.note}
+            </Hint>
+          ) : null}
+        </div>
       ) : null}
       {!seamOk ? (
         <Note tone="red" title="Chart not drawn.">
@@ -208,7 +216,6 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
       ) : option ? (
         <EChart option={option} label={label} className={cn('w-full', className ?? 'h-[300px] lg:h-[340px]')} />
       ) : null}
-      {mode.note ? <p className="text-label text-ink-2">{mode.note}</p> : null}
     </div>
   );
 }

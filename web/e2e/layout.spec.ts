@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PAGES } from './pages';
 import { settle } from './helpers';
 
 /**
@@ -92,9 +93,10 @@ for (const width of WIDTHS) {
 test.describe('collapsible cards', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test('a collapsed card is as tall as its header, and opens again', async ({ page }) => {
-    await page.goto('/');
+    // the drill-down card of the demand explorer is open on load (most collapsible cards start closed)
+    await page.goto('/history/demand-explorer/');
     await settle(page);
-    const card = page.locator('section[data-panel][data-open]').first();
+    const card = page.locator('section[data-panel][data-open]').filter({ has: page.getByRole('heading', { name: /^Drill into|^Customers in this series/ }) });
     const toggle = card.locator('> header button[aria-expanded]').first();
     const openHeight = (await card.boundingBox())!.height;
     await toggle.click();
@@ -110,3 +112,75 @@ test.describe('collapsible cards', () => {
     await expect.poll(async () => Math.round((await card.boundingBox())!.height), { timeout: 5000 }).toBe(Math.round(openHeight));
   });
 });
+
+/** On every page: each collapsible card is exactly its header when closed, and a Masonry card is never taller than its content. */
+test.describe('every page, cards at 1440px', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  for (const p of PAGES) {
+    test(`${p.slug}: each collapsible card closes to exactly its header`, async ({ page }) => {
+      await page.goto(p.path);
+      await settle(page);
+      const cards = page.locator('section[data-panel][data-open]');
+      const n = await cards.count();
+      for (let i = 0; i < n; i++) {
+        const card = cards.nth(i);
+        const toggle = card.locator('> header button[aria-expanded]').first();
+        const name = ((await card.locator('> header h2').first().textContent()) ?? `card ${i}`).trim();
+        const settled = async () => {
+          const h = async () => Math.round((await card.boundingBox())!.height);
+          let last = await h();
+          for (let k = 0; k < 20; k++) {
+            await page.waitForTimeout(100);
+            const now = await h();
+            if (now === last && k > 2) return;
+            last = now;
+          }
+        };
+        // closed: the card is its header; opened and closed again: the same
+        if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+          await settled();
+          await expectHeaderHeight(card, `${name} (closed on load)`);
+          await toggle.click();
+          await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+          await settled();
+          expect((await card.boundingBox())!.height, `${name} opened`).toBeGreaterThan((await card.locator('> header').boundingBox())!.height + 8);
+        }
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await settled();
+        await expectHeaderHeight(card, `${name} (collapsed)`);
+      }
+    });
+
+    test(`${p.slug}: no Masonry card is taller than its content`, async ({ page }) => {
+      await page.goto(p.path);
+      await settle(page);
+      const stretched = await page.evaluate(() => {
+        const out: string[] = [];
+        document.querySelectorAll<HTMLElement>('[data-masonry]').forEach((m) => {
+          if (m.getAttribute('data-ready') !== 'true') out.push('a Masonry was never placed');
+          m.querySelectorAll<HTMLElement>(':scope > [data-masonry-item]').forEach((item) => {
+            const card = item.firstElementChild as HTMLElement | null;
+            if (!card) return;
+            const top = card.getBoundingClientRect().top;
+            const contentBottom = Math.max(...[...card.children].map((c) => c.getBoundingClientRect().bottom));
+            const slack = card.getBoundingClientRect().height - (contentBottom - top);
+            const wrap = item.getBoundingClientRect().height - card.getBoundingClientRect().height;
+            const name = card.querySelector('h2, h3')?.textContent ?? 'card';
+            if (slack > 2) out.push(`${name}: ${slack}px of empty space inside the card`);
+            if (Math.abs(wrap) > 1) out.push(`${name}: the cell is ${wrap}px taller than the card`);
+          });
+        });
+        return out;
+      });
+      expect(stretched).toEqual([]);
+    });
+  }
+});
+
+async function expectHeaderHeight(card: import('@playwright/test').Locator, name: string) {
+  const header = (await card.locator('> header').boundingBox())!;
+  const closed = (await card.boundingBox())!;
+  expect(Math.abs(closed.height - header.height), `${name}: card ${closed.height}px, header ${header.height}px`).toBeLessThanOrEqual(2);
+}

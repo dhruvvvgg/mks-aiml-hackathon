@@ -1,7 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { config } from '@/config';
 import { Panel } from '@/components/Panel';
+import { Disclosure } from '@/components/ui/disclosure';
+import { InsetList, ListItem } from '@/components/ui/list';
 import { formatMonthLabel, formatMonths } from '@/lib/format';
 import type { LandingFile } from '@/lib/dataTypes';
 import { ROUTES, skuHref } from '@/lib/links';
@@ -63,6 +66,8 @@ export function buildEvents(upcoming: LandingFile['landing']['upcoming'], skuNam
   return items.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+const FIRST_SHOWN = config.windows.eventsShown;
+
 export function UpcomingEvents({
   upcoming,
   skuNames,
@@ -75,36 +80,38 @@ export function UpcomingEvents({
   forecastStart: string | null;
 }) {
   const items = buildEvents(upcoming, skuNames);
+  const row = (e: EventItem) => {
+    const away = forecastStart ? monthsBetween(forecastStart, e.date) : null;
+    return (
+      <ListItem
+        key={e.key}
+        as={Link}
+        href={e.href}
+        leading={<span className="w-16 text-left text-footnote font-semibold tabular-nums text-ink-2">{formatMonthLabel(e.date)}</span>}
+        title={e.title}
+        subtitle={e.detail ? `${e.kind} · ${e.detail}` : e.kind}
+        trailing={away != null && away >= 0 ? <span className="text-footnote">{away === 0 ? 'first forecast month' : `in ${formatMonths(away)}`}</span> : undefined}
+      />
+    );
+  };
+  const rest = items.slice(FIRST_SHOWN);
   return (
     <Panel
       className={className}
       title="Upcoming events"
       description={forecastStart ? `Inside the forecast window, counted from ${formatMonthLabel(forecastStart)}.` : 'Inside the forecast window.'}
+      bodyClassName="px-0 pb-0"
     >
-      <ul className="flex flex-col divide-y divide-rule">
-        {items.map((e) => {
-          const away = forecastStart ? monthsBetween(forecastStart, e.date) : null;
-          return (
-            <li key={e.key} className="first:pt-0 last:pb-0">
-              <Link
-                href={e.href}
-                className="-mx-2 flex min-h-11 flex-col gap-0.5 rounded-control px-2 py-2 interactive hover:bg-accent"
-              >
-                <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-label">
-                  <span className="font-semibold text-ink">
-                    {formatMonthLabel(e.date)} <span className="font-normal text-ink-2">· {e.kind}</span>
-                  </span>
-                  {away != null && away >= 0 ? <span className="tabular-nums text-ink-2">{away === 0 ? 'first forecast month' : `in ${formatMonths(away)}`}</span> : null}
-                </span>
-                <span className="text-label text-ink">
-                  {e.title}
-                  {e.detail ? <span className="text-ink-2"> · {e.detail}</span> : null}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <InsetList flush label="Upcoming events">
+        {items.slice(0, FIRST_SHOWN).map(row)}
+      </InsetList>
+      {rest.length > 0 ? (
+        <Disclosure className="border-t border-rule px-2.5" bodyClassName="-mx-2.5" summary={`${rest.length} more events`} buttonClassName="min-h-11 text-callout">
+          <InsetList flush label="More upcoming events">
+            {rest.map(row)}
+          </InsetList>
+        </Disclosure>
+      ) : null}
     </Panel>
   );
 }
