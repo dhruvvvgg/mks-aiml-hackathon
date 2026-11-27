@@ -15,10 +15,15 @@ interface ComboboxProps {
   options: FilterOption[];
   loading?: boolean;
   onChange: (value: string | null) => void;
+  /**
+   * toolbar: an Apple pop-up button of a fixed width, the label over the current choice.
+   * field: the same button at the full width of its container, for the Filters popover.
+   */
+  variant?: 'toolbar' | 'field';
 }
 
-/** Searchable single-select. Renders at most config.combobox.maxVisible rows; search narrows the rest. */
-export function Combobox({ label, allLabel, value, options, loading, onChange }: ComboboxProps) {
+/** Searchable single-select as a pop-up button. Renders at most config.combobox.maxVisible rows; search narrows the rest. The menu marks the selected row with a check. */
+export function Combobox({ label, allLabel, value, options, loading, onChange, variant = 'toolbar' }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const listId = useId();
@@ -56,30 +61,32 @@ export function Combobox({ label, allLabel, value, options, loading, onChange }:
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={`${label}: ${shownValue}`}
+        title={`${label}: ${shownValue}`}
         className={cn(
-          'flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-control border bg-surface px-2 text-left text-label interactive hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
-          value ? 'border-history' : 'border-rule',
+          'interactive flex min-h-10 min-w-0 items-center justify-between gap-1.5 rounded-control bg-control px-2.5 text-left ring-1 ring-inset hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
+          variant === 'toolbar' ? 'w-32 shrink-0' : 'w-full',
+          value ? 'ring-history' : 'ring-rule',
         )}
       >
         <span className="flex min-w-0 flex-col leading-tight">
-          <span className="text-caption text-ink-2">{label}</span>
-          <span className={cn('truncate', value ? 'font-semibold text-ink' : 'text-ink')}>{shownValue}</span>
+          <span className="truncate text-caption-2 text-ink-2">{label}</span>
+          <span className={cn('truncate text-callout', value ? 'font-semibold text-tint' : 'text-ink')}>{shownValue}</span>
         </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-ink-2" aria-hidden />
+        <ChevronsUpDown className="size-3.5 shrink-0 text-ink-3" aria-hidden />
       </PopoverTrigger>
       <PopoverContent className="w-72">
         <Command shouldFilter={false}>
           <CommandInput value={query} onValueChange={setQuery} placeholder={`Search ${label.toLowerCase()}`} aria-label={`Search ${label.toLowerCase()}`} />
           <CommandList id={listId}>
             <CommandItem value="__all__" onSelect={() => choose(null)}>
-              <Check className={cn('size-4', value ? 'opacity-0' : 'opacity-100')} aria-hidden />
+              <Check className={cn('size-4 text-tint', value ? 'opacity-0' : 'opacity-100')} aria-hidden />
               {allLabel}
             </CommandItem>
             {visible.map((o) => (
               <CommandItem key={o.value} value={o.value} onSelect={() => choose(o.value)}>
-                <Check className={cn('size-4', o.value === value ? 'opacity-100' : 'opacity-0')} aria-hidden />
+                <Check className={cn('size-4 text-tint', o.value === value ? 'opacity-100' : 'opacity-0')} aria-hidden />
                 <span className="truncate">{o.label ?? o.value}</span>
-                {o.label && o.label !== o.value ? <span className="ml-auto pl-2 text-caption text-ink-2">{o.value}</span> : null}
+                {o.label && o.label !== o.value ? <span className="ml-auto pl-2 text-footnote text-ink-2">{o.value}</span> : null}
               </CommandItem>
             ))}
             {canUseTyped ? (
@@ -88,10 +95,10 @@ export function Combobox({ label, allLabel, value, options, loading, onChange }:
               </CommandItem>
             ) : null}
             {total > visible.length ? (
-              <p className="px-2 py-2 text-caption text-ink-2">Keep typing to narrow the list.</p>
+              <p className="px-2 py-2 text-footnote text-ink-2">Keep typing to narrow the list.</p>
             ) : null}
             {!loading && options.length === 0 && !typed ? (
-              <p className="px-2 py-2 text-caption text-ink-2">Options appear when the data is loaded. You can still type a code.</p>
+              <p className="px-2 py-2 text-footnote text-ink-2">Options appear when the data is loaded. You can still type a code.</p>
             ) : null}
             {typed && visible.length === 0 && !canUseTyped ? <CommandEmpty>No match. Try a shorter search.</CommandEmpty> : null}
           </CommandList>

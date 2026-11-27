@@ -1,10 +1,5 @@
 import type { Metadata } from 'next';
-import '@fontsource/barlow/latin-400.css';
-import '@fontsource/barlow/latin-500.css';
-import '@fontsource/barlow/latin-600.css';
-import '@fontsource/barlow-semi-condensed/latin-500.css';
-import '@fontsource/barlow-semi-condensed/latin-600.css';
-import '@fontsource/barlow-semi-condensed/latin-700.css';
+import '@fontsource-variable/inter/wght.css';
 import './globals.css';
 import { THEME_INIT_SCRIPT } from '@/lib/themeScript';
 import { AppShell } from '@/components/shell/AppShell';
@@ -20,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="font-sans text-body text-ink antialiased">
+      <body className="bg-paper font-sans text-body text-ink antialiased">
         <AppShell>{children}</AppShell>
       </body>
     </html>

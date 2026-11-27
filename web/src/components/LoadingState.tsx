@@ -10,7 +10,7 @@ interface LoadingStateProps {
   className?: string;
 }
 
-/** A calm placeholder in the shape of the finished layout. No motion of its own; wrap it in <Reveal> to cross-fade into the content. Announces itself once as "Loading ...". */
+/** A calm placeholder in the shape of the finished layout, drawn in the systemFill tint. No motion of its own; wrap it in <Reveal> to cross-fade into the content. Announces itself once as "Loading ...". */
 export function LoadingState({ what, shape = 'page', className }: LoadingStateProps) {
   return (
     <div role="status" aria-busy="true" className={cn('flex min-w-0 flex-col gap-4', className)}>

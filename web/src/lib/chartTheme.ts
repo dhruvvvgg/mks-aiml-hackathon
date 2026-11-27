@@ -11,14 +11,16 @@ export type ThemeName = 'light' | 'dark';
 /** The two themes' colours. src/app/globals.css declares the same values as CSS variables (a test keeps them equal). */
 export const palettes = {
   light: {
-    paper: '#F4F6F8',
+    paper: '#F2F2F7',
     surface: '#FFFFFF',
     raised: '#FFFFFF',
-    accent: '#E8EDF2',
-    ink: '#14293A',
-    ink2: '#4A5964',
-    ink3: '#75838F',
-    rule: '#D8DEE4',
+    accent: '#EDEDF0',
+    ink: '#000000',
+    ink2: '#636366',
+    ink3: '#8E8E93',
+    ink4: '#C7C7CC',
+    rule: '#D8D8DC',
+    ruleStrong: '#C6C6C8',
     history: '#004788',
     onHistory: '#FFFFFF',
     shipments: '#6691B8',
@@ -27,37 +29,39 @@ export const palettes = {
     /** Legend swatch for the band (the band itself is too faint to read as a swatch). */
     bandSwatch: 'rgba(63, 122, 18, 0.4)',
     hatch: 'rgba(63, 122, 18, 0.22)',
-    scenario: '#8A5A00',
-    risk: '#D12C23',
+    scenario: '#A04A00',
+    risk: '#D70015',
     good: '#1A7F37',
-    focus: '#0E519F',
-    scrim: 'rgba(20, 41, 58, 0.4)',
-    shadowA: 'rgba(20, 41, 58, 0.06)',
-    shadowB: 'rgba(20, 41, 58, 0.08)',
+    focus: '#0071E3',
+    scrim: 'rgba(0, 0, 0, 0.4)',
+    shadowA: 'rgba(0, 0, 0, 0.06)',
+    shadowB: 'rgba(0, 0, 0, 0.1)',
   },
   dark: {
-    paper: '#0D1821',
-    surface: '#13222E',
-    raised: '#1A2C3A',
-    accent: '#1A2C3A',
-    ink: '#E4EBF1',
-    ink2: '#A2B1BE',
-    ink3: '#7A8C9B',
-    rule: '#263847',
+    paper: '#000000',
+    surface: '#1C1C1E',
+    raised: '#2C2C2E',
+    accent: '#2C2C2E',
+    ink: '#F5F5F7',
+    ink2: '#98989F',
+    ink3: '#636366',
+    ink4: '#48484A',
+    rule: '#38383A',
+    ruleStrong: '#48484A',
     history: '#5E9EDC',
-    onHistory: '#0D1821',
+    onHistory: '#000000',
     shipments: '#4879A8',
     forecast: '#8CC63F',
     band: 'rgba(140, 198, 63, 0.14)',
     bandSwatch: 'rgba(140, 198, 63, 0.4)',
     hatch: 'rgba(140, 198, 63, 0.22)',
-    scenario: '#E0A84A',
-    risk: '#F07A72',
-    good: '#4CC26E',
-    focus: '#6BB0FF',
+    scenario: '#FF9F0A',
+    risk: '#FF453A',
+    good: '#30D158',
+    focus: '#409CFF',
     scrim: 'rgba(0, 0, 0, 0.6)',
-    shadowA: 'rgba(0, 0, 0, 0.3)',
-    shadowB: 'rgba(0, 0, 0, 0.4)',
+    shadowA: 'rgba(0, 0, 0, 0.4)',
+    shadowB: 'rgba(0, 0, 0, 0.5)',
   },
 } as const;
 
@@ -154,10 +158,13 @@ export const sequentialScale = (theme: ThemeName) => [palettes[theme].surface, p
 export const divergingScale = (theme: ThemeName) => [palettes[theme].risk, palettes[theme].surface, palettes[theme].history] as const;
 
 export const chartSizes = {
-  axisLabel: 12,
-  legend: 12,
+  /** Caption 1 (11.5 px): axis labels and legends read in secondaryLabel. */
+  axisLabel: 11.5,
+  legend: 11.5,
   tooltip: 13,
-  tooltipRadius: 8,
+  tooltipRadius: 10,
+  /** Gridlines are the separator colour at this alpha. */
+  gridAlpha: 0.7,
   lineWidth: 2,
   hatchTile: 8,
 } as const;
@@ -449,7 +456,8 @@ export function adaptOption<T extends object>(option: T, width: number, height =
 /** Inline style that makes the chart fill its wrapper. */
 export const chartFillStyle = { height: '100%', width: '100%' } as const;
 
-const fontFamily = "Barlow, ui-sans-serif, system-ui, sans-serif";
+/** The same stack as the page: the system font first, Inter (self-hosted) after it. */
+const fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', Inter, system-ui, sans-serif";
 
 const baseGrid = { left: 8, right: 16, top: 40, bottom: 8, containLabel: true } as const;
 
@@ -490,7 +498,7 @@ export function echartsThemeFor(theme: ThemeName) {
     grid: baseGrid,
     categoryAxis: axis,
     timeAxis: axis,
-    valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: true, lineStyle: { color: c.rule, type: 'dashed' as const, width: 1 } } },
+    valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.ink2, fontSize: chartSizes.axisLabel }, splitLine: { show: true, lineStyle: { color: c.rule, type: 'solid' as const, width: 1, opacity: chartSizes.gridAlpha } } },
     line: { symbol: 'none', smooth: false, lineStyle: { width: chartSizes.lineWidth } },
     tooltip: {
       trigger: 'axis',
@@ -498,11 +506,11 @@ export function echartsThemeFor(theme: ThemeName) {
       borderColor: c.rule,
       borderWidth: 1,
       borderRadius: chartSizes.tooltipRadius,
-      padding: [8, 10],
+      padding: [8, 12],
       className: 'chart-tooltip',
       textStyle: { color: c.ink, fontSize: chartSizes.tooltip, fontFamily },
       // soft shadow and tabular figures; a chart that sets its own extraCssText still gets them from .chart-tooltip in globals.css
-      extraCssText: `box-shadow: 0 1px 2px ${c.shadowA}, 0 4px 12px ${c.shadowB}; font-variant-numeric: tabular-nums;`,
+      extraCssText: `box-shadow: 0 8px 24px ${c.shadowA}, 0 1px 3px ${c.shadowA}; border-radius: ${chartSizes.tooltipRadius}px; font-variant-numeric: tabular-nums;`,
     },
   };
 }

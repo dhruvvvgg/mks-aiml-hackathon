@@ -42,9 +42,9 @@ interface DataTableProps<T> {
 /** First column pinned on scroll: opaque background so the columns passing under it stay hidden. */
 const ground = 'bg-[var(--panel-bg,var(--surface))]';
 /** The header row sticks to the top of the scroll box; its bottom hairline is a shadow because borders do not travel with a sticky cell. */
-const headEdge = 'shadow-[inset_0_-1px_0_var(--color-rule)]';
-const stickyHead = `sticky left-0 top-0 z-30 ${ground} shadow-[1px_0_0_var(--color-rule),inset_0_-1px_0_var(--color-rule)]`;
-const stickyCell = `interactive sticky left-0 z-10 ${ground} shadow-[1px_0_0_var(--color-rule)] group-hover:bg-accent max-sm:max-w-40`;
+const headEdge = 'shadow-[inset_0_-1px_0_var(--color-rule-strong)]';
+const stickyHead = `sticky left-0 top-0 z-30 ${ground} shadow-[1px_0_0_var(--color-rule),inset_0_-1px_0_var(--color-rule-strong)]`;
+const stickyCell = `interactive sticky left-0 z-10 ${ground} shadow-[1px_0_0_var(--color-rule)] group-hover:bg-fill-4 max-sm:max-w-40`;
 
 type SortState = { key: string; dir: 'asc' | 'desc' } | null;
 
@@ -106,11 +106,11 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="relative flex min-w-0 flex-1 items-center sm:max-w-xs">
           <span className="sr-only">Filter {caption}</span>
-          <Search className="pointer-events-none absolute left-2 size-4 text-ink-2" aria-hidden />
+          <Search className="pointer-events-none absolute left-2.5 size-4 text-ink-3" aria-hidden />
           <input
             type="search"
             value={filter}
@@ -120,16 +120,16 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
               setFresh(Number.POSITIVE_INFINITY);
             }}
             placeholder="Filter rows"
-            className="interactive min-h-10 w-full rounded-control border border-rule bg-surface pl-8 pr-2 text-label text-ink placeholder:text-ink-2 hover:border-ink-3 max-lg:min-h-11"
+            className="interactive min-h-9 w-full rounded-control bg-fill-3 pl-8 pr-2 text-callout text-ink placeholder:text-ink-2 hover:bg-fill-2 focus:bg-control focus:outline-2 focus:outline-focus max-lg:min-h-11"
           />
         </label>
-        <Button variant="outline" onClick={download}>
+        <Button variant="bordered" onClick={download}>
           <Download aria-hidden />
           Download CSV
         </Button>
       </div>
       <ScrollCue watch={`${processed.length}-${shown}`} scrollClassName="max-h-[min(36rem,75dvh)] overflow-y-auto">
-        <table className="w-full border-collapse text-label tabular-nums">
+        <table className="w-full border-collapse text-callout tabular-nums">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -141,7 +141,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
                     scope="col"
                     aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'}
                     className={cn(
-                      'group/th p-0 font-medium',
+                      'group/th p-0 text-footnote font-medium',
                       c.numeric ? 'text-right' : 'text-left',
                       fit[ci] === 'prose' && 'min-w-56',
                       ci === 0 ? stickyHead : cn('sticky top-0 z-20', ground, headEdge),
@@ -151,7 +151,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
                       type="button"
                       onClick={() => toggleSort(c.key)}
                       className={cn(
-                        'interactive flex min-h-10 w-full items-center gap-1 px-3 text-ink-2 hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11',
+                        'interactive flex min-h-10 w-full items-center gap-1 px-3 text-ink-2 hover:bg-fill-4 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11',
                         state && 'text-ink',
                         c.numeric && 'justify-end',
                       )}
@@ -169,12 +169,12 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
           </thead>
           <tbody>
             {processed.slice(0, shown).map((row, i) => (
-              <tr key={rowKey ? rowKey(row, i) : i} className={cn('interactive group border-b border-rule/60 last:border-b-0 hover:bg-accent', i >= fresh && 'row-in')}>
+              <tr key={rowKey ? rowKey(row, i) : i} className={cn('interactive group border-b border-rule last:border-b-0 hover:bg-fill-4', i >= fresh && 'row-in')}>
                 {columns.map((c, ci) => (
                   <td
                     key={c.key}
                     className={cn(
-                      'px-3 py-2.5 align-top',
+                      'px-3 py-2.5 align-top leading-[1.4]',
                       c.numeric && 'text-right',
                       fit[ci] === 'prose' && 'min-w-56',
                       fit[ci] === 'nowrap' && 'whitespace-nowrap',
@@ -194,13 +194,13 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
           inline
           title="No rows match this search"
           action={
-            <Button variant="outline" onClick={() => setFilter('')}>
+            <Button variant="bordered" onClick={() => setFilter('')}>
               Clear search
             </Button>
           }
         />
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-label text-ink-2" aria-live="polite">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-footnote text-ink-2" aria-live="polite">
         <span>
           Showing {Math.min(shown, processed.length).toLocaleString(config.format.locale)} of {processed.length.toLocaleString(config.format.locale)} rows
         </span>
@@ -211,7 +211,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
               setFresh(shown);
               setShown((n) => n + config.table.pageSize);
             }}
-            className="interactive -my-1 inline-flex min-h-10 items-center rounded-control px-2 text-label font-medium text-history hover:bg-accent focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
+            className="interactive -my-1 inline-flex min-h-9 items-center rounded-control px-2.5 text-callout font-medium text-tint hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
           >
             Show more rows
           </button>

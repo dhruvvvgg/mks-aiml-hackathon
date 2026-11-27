@@ -3,22 +3,34 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
+/**
+ * Apple's four button styles.
+ *   prominent    filled with the tint: the one primary action of an area.
+ *   bordered     a control surface with a hairline: the default.
+ *   plain        text in the tint, a fill on hover: the quiet action.
+ *   destructive  bordered with the risk colour: removes or resets something.
+ * `default`, `outline` and `ghost` are the older names for prominent, bordered and plain.
+ */
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-label font-medium whitespace-nowrap pressable focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-control text-callout font-medium whitespace-nowrap pressable focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-history text-on-history hover:bg-ink active:bg-ink',
-        outline: 'border border-rule bg-surface text-ink hover:bg-accent active:bg-rule',
-        ghost: 'text-ink-2 hover:bg-accent hover:text-ink active:bg-rule',
+        prominent: 'bg-history text-on-history hover:bg-[color-mix(in_srgb,var(--history)_88%,var(--ink))] active:bg-[color-mix(in_srgb,var(--history)_80%,var(--ink))]',
+        bordered: 'bg-control text-ink ring-1 ring-inset ring-rule hover:bg-fill-3 active:bg-fill-2',
+        plain: 'text-tint hover:bg-fill-3 active:bg-fill-2',
+        destructive: 'bg-control text-risk ring-1 ring-inset ring-rule hover:bg-fill-3 active:bg-fill-2',
+        default: 'bg-history text-on-history hover:bg-[color-mix(in_srgb,var(--history)_88%,var(--ink))] active:bg-[color-mix(in_srgb,var(--history)_80%,var(--ink))]',
+        outline: 'bg-control text-ink ring-1 ring-inset ring-rule hover:bg-fill-3 active:bg-fill-2',
+        ghost: 'text-ink-2 hover:bg-fill-3 hover:text-ink active:bg-fill-2',
       },
       size: {
-        default: 'min-h-10 px-3 max-lg:min-h-11',
-        sm: 'min-h-8 px-2 max-lg:min-h-11',
-        icon: 'size-10 max-lg:size-11',
+        default: 'min-h-9 px-3.5 max-lg:min-h-11',
+        sm: 'min-h-8 px-2.5 max-lg:min-h-11',
+        icon: 'size-9 max-lg:size-11',
       },
     },
-    defaultVariants: { variant: 'outline', size: 'default' },
+    defaultVariants: { variant: 'bordered', size: 'default' },
   },
 );
 

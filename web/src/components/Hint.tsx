@@ -9,11 +9,11 @@ export function Hint({ label, children }: { label: string; children: React.React
     <Popover>
       <PopoverTrigger
         aria-label={`What is ${label}?`}
-        className="inline-flex size-10 items-center justify-center rounded-control text-ink-2 interactive hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-focus max-lg:size-11"
+        className="inline-flex size-10 items-center justify-center rounded-control text-ink-2 interactive hover:bg-fill-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus max-lg:size-11"
       >
         <Info className="size-4" aria-hidden />
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-3 text-label">{children}</PopoverContent>
+      <PopoverContent className="w-72 p-3.5 text-callout">{children}</PopoverContent>
     </Popover>
   );
 }

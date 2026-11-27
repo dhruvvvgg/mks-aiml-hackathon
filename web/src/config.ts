@@ -66,16 +66,47 @@ export const config = {
     timelineHeightMobile: 300,
   },
 
-  /** Popover distance from its trigger, px. */
+  /** Popover distance from its trigger, px; the room a popover keeps from the window edge; a tooltip's distance from its control. */
   layout: {
     popoverOffset: 4,
+    popoverEdge: 12,
+    tooltipOffset: 8,
   },
 
-  /** Motion in ms, mirroring --dur-base in globals.css (the CSS owns the animation; these only time a class or an unmount). */
+  /** Tooltips: ms before one opens, and ms within which moving to the next control opens it at once. */
+  tooltip: { delayMs: 300, skipMs: 200 },
+
+  /** SF-style symbols: the stroke of a lucide icon beside regular text, and of a large empty-state icon. */
+  icon: { stroke: 1.75, light: 1.5 },
+
+  /** Motion in ms, mirroring --dur-base (200 ms) in globals.css (the CSS owns the animation; these only time a class or an unmount). */
   motion: {
-    baseMs: 180,
+    baseMs: 200,
     /** How long <html> carries theme-switching, so colours cross-fade once and pages never animate on load. */
-    themeSwitchMs: 200,
+    themeSwitchMs: 220,
+  },
+
+  /**
+   * Top toolbar. The five filters stay as pop-up buttons while the room for them is at least inlineFiltersMinPx;
+   * below that they fold into one "Filters" button with a popover. The page title joins the toolbar once the page has
+   * scrolled titleScrollPx.
+   */
+  toolbar: {
+    inlineFiltersMinPx: 750,
+    titleScrollPx: 56,
+  },
+
+  /**
+   * Masonry columns, by the Masonry's own width (px): one column on a phone, two from md and three from xl, measured
+   * inside the shell (a 240 px sidebar and 24 px page margins), so md is about a 768 px window and xl a 1366 px one.
+   * Cards keep the gap and never stretch to a column's height. gap is px between cards, across and down.
+   */
+  masonry: {
+    presets: [
+      { name: 'base', minWidth: 0, columns: 1, gap: 16 },
+      { name: 'md', minWidth: 640, columns: 2, gap: 20 },
+      { name: 'xl', minWidth: 1100, columns: 3, gap: 20 },
+    ],
   },
 
   /** Hit areas in px, mirrored by the min-h-10 / min-h-11 utilities. */
