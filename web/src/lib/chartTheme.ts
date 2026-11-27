@@ -11,30 +11,30 @@ export type ThemeName = 'light' | 'dark';
 /** The two themes' colours. src/app/globals.css declares the same values as CSS variables (a test keeps them equal). */
 export const palettes = {
   light: {
-    paper: '#F2F2F7',
+    paper: '#F5F5F7',
     surface: '#FFFFFF',
     raised: '#FFFFFF',
-    accent: '#EDEDF0',
-    ink: '#000000',
-    ink2: '#636366',
+    accent: '#EFEFF2',
+    ink: '#1D1D1F',
+    ink2: '#68686D',
     ink3: '#8E8E93',
     ink4: '#C7C7CC',
-    rule: '#D8D8DC',
-    ruleStrong: '#C6C6C8',
+    rule: '#E3E3E8',
+    ruleStrong: '#D2D2D7',
     history: '#004788',
     onHistory: '#FFFFFF',
     shipments: '#6691B8',
     forecast: '#3F7A12',
-    band: 'rgba(63, 122, 18, 0.14)',
+    band: 'rgba(63, 122, 18, 0.09)',
     /** Legend swatch for the band (the band itself is too faint to read as a swatch). */
     bandSwatch: 'rgba(63, 122, 18, 0.4)',
-    hatch: 'rgba(63, 122, 18, 0.22)',
+    hatch: 'rgba(63, 122, 18, 0.15)',
     scenario: '#A04A00',
     risk: '#D70015',
     good: '#1A7F37',
     focus: '#0071E3',
     scrim: 'rgba(0, 0, 0, 0.4)',
-    shadowA: 'rgba(0, 0, 0, 0.06)',
+    shadowA: 'rgba(0, 0, 0, 0.07)',
     shadowB: 'rgba(0, 0, 0, 0.1)',
   },
   dark: {
@@ -162,7 +162,7 @@ export const chartSizes = {
   axisLabel: 11.5,
   legend: 11.5,
   tooltip: 13,
-  tooltipRadius: 10,
+  tooltipRadius: 12,
   /** Gridlines are the separator colour at this alpha. */
   gridAlpha: 0.7,
   lineWidth: 2,
@@ -187,7 +187,7 @@ export const adapt = {
   legendRow: 24,
   legendPad: 10,
   /** Room kept right of the plot on narrow charts so the last axis label is not clipped. */
-  narrowRight: 28,
+  narrowRight: 24,
   /** Share of a narrow chart that horizontal-bar category labels may take; labels wrap inside it (two lines, three at most) before anything is cut. */
   labelShare: 0.4,
   /** Wrapped label lines: px per line, the most lines a row is sized for, and px of padding around them. */
@@ -195,7 +195,7 @@ export const adapt = {
   labelLines: 3,
   labelRowPad: 5,
   /** Room kept right of the plot on a month axis so the last label (centred on the final tick) is not clipped. */
-  edgeLabel: 32,
+  edgeLabel: 20,
   /** Room left of the plot for the value axis labels, px: used to estimate how wide the hatched forecast field is. */
   leftAxis: 48,
   /** Padding of the seam label inside the hatched field, left and right, px. */
@@ -206,10 +206,15 @@ export const adapt = {
   /** Month axes: more months than this counts as a long range (years only); a short range labels every `monthTickEvery`th month. */
   longRangeMonths: 36,
   monthTickEvery: 6,
-  /** A chart with this many legend entries or fewer is labelled at the line ends and loses its legend. */
-  directLabelMax: 3,
+  /**
+   * Line ends are not labelled in a right-hand gutter: every chart keeps a compact legend row above the plot, so the plot
+   * runs the full width of the card. (0 turns the direct labels off; the code for them stays for a chart that wants a gutter.)
+   */
+  directLabelMax: 0,
   /** Grid top, px, once the legend is gone: room for the seam label and the end labels. */
   directTop: 28,
+  /** Gap, px, between the legend row and the plot. */
+  legendToPlot: 6,
   /** Gap above or below the point an end label belongs to, px. */
   endLabelGap: 6,
   /** Height each category of a horizontal bar chart needs per bar, px, and the room for axis and padding. */
@@ -373,9 +378,10 @@ export function adaptOption<T extends object>(option: T, width: number, height =
     const original = typeof g.top === 'number' ? g.top : baseGrid.top;
     if (direct) {
       if (original > adapt.directTop) g.top = adapt.directTop;
-    } else if (legendNeed > original) {
-      g.top = legendNeed;
-      extra += legendNeed - original;
+    } else if (legendNeed > 0) {
+      // the plot starts right under the legend rows: a taller grid top than that is empty space, a shorter one grows the chart
+      g.top = legendNeed + adapt.legendToPlot;
+      if (g.top > original) extra += g.top - original;
     }
     if (narrow) g.right = Math.max(typeof g.right === 'number' ? g.right : 0, adapt.narrowRight);
     if (asList(o.xAxis).some((ax) => ax.type === 'category' && Array.isArray(ax.data) && isMonthAxis(ax.data.map((d: unknown) => String(typeof d === 'object' && d ? ((d as Loose).value ?? '') : d))))) {

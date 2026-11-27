@@ -1,6 +1,6 @@
 'use client';
 
-import { Hint } from '@/components/Hint';
+import { PageAside } from '@/components/PageHeader';
 import { InsightSentence, InsightSources } from '@/components/InsightSentence';
 import { useJson } from '@/lib/data';
 import type { InsightRow, InsightsFile } from '@/lib/dataTypes';
@@ -43,23 +43,25 @@ export function Insight({ view, ids, scope = 'portfolio', className }: InsightPr
   const rows = pickInsights(data, view, ids);
   if (rows.length === 0) return null;
   const [lede, ...more] = rows;
+  const sources = <InsightSources sources={rows.map((r) => r.source ?? '')} />;
   return (
     <div className={cn('flex flex-col', className)} data-insight-view={view}>
-      <div className="flex items-start gap-1">
-        <InsightSentence text={lede.text} reliable={sel.reliable} />
-        {more.length > 0 ? (
-          <span className="-my-2.5 shrink-0">
-            <Hint label="this page" ariaLabel="More about this page">
-              <div className="flex flex-col gap-2">
-                {more.map((r) => (
-                  <p key={r.id}>{r.text}</p>
-                ))}
-              </div>
-            </Hint>
-          </span>
-        ) : null}
-      </div>
-      <InsightSources sources={rows.map((r) => r.source ?? '')} />
+      <InsightSentence text={lede.text} reliable={sel.reliable} />
+      {/* The other sentences of the view fill the header's right-hand column, with the sources; a view with only one sentence keeps its sources under it. */}
+      {more.length > 0 ? (
+        <PageAside>
+          <div data-insight-aside="" className="flex flex-col gap-2 rounded-panel bg-surface p-4 text-subheadline text-ink-2 shadow-card">
+            {more.map((r) => (
+              <p key={r.id} className="text-ink">
+                {r.text}
+              </p>
+            ))}
+            {sources}
+          </div>
+        </PageAside>
+      ) : (
+        sources
+      )}
     </div>
   );
 }

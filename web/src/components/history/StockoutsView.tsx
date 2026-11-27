@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors, familyColors } from '@/lib/chartTheme';
@@ -162,11 +162,11 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
 
       <MonthlyLost listed={listed} est={est} />
 
-      <Masonry>
+      <CardGrid cols="three">
         <MonthlyBackorders listed={listed} carried={carried} />
         <ByFamily listed={all.listed} est={all.est} selected={family} />
         <ByReason listed={listed} />
-      </Masonry>
+      </CardGrid>
 
       <Section title="All checks" description="Where the lost demand sits, the months the stockout file misses, and how the reconstruction was tested.">
         <Panel

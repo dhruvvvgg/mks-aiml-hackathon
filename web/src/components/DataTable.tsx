@@ -122,7 +122,7 @@ export function DataTable<T>({ caption, columns, rows, csvName = 'table', emptyT
               setFresh(Number.POSITIVE_INFINITY);
             }}
             placeholder="Filter rows"
-            className="interactive min-h-9 w-full rounded-control bg-fill-3 pl-8 pr-2 text-callout text-ink placeholder:text-ink-2 hover:bg-fill-2 focus:bg-control focus:outline-2 focus:outline-focus max-lg:min-h-11"
+            className="interactive min-h-9 w-full rounded-pop-row bg-fill-2 pl-8 pr-2 text-callout text-ink placeholder:text-ink-2 hover:bg-fill-3 focus:bg-control focus:outline-2 focus:outline-focus max-lg:min-h-11"
           />
         </label>
         <Button variant="bordered" onClick={download}>

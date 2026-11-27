@@ -214,7 +214,7 @@ export interface SizeInfo {
 
 const CONFIDENCE_ORDER = ['high', 'medium', 'low'];
 
-/** Counts for the context bar. Stored dimensions read filter_context; summed series count themselves. */
+/** Counts for the toolbar context strip. Stored dimensions read filter_context; summed series count themselves. */
 export function describeSize(
   filters: FilterState,
   plan: SelectionPlan,

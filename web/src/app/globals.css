@@ -14,42 +14,42 @@
 :root {
   color-scheme: light;
   /* Apple semantic colours, light, made opaque. paper = systemGroupedBackground, surface = secondarySystemGroupedBackground, raised = tertiarySystemBackground. */
-  --paper: #f2f2f7;
+  --paper: #f5f5f7;
   --surface: #ffffff;
   --raised: #ffffff;
-  --accent: #ededf0;
-  --ink: #000000;
-  --ink-2: #636366;
+  --accent: #efeff2;
+  --ink: #1d1d1f;
+  --ink-2: #68686d;
   --ink-3: #8e8e93;
   --ink-4: #c7c7cc;
-  --rule: #d8d8dc;
-  --rule-strong: #c6c6c8;
+  --rule: #e3e3e8;
+  --rule-strong: #d2d2d7;
   --history: #004788;
   --on-history: #ffffff;
   --shipments: #6691b8;
   --forecast: #3f7a12;
-  --band: rgba(63, 122, 18, 0.14);
+  --band: rgba(63, 122, 18, 0.09);
   --band-swatch: rgba(63, 122, 18, 0.4);
-  --hatch: rgba(63, 122, 18, 0.22);
+  --hatch: rgba(63, 122, 18, 0.15);
   --scenario: #a04a00;
   --risk: #d70015;
   --good: #1a7f37;
   --focus: #0071e3;
   --scrim: rgba(0, 0, 0, 0.4);
-  --shadow-a: rgba(0, 0, 0, 0.06);
+  --shadow-a: rgba(0, 0, 0, 0.07);
   --shadow-b: rgba(0, 0, 0, 0.1);
   /* systemFill tiers, opaque on the card surface */
   /* systemBackground tiers (the non-grouped set) and tertiarySystemGroupedBackground */
   --sys-bg: #ffffff;
-  --sys-bg-2: #f2f2f7;
+  --sys-bg-2: #f5f5f7;
   --sys-bg-3: #ffffff;
-  --grp-bg-3: #f2f2f7;
-  --fill: #e4e4e6;
-  --fill-2: #e9e9eb;
-  --fill-3: #eeeeef;
-  --fill-4: #f3f3f4;
+  --grp-bg-3: #f5f5f7;
+  --fill: #e8e8ed;
+  --fill-2: #eeeef1;
+  --fill-3: #f1f1f4;
+  --fill-4: #f5f5f7;
   /* Solid chrome: the sidebar, the segmented thumb, the control ground (a pop-up button on the page) */
-  --sidebar: #ededf2;
+  --sidebar: #eeeef1;
   --thumb: #ffffff;
   --control: #ffffff;
   /* Apple system colours (light) */
@@ -83,6 +83,8 @@
   --type-9: #117733;
   --type-10: #b5498a;
   --type-11: #1f78b4;
+  /* Hairline ring round a card: light only (dark cards separate by lightness). */
+  --card-ring: rgba(0, 0, 0, 0.06);
   /* What a panel sits on: Panel overrides it for variants with no fill, so sticky table cells match their ground. */
   --panel-bg: var(--surface);
 }
@@ -114,6 +116,7 @@
   --scrim: rgba(0, 0, 0, 0.6);
   --shadow-a: rgba(0, 0, 0, 0.4);
   --shadow-b: rgba(0, 0, 0, 0.5);
+  --card-ring: transparent;
   --sys-bg: #000000;
   --sys-bg-2: #1c1c1e;
   --sys-bg-3: #2c2c2e;
@@ -185,6 +188,7 @@
     --scrim: rgba(0, 0, 0, 0.6);
     --shadow-a: rgba(0, 0, 0, 0.4);
     --shadow-b: rgba(0, 0, 0, 0.5);
+    --card-ring: transparent;
     --sys-bg: #000000;
     --sys-bg-2: #1c1c1e;
     --sys-bg-3: #2c2c2e;
@@ -262,6 +266,10 @@
   /* the selected sidebar row: the tint over the sidebar, mixed to one solid colour */
   --sidebar-select: color-mix(in srgb, var(--history) 13%, var(--sidebar));
   --sidebar-hover: color-mix(in srgb, var(--ink) 6%, var(--sidebar));
+  /* Hairline round a menu, popover or tooltip, and the scroll thumb: tints of the label colour, so both follow the theme. */
+  --hairline: color-mix(in srgb, var(--ink) 9%, transparent);
+  --scroll-thumb: color-mix(in srgb, var(--ink) 26%, transparent);
+  --scroll-thumb-hover: color-mix(in srgb, var(--ink) 44%, transparent);
 }
 
 /*
@@ -314,6 +322,7 @@
   --color-sidebar-hover: var(--sidebar-hover);
   --color-thumb: var(--thumb);
   --color-control: var(--control);
+  --color-hairline: var(--hairline);
 
   /* Apple's semantic backgrounds as utilities (bg-system-grouped-background, bg-secondary-system-grouped-background ...) */
   --color-system-background: var(--sys-bg);
@@ -401,6 +410,9 @@
   --radius-panel: 12px;
   --radius-group: 10px;
   --radius-control: 8px;
+  /* One surface for every popover, menu, tooltip and sheet: a 12 px corner; the rows inside it sit in a 7 px pad with a 6 px corner (12 minus the pad, rounded down). */
+  --radius-pop: 12px;
+  --radius-pop-row: 6px;
 
   /* Layout widths: the sidebar, the icon rail between md and lg, the toolbar height */
   --spacing-rail: 240px;
@@ -409,9 +421,9 @@
   /* Widest the page content grows on very wide screens; it sits centred. */
   --container-page: 1600px;
 
-  /* Elevation only for menus and popovers, and then barely. Cards have none: they sit on the grouped background. */
-  --shadow-float: 0 8px 24px var(--shadow-a), 0 1px 3px var(--shadow-a);
-  --shadow-card: 0 0 #0000;
+  /* Elevation only for menus and popovers, and then barely. A card has a hairline ring (light theme) and no shadow. */
+  --shadow-float: 0 6px 18px var(--shadow-a), 0 1px 2px var(--shadow-a);
+  --shadow-card: 0 0 0 1px var(--card-ring);
 }
 
 html {
@@ -558,7 +570,7 @@ details[open] > summary::after {
   rotate: 45deg;
 }
 
-/* Sheet enter and leave, popover enter: opacity and transform only. Popovers start at 0.98 and fade in from their trigger; they close at once, so a second popover opened right after never fights the first one's focus return. */
+/* Sheet enter and leave, popover enter and leave: opacity and transform only. Popovers start at 0.98 and fade in from their trigger (150 ms), and leave the same way; a closing popover takes no pointer events, so the next one opens at once. */
 [data-state='open'][data-sheet='bottom'] {
   animation: sheet-in var(--dur-slow) var(--ease-standard);
 }
@@ -578,7 +590,12 @@ details[open] > summary::after {
   animation: fade-out var(--dur-fast) var(--ease-exit);
 }
 [data-state='open'][data-pop] {
-  animation: pop-in var(--dur-base) var(--ease-standard);
+  animation: pop-in var(--dur-fast) var(--ease-standard);
+  transform-origin: var(--radix-popover-content-transform-origin, var(--radix-tooltip-content-transform-origin));
+}
+[data-state='closed'][data-pop] {
+  animation: pop-out var(--dur-fast) var(--ease-exit) forwards;
+  pointer-events: none;
   transform-origin: var(--radix-popover-content-transform-origin, var(--radix-tooltip-content-transform-origin));
 }
 [data-state='delayed-open'][data-pop],
@@ -607,6 +624,12 @@ details[open] > summary::after {
 }
 @keyframes pop-in {
   from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes pop-out {
+  to {
     opacity: 0;
     transform: scale(0.98);
   }
@@ -685,25 +708,124 @@ details[open] > summary::after {
 }
 
 /*
- * Masonry: every card sits where lib/masonry.ts put it (left and top, in px) and keeps its own height. Left eases when a
- * card changes column; top follows a collapsing or growing neighbour frame by frame with no easing, so cards never overlap.
+ * Card rows. <CardGrid> lays sibling cards out in a 12-column grid; every card spans two rows of it (its header, then its
+ * body) as a subgrid. So the cards of one row get the same height, tops and bottoms flush, their headers share the
+ * tallest header's height (a body starts at the same line in each card) and each body centres its content, which splits any
+ * spare height equally above and below. A last row that is not full shares the width between the cards it holds.
+ * 1 column below 768 px; 2 from md; data-cols three adds a third column from xl (1280) and four a fourth from 2xl (1536).
  */
-.masonry {
-  position: relative;
+.card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
 }
-.masonry[data-ready='true'] > .masonry-item {
-  position: absolute;
-  top: 0;
-  left: 0;
+.card-grid > * {
+  grid-row: span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
 }
-.masonry[data-ready='true'][data-settled='true'] > .masonry-item {
-  transition: left var(--dur-base) var(--ease-standard);
+@media (min-width: 768px) {
+  .card-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .card-grid > * {
+    grid-column: span 6;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .card-grid > :last-child:nth-child(odd) {
+    grid-column: span 12;
+  }
+}
+@media (min-width: 1280px) {
+  .card-grid[data-cols='two'] > :last-child:nth-child(odd) {
+    grid-column: span 12;
+  }
+  .card-grid[data-cols='three'] > * {
+    grid-column: span 4;
+  }
+  .card-grid[data-cols='three'] > :last-child:nth-child(3n + 1) {
+    grid-column: span 12;
+  }
+  .card-grid[data-cols='three'] > :last-child:nth-child(3n + 2),
+  .card-grid[data-cols='three'] > :nth-last-child(2):nth-child(3n + 1) {
+    grid-column: span 6;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1535px) {
+  .card-grid[data-cols='four'] > :last-child:nth-child(odd) {
+    grid-column: span 12;
+  }
+}
+@media (min-width: 1536px) {
+  .card-grid[data-cols='four'] > * {
+    grid-column: span 3;
+  }
+  .card-grid[data-cols='four'] > :last-child:nth-child(4n + 1) {
+    grid-column: span 12;
+  }
+  .card-grid[data-cols='four'] > :last-child:nth-child(4n + 2),
+  .card-grid[data-cols='four'] > :nth-last-child(2):nth-child(4n + 1) {
+    grid-column: span 6;
+  }
+  .card-grid[data-cols='four'] > :last-child:nth-child(4n + 3),
+  .card-grid[data-cols='four'] > :nth-last-child(2):nth-child(4n + 2),
+  .card-grid[data-cols='four'] > :nth-last-child(3):nth-child(4n + 1) {
+    grid-column: span 4;
+  }
 }
 
-/* Chart tooltips (className set in chartTheme.ts): a solid tertiarySystemBackground with a 10 px radius and tabular figures, even where a chart sets its own extraCssText. */
+/* A row of KPI tiles: each tile spans three rows (label, figure, detail) as a subgrid, so the labels, the figures and the detail lines line up across the row. */
+.kpi-grid > * {
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+/*
+ * Scrollbars: thin, rounded, a label tint at low alpha on a transparent track, darker on hover, in both themes (the tints
+ * follow --ink). WebKit and Blink get the pseudo-elements, which allow a hover state; where those do not exist (Firefox) the
+ * standard scrollbar-width and scrollbar-color give the same thin, tinted bar. Never both: Blink ignores the pseudo-elements once a standard property is set.
+ */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+}
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    min-height: 32px;
+    min-width: 32px;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--scroll-thumb-hover);
+    background-clip: content-box;
+  }
+}
+
+/* Chart tooltips (className set in chartTheme.ts): the same surface as every popover: solid, a 12 px radius, a hairline ring, tabular figures, even where a chart sets its own extraCssText. */
 .chart-tooltip {
-  box-shadow: var(--shadow-float) !important;
-  border-radius: 10px !important;
+  box-shadow: var(--shadow-float), 0 0 0 1px var(--hairline) !important;
+  border-width: 0 !important;
+  border-radius: var(--radius-pop) !important;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
 }

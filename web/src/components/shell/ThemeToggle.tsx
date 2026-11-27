@@ -1,7 +1,8 @@
 'use client';
 
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronsUpDown, Monitor, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Menu, MenuItem } from '@/components/ui/menu';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
@@ -12,22 +13,38 @@ const NAME: Record<ThemePreference, string> = { system: 'System', light: 'Light'
 const ICON = { system: Monitor, light: Sun, dark: Moon } as const;
 
 /**
- * One button that steps through System, Light and Dark. Its icon and label show the current choice; its accessible
- * name also says what the next press selects.
- *   sidebar  the footer row of the sidebar: icon and label from lg, an icon with a tooltip on the md to lg rail
+ * One pop-up button for the theme: it shows the current choice, and opens a menu of System, Light and Dark, each with its icon
+ * and a check on the current one. One press to open and one to choose. The button's accessible name is "Theme: Light" (the
+ * current choice); the menu items are menuitemradio rows.
+ *   sidebar  the footer row of the sidebar: icon and label from lg, an icon with a tooltip on the md to lg rail; the menu opens upward
  *   sheet    the same row, always with its label, at the foot of the phone menu
  *   bar      an icon button in the toolbar, for phones
  */
 export function ThemeToggle({ variant, className }: { variant: 'sidebar' | 'sheet' | 'bar'; className?: string }) {
   const [pref, setPref] = useThemePreference();
-  const next = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length];
   const Icon = ICON[pref];
-  const label = `Theme: ${NAME[pref]}. Switch to ${NAME[next]}.`;
+  const label = `Theme: ${NAME[pref]}`;
+  const items = ORDER.map((p) => {
+    const I = ICON[p];
+    return (
+      <MenuItem key={p} checked={p === pref} icon={<I aria-hidden />} onSelect={() => setPref(p)}>
+        {NAME[p]}
+      </MenuItem>
+    );
+  });
   if (variant === 'bar') {
     return (
-      <Button variant="plain" size="icon" className={className} aria-label={label} title={label} onClick={() => setPref(next)}>
-        <Icon aria-hidden />
-      </Button>
+      <Menu
+        label="Theme"
+        align="end"
+        trigger={
+          <Button variant="plain" size="icon" className={className} aria-label={label}>
+            <Icon aria-hidden />
+          </Button>
+        }
+      >
+        {items}
+      </Menu>
     );
   }
   const rail = variant === 'sidebar';
@@ -35,24 +52,34 @@ export function ThemeToggle({ variant, className }: { variant: 'sidebar' | 'shee
     <button
       type="button"
       aria-label={label}
-      title={rail ? undefined : label}
-      onClick={() => setPref(next)}
       className={cn(
-        'interactive flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-callout font-medium text-ink-2 hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus',
+        'interactive flex min-h-8 w-full items-center gap-2.5 rounded-control px-2.5 text-callout font-medium text-ink-2 hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-sidebar-hover aria-expanded:text-ink max-lg:min-h-9',
         variant === 'sheet' && 'min-h-11',
         rail && 'max-lg:justify-center max-lg:px-0',
         className,
       )}
     >
       <Icon className="size-[18px] shrink-0" strokeWidth={config.icon.stroke} aria-hidden />
-      <span className={cn('truncate', rail && 'max-lg:sr-only')}>Theme: {NAME[pref]}</span>
+      <span className={cn('min-w-0 flex-1 truncate text-left', rail && 'max-lg:sr-only')}>Theme: {NAME[pref]}</span>
+      <ChevronsUpDown className={cn('size-3.5 shrink-0 text-ink-3', rail && 'max-lg:hidden')} aria-hidden />
     </button>
   );
-  return rail ? (
-    <Tooltip label={`Theme: ${NAME[pref]}`} className="lg:hidden">
-      {button}
-    </Tooltip>
-  ) : (
-    button
+  return (
+    <Menu
+      label="Theme"
+      side="top"
+      align="start"
+      trigger={
+        rail ? (
+          <Tooltip label={label} className="lg:hidden">
+            {button}
+          </Tooltip>
+        ) : (
+          button
+        )
+      }
+    >
+      {items}
+    </Menu>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { InsetList, ListItem } from '@/components/ui/list';
 import { config } from '@/config';
@@ -111,7 +111,7 @@ export function MacroView() {
                     <Heatmap title={PERIOD_LABEL[wide]} cells={mine} indicators={indicators} lags={lags} period={wide} />
                     <Scale />
                   </Panel>
-                  <Masonry>
+                  <CardGrid>
                     <Panel title="Stability finding: the best lag does not hold in the second half" description={m.stable.statement}>
                       <div className="grid gap-6">
                         <Heatmap title={PERIOD_LABEL.first_half} cells={mine} indicators={indicators} lags={lags} period="first_half" />
@@ -119,7 +119,7 @@ export function MacroView() {
                       </div>
                     </Panel>
                     <BestLagList cells={mine} indicators={indicators} family={family} />
-                  </Masonry>
+                  </CardGrid>
                   <Section title="All lags" description="The full comparison of the best lag in each half.">
                     <Panel collapsible defaultOpen={false} keepMounted={false} title={`Best lag in each half, ${family}`} description="A lag is only usable if it is the same in both halves and the slope keeps its sign. Most are not.">
                       <BestLagTable cells={mine} indicators={indicators} family={family} />

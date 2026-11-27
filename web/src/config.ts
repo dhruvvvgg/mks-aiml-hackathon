@@ -32,6 +32,8 @@ export const config = {
   /** Filter comboboxes: how many options are rendered at once (the search narrows the rest). */
   combobox: {
     maxVisible: 60,
+    /** A list with more options than this gets a search field; a shorter one is a plain menu. */
+    searchMin: 8,
   },
 
   /** Loading placeholders: how many figure tiles and table rows they draw. */
@@ -60,10 +62,10 @@ export const config = {
   windows: {
     mixMonths: 12,
     topActions: 5,
-    /** Upcoming events listed before the rest open behind a disclosure. */
-    eventsShown: 6,
-    /** Largest flags listed on the anomaly page before the full ranking table. */
-    topFlags: 5,
+    /** Upcoming events listed before the rest open behind a disclosure; the same as topActions, so the two cards side by side hold the same number of rows. */
+    eventsShown: 5,
+    /** Largest flags listed on the anomaly page before the full ranking table, and the bars of the chart of effect by type beside it. */
+    topFlags: 7,
   },
 
   /** Timeline chart heights, px. */
@@ -97,24 +99,13 @@ export const config = {
   /**
    * Top toolbar. The five filters stay as pop-up buttons while the room for them is at least inlineFiltersMinPx;
    * below that they fold into one "Filters" button with a popover. The page title joins the toolbar once the page has
-   * scrolled titleScrollPx.
+   * scrolled titleScrollPx. The context (scope, months, series, rows, reliability, data notes) is written out to the right of the
+   * filters when there are contextStripMinPx left beside them; with less it is one "i" button with a popover.
    */
   toolbar: {
     inlineFiltersMinPx: 750,
+    contextStripMinPx: 420,
     titleScrollPx: 56,
-  },
-
-  /**
-   * Masonry columns, by the Masonry's own width (px): one column on a phone, two from md and three from xl, measured
-   * inside the shell (a 240 px sidebar and 24 px page margins), so md is about a 768 px window and xl a 1366 px one.
-   * Cards keep the gap and never stretch to a column's height. gap is px between cards, across and down.
-   */
-  masonry: {
-    presets: [
-      { name: 'base', minWidth: 0, columns: 1, gap: 16 },
-      { name: 'md', minWidth: 640, columns: 2, gap: 20 },
-      { name: 'xl', minWidth: 1100, columns: 3, gap: 20 },
-    ],
   },
 
   /** Heatmap legend: the strengths drawn as steps (no gradient). */

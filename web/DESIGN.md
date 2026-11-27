@@ -24,25 +24,25 @@ the backgrounds).
 
 | Token | Apple name | Light | Dark | Role |
 |---|---|---|---|---|
-| `paper` | systemGroupedBackground | `#F2F2F7` | `#000000` | page, toolbar |
+| `paper` | systemGroupedBackground | `#F5F5F7` | `#000000` | page, toolbar (light: a quiet off-white) |
 | `surface` | secondarySystemGroupedBackground | `#FFFFFF` | `#1C1C1E` | cards, lists |
 | `raised` | tertiarySystemBackground | `#FFFFFF` | `#2C2C2E` | popovers, tooltips |
-| `accent` | (hover fill) | `#EDEDF0` | `#2C2C2E` | hover on a row |
-| `ink` | label | `#000000` | `#F5F5F7` | primary text |
-| `ink-2` | secondaryLabel | `#636366` | `#98989F` | secondary text, axis labels; 4.5:1 on paper and surface |
+| `accent` | (hover fill) | `#EFEFF2` | `#2C2C2E` | hover on a row |
+| `ink` | label | `#1D1D1F` | `#F5F5F7` | primary text (light: not pure black) |
+| `ink-2` | secondaryLabel | `#68686D` | `#98989F` | secondary text, axis labels; 4.5:1 on paper and surface |
 | `ink-3` | tertiaryLabel | `#8E8E93` | `#636366` | icons only, never text |
 | `ink-4` | quaternaryLabel | `#C7C7CC` | `#48484A` | decoration only |
-| `rule` | separator | `#D8D8DC` | `#38383A` | hairlines, gridlines |
-| `rule-strong` | opaqueSeparator | `#C6C6C8` | `#48484A` | table header edge |
-| `fill`, `fill-2`, `fill-3`, `fill-4` | systemFill tiers | `#E4E4E6` to `#F3F3F4` | `#3D3D41` to `#2D2D30` | segmented track, skeletons, hover, chips (opaque on the card) |
-| `sidebar` | (solid sidebar) | `#EDEDF2` | `#101012` | sidebar |
+| `rule` | separator | `#E3E3E8` | `#38383A` | hairlines, gridlines |
+| `rule-strong` | opaqueSeparator | `#D2D2D7` | `#48484A` | table header edge |
+| `fill`, `fill-2`, `fill-3`, `fill-4` | systemFill tiers | `#E8E8ED` to `#F5F5F7` | `#3D3D41` to `#2D2D30` | segmented track, skeletons, hover, chips (opaque on the card) |
+| `sidebar` | (solid sidebar) | `#EEEEF1` | `#101012` | sidebar |
 | `thumb` | (segmented thumb) | `#FFFFFF` | `#636366` | segmented control thumb |
 | `control` | (control ground) | `#FFFFFF` | `#2C2C2E` | pop-up buttons, bordered buttons |
 | `history` (`tint`) | tint | `#004788` | `#5E9EDC` | app accent: selection, links, history lines (MKS navy) |
 | `on-history` | | `#FFFFFF` | `#000000` | text on a tint fill |
 | `shipments` | | `#6691B8` | `#4879A8` | recorded shipments; 3:1 on surface |
 | `forecast` | | `#3F7A12` | `#8CC63F` | P50 forecast (dashed); near systemGreen |
-| `band` | | forecast at 14% | forecast at 14% | P10 to P90 band (drawn on a chart, not a surface) |
+| `band` | | forecast at 9% | forecast at 14% | P10 to P90 band (drawn on a chart, not a surface; paler in light) |
 | `scenario` | systemOrange | `#A04A00` | `#FF9F0A` | scenario lines, warnings; the light value is the accessible orange |
 | `risk` | systemRed | `#D70015` | `#FF453A` | shortage, value at risk; the light value is the accessible red |
 | `good` | systemGreen | `#1A7F37` | `#30D158` | better than baseline |
@@ -53,6 +53,12 @@ Apple's own system colours (`--system-blue`, `-green`, `-orange`, `-red`, `-teal
 white, which is why `scenario` and `risk` take the accessible variants. There is no purple.
 
 Dark follows Apple: a black base, surfaces stepping lighter as they rise (page, card, popover).
+
+Light is deliberately quiet: the page is an off-white (`#F5F5F7`), cards are white and separated by a hairline ring
+(`--card-ring`, 6% black; dark has none, it separates by lightness), primary text is `#1D1D1F`, and the accent is used
+sparingly (selection, links, the history line). Large coloured areas are paler than in dark: the band is 9%, the hatch 15%,
+note banners 7 to 8% of their tone. Floating surfaces and scroll thumbs take tints of `ink` (`--hairline`, `--scroll-thumb`), so
+they follow the theme with no per-theme value.
 
 Family palette (fixed on every page, ordered by family code, each at least 3:1 on surface in its theme; no purple, a test
 checks the hue. HYD is a neutral grey. Every pair is at least 26 CIELAB units apart and every family at least 30 from
@@ -95,14 +101,15 @@ changes. DOM styles and tooltip HTML use the references directly.
 
 ```
 +---------+----------------------------------------------------------+
-| Celeris | toolbar: page title (on scroll)   Family SKU Region ...  |
-| Today   +----------------------------------------------------------+
-| History | context: 2019-01 to 2028-05 . 3,068 series . 58,219 rows |
-|  ...    |                                                          |
-| Forecast| Page title (large title) + one computed insight sentence |
-| Act     | [ KPI ][ KPI ][ KPI ][ KPI ]                             |
-| Help    | [ card ][ card ][ card ]   <Masonry>: columns balance    |
-| theme   | [ card ][ card ][ card ]   by placement, tops aligned    |
+| Celeris | toolbar: title  Family SKU ... Reset  | context strip    |
+| Demand  +----------------------------------------------------------+
+| Plan    | Page title + lede (<= 90ch)        | more sentences card |
+| Today   | [ KPI ][ KPI ][ KPI ][ KPI ]  labels, figures, details   |
+| History | [ card ][ card ]              <CardGrid>: one row, tops  |
+| Forecast| [ card ][ card ]              and bottoms flush          |
+| Act     | > collapsible card (a full row of its own)               |
+| Help    |                                                          |
+| theme   |                                                          |
 +---------+----------------------------------------------------------+
 ```
 
@@ -110,39 +117,60 @@ changes. DOM styles and tooltip HTML use the references directly.
   below 768 a left sheet opened from the toolbar's menu button. Grouped sections (Today, History, Forecast, Act, Help) with
   full labels and lucide icons at a 1.75 stroke; the selected row is the tint at 13% mixed into the sidebar (one solid
   colour) with tint text and icon. It scrolls vertically only; a label that would not fit is cut with an ellipsis and keeps its
-  text in `title`. The theme toggle is at the bottom.
+  text in `title`. The product name is one line, "Celeris Demand Plan". The rows are 28 px (32 on the rail) and the section
+  headings tight, so every section, Help (Glossary) and the theme menu fit a 768 px tall window with no scrolling (a layout test
+  holds this at 1440 x 800). The theme is one pop-up button at the bottom: System, Light and Dark, each with an icon and a check
+  on the current one.
 - Toolbar: 56 px, solid `paper`, a hairline below, sticky; always one row. The compact page title appears when the page's own
   large title has scrolled away (always visible on a phone). The five filters are pop-up buttons (label over the choice,
   a check on the selected menu row). When the room for them is under `config.toolbar.inlineFiltersMinPx` they fold into one
   "Filters" button with a count badge that opens a popover with all five, and Reset moves beside it. The toolbar never wraps and never scrolls sideways.
-- Context line (scrolls with the page): active filters, months, series, rows, the reliability flag and a "N data notes"
-  button; the notes open by default on Today only and their height is reserved there, so nothing shifts.
-- Spacing: page margins 24 px (16 px on a phone), 24 px between page blocks, 16 to 20 px between cards. 8 px spacing unit.
-- Cards (`Panel`): secondarySystemGroupedBackground on the grouped page, 12 px radius, 16 px padding, no border, no
-  shadow. Header: title (headline) with an optional description (subheadline, secondaryLabel) and an actions slot. A card
-  is as tall as its content, whatever its neighbours. `collapsible` adds a disclosure triangle (right when closed, down when
-  open); closed, the whole card shrinks to its header row: the body's height animates to nothing and the header carries all the
-  card's padding, so no background or height is left over, and the cards below reflow. Bodies stay mounted (a chart
-  re-measures when the card opens); `keepMounted={false}` unmounts a heavy body after it has closed. `plain` has no card, only
-  a hairline above the title. `fill` stretches a card to its grid area and is for the rare pair that must share a bottom edge.
-- Masonry (`components/Masonry.tsx`): a set of cards of different heights goes into columns. Each card is placed in the
-  column that is shortest at that moment, so columns balance by placement; a card is never stretched, every column starts
-  at the same top, and DOM order stays source order. Columns come from `config.masonry.presets` by the Masonry's own width:
-  1, 2 from md, 3 from xl; gap 16 (20 from md). A ResizeObserver re-places cards when one collapses, expands or loads.
+- Context strip, in the toolbar to the right of the filters (there is no separate row under the toolbar): the scope ("All data,
+  no filters" or the active filters), months, series, rows, the reliability flag and a "N data notes" button that opens the
+  notes in a popover. It is written out when `config.toolbar.contextStripMinPx` is free beside the filters; with less it is one
+  "i" button with a popover holding the same facts (an amber triangle when there are notes or the selection is thin). The toolbar
+  measures its own room, so it stays one row and never scrolls sideways. Being in the toolbar, the context stays in view while the page scrolls.
+- Page header: the title and the lede (up to 90 characters a line) on the left; on wide screens a right-hand column holds the view's
+  other computed sentences and its sources (`PageAside`), so the header uses the full content width. A page with one sentence has no column.
+- Spacing: page margins 24 px (16 px on a phone), 24 px between page blocks, 16 px between cards. Tailwind's root is 14 px, so one
+  step (`p-4`) is 14 px, not 16.
+- Cards (`Panel`): secondarySystemGroupedBackground on the grouped page, 12 px radius, a hairline ring in light, no shadow. Header:
+  title (headline) with an optional description (subheadline, secondaryLabel) and an actions slot; then the body, which centres its
+  content vertically (`data-panel-body`): spare height splits equally above and below. Alone on a page a card is as tall as its content.
+  `collapsible`: the whole header row is the button; hover and keyboard focus tint the full row (fill-3, the card's 12 px radius,
+  the focus ring follows that shape), the chevron sits left of the title (right when closed, down when open) and the description
+  lines up under the title. Closed, the whole card shrinks to its header row: the body's height animates to nothing and the
+  header carries all the card's padding, so no background or height is left over, and the cards below reflow. Bodies stay
+  mounted (a chart re-measures when the card opens); `keepMounted={false}` unmounts a heavy body after it has closed. `plain`
+  has no card, only a hairline above the title.
+- Card rows (`components/CardGrid.tsx`, rules in `globals.css`): sibling cards sit in a 12-column grid, 1 column below md, 2 from md,
+  and with `cols="three"` a third from xl, `cols="four"` a fourth from 2xl. Every card spans two rows as a subgrid (header, body),
+  so the cards of a row are the same height (tops and bottoms flush), the headers of a row share the tallest header's height and
+  the bodies start on one line. A last row that is not full shares the width between its cards. Pair cards by content: the same
+  number of list rows (Today: five actions, five events), the same chart height, the same slots in a KPI tile. Collapsible cards
+  never sit in a shared row: they take a full-width row of their own, outside the grid. Layout tests hold the alignment (1 px) and the centring (2 px).
 - Lists (`ui/list.tsx`): `InsetList` and `ListItem`, inset grouped rows with leading, title, subtitle, trailing value and a
   chevron where the row navigates; 44 px rows, hairlines inset by the row padding.
-- KPI tiles: label (footnote, secondaryLabel), figure (large title, bold, tabular), one detail line (caption), a footer with the
-  source and an info button that holds the long footnote. Rows use `kpiGrid`; tiles share the row height and footers sit at the bottom.
+- KPI tiles: label (footnote, secondaryLabel), figure (large title, bold, tabular), one detail line (caption) and an info button
+  that holds the source and the long footnote. Rows use `kpiGrid`: each tile is a three-row subgrid, so the labels, the figures and
+  the detail lines line up across the row, and a tile with less to say is centred in its slot.
 - Callouts: one `Note` (amber, red or neutral): a tinted solid fill mixed from the tone and the surface, an SF-style symbol, no border.
 - Tables: Apple table style. No alternating rows, 1 px `rule` separators, a sticky header (footnote, secondaryLabel, a strong
   hairline under it), rows about 38 px, numbers right-aligned and tabular, one sort arrow that shows on hover, focus and the
   active column.
 - Controls: buttons are prominent (filled tint), bordered, plain or destructive (the old `default`, `outline`, `ghost` still
-  work); 36 px tall on desktop, 44 px below lg. The segmented control is a thumb on a `fill` track. Popovers and menus are
-  solid `raised` with a hairline and the faintest shadow; the highlighted menu row is a `fill-3`.
+  work); 36 px tall on desktop, 44 px below lg. The segmented control is a thumb on a `fill` track.
+- Floating surface (`popSurface` in `lib/utils.ts`), one for every popover, pop-up menu, combobox list, the Filters popover, the
+  context popovers, `Hint`, tooltips and the sheets: solid `raised`, a 12 px radius, a hairline ring (`--hairline`), a soft small shadow
+  (`--shadow-float`), a 7 px inner pad and rows of 35 px (`menuRow`, 6 px corner; 42 px on touch). The selected row has a check; a list of more
+  than `config.combobox.searchMin` options gets an Apple search field (a magnifier on a rounded `fill-2` ground); arrow keys, Home,
+  End and Enter work, the menu opens with the current choice highlighted, the list scrolls inside (max 288 px or the room on
+  screen). A popover aligns to its trigger, moves back inside the window (12 px from the edge) and opens and closes with opacity and a 0.98 scale over 150 ms.
+- Scrollbars: thin, rounded, a thumb in `--scroll-thumb` (the label colour at 26%, 44% on hover) on a transparent track, in both
+  themes and everywhere (page, sidebar, tables, menus, heatmap regions). WebKit and Blink use `::-webkit-scrollbar`; Firefox gets `scrollbar-width: thin` and `scrollbar-color`.
 - Loading is a skeleton in the shape of the page, drawn in `fill-2` (no shimmer); an empty state is one sentence with a symbol and a reset action.
-- Radius: 12 px cards, 10 px groups (segmented track, popovers, notes), 8 px controls, full for pills. Nested corners step down by the padding.
-- Depth comes from the grouped background against the card and from hairlines, not from shadow.
+- Radius: 12 px cards and floating surfaces, 10 px groups (segmented track, notes), 8 px controls, 6 px menu rows, full for pills. Nested corners step down by the padding.
+- Depth comes from the grouped background against the card and from hairlines, not from shadow; only floating surfaces carry the small shadow.
 
 ## Charts (ECharts)
 
@@ -152,13 +180,13 @@ changes. DOM styles and tooltip HTML use the references directly.
   field is too narrow to hold them, the line and hatch stay).
 - Gridlines horizontal only, solid, the separator colour at 70% alpha; axis labels in caption 1 (11.5 px) and secondaryLabel,
   never rotated. Month axes read "Jan 2027" (every sixth month) or, over more than three years, the year at each January;
-  one formatter, `monthAxisLabel`, applied by `adaptOption`, which also keeps 32 px free right of a month axis so the last
-  label is not clipped. Category labels wrap inside their slot (never rotated, never cut to a stub) and carry a tooltip;
+  one formatter, `monthAxisLabel`, applied by `adaptOption`, which also keeps 20 px free right of a month axis (the grid is
+  `containLabel`, so the last label is not clipped) and starts the plot right under the legend row. Category labels wrap inside their slot (never rotated, never cut to a stub) and carry a tooltip;
   horizontal-bar rows grow to fit wrapped labels.
-- Tooltips: a solid tertiarySystemBackground (`raised`) with a 10 px radius, a hairline and the faintest shadow, tabular
+- Tooltips: the shared floating surface (solid `raised`, a 12 px radius, a hairline ring, the small shadow), tabular
   figures; they list the month, every series with units, and P10 to P90 when shown.
-- Three lines or fewer: labelled at the line ends, no legend (phones keep the legend). More than three: legend top-left,
-  never overlapping data.
+- Every chart with more than one series keeps a compact legend row above the plot (top-left, wrapping on a phone, never
+  overlapping data). Line ends are not labelled in a right-hand gutter, so the plot runs the full width of its card.
 - Bars: red only for the bar the text calls the worst; the rest take the quiet `shipments` tint. A chart whose bars are
   families takes the family colours, so a family legend beside it matches (P90 exposure by family).
 - Charts with several lines that a reader must match to a legend give each line its own hue from the family palette
@@ -177,8 +205,8 @@ switches its own animation off too.
   (`pressable`). Never `transition: all`.
 - Disclosures: every expand and collapse animates its height (`<Collapse>`, `<Disclosure>`, `Panel collapsible`, and any
   native `<details>` through `::details-content`), the disclosure triangle turns a quarter turn (`turn`), and the blocks
-  below reflow. In a Masonry, cards below follow the changing height frame by frame; a card that changes column eases across.
-- Popovers and tooltips fade and scale in from 0.98 (from the trigger); the phone menu slides in from the left.
+  below reflow.
+- Popovers and tooltips fade and scale in from 0.98 (from the trigger) and leave the same way, over 150 ms; the phone menu slides in from the left.
 - Segmented controls: the thumb slides with a transform.
 - Theme change: `<html>` carries `theme-switching` for 220 ms, so colours cross-fade; pages never animate on load.
 - Route change: the page body fades in (opacity only). Loading to content: `<Reveal>` cross-fades with the placeholder out of
@@ -189,7 +217,7 @@ switches its own animation off too.
 
 1. Decision first: every page opens with its one or two computed sentences and the numbers behind them.
 2. One visual language: the same colour means the same series type on every page; the tint means "you can act on this".
-3. Calm and roomy: generous margins, one clear primary action per area, fewer borders, cards that hug their content and never stretch to a neighbour.
+3. Calm and roomy: generous margins, one clear primary action per area, fewer borders, cards in aligned rows, tops and bottoms flush, with their content centred.
 4. Honest states: thin selections get a reliability flag and the insight sentence is hidden; empty selections say what to broaden.
 5. Motion only answers an action, and is small (see Motion); no scroll or load entrances, no count-ups, no hover lifts;
    reduced motion respected; transitions name their properties.

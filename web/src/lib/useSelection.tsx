@@ -30,7 +30,7 @@ import { monthsBetween } from '@/lib/months';
 
 /**
  * useSelection(): the URL filters turned into data. Provided once by <SelectionProvider> in the AppShell;
- * every page and the context bar read the same value.
+ * every page and the toolbar's context strip read the same value.
  *
  *   const sel = useSelection();
  *   sel.status            'loading' | 'ready' | 'error'

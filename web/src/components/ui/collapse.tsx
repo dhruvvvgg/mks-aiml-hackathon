@@ -5,6 +5,8 @@ interface CollapseProps {
   /** Put this on the button's aria-controls. */
   id?: string;
   className?: string;
+  /** Classes for the clipping wrapper inside, e.g. `flex flex-col` to let the content be centred. */
+  innerClassName?: string;
   children: React.ReactNode;
 }
 
@@ -15,10 +17,10 @@ interface CollapseProps {
  * `collapse-lg` in className keeps it open from the lg breakpoint up, for blocks that only fold away on small screens.
  * Pair it with a button that sets aria-expanded and aria-controls={id}.
  */
-export function Collapse({ open, id, className, children }: CollapseProps) {
+export function Collapse({ open, id, className, innerClassName, children }: CollapseProps) {
   return (
     <div id={id} data-open={open} className={cn('collapse', className)}>
-      <div className="collapse-inner">{children}</div>
+      <div className={cn('collapse-inner', innerClassName)}>{children}</div>
     </div>
   );
 }

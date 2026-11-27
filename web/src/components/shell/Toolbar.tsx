@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Brand } from './Sidebar';
 import { NavListConnected } from './NavList';
 import { ThemeToggle } from './ThemeToggle';
 import { FilterBar } from './FilterBar';
+import { ContextStripCompact, ContextStripFull } from './ContextStrip';
 import { config } from '@/config';
 import { findNavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
@@ -35,9 +36,41 @@ function MenuSheet() {
 }
 
 /**
+ * The filters and the context, in the room between the page title and the right edge. The room is measured on this box (so the
+ * toolbar never wraps and never scrolls sideways) and decides three layouts:
+ *   wide      the five filters, then the context written out to their right (scope, months, series, rows, reliability, data notes)
+ *   medium    the five filters, and the context behind one "i" button
+ *   narrow    one "Filters" button, and the "i" button
+ * Until it has been measured the controls are laid out but not drawn, so the toolbar does not change height on load.
+ */
+function ToolbarControls() {
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<number | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const read = () => setRoom(Math.floor(el.getBoundingClientRect().width));
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const inline = room === null || room >= config.toolbar.inlineFiltersMinPx;
+  const wide = room !== null && room >= config.toolbar.inlineFiltersMinPx + config.toolbar.contextStripMinPx;
+  return (
+    <div ref={box} className={cn('flex min-w-0 flex-1 items-center gap-3', room === null && 'invisible')}>
+      <FilterBar inline={inline} />
+      {wide ? <ContextStripFull className="flex-1" /> : <ContextStripCompact className="ml-auto" />}
+    </div>
+  );
+}
+
+/**
  * The top toolbar: one row, solid, with a hairline below, sticky. From left to right: the menu button (phones), the page
- * title in a compact style (it appears only once the page's own large title has scrolled away, so the two are never on screen together), the filters and Reset, and the theme button (phones; elsewhere the theme toggle is in the sidebar). It
- * never wraps: the filters fold into one "Filters" button when they would not fit (see FilterBar).
+ * title in a compact style (it appears only once the page's own large title has scrolled away, so the two are never on screen
+ * together), the filters, the context of the view (see ToolbarControls) and the theme button (phones; elsewhere the theme menu is
+ * in the sidebar). It never wraps: the filters fold into one "Filters" button when they would not fit, and the context into one "i" button.
  */
 export function Toolbar() {
   const pathname = usePathname();
@@ -58,14 +91,14 @@ export function Toolbar() {
           aria-hidden
           title={title}
           className={cn(
-            'min-w-0 shrink truncate text-headline font-semibold md:w-48 md:shrink-0',
+            'min-w-0 shrink truncate text-headline font-semibold md:w-40 md:shrink-0',
             'transition-opacity duration-[var(--dur-base)] ease-[var(--ease-standard)]',
             scrolled ? 'opacity-100' : 'opacity-0',
           )}
         >
           {title}
         </p>
-        <FilterBar />
+        <ToolbarControls />
         <ThemeToggle variant="bar" className="-mr-2 shrink-0 md:hidden" />
       </div>
     </header>

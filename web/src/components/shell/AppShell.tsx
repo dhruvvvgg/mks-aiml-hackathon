@@ -7,7 +7,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
-import { ContextBarConnected } from './ContextBar';
 import { SelectionProvider } from '@/lib/useSelection';
 import { cn } from '@/lib/utils';
 import { config } from '@/config';
@@ -29,7 +28,7 @@ function PageBody({ children }: { children: React.ReactNode }) {
 
 /**
  * The frame of every page, in the Apple layout: a sidebar (240 px; an icon rail between md and lg; a sheet below md,
- * opened from the toolbar), then a column with the sticky toolbar (page title, filters, Reset), the context line and the
+ * opened from the toolbar), then a column with the sticky toolbar (page title, filters, Reset, the context of the view) and the
  * page. Pages do not render the toolbar. Everything is a solid fill on the grouped background.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -60,7 +59,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <SelectionProvider>
               <Toolbar />
-              <ContextBarConnected />
               <main id="main" className="flex min-w-0 flex-1 flex-col">
                 <PageBody>{children}</PageBody>
               </main>

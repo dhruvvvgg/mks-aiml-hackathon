@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { Note } from '@/components/Note';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Reveal } from '@/components/Reveal';
@@ -258,7 +258,7 @@ function BacktestPanels({
         {rows.length === 0 ? (
           <EmptyState title="No backtest rows for this breakdown" hint="Choose another breakdown or the other origins." />
         ) : (
-          <Masonry>
+          <CardGrid>
             <Panel title="Error (WAPE): lower is better" description="Final model next to the seasonal naive forecast.">
               <BarCompare
                 categories={cats}
@@ -288,7 +288,7 @@ function BacktestPanels({
                 ]}
               />
             </Panel>
-          </Masonry>
+          </CardGrid>
         )}
       </Section>
       {life ? <LaunchCharts l={life} overall={a} /> : null}
@@ -342,7 +342,7 @@ function LaunchCharts({ l, overall }: { l: LifecycleJson; overall: AccuracyJson 
       title="Launches are the weakest area"
       description="New launches with little or no history are scored on their own backtest. A seasonal naive forecast needs a year of history, so it cannot score them."
     >
-      <Masonry>
+      <CardGrid>
         <Panel title="Error (WAPE) by group">
           <BarCompare
             categories={[...(overallRow ? ['All rows, final model'] : []), ...heads.map((h) => h.headline)]}
@@ -368,7 +368,7 @@ function LaunchCharts({ l, overall }: { l: LifecycleJson; overall: AccuracyJson 
             }))}
           />
         </Panel>
-      </Masonry>
+      </CardGrid>
     </Section>
   );
 }

@@ -11,7 +11,7 @@ import { Reveal } from '@/components/Reveal';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { Note } from '@/components/Note';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
@@ -132,12 +132,12 @@ export function DemandExplorerView() {
             </Panel>
             <DrillPanel refs={refs} level={level} setMany={setMany} />
             <Section title="Profile of the selection" description="How seasonal it is, how often it sits at zero, how often it orders, and when orders are expected.">
-              <Masonry>
+              <CardGrid cols="four">
                 <SeasonalityPanel refs={refs} histMonths={axis.historyMonths} />
                 <ZeroPanel refs={refs} cut={cut} />
                 <CyclePanel refs={refs} />
                 <OrderTimingPanel family={filters.family} region={filters.region} narrowed={Boolean(filters.sku || filters.customer || filters.channel)} />
-              </Masonry>
+              </CardGrid>
             </Section>
           </>
         )}

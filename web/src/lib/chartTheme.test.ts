@@ -140,22 +140,24 @@ describe('month axis', () => {
 describe('adaptOption', () => {
   const line = (name: string, data: (number | null)[], extra = {}) => ({ type: 'line', name, data, lineStyle: { color: colors.history }, ...extra });
   const months = ['2026-09', '2026-10', '2026-11', '2026-12'];
-  it('labels up to three lines at their ends and drops the legend', () => {
+  it('keeps a compact legend row above the plot instead of labelling line ends in a right gutter', () => {
     const opt = { legend: { data: ['A', 'B'] }, grid: { top: 64 }, xAxis: { type: 'category', data: months }, series: [line('A', [1, 2, null, null]), line('B', [null, null, 3, 4])] };
-    const { option, extra } = adaptOption(opt, 800, 300) as { option: any; extra: number }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(option.legend.show).toBe(false);
-    expect(option.series[0].endLabel.show).toBe(true);
-    expect(option.series[0].endLabel.verticalAlign).toBe('bottom');
-    expect(option.series[1].endLabel.show).toBe(true);
-    expect(option.grid.top).toBeLessThan(64);
-    expect(extra).toBe(0);
-  });
-  it('keeps the legend above three series', () => {
-    const names = ['A', 'B', 'C', 'D'];
-    const opt = { legend: { data: names }, xAxis: { type: 'category', data: months }, series: names.map((n) => line(n, [1, 2, 3, 4])) };
     const { option } = adaptOption(opt, 800, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(option.legend.show).not.toBe(false);
     expect(option.series[0].endLabel).toBeUndefined();
+    expect(option.series[1].endLabel).toBeUndefined();
+    // the plot starts right under one legend row, and runs close to the right edge
+    expect(option.grid.top).toBeLessThan(64);
+    expect(option.grid.right).toBeLessThanOrEqual(24);
+  });
+  it('gives a wrapping legend more room above the plot', () => {
+    const names = ['A long series name', 'Another long series name', 'A third long series name', 'A fourth long series name'];
+    const opt = { legend: { data: names }, grid: { top: 40 }, xAxis: { type: 'category', data: months }, series: names.map((n) => line(n, [1, 2, 3, 4])) };
+    const narrow = adaptOption(opt, 300, 300) as { option: any; extra: number }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const wide = adaptOption(opt, 1200, 300) as { option: any; extra: number }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(narrow.option.grid.top).toBeGreaterThan(wide.option.grid.top);
+    expect(narrow.extra).toBeGreaterThan(0);
+    expect(wide.option.legend.show).not.toBe(false);
   });
   it('never rotates category labels: it wraps them inside their slot', () => {
     const cats = ['0.0% to 20.0%', '20.0% to 40.0%', 'No fixed cycle', 'Every two months'];
@@ -169,7 +171,8 @@ describe('adaptOption', () => {
   it('keeps the month axis clear of a clipped last label', () => {
     const opt = { grid: { right: 8 }, xAxis: { type: 'category', data: months }, series: [line('A', [1, 2, 3, 4])] };
     const { option } = adaptOption(opt, 900, 300) as { option: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    expect(option.grid.right).toBeGreaterThanOrEqual(32);
+    expect(option.grid.right).toBeGreaterThanOrEqual(20);
+    expect(option.grid.right).toBeLessThanOrEqual(24);
   });
   it('drops the seam label when the hatched field is too narrow for it, and keeps the line and hatch', () => {
     const many = Array.from({ length: 48 }, (_, i) => `${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);

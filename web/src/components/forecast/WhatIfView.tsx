@@ -4,7 +4,7 @@ import { Note } from '@/components/Note';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Hint } from '@/components/Hint';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -158,12 +158,12 @@ export function WhatIfView() {
             </Note>
             <EvPanel part="chart" s={s} filters={filters} />
             <Section title="Other scenarios" description="Each one changes a single assumption and leaves the base forecast as published.">
-              <Masonry>
+              <CardGrid>
                 <UpswingPanel s={s} filtered={Object.keys(filters).length > 0} />
                 <PricePanel part="chart" s={s} channel={filters.channel} />
                 <OrionPanel part="chart" s={s} filters={filters} />
                 <MacroPanel part="chart" s={s} />
-              </Masonry>
+              </CardGrid>
             </Section>
             <Section title="All tables" description="The tables behind the scenarios, to sort, search and download.">
               <Panel collapsible defaultOpen={false} keepMounted={false} title="EV scenarios: assumption and unit effect">

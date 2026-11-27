@@ -13,7 +13,7 @@ export function Hint({ label, ariaLabel, children }: { label: string; /** Replac
       >
         <Info className="size-4" aria-hidden />
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-3.5 text-callout">{children}</PopoverContent>
+      <PopoverContent className="w-72 p-2 text-callout"><div className="px-2 py-1.5">{children}</div></PopoverContent>
     </Popover>
   );
 }

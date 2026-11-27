@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Collapse } from '@/components/ui/collapse';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { config } from '@/config';
 import { cn } from '@/lib/utils';
+import { formatInt } from '@/lib/format';
 import type { FilterOption } from '@/lib/data';
 
 interface ComboboxProps {
@@ -23,7 +24,12 @@ interface ComboboxProps {
   variant?: 'toolbar' | 'field';
 }
 
-/** Searchable single-select as a pop-up button. Renders at most config.combobox.maxVisible rows; search narrows the rest. The menu marks the selected row with a check. */
+/**
+ * Single-select as an Apple pop-up button. The menu is the shared popover surface: 36 px rows, the selected row marked with a
+ * check and highlighted when it opens, arrow-key navigation, and an internal scroll when the list is long. A list of more than
+ * config.combobox.searchMin options also gets a search field (a plain menu does not need one). Renders at most
+ * config.combobox.maxVisible rows; search narrows the rest.
+ */
 export function Combobox({ label, allLabel, value, options, loading, onChange, variant = 'toolbar' }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -49,6 +55,8 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
   const typed = query.trim();
   const canUseTyped = options.length === 0 && typed.length > 0;
   const inline = variant === 'field';
+  const searchable = options.length > config.combobox.searchMin || options.length === 0;
+  const menu = useRef<HTMLDivElement>(null);
 
   // The inline list stays mounted while its height animates closed.
   const [mounted, setMounted] = useState(false);
@@ -89,16 +97,22 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
   );
 
   const list = (
-    <Command shouldFilter={false} onKeyDown={inline ? (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); setQuery(''); } } : undefined}>
-      <CommandInput value={query} onValueChange={setQuery} placeholder={`Search ${label.toLowerCase()}`} aria-label={`Search ${label.toLowerCase()}`} />
-      <CommandList id={listId}>
+    <Command
+      ref={menu}
+      shouldFilter={false}
+      defaultValue={value ?? '__all__'}
+      tabIndex={-1}
+      onKeyDown={inline ? (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); setQuery(''); } } : undefined}
+    >
+      {searchable ? <CommandInput value={query} onValueChange={setQuery} placeholder={`Search ${label.toLowerCase()}`} aria-label={`Search ${label.toLowerCase()}`} /> : null}
+      <CommandList id={listId} aria-label={label}>
         <CommandItem value="__all__" onSelect={() => choose(null)}>
-          <Check className={cn('size-4 text-tint', value ? 'opacity-0' : 'opacity-100')} aria-hidden />
+          <Check className={cn('size-4 shrink-0 text-tint', value ? 'opacity-0' : 'opacity-100')} strokeWidth={config.icon.stroke} aria-hidden />
           {allLabel}
         </CommandItem>
         {visible.map((o) => (
           <CommandItem key={o.value} value={o.value} onSelect={() => choose(o.value)}>
-            <Check className={cn('size-4 text-tint', o.value === value ? 'opacity-100' : 'opacity-0')} aria-hidden />
+            <Check className={cn('size-4 shrink-0 text-tint', o.value === value ? 'opacity-100' : 'opacity-0')} strokeWidth={config.icon.stroke} aria-hidden />
             <span className="truncate">{o.label ?? o.value}</span>
             {o.label && o.label !== o.value ? <span className="ml-auto pl-2 text-footnote text-ink-2">{o.value}</span> : null}
           </CommandItem>
@@ -108,7 +122,7 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
             Use &ldquo;{typed}&rdquo;
           </CommandItem>
         ) : null}
-        {total > visible.length ? <p className="px-2 py-2 text-footnote text-ink-2">Keep typing to narrow the list.</p> : null}
+        {total > visible.length ? <p className="px-2 py-2 text-footnote text-ink-2">Showing the first {formatInt(visible.length)} of {formatInt(total)}. Keep typing to narrow the list.</p> : null}
         {!loading && options.length === 0 && !typed ? (
           <p className="px-2 py-2 text-footnote text-ink-2">Options appear when the data is loaded. You can still type a code.</p>
         ) : null}
@@ -123,7 +137,7 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
       <div className="min-w-0">
         {trigger}
         <Collapse open={open}>
-          <div className="pt-1.5">{open || mounted ? <div className="overflow-hidden rounded-group border border-rule bg-raised">{list}</div> : null}</div>
+          <div className="pt-1.5">{open || mounted ? <div className="overflow-hidden rounded-pop-row bg-fill-3 p-1.5">{list}</div> : null}</div>
         </Collapse>
       </div>
     );
@@ -138,7 +152,18 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
       }}
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className="w-72">{list}</PopoverContent>
+      <PopoverContent
+        className="w-72"
+        onOpenAutoFocus={(e) => {
+          // a menu with no search field has nothing to focus: focus the list itself, so the arrow keys work at once
+          if (!searchable) {
+            e.preventDefault();
+            menu.current?.focus();
+          }
+        }}
+      >
+        {list}
+      </PopoverContent>
     </Popover>
   );
 }

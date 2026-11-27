@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Hint } from '@/components/Hint';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame } from '@/components/PageFrame';
 import { InsetList, ListItem } from '@/components/ui/list';
 import { Panel } from '@/components/Panel';
@@ -280,7 +280,7 @@ export function ExceptionsView() {
                 </div>
               </Panel>
 
-              <Masonry>
+              <CardGrid cols="three">
                 <Panel title="Value at risk by owner" description="Who has to act, from the series-level actions in view.">
                   <GroupBars rows={kpiRows} by={(r) => r.owner} label="Value at risk by owner" />
                 </Panel>
@@ -314,7 +314,7 @@ export function ExceptionsView() {
                     ))}
                   </InsetList>
                 </Panel>
-              </Masonry>
+              </CardGrid>
             </>
           )
         }

@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { InsetList, ListItem } from '@/components/ui/list';
@@ -188,10 +188,10 @@ export function AnomalyView() {
                 <EmptyState className="h-96 max-sm:h-80" title="No flagged points for this view" hint="Choose All, or broaden the filters." />
               )}
             </Panel>
-            <Masonry>
+            <CardGrid>
               <ImpactByType top={top.data} kind={kind} />
               <TopFlags rows={topRows} />
-            </Masonry>
+            </CardGrid>
             <Section title="Full register" description="Every ranked and every flagged point, as tables you can sort, search and download.">
               <Panel collapsible defaultOpen={false} keepMounted={false} title="All ranked flags" description="From the review table of top anomalies. The ranking uses units changed or at stake. Whole portfolio, narrowed by SKU, region and family filters.">
                 <TopTable rows={topRows} />
@@ -217,33 +217,35 @@ function ImpactByType({ top, kind }: { top: TopFile | null; kind: Kind }) {
       .filter((r) => r.impact > 0)
       .sort((a, b) => b.impact - a.impact);
   }, [top, kind]);
+  // the largest types only: as many bars as the list beside it has rows, so the two cards are about as tall; the rest are in the tables below
+  const shownRows = useMemo(() => rows.slice(0, config.windows.topFlags), [rows]);
   const option = useMemo<EChartsOption>(
     () =>
       ({
         grid: { top: SIZE.gridSmall, left: 0 },
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
-        yAxis: { type: 'category', inverse: true, data: rows.map((r) => r.type), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
+        yAxis: { type: 'category', inverse: true, data: shownRows.map((r) => r.type), axisLabel: { width: SIZE.labelWidth, overflow: 'truncate', interval: 0 } },
         series: [
           {
             type: 'bar',
             name: 'Units moved',
             barWidth: SIZE.barWidth,
-            data: rows.map((r) => ({ value: r.impact, itemStyle: { color: typeColor(r.type) } })),
+            data: shownRows.map((r) => ({ value: r.impact, itemStyle: { color: typeColor(r.type) } })),
           },
         ],
       }) as EChartsOption,
-    [rows],
+    [shownRows],
   );
   return (
     <Panel
       title="Effect on the forecast, by type"
-      description="Units changed or at stake, summed per type. Ranked by effect, not by how often the flag fires. Whole portfolio."
+      description={`Units changed or at stake, summed per type. Ranked by effect, not by how often the flag fires. Whole portfolio${rows.length > shownRows.length ? `; the ${formatInt(shownRows.length)} largest of ${formatInt(rows.length)} types` : ''}.`}
     >
       {rows.length ? (
-        <EChart option={option} label="Total units affected by each type of flagged point" className="h-96 w-full max-sm:h-80" />
+        <EChart option={option} label="Total units affected by each type of flagged point" className="h-72 w-full" />
       ) : (
-        <EmptyState className="h-96 max-sm:h-80" title="Nothing to rank" hint="Choose All flagged points." />
+        <EmptyState className="h-72" title="Nothing to rank" hint="Choose All flagged points." />
       )}
     </Panel>
   );

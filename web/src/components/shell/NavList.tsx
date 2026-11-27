@@ -25,12 +25,12 @@ function NavList({ query, variant, onNavigate }: NavListProps) {
   const pathname = usePathname();
   const rail = variant === 'sidebar';
   return (
-    <nav aria-label="Main" className="flex flex-col gap-1">
+    <nav aria-label="Main" className="flex flex-col gap-0.5">
       {NAV_SECTIONS.map((section, index) => {
         const titled = section.items.length > 1 || section.label !== section.items[0].label;
         return (
           <div key={section.id} className="flex flex-col gap-0.5">
-            {titled ? <p className={cn('truncate px-2.5 pb-1 pt-3 text-footnote font-semibold text-ink-2', rail && 'max-lg:sr-only')}>{section.label}</p> : null}
+            {titled ? <p className={cn('truncate px-2.5 pb-0.5 pt-2.5 text-footnote font-semibold text-ink-2', rail && 'max-lg:sr-only')}>{section.label}</p> : null}
             {rail && index > 0 ? <div aria-hidden className="mx-3 my-1 hidden border-t border-rule max-lg:block" /> : null}
             <ul className="flex flex-col gap-0.5">
               {section.items.map((item) => {
@@ -44,8 +44,8 @@ function NavList({ query, variant, onNavigate }: NavListProps) {
                     title={rail ? undefined : item.label}
                     onClick={onNavigate}
                     className={cn(
-                      'interactive relative flex min-h-9 items-center gap-2.5 rounded-control px-2.5 text-callout font-medium focus-visible:outline-2 focus-visible:outline-focus',
-                      variant === 'sheet' && 'min-h-11',
+                      'interactive relative flex items-center gap-2.5 rounded-control px-2.5 text-callout font-medium focus-visible:outline-2 focus-visible:outline-focus',
+                      variant === 'sheet' ? 'min-h-11' : 'min-h-8 max-lg:min-h-9',
                       rail && 'max-lg:justify-center max-lg:px-0',
                       active ? 'bg-sidebar-select text-tint' : 'text-ink hover:bg-sidebar-hover',
                     )}

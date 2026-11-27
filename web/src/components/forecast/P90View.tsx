@@ -3,7 +3,7 @@
 import { Note } from '@/components/Note';
 import { useMemo } from 'react';
 import { Hint } from '@/components/Hint';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
@@ -141,7 +141,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
         </Panel>
       ) : null}
 
-      <Masonry>
+      <CardGrid cols="three">
         <FamilyPanel part="chart" money={money} filterFamily={sel.filters.family} />
         <CostPanel part="chart" money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
         <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand.">
@@ -156,7 +156,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
             <Caption>{e.note}</Caption>
           </div>
         </Panel>
-      </Masonry>
+      </CardGrid>
 
       <Section title="All tables" description="The tables behind the charts, to sort, search and download.">
         <Panel collapsible defaultOpen={false} keepMounted={false} title="Exposure by family" description="Family P90s come from the family's own interval, so rows do not add to the total.">

@@ -20,11 +20,6 @@ interface PanelProps {
    * plain: no card, only a hairline above the title; for long reference tables and logs, which sit on the page.
    */
   variant?: PanelVariant;
-  /**
-   * Stretch to the height of the grid area or flex row the panel is in. Not for <Masonry>, which never stretches
-   * a card; a collapsed panel never fills. Rarely the right choice.
-   */
-  fill?: boolean;
   /** The header gets a disclosure triangle; closed, the whole card shrinks to its header row. */
   collapsible?: boolean;
   /** With `collapsible`: open on first render (default true). */
@@ -50,19 +45,23 @@ const variantClass: Record<PanelVariant, string> = {
 };
 
 /**
- * An Apple card: 12 px radius, 16 px padding, no border, a header with the title (headline), an optional description
- * (subheadline in secondaryLabel) and an actions slot.
+ * An Apple card: 12 px radius, 16 px padding, a hairline ring (light theme), a header with the title (headline), an optional
+ * description (subheadline in secondaryLabel) and an actions slot.
  *
- * The card is as tall as its content (`h-fit`), whatever the row it sits in. Collapsed with its disclosure triangle,
- * the whole card, background included, shrinks to the header row: the body's height animates to nothing (see
- * <Collapse>) and the header carries all the card's padding, so nothing is left over.
+ * Two rows: the header, then the body. Inside a <CardGrid> the card is a subgrid of the row it sits in, so it is as tall as
+ * its row, the headers of the row share one height, and the body (`data-panel-body`) centres its content vertically: spare
+ * height splits equally above and below. Alone on a page the card is as tall as its content.
+ *
+ * Collapsible: the whole header row is the button (a stretched hit area; the actions stay clickable above it). Hover and
+ * keyboard focus tint the full row, with the card's radius, and the chevron sits left of the title. Closed, the whole card,
+ * background included, shrinks to the header row: the body's height animates to nothing (see <Collapse>) and the header carries
+ * all the card's padding, so nothing is left over. Collapsible cards sit outside a <CardGrid>, in a row of their own.
  */
 export function Panel({
   title,
   description,
   actions,
   variant = 'default',
-  fill = false,
   collapsible = false,
   defaultOpen = true,
   open: controlledOpen,
@@ -96,24 +95,35 @@ export function Panel({
   }, [open]);
   const showBody = keepMounted || open || mounted;
 
-  const body = <div className={cn(!plain && 'px-4 pb-4', fill && open && 'flex min-h-0 flex-1 flex-col', bodyClassName)}>{showBody ? children : null}</div>;
+  const body = (
+    <div data-panel-body="" className={cn('flex min-w-0 flex-col justify-center', !plain && 'px-4 pb-4', bodyClassName)}>
+      {showBody ? children : null}
+    </div>
+  );
   return (
     <section
       aria-labelledby={id}
       data-panel={variant}
       data-open={collapsible ? open : undefined}
-      className={cn('group/panel isolate min-w-0', fill && open ? 'flex h-full flex-col' : 'h-fit', variantClass[variant], className)}
+      className={cn('group/panel isolate min-w-0', variantClass[variant], className)}
     >
-      <header className={cn('flex flex-wrap items-start justify-between gap-x-3 gap-y-2', plain ? 'py-4' : 'p-4')}>
+      <header
+        className={cn(
+          'relative flex flex-wrap items-start justify-between gap-x-3 gap-y-2',
+          plain ? 'py-4' : 'p-4',
+          collapsible && 'interactive rounded-panel hover:bg-fill-3 has-[[data-panel-toggle]:focus-visible]:outline-2 has-[[data-panel-toggle]:focus-visible]:-outline-offset-2 has-[[data-panel-toggle]:focus-visible]:outline-focus',
+        )}
+      >
         <div className="min-w-0">
           <h2 id={id} className={cn('tracking-[-0.01em]', primary ? 'text-title-3 font-semibold' : 'text-headline font-semibold')}>
             {collapsible ? (
               <button
                 type="button"
+                data-panel-toggle=""
                 aria-expanded={open}
                 aria-controls={bodyId}
                 onClick={toggle}
-                className="interactive -mx-1.5 -my-1.5 inline-flex min-h-9 items-center gap-1 rounded-control px-1.5 text-left hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11"
+                className="flex min-h-5 items-center gap-1 text-left outline-none after:absolute after:inset-0 after:rounded-panel after:content-['']"
               >
                 <ChevronRight className={cn('turn size-4 shrink-0 text-ink-2', open && 'rotate-90')} aria-hidden />
                 {title}
@@ -122,12 +132,12 @@ export function Panel({
               title
             )}
           </h2>
-          {description ? <p className="mt-0.5 max-w-[90ch] text-subheadline text-ink-2">{description}</p> : null}
+          {description ? <p className={cn('mt-0.5 max-w-[90ch] text-subheadline text-ink-2', collapsible && 'pl-5')}>{description}</p> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="relative z-10 flex flex-wrap items-center gap-2">{actions}</div> : null}
       </header>
       {collapsible ? (
-        <Collapse open={open} id={bodyId} className={fill && open ? 'min-h-0 flex-1' : undefined}>
+        <Collapse open={open} id={bodyId} innerClassName="flex flex-col">
           {body}
         </Collapse>
       ) : (

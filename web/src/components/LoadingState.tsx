@@ -28,7 +28,7 @@ export function LoadingState({ what, shape = 'page', className }: LoadingStatePr
         </div>
       ) : null}
       {shape === 'cards' ? (
-        <div aria-hidden className="grid gap-4 md:grid-cols-2">
+        <div aria-hidden className="grid gap-4 md:grid-cols-2 md:items-stretch">
           {[0, 1].map((i) => (
             <div key={i} className={cn('flex flex-col gap-3 p-4', cardSurface)}>
               <Skeleton className="h-4 w-40" />

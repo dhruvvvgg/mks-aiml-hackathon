@@ -3,8 +3,9 @@ import { PAGES } from './pages';
 import { settle } from './helpers';
 
 /**
- * The shell never overflows: no sideways scroll on the page or in the sidebar, the toolbar is one row, and a collapsed
- * card is exactly as tall as its header (no leftover background, no reserved height).
+ * The shell never overflows: no sideways scroll on the page or in the sidebar, the toolbar is one row, a collapsed card is
+ * exactly as tall as its header (no leftover background, no reserved height), the sidebar fits a short window without
+ * scrolling, and sibling cards sit in aligned rows: flush tops and bottoms, content centred in each card's body.
  */
 const WIDTHS = [1440, 1024, 768, 390] as const;
 const ROUTES = ['/', '/history/demand-explorer/', '/forecast/accuracy/', '/act/exceptions/'] as const;
@@ -90,6 +91,68 @@ for (const width of WIDTHS) {
   });
 }
 
+test.describe('the sidebar at 1440 x 800', () => {
+  test.use({ viewport: { width: 1440, height: 800 } });
+  test('fits without scrolling: every section, Glossary and the theme button are in view', async ({ page }) => {
+    await page.goto('/history/data-health/');
+    await settle(page);
+    const side = await page.locator('aside').evaluate((el) => {
+      const list = el.querySelector<HTMLElement>('[data-sidebar-scroll]')!;
+      const glossary = [...el.querySelectorAll<HTMLElement>('nav a')].find((a) => a.textContent?.trim() === 'Glossary')!.getBoundingClientRect();
+      const theme = [...el.querySelectorAll<HTMLElement>('button')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith('Theme: '))!.getBoundingClientRect();
+      return { asideOver: el.scrollHeight - el.clientHeight, listOver: list.scrollHeight - list.clientHeight, glossaryBottom: glossary.bottom, themeBottom: theme.bottom, themeTop: theme.top, glossaryTop: glossary.top };
+    });
+    expect(side.asideOver, 'the sidebar scrolls').toBeLessThanOrEqual(0);
+    expect(side.listOver, 'the section list scrolls').toBeLessThanOrEqual(0);
+    expect(side.glossaryBottom).toBeLessThanOrEqual(800);
+    expect(side.themeBottom).toBeLessThanOrEqual(800);
+    expect(side.themeTop).toBeGreaterThan(side.glossaryBottom);
+  });
+  test('and at 768 px tall too', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 768 });
+    await page.goto('/');
+    await settle(page);
+    const over = await page.locator('aside [data-sidebar-scroll]').evaluate((n) => n.scrollHeight - n.clientHeight);
+    expect(over).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('the toolbar carries the context', () => {
+  test('wide: scope, months, series, rows, reliability and the data notes sit to the right of the filters, in the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto('/');
+    await settle(page);
+    const bar = page.locator('[data-toolbar]');
+    const strip = bar.getByRole('group', { name: 'Context for this view' });
+    await expect(strip).toBeVisible();
+    await expect(strip).toContainText('All data, no filters');
+    await expect(strip).toContainText('Series');
+    await expect(strip).toContainText('Rows');
+    await expect(strip).toContainText(/firm reading|Indicative only/i);
+    // right of the filters, on the bar's one row
+    const last = (await page.getByRole('combobox', { name: /^Customer:/ }).boundingBox())!;
+    const s = (await strip.boundingBox())!;
+    expect(s.x).toBeGreaterThan(last.x + last.width);
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(TOOLBAR_PX + 2);
+    // and there is no separate context row under the bar any more
+    await expect(page.locator('main').getByRole('region', { name: 'Context for this view' })).toHaveCount(0);
+  });
+  test('narrow: the same facts sit behind one "i" button with a popover', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    await settle(page);
+    const info = page.locator('[data-toolbar]').getByRole('button', { name: /^Context for this view/ });
+    await expect(info).toBeVisible();
+    await info.click();
+    const pop = page.getByRole('dialog');
+    await expect(pop).toContainText('All data, no filters');
+    await expect(pop).toContainText('Months');
+    await expect(pop).toContainText('Rows');
+    await page.keyboard.press('Escape');
+    await expect(info).toBeFocused();
+  });
+});
+
 test.describe('collapsible cards', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test('a collapsed card is as tall as its header, and opens again', async ({ page }) => {
@@ -113,7 +176,7 @@ test.describe('collapsible cards', () => {
   });
 });
 
-/** On every page: each collapsible card is exactly its header when closed, and a Masonry card is never taller than its content. */
+/** On every page: each collapsible card is exactly its header when closed, and the cards of a grid row are aligned. */
 test.describe('every page, cards at 1440px', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -153,28 +216,48 @@ test.describe('every page, cards at 1440px', () => {
       }
     });
 
-    test(`${p.slug}: no Masonry card is taller than its content`, async ({ page }) => {
+    test(`${p.slug}: cards in one grid row share top and bottom, and each body centres its content`, async ({ page }) => {
       await page.goto(p.path);
       await settle(page);
-      const stretched = await page.evaluate(() => {
+      const problems = await page.evaluate(() => {
         const out: string[] = [];
-        document.querySelectorAll<HTMLElement>('[data-masonry]').forEach((m) => {
-          if (m.getAttribute('data-ready') !== 'true') out.push('a Masonry was never placed');
-          m.querySelectorAll<HTMLElement>(':scope > [data-masonry-item]').forEach((item) => {
-            const card = item.firstElementChild as HTMLElement | null;
-            if (!card) return;
-            const top = card.getBoundingClientRect().top;
-            const contentBottom = Math.max(...[...card.children].map((c) => c.getBoundingClientRect().bottom));
-            const slack = card.getBoundingClientRect().height - (contentBottom - top);
-            const wrap = item.getBoundingClientRect().height - card.getBoundingClientRect().height;
-            const name = card.querySelector('h2, h3')?.textContent ?? 'card';
-            if (slack > 2) out.push(`${name}: ${slack}px of empty space inside the card`);
-            if (Math.abs(wrap) > 1) out.push(`${name}: the cell is ${wrap}px taller than the card`);
+        document.querySelectorAll<HTMLElement>('[data-card-grid]').forEach((grid) => {
+          const cards = [...grid.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.getBoundingClientRect().height > 0);
+          // group the cards into visual rows by their top edge
+          const rows: HTMLElement[][] = [];
+          cards.forEach((c) => {
+            const top = c.getBoundingClientRect().top;
+            const row = rows.find((r) => Math.abs(r[0].getBoundingClientRect().top - top) <= 1);
+            if (row) row.push(c);
+            else rows.push([c]);
           });
+          rows.forEach((row) => {
+            const names = row.map((c) => c.querySelector('h2, h3')?.textContent ?? 'card').join(' | ');
+            const tops = row.map((c) => c.getBoundingClientRect().top);
+            const bottoms = row.map((c) => c.getBoundingClientRect().bottom);
+            if (Math.max(...tops) - Math.min(...tops) > 1) out.push(`tops differ in the row ${names}`);
+            if (Math.max(...bottoms) - Math.min(...bottoms) > 1) out.push(`bottoms differ in the row ${names}: ${bottoms.map(Math.round).join(', ')}`);
+          });
+          // the cards of a row fill it: the right edge of the last card is the grid's
+          const right = Math.max(...cards.map((c) => c.getBoundingClientRect().right));
+          if (Math.abs(right - grid.getBoundingClientRect().right) > 1) out.push('the grid has an empty right side');
+        });
+        // each card's body: the spare height above the content equals the spare height below it
+        document.querySelectorAll<HTMLElement>('[data-card-grid] > [data-panel] [data-panel-body]').forEach((body) => {
+          const kids = [...body.children].filter((k): k is HTMLElement => k instanceof HTMLElement && k.getBoundingClientRect().height > 0 && getComputedStyle(k).position !== 'absolute');
+          if (kids.length === 0) return;
+          const cs = getComputedStyle(body);
+          const box = body.getBoundingClientRect();
+          const inTop = box.top + parseFloat(cs.paddingTop);
+          const inBottom = box.bottom - parseFloat(cs.paddingBottom);
+          const above = Math.min(...kids.map((k) => k.getBoundingClientRect().top)) - inTop;
+          const below = inBottom - Math.max(...kids.map((k) => k.getBoundingClientRect().bottom));
+          const name = body.closest('section')?.querySelector('h2')?.textContent ?? 'card';
+          if (Math.abs(above - below) > 2) out.push(`${name}: ${above.toFixed(1)}px above the content, ${below.toFixed(1)}px below`);
         });
         return out;
       });
-      expect(stretched).toEqual([]);
+      expect(problems).toEqual([]);
     });
   }
 });

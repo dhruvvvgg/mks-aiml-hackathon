@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Reveal } from '@/components/Reveal';
 import { Panel } from '@/components/Panel';
@@ -125,11 +125,11 @@ export function LifecycleView() {
                   Each series is counted once, under its most specific status (lost account, then new launch, then end of life, then plain active), so the tiles add up to the {formatInt(statuses.reduce((a, s) => a + s.series, 0))} forecast series in this selection.
                 </p>
                 <StatusPanel statuses={statuses} matched={matched} fLen={fLen} months={first.fc_months} />
-                <Masonry>
+                <CardGrid>
                   <EolPanel part="chart" matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
                   <LaunchBandPanel life={life.data} />
                   {launchCards({ life: life.data, loose, first, hLen, fLen, forecastStart: manifest.data?.forecast_start, skuFilter: filters.sku })}
-                </Masonry>
+                </CardGrid>
                 <Section title="All series" description="The tables behind the charts: every series reaching end of life and every planned launch.">
                   <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life run-downs" description="Series with an announced end of life, with the month the run-down starts and the month P50 reaches zero.">
                     <EolPanel part="table" matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
@@ -289,7 +289,7 @@ interface LaunchProps {
 
 const launchesFor = (life: LifecycleJson, skuFilter?: string) => life.upcoming.launches.filter((l) => !skuFilter || l.SKU_ID === skuFilter || l.Replaces_SKU === skuFilter);
 
-/** One card per planned launch: the predecessor's history and run-down against the successor's P50. A plain function (not a component) so the cards are direct children of the page's <Masonry>. */
+/** One card per planned launch: the predecessor's history and run-down against the successor's P50. A plain function (not a component) so the cards are direct children of the page's <CardGrid>. */
 function launchCards({ life, loose, first, hLen, fLen, forecastStart, skuFilter }: LaunchProps) {
   const launches = launchesFor(life, skuFilter);
   const months = [...first.hist_months, ...first.fc_months];
@@ -312,7 +312,7 @@ function launchCards({ life, loose, first, hLen, fLen, forecastStart, skuFilter 
             months={months}
             forecastStart={forecastStart}
             label={`Predecessor ${l.Replaces_SKU} history and run-down against successor ${l.SKU_ID} P50`}
-            className="h-64 w-full"
+            className="h-72 w-full"
             seamLabel={false}
             lines={[
               { name: `${l.Replaces_SKU} demand`, data: [...sumHist(pred, hLen), ...pad(fLen)], kind: 'history' },

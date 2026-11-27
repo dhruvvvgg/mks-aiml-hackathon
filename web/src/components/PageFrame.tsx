@@ -1,11 +1,10 @@
 import { PageHeader } from '@/components/PageHeader';
-import type { ContextBarProps } from '@/components/shell/ContextBar';
 import { cn } from '@/lib/utils';
 
 interface PageFrameProps {
   title: string;
-  /** Ignored: the AppShell renders the context bar from useSelection() for every page. Kept so old callers compile. */
-  context?: Omit<ContextBarProps, 'filters'>;
+  /** Ignored: the toolbar shows the context (scope, months, series, rows, reliability, data notes) from useSelection() on every page. Kept so old callers compile. */
+  context?: unknown;
   /** The insight sentence slot (usually <Insight view="..." />): the lede, then its sources behind a disclosure. */
   insight?: React.ReactNode;
   /** One quiet line under the lede, e.g. which filters do not narrow this page. */
@@ -14,9 +13,9 @@ interface PageFrameProps {
 }
 
 /**
- * Every page: the header (title, lede, sources), then its body 24 px below it (page margins 24 px, 16 px on a phone), in a column that stops at a readable
- * width on very wide screens and sits centred. The context bar sits above it, in the AppShell. The body's blocks (KPI row, panels, grids)
- * are 24 px apart, and a titled <Section> sits a little further below the block before it (see <Section> and <PageGrid>). Use <Masonry> for a set of cards of different heights.
+ * Every page: the header (title, lede, sources; the full content width, see <PageHeader>), then its body 24 px below it (page margins 24 px, 16 px on a phone), in a column that stops at a readable
+ * width on very wide screens and sits centred. The toolbar above carries the context. The body's blocks (KPI row, panels, grids)
+ * are 24 px apart, and a titled <Section> sits a little further below the block before it (see <Section>). Use <CardGrid> for sibling cards: they share rows, tops and bottoms flush.
  */
 export function PageFrame({ title, insight, note, children }: PageFrameProps) {
   return (
@@ -41,10 +40,10 @@ interface SectionProps {
   children: React.ReactNode;
 }
 
-/** A group of cards 20 px apart. A section with a heading sits 28 px below what comes before it (the page's 24 px gap plus 4 px). */
+/** A group of cards 16 px apart. A section with a heading sits 28 px below what comes before it (the page's 24 px gap plus 4 px). */
 export function Section({ title, description, actions, className, children }: SectionProps) {
   return (
-    <section className={cn('flex min-w-0 flex-col gap-5', title && 'mt-1', className)}>
+    <section className={cn('flex min-w-0 flex-col gap-4', title && 'mt-1', className)}>
       {title ? (
         <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
@@ -57,12 +56,4 @@ export function Section({ title, description, actions, className, children }: Se
       {children}
     </section>
   );
-}
-
-/**
- * The 12-column page grid, from the xl breakpoint; one column below. Cards keep their own height (items-start), so a
- * short card never stretches to a tall neighbour. Give a card `xl:col-span-N` and let the spans of a row add up to 12.
- */
-export function PageGrid({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn('grid grid-cols-1 items-start gap-5 xl:grid-cols-12', className)}>{children}</div>;
 }

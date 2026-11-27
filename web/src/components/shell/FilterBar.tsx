@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ListFilter, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Combobox } from './Combobox';
-import { config } from '@/config';
 import { FILTER_ALL_LABELS, FILTER_KEYS, FILTER_LABELS, activeFilterCount, useFilters } from '@/lib/filters';
 import { useFilterOptions } from '@/lib/data';
 import { cn } from '@/lib/utils';
@@ -13,31 +12,16 @@ import { cn } from '@/lib/utils';
 /**
  * The five shared filters in the toolbar. State lives in the URL.
  *
- * Wide enough (config.toolbar.inlineFiltersMinPx for the filters' own room): five pop-up buttons and a Reset button, in
- * one row. Narrower: one "Filters" button with the number of active filters as a badge, which opens a popover with all
- * five. The room is measured on the filters' own container, so the toolbar never wraps and never scrolls sideways.
- * Until it has been measured the filters are laid out but not drawn, so the toolbar does not change height on load.
+ * `inline` (the toolbar decides, from the room it measured; see Toolbar): five pop-up buttons and a Reset button, in one row.
+ * Not inline: one "Filters" button with the number of active filters as a badge, which opens a popover with all five.
+ * The toolbar never wraps and never scrolls sideways.
  */
-export function FilterBar({ className }: { className?: string }) {
+export function FilterBar({ inline, className }: { inline: boolean; className?: string }) {
   const { filters, setFilter, reset } = useFilters();
   const options = useFilterOptions();
   const count = activeFilterCount(filters);
-  const box = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const read = () => setRoom(Math.floor(el.getBoundingClientRect().width));
-    read();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const inline = room === null || room >= config.toolbar.inlineFiltersMinPx;
   const field = (key: (typeof FILTER_KEYS)[number], variant: 'toolbar' | 'field') => (
     <Combobox
       key={key}
@@ -52,7 +36,7 @@ export function FilterBar({ className }: { className?: string }) {
   );
 
   return (
-    <div ref={box} role="search" aria-label="Filters" className={cn('flex min-w-0 flex-1 items-center justify-end gap-2', room === null && 'invisible', className)}>
+    <div role="search" aria-label="Filters" className={cn('flex min-w-0 items-center gap-2', inline && 'shrink-0', className)}>
       {inline ? (
         <>
           {FILTER_KEYS.map((key) => field(key, 'toolbar'))}
@@ -66,7 +50,7 @@ export function FilterBar({ className }: { className?: string }) {
           {count > 0 ? (
             <Button variant="plain" onClick={reset}>
               <RotateCcw aria-hidden />
-              Reset
+              <span className="max-sm:sr-only">Reset</span>
             </Button>
           ) : null}
           <Popover open={open} onOpenChange={setOpen}>
@@ -81,7 +65,7 @@ export function FilterBar({ className }: { className?: string }) {
                 ) : null}
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-3">
+            <PopoverContent align="end" className="w-80 p-2">
               <div className="flex flex-col gap-2">
                 {FILTER_KEYS.map((key) => field(key, 'field'))}
                 <div className="flex justify-end pt-1">

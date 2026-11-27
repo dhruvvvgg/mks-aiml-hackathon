@@ -3,7 +3,7 @@
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Insight } from '@/components/Insight';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { Note } from '@/components/Note';
 import { PageFrame } from '@/components/PageFrame';
 import { Reveal } from '@/components/Reveal';
@@ -18,7 +18,7 @@ import { useSelection } from '@/lib/useSelection';
 import { useMemo } from 'react';
 
 /**
- * Today: what a planner reads in two minutes. The four headline figures, the one full-width timeline, then the top actions and upcoming events side by side (Masonry), and the mix tables folded away at the bottom.
+ * Today: what a planner reads in two minutes. The four headline figures, the one full-width timeline, then the top actions and upcoming events side by side (a CardGrid: tops and bottoms flush, five rows each), and the mix tables folded away at the bottom.
  * Headline tiles follow the filters where the export has that slice (otherwise they say portfolio); actions and events are portfolio-level (landing.json); the timeline follows the filters.
  */
 export default function TodayPage() {
@@ -59,10 +59,10 @@ export default function TodayPage() {
       {landing.error ? null : (
         <Reveal ready={Boolean(l)} placeholder={<LoadingState what="the top actions and upcoming events" shape="cards" />}>
           {l ? (
-            <Masonry>
+            <CardGrid>
               <TopActions decisions={l.top5_decisions_for_tomorrow} totalSeries={l.actions.series_rows} />
               <UpcomingEvents upcoming={l.landing.upcoming} skuNames={skuNames} forecastStart={months.data?.forecastStart ?? null} />
-            </Masonry>
+            </CardGrid>
           ) : null}
         </Reveal>
       )}

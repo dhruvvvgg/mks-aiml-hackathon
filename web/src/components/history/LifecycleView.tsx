@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { Note } from '@/components/Note';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
@@ -118,10 +118,10 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
 
       <EolPanel hist={hist} eols={eols} stats={stats} />
 
-      <Masonry>
+      <CardGrid>
         <RampPanel hist={hist} launches={launches} stats={stats} file={file} />
         <PairsPanel hist={hist} pairs={pairs} all={skus} stats={stats} />
-      </Masonry>
+      </CardGrid>
 
       <Section title="All SKUs" description="Every SKU that ended, every SKU that launched and every replacement pair inside the history.">
         <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life history" description="SKUs that reached their end-of-life date inside the history, with the last month anything shipped.">

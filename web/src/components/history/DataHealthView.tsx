@@ -7,7 +7,7 @@ import { EChart } from '@/components/EChart';
 import { Hint } from '@/components/Hint';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { colors } from '@/lib/chartTheme';
@@ -133,10 +133,10 @@ function Body({ dh }: { dh: DataHealth }) {
 
       <IssuesChart issues={issues} />
 
-      <Masonry>
+      <CardGrid>
         <SharesPanel shares={shares} decisions={decisions} panelRows={dh.summary.taxonomy.panel_rows} />
         <UnitsBeforeAfter taxonomy={taxonomy} />
-      </Masonry>
+      </CardGrid>
 
       <Section title={`Open items (${formatInt(openCount)})`} description="Known, measured and left as they are. Open a card to see what was measured and why it was not changed.">
         <OpenItems dh={dh} />
@@ -299,7 +299,7 @@ function UnitsBeforeAfter({ taxonomy }: { taxonomy: Taxon[] }) {
       title="Units before and after cleaning"
       description="Only the situations where the training target differs from what shipped. Plain shipments are unchanged and left out."
     >
-      <EChart option={option} label="Units shipped versus target demand for each situation that changed" className="h-96 w-full max-sm:h-80" />
+      <EChart option={option} label="Units shipped versus target demand for each situation that changed" className="h-72 w-full" />
     </Panel>
   );
 }
@@ -356,12 +356,15 @@ function Fig({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** One open item: a card that is just its title until it is opened, so six of them stay calm and the ones below reflow. */
+/** One open item: a full-width card that is just its title until it is opened, so six of them stay calm and the ones below reflow. */
 function OpenCard({ title, figures, why, children }: { title: string; figures: [string, string][]; why: string; children?: React.ReactNode }) {
   return (
     <Panel collapsible defaultOpen={false} title={title}>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-2">{figures.map(([l, v]) => <Fig key={l} label={l} value={v} />)}</dl>
-      <p className="mt-3 text-callout text-ink-2">{why}</p>
+      {/* open, the card is full width: the measured figures on the left, the reason on the right */}
+      <div className="grid gap-x-10 gap-y-3 lg:grid-cols-2">
+        <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3 sm:grid-cols-3">{figures.map(([l, v]) => <Fig key={l} label={l} value={v} />)}</dl>
+        <p className="max-w-[90ch] text-callout text-ink-2">{why}</p>
+      </div>
       {children}
     </Panel>
   );
@@ -391,7 +394,7 @@ function OpenItems({ dh }: { dh: DataHealth }) {
     return <DataTable caption={name} columns={cols} rows={rows} csvName={name.toLowerCase().replace(/\W+/g, '-')} />;
   };
   return (
-    <Masonry>
+    <div className="flex flex-col gap-4">
       <OpenCard
         title={`${formatInt(d.recoverable_regions.unresolved_rows)} rows with a recoverable region`}
         figures={[
@@ -465,6 +468,6 @@ function OpenItems({ dh }: { dh: DataHealth }) {
         ]}
         why={d.off_phase_lost_rows.why_not_changed}
       />
-    </Masonry>
+    </div>
   );
 }

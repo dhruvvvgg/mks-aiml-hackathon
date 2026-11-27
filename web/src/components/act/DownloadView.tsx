@@ -5,7 +5,7 @@ import { Download } from 'lucide-react';
 import { PageFrame } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { Reveal } from '@/components/Reveal';
-import { Masonry } from '@/components/Masonry';
+import { CardGrid } from '@/components/CardGrid';
 import { InsetList, ListItem } from '@/components/ui/list';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
@@ -44,7 +44,7 @@ export function DownloadView() {
     <PageFrame title="Data download" insight={<Insights view="download" />}>
       <Loadable state={manifest} what="the file list" shape="table">
         {(m) => (
-          <Masonry>
+          <CardGrid>
             <Panel
               variant="primary"
               title="Files for the whole forecast"
@@ -69,7 +69,7 @@ export function DownloadView() {
               </InsetList>
             </Panel>
             <FilteredPanel m={m} />
-          </Masonry>
+          </CardGrid>
         )}
       </Loadable>
     </PageFrame>

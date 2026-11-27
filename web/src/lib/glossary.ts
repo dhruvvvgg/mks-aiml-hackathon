@@ -71,7 +71,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   {
     term: 'Series',
-    definition: 'One product in one region: its monthly history and forecast. The context bar shows how many series sit behind the current view.',
+    definition: 'One product in one region: its monthly history and forecast. The context strip in the top bar shows how many series sit behind the current view.',
   },
   {
     term: 'Reliability flag',
@@ -115,6 +115,6 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     term: 'Comparable and not comparable',
     definition:
-      'Totals in dollars are not comparable across years when prices changed. The context bar warns when a view mixes such years; units do not have this problem.',
+      'Totals in dollars are not comparable across years when prices changed. The data notes in the top bar warn when a view mixes such years; units do not have this problem.',
   },
 ];

@@ -18,8 +18,8 @@ interface NoteProps {
 
 // tinted fills are solid colours mixed from the tone and the card it sits on, so the note has no transparency of its own
 const toneStyle: Record<NoteTone, { box: string; icon: string; Icon: typeof Info; role: 'note' | 'alert' }> = {
-  amber: { box: 'bg-[color-mix(in_srgb,var(--scenario)_11%,var(--surface))]', icon: 'text-scenario', Icon: TriangleAlert, role: 'note' },
-  red: { box: 'bg-[color-mix(in_srgb,var(--risk)_10%,var(--surface))]', icon: 'text-risk', Icon: CircleAlert, role: 'alert' },
+  amber: { box: 'bg-[color-mix(in_srgb,var(--scenario)_8%,var(--surface))]', icon: 'text-scenario', Icon: TriangleAlert, role: 'note' },
+  red: { box: 'bg-[color-mix(in_srgb,var(--risk)_7%,var(--surface))]', icon: 'text-risk', Icon: CircleAlert, role: 'alert' },
   neutral: { box: 'bg-fill-3', icon: 'text-ink-2', Icon: Info, role: 'note' },
 };
 
