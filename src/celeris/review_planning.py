@@ -710,13 +710,28 @@ def landing(L: dict, tops: list, money: dict, ev_sum: dict) -> dict:
     }
 
 
+AGG_LEVEL_NAMES = {"channel": "channel", "customer": "customer", "family": "family", "family_region": "family x region",
+                   "region": "region", "total": "total"}
+
+
+def _aggregate_coverage_sentence() -> str:
+    """Aggregate (non-row) ranges are nominal 80%; their realised backtest coverage comes from
+    outputs/aggregate_interval_ratios.parquet (coverage_loo per level, D94)."""
+    c = pd.read_parquet(OUT / "aggregate_interval_ratios.parquet").groupby("level").coverage_loo.first()
+    lo, hi = float(c.min()), float(c.max())
+    per = ", ".join(f"{AGG_LEVEL_NAMES.get(k, k)} {v:.1%}" for k, v in c.items())
+    return (f"Ranges for totals and groups (total, family, region, channel, customer, family x region) are nominal 80% "
+            f"but held the actual {lo:.0%} to {hi:.0%} of the time in the backtest ({per}), so they are conservative.")
+
+
 def definitions(qa: pd.Series) -> dict:
     cov = float(qa.coverage_80)
     return {
         "P50": "The middle case: demand is as likely to come in above it as below it. Use it as the expected demand.",
         "P10": "The low case: demand should fall below it only about one time in ten.",
         "P90": "The high case: demand should rise above it only about one time in ten. Planning to P90 covers nine cases in ten but buys extra stock in most months.",
-        "range": f"P10 to P90 is an 80% range. In the backtest the actual fell inside it {cov:.0%} of the time.",
+        "range": f"P10 to P90 is an 80% range. In the backtest the actual fell inside it {cov:.0%} of the time "
+                 f"for single product-region-months. {_aggregate_coverage_sentence()}",
         "adding": "Quantiles do not add up across rows or months. Totals and families use their own range from the hierarchy; the row P90 sum is a ceiling, not a P90.",
         "lost_accounts": "For accounts that stopped ordering, P50 is zero and P90 is the level they used to order: it shows what is at stake if they return, not a probability.",
     }
