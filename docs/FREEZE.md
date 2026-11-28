@@ -1,6 +1,6 @@
 # Backend freeze v3 (proposed, not tagged)
 
-Proposed on branch `exp/macro-level` for the macro level adjustment (D87-D91); no tag. Supersedes `backend-freeze-v2` (D86) once the PR is merged. Last verified pipeline commit: d25acba
+Proposed on branch `exp/macro-level` for the macro level adjustment (D87-D94); no tag. Supersedes `backend-freeze-v2` (D86) once the PR is merged. Last verified pipeline commit: pending
 (`make verify` on a fresh clone, all compared files byte-identical, `outputs/verify_report.json`).
 
 From here on the dashboard reads these outputs and nothing else. It does not change them. Any backend change
@@ -42,7 +42,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/forecast_checks.json` | `da172c7eb93ccb89a68a92d2e9d5540f` |
 | `outputs/forecast_full.parquet` | `f55b6c8708404411ecab59c4874ecce0` |
 | `outputs/forecast_hierarchy.parquet` | `05fd4c6ef4df992d0d194d696226f93d` |
-| `outputs/forecast_sanity.json` | `d3be96e3f01d9bfdfd16ce5b7088eead` |
+| `outputs/forecast_sanity.json` | `7327736fcf41b87ad0b835f7755d0706` |
 | `outputs/insights.json` | `9508f254bb92a4040d7844e8e119b25f` |
 | `outputs/interval_calibration.json` | `e8dc990c7cec30a1130f015fee0a2160` |
 | `outputs/interval_top_decile.parquet` | `1130ecbe02fe4ad3feb9a3983a308299` |

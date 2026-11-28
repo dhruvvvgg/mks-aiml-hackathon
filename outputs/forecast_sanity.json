@@ -84,11 +84,48 @@
       "value": {
         "min": 0.9063484971816418,
         "max": 1.26156618842321,
-        "history_min": 0.418979563373233,
-        "history_max": 2.920190095424886
+        "bounds_by_lag": {
+          "12": {
+            "history_min": 0.418979563373233,
+            "history_max": 2.920190095424886,
+            "n_history": 82
+          },
+          "24": {
+            "history_min": 0.8507163098236776,
+            "history_max": 2.422722199377313,
+            "n_history": 70
+          }
+        },
+        "months_by_lag": {
+          "12": [
+            "2026-11",
+            "2026-12",
+            "2027-01",
+            "2027-02",
+            "2027-03",
+            "2027-04",
+            "2027-05",
+            "2027-06",
+            "2027-07",
+            "2027-08",
+            "2027-09",
+            "2027-10"
+          ],
+          "24": [
+            "2027-11",
+            "2027-12",
+            "2028-01",
+            "2028-02",
+            "2028-03",
+            "2028-04",
+            "2028-05"
+          ]
+        },
+        "failing_months": [],
+        "pass": true
       },
       "pass": true,
-      "rule": "every month within the historical year-on-year range (D90)"
+      "rule": "every month within the historical range of ratios at the same reference lag (D90, D93)"
     },
     {
       "check": "North America July 2027 vs Apr-May/Oct-Nov",
@@ -226,97 +263,135 @@
     "2026-11": {
       "forecast": 167141.0,
       "same_month_ref": 135444.0,
-      "ratio": 1.2340229172204011
+      "ref_lag_months": 12,
+      "ratio": 1.2340229172204011,
+      "within_bounds": true
     },
     "2026-12": {
       "forecast": 149154.0,
       "same_month_ref": 121018.0,
-      "ratio": 1.2324943396850054
+      "ref_lag_months": 12,
+      "ratio": 1.2324943396850054,
+      "within_bounds": true
     },
     "2027-01": {
       "forecast": 159473.0,
       "same_month_ref": 127797.0,
-      "ratio": 1.2478618433922548
+      "ref_lag_months": 12,
+      "ratio": 1.2478618433922548,
+      "within_bounds": true
     },
     "2027-02": {
       "forecast": 151921.0,
       "same_month_ref": 121372.0,
-      "ratio": 1.251697261312329
+      "ref_lag_months": 12,
+      "ratio": 1.251697261312329,
+      "within_bounds": true
     },
     "2027-03": {
       "forecast": 178499.0,
       "same_month_ref": 141490.0,
-      "ratio": 1.26156618842321
+      "ref_lag_months": 12,
+      "ratio": 1.26156618842321,
+      "within_bounds": true
     },
     "2027-04": {
       "forecast": 173362.0,
       "same_month_ref": 148534.0,
-      "ratio": 1.167153648322943
+      "ref_lag_months": 12,
+      "ratio": 1.167153648322943,
+      "within_bounds": true
     },
     "2027-05": {
       "forecast": 168384.0,
       "same_month_ref": 152986.0,
-      "ratio": 1.1006497326552755
+      "ref_lag_months": 12,
+      "ratio": 1.1006497326552755,
+      "within_bounds": true
     },
     "2027-06": {
       "forecast": 149073.0,
       "same_month_ref": 145371.0,
-      "ratio": 1.0254658769630807
+      "ref_lag_months": 12,
+      "ratio": 1.0254658769630807,
+      "within_bounds": true
     },
     "2027-07": {
       "forecast": 148433.0,
       "same_month_ref": 149092.0,
-      "ratio": 0.9955799103908995
+      "ref_lag_months": 12,
+      "ratio": 0.9955799103908995,
+      "within_bounds": true
     },
     "2027-08": {
       "forecast": 131693.0,
       "same_month_ref": 136643.0,
-      "ratio": 0.9637742145591066
+      "ref_lag_months": 12,
+      "ratio": 0.9637742145591066,
+      "within_bounds": true
     },
     "2027-09": {
       "forecast": 153700.0,
       "same_month_ref": 160941.0,
-      "ratio": 0.9550083570998068
+      "ref_lag_months": 12,
+      "ratio": 0.9550083570998068,
+      "within_bounds": true
     },
     "2027-10": {
       "forecast": 148091.0,
       "same_month_ref": 163393.0,
-      "ratio": 0.9063484971816418
+      "ref_lag_months": 12,
+      "ratio": 0.9063484971816418,
+      "within_bounds": true
     },
     "2027-11": {
       "forecast": 137968.0,
       "same_month_ref": 135444.0,
-      "ratio": 1.0186350078261126
+      "ref_lag_months": 24,
+      "ratio": 1.0186350078261126,
+      "within_bounds": true
     },
     "2027-12": {
       "forecast": 121551.0,
       "same_month_ref": 121018.0,
-      "ratio": 1.0044043034920425
+      "ref_lag_months": 24,
+      "ratio": 1.0044043034920425,
+      "within_bounds": true
     },
     "2028-01": {
       "forecast": 122777.0,
       "same_month_ref": 127797.0,
-      "ratio": 0.9607189527140699
+      "ref_lag_months": 24,
+      "ratio": 0.9607189527140699,
+      "within_bounds": true
     },
     "2028-02": {
       "forecast": 122242.0,
       "same_month_ref": 121372.0,
-      "ratio": 1.0071680453481857
+      "ref_lag_months": 24,
+      "ratio": 1.0071680453481857,
+      "within_bounds": true
     },
     "2028-03": {
       "forecast": 146775.0,
       "same_month_ref": 141490.0,
-      "ratio": 1.0373524630715951
+      "ref_lag_months": 24,
+      "ratio": 1.0373524630715951,
+      "within_bounds": true
     },
     "2028-04": {
       "forecast": 144994.0,
       "same_month_ref": 148534.0,
-      "ratio": 0.9761670728587394
+      "ref_lag_months": 24,
+      "ratio": 0.9761670728587394,
+      "within_bounds": true
     },
     "2028-05": {
       "forecast": 147137.0,
       "same_month_ref": 152986.0,
-      "ratio": 0.9617677434536493
+      "ref_lag_months": 24,
+      "ratio": 0.9617677434536493,
+      "within_bounds": true
     }
   },
   "launch_ramp": {

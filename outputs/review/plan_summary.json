@@ -1233,7 +1233,7 @@
     "P50": "The middle case: demand is as likely to come in above it as below it. Use it as the expected demand.",
     "P10": "The low case: demand should fall below it only about one time in ten.",
     "P90": "The high case: demand should rise above it only about one time in ten. Planning to P90 covers nine cases in ten but buys extra stock in most months.",
-    "range": "P10 to P90 is an 80% range. In the backtest the actual fell inside it 81% of the time.",
+    "range": "P10 to P90 is an 80% range. In the backtest the actual fell inside it 81% of the time for single product-region-months. Ranges for totals and groups (total, family, region, channel, customer, family x region) are nominal 80% but held the actual 85% to 88% of the time in the backtest (channel 87.6%, customer 85.9%, family 86.2%, family x region 85.3%, region 85.3%, total 87.4%), so they are conservative.",
     "adding": "Quantiles do not add up across rows or months. Totals and families use their own range from the hierarchy; the row P90 sum is a ceiling, not a P90.",
     "lost_accounts": "For accounts that stopped ordering, P50 is zero and P90 is the level they used to order: it shows what is at stake if they return, not a probability."
   },
