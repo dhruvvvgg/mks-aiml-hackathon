@@ -10,5 +10,5 @@ interface InsightSentenceProps {
 /** The page's lede: one computed sentence in the subheadline style and the secondary label colour. Hidden when the selection is thin. */
 export function InsightSentence({ text, reliable = true }: InsightSentenceProps) {
   if (reliable === false || !text) return null;
-  return <p className="max-w-[90ch] text-callout text-ink-2">{text}</p>;
+  return <p className="max-w-[120ch] text-callout text-ink-2">{text}</p>;
 }

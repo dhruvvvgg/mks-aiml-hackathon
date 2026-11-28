@@ -53,9 +53,9 @@ export function ThemeToggle({ variant, className }: { variant: 'sidebar' | 'shee
       type="button"
       aria-label={label}
       className={cn(
-        'interactive flex min-h-7 w-full items-center gap-3 rounded-control px-3 text-callout font-medium text-ink-2 hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-sidebar-hover aria-expanded:text-ink max-lg:min-h-9',
+        'interactive flex min-h-[var(--nav-row)] w-full items-center gap-3 rounded-control px-3 text-callout font-medium text-ink-2 hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-sidebar-hover aria-expanded:text-ink max-lg:min-h-9',
         variant === 'sheet' && 'min-h-11',
-        rail && 'max-lg:justify-center max-lg:px-0 [@media(max-height:760px)]:min-h-6',
+        rail && 'max-lg:justify-center max-lg:px-0',
         className,
       )}
     >

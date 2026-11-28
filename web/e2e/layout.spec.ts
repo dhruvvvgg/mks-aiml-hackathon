@@ -146,38 +146,30 @@ test.describe('Today at 1366 x 768', () => {
     expect(box.y, 'the chart plot starts above the fold, under the toolbar').toBeLessThanOrEqual(768 - TOOLBAR_PX);
     // the whole 320 px plot fits as well
     expect(box.y + box.height).toBeLessThanOrEqual(768);
-    // the other computed sentences sit beside the title as plain text, not in a card
-    const aside = page.locator('[data-insight-aside]');
-    await expect(aside).toBeVisible();
-    expect(await aside.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
-    expect(await aside.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    // the other computed sentences are paragraphs under the lede, not a card or a column
+    await expect(page.locator('[data-insight-aside], [data-page-aside]')).toHaveCount(0);
     // compact tiles
     const tile = (await page.locator('.kpi-tile').first().boundingBox())!;
-    expect(tile.height).toBeLessThan(92);
+    expect(tile.height).toBeLessThan(76);
   });
 });
 
-/** KPI tiles follow the card rule: the label row is pinned to the top, and the figure with its detail is one block centred in the rest of the tile. */
+/** KPI tiles: the label row is pinned to the top and the figure sits at the foot of the label; nothing is drawn under the figure except a scope tag, and the tiles of a row share a height. */
 test.describe('KPI tiles', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  test('the figure block is centred under the label row', async ({ page }) => {
+  test('no detail line under the figure, and the tiles of a row are equally tall', async ({ page }) => {
     await page.goto('/history/data-health/');
     await settle(page);
-    const problems = await page.evaluate(() => {
-      const out: string[] = [];
-      document.querySelectorAll<HTMLElement>('.kpi-tile').forEach((t) => {
-        const label = t.querySelector('dt');
-        const figure = t.querySelector('dd');
-        const detail = t.querySelector<HTMLElement>('p');
-        if (!label || !figure) return;
-        const lastBottom = (detail ?? figure).getBoundingClientRect().bottom;
-        const above = figure.getBoundingClientRect().top - label.getBoundingClientRect().bottom;
-        const below = t.getBoundingClientRect().bottom - parseFloat(getComputedStyle(t).paddingBottom) - lastBottom;
-        if (Math.abs(above - below) > 2) out.push(`${label.textContent}: ${above.toFixed(1)}px above the block, ${below.toFixed(1)}px below`);
-      });
-      return out;
+    const r = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll<HTMLElement>('.kpi-tile')];
+      const extraText = tiles.filter((t) => t.querySelector('p:not([class*="rounded-full"])')).length;
+      const heights = tiles.map((t) => Math.round(t.getBoundingClientRect().height));
+      const tops = tiles.map((t) => Math.round(t.getBoundingClientRect().top));
+      return { n: tiles.length, extraText, rowHeights: tiles.filter((_, i) => tops[i] === tops[0]).map((_, i) => heights[i]) };
     });
-    expect(problems).toEqual([]);
+    expect(r.n).toBeGreaterThan(0);
+    expect(r.extraText).toBe(0);
+    expect(new Set(r.rowHeights).size).toBe(1);
   });
 });
 

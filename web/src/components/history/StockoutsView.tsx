@@ -159,10 +159,10 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
     <>
       <Section id="lost-demand" title="Lost demand" description="What was asked for and not shipped, month by month.">
       <div className={`${kpiGrid} lg:grid-cols-4`}>
-        <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} detail="units asked for and never shipped" tone="risk" />
-        <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} detail="units, for months missing from the file" footnote="An estimate for months the stockout file does not list. It is not recorded." />
+        <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} unit="units" detail="units asked for and never shipped" tone="risk" />
+        <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} unit="units" detail="units, for months missing from the file" footnote="An estimate for months the stockout file does not list. It is not recorded." />
         <KpiTile label="Lost demand at list price" value={family ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)} detail="an estimate at list prices" />
-        <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} detail={`units owed, then shipped later (${formatInt(totals.carried)} carried in, already counted)`} />
+        <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} unit="units" detail={`units owed, then shipped later (${formatInt(totals.carried)} carried in, already counted)`} />
       </div>
 
       <MonthlyLost listed={listed} est={est} />

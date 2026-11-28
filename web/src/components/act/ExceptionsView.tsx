@@ -213,7 +213,7 @@ export function ExceptionsView() {
               <div className={`${kpiGrid} lg:grid-cols-4`}>
                 <KpiTile label="Series flagged for action" value={formatInt(kpiRows.length)} detail={scoped ? 'Matching your filters' : 'All series-level actions'} />
                 <KpiTile label="Value at risk" value={formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))} detail="Units at risk times assumed price" tone="risk" />
-                <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} detail="Across the flagged series" />
+                <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} unit="units" detail="Across the flagged series" />
                 <KpiTile
                   label="Low-confidence actions"
                   value={formatInt(kpiRows.filter((r) => r.confidence === 'low').length)}

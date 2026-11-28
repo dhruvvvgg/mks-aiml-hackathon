@@ -2,46 +2,29 @@ import { expect, test } from '@playwright/test';
 import { PAGES } from './pages';
 import { settle } from './helpers';
 
-/** The page header: the right-hand text spans the whole header from the title's top, and the sources are one (i) button beside the title, not a disclosure. */
+/** The page header: the other sentences are paragraphs under the lede, and the sources are one (i) button beside the title, not a disclosure. */
 test.describe('page header', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('the aside spans the whole header: its top is the title top, its bottom the lede block bottom', async ({ page }) => {
+  test('the other sentences are further paragraphs of the lede, in its style, across the full content width', async ({ page }) => {
     await page.goto('/history/anomalies/');
     await settle(page);
-    const aside = page.locator('[data-insight-aside] > p').first();
-    await expect(aside).toBeVisible();
+    await expect(page.locator('[data-page-aside], [data-insight-aside]')).toHaveCount(0);
+    const paras = page.locator('[data-insight-view] > p');
+    expect(await paras.count()).toBeGreaterThan(1);
     const m = await page.evaluate(() => {
-      const r = (sel: string) => (document.querySelector(sel) as HTMLElement).getBoundingClientRect();
-      const title = r('main h1');
-      const left = r('[data-page-lede]');
-      const right = r('[data-page-aside]');
-      const block = r('[data-insight-aside]');
-      const lede = r('[data-insight-view] > p');
-      const first = r('[data-insight-aside] > p');
-      return { title: title.top, left: left.bottom, right: right.bottom, rightTop: right.top, blockTop: block.top, blockBottom: block.bottom, ledeTop: lede.top, firstTop: first.top };
+      const ps = [...document.querySelectorAll<HTMLElement>('[data-insight-view] > p')];
+      const st = ps.map((p) => getComputedStyle(p));
+      const lede = (document.querySelector('[data-page-lede]') as HTMLElement).getBoundingClientRect();
+      const main = (document.querySelector('main h1') as HTMLElement).getBoundingClientRect();
+      return { lh: st.map((x) => x.lineHeight), fs: st.map((x) => x.fontSize), color: st.map((x) => x.color), tops: ps.map((p) => p.getBoundingClientRect().top), ledeW: lede.width, titleLeft: main.left, ledeLeft: lede.left };
     });
-    expect(Math.abs(m.rightTop - m.title), `aside top ${m.rightTop}, title top ${m.title}`).toBeLessThanOrEqual(2);
-    expect(Math.abs(m.blockTop - m.title), `aside text block top ${m.blockTop}, title top ${m.title}`).toBeLessThanOrEqual(2);
-    expect(Math.abs(m.firstTop - m.title), `first aside line top ${m.firstTop}`).toBeLessThanOrEqual(2);
-    // equal-height blocks: the right column ends where the left one does (never lower)
-    expect(m.right, `aside bottom ${m.right}, left column bottom ${m.left}`).toBeLessThanOrEqual(m.left + 1);
-    expect(Math.abs(m.right - m.left)).toBeLessThanOrEqual(1);
-    expect(m.blockBottom).toBeLessThanOrEqual(m.left + 1);
-    // the lede still sits under the title
-    expect(m.ledeTop).toBeGreaterThan(m.title);
-  });
-
-  test('the aside and the lede share a type size and a line height', async ({ page }) => {
-    await page.goto('/history/anomalies/');
-    await settle(page);
-    const m = await page.evaluate(() => {
-      const ls = getComputedStyle(document.querySelector('[data-insight-view] > p') as HTMLElement);
-      const as = getComputedStyle(document.querySelector('[data-insight-aside] > p') as HTMLElement);
-      return { lh: ls.lineHeight, ah: as.lineHeight, lf: ls.fontSize, af: as.fontSize };
-    });
-    expect(m.lh).toBe(m.ah);
-    expect(m.lf).toBe(m.af);
+    expect(new Set(m.lh).size).toBe(1);
+    expect(new Set(m.fs).size).toBe(1);
+    expect(new Set(m.color).size).toBe(1);
+    // stacked under each other, flush with the title's left edge
+    expect(m.tops[1]).toBeGreaterThan(m.tops[0]);
+    expect(Math.abs(m.ledeLeft - m.titleLeft)).toBeLessThanOrEqual(1);
   });
 
   for (const p of PAGES.filter((x) => x.slug !== 'glossary')) {

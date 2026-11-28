@@ -790,6 +790,14 @@ details[open] > summary::after {
 }
 
 /* The KPI figure: 26 px with a 28 px line, shrinking to 18 px in a narrow tile (a container query on the tile's width), so an 8-digit figure fits a phone's two-column tile. */
+:root {
+  /* The sidebar scales with the window height: 28 px rows at 700 px tall, growing 0.036 px per px of height to a 36 px maximum (reached at about 920 px); sections spread over the spare height */
+  --nav-row: clamp(28px, calc(28px + (100dvh - 700px) * 0.036), 36px);
+  --nav-gap: clamp(2px, calc(2px + (100dvh - 700px) * 0.02), 10px);
+  --nav-title-pt: clamp(8px, calc(8px + (100dvh - 700px) * 0.03), 14px);
+  --nav-brand: clamp(36px, calc(36px + (100dvh - 700px) * 0.04), 44px);
+}
+
 .kpi-tile {
   container-type: inline-size;
 }

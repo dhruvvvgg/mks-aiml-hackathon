@@ -25,14 +25,14 @@ function NavList({ query, variant, onNavigate }: NavListProps) {
   const pathname = usePathname();
   const rail = variant === 'sidebar';
   return (
-    <nav aria-label="Main" className={cn('flex flex-col gap-0.5', rail && '[@media(max-height:760px)]:gap-0')}>
+    <nav aria-label="Main" className={cn('flex flex-col gap-0.5', rail && 'min-h-0 flex-1 justify-between gap-[var(--nav-gap)]')}>
       {NAV_SECTIONS.map((section, index) => {
         const titled = section.items.length > 1 || section.label !== section.items[0].label;
         return (
-          <div key={section.id} className={cn('flex flex-col gap-0.5', rail && '[@media(max-height:760px)]:gap-0')}>
-            {titled ? <p className={cn('truncate px-3 pb-1 pt-3 text-footnote font-semibold text-ink-2', rail && 'max-lg:sr-only [@media(max-height:760px)]:pt-1.5 [@media(max-height:760px)]:pb-0.5')}>{section.label}</p> : null}
+          <div key={section.id} className="flex flex-col gap-0.5">
+            {titled ? <p className={cn('truncate px-3 pb-1 pt-3 text-footnote font-semibold text-ink-2', rail && 'max-lg:sr-only lg:pt-[var(--nav-title-pt)]')}>{section.label}</p> : null}
             {rail && index > 0 ? <div aria-hidden className="mx-3 my-1 hidden border-t border-rule max-lg:block" /> : null}
-            <ul className={cn('flex flex-col gap-0.5', rail && '[@media(max-height:760px)]:gap-0')}>
+            <ul className="flex flex-col gap-0.5">
               {section.items.map((item) => {
                 const active = isActive(pathname, item.href);
                 const Icon = item.icon;
@@ -45,7 +45,7 @@ function NavList({ query, variant, onNavigate }: NavListProps) {
                     onClick={onNavigate}
                     className={cn(
                       'interactive relative flex items-center gap-3 rounded-control px-3 text-callout font-medium focus-visible:outline-2 focus-visible:outline-focus',
-                      variant === 'sheet' ? 'min-h-11' : 'min-h-7 max-lg:min-h-9 [@media(max-height:760px)]:min-h-6',
+                      variant === 'sheet' ? 'min-h-11' : 'min-h-9 lg:min-h-[var(--nav-row)]',
                       rail && 'max-lg:justify-center max-lg:px-0',
                       active ? 'bg-sidebar-select text-tint' : 'text-ink hover:bg-sidebar-hover',
                     )}

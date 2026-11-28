@@ -1,6 +1,6 @@
 'use client';
 
-import { PageAside, PageSources } from '@/components/PageHeader';
+import { PageSources } from '@/components/PageHeader';
 import { InsightSentence } from '@/components/InsightSentence';
 import { useJson } from '@/lib/data';
 import type { InsightRow, InsightsFile } from '@/lib/dataTypes';
@@ -45,20 +45,14 @@ export function Insight({ view, ids, scope = 'portfolio', className }: InsightPr
   const [lede, ...more] = rows;
   const sources = [...new Set(rows.map((r) => r.source ?? '').filter(Boolean))];
   return (
-    <div className={cn('flex flex-col', className)} data-insight-view={view}>
+    <div className={cn('flex flex-col gap-1.5', className)} data-insight-view={view}>
       <InsightSentence text={lede.text} reliable={sel.reliable} />
       {/* The sources of every sentence open from one (i) beside the page title. */}
       <PageSources id={view} sources={sources} />
-      {/* The other sentences of the view fill the header's right-hand column, their first line level with the lede's. */}
-      {more.length > 0 ? (
-        <PageAside>
-          <div data-insight-aside="" className="flex flex-1 flex-col gap-2 border-l border-rule-strong pl-4 text-callout text-ink-2">
-            {more.map((r) => (
-              <p key={r.id}>{r.text}</p>
-            ))}
-          </div>
-        </PageAside>
-      ) : null}
+      {/* The other sentences of the view follow as paragraphs in the lede's style. */}
+      {more.map((r) => (
+        <InsightSentence key={r.id} text={r.text} reliable={sel.reliable} />
+      ))}
     </div>
   );
 }

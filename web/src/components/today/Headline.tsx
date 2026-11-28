@@ -68,6 +68,7 @@ export function Headline({
           className="max-lg:col-span-2"
           label={forecastMonths ? `Forecast demand, ${formatMonths(forecastMonths)} (P50)` : 'Forecast demand (P50)'}
           value={waiting ? waitText : formatInt(p50)}
+          unit={waiting ? undefined : 'units'}
           detail={waiting ? undefined : `units, ${formatMonthLabel(from)} to ${formatMonthLabel(to)}. ${bandText}`}
           tag={scopeTag(false)}
           source={slice ? slice.f.source : 'landing.json'}

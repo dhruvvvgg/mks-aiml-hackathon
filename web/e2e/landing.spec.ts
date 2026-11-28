@@ -16,25 +16,50 @@ test('the Today headline numbers match landing.json', async ({ page }) => {
   await expect(tiles).toHaveCount(4);
 
   const tile = (label: RegExp) => tiles.filter({ has: page.locator('dt', { hasText: label }) });
+  /** The detail text no longer sits on the tile: it is the first thing in the tile's (i) popover. */
+  const popover = async (t: ReturnType<typeof tile>) => {
+    await t.getByRole('button', { name: /^What is / }).click();
+    return page.getByRole('dialog');
+  };
   const [lo, hi] = l.range_19m_sum_of_monthly_p10_p90;
   const [from, to] = l.forecast_window;
 
   const t1 = tile(/Forecast demand/);
-  await expect(t1.locator('dd')).toHaveText(formatInt(l.forecast_p50_19m_units));
-  await expect(t1).toContainText(`${formatMonthLabel(from)} to ${formatMonthLabel(to)}`);
-  await expect(t1).toContainText(`P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}`);
+  await expect(t1.locator('dd .kpi-figure')).toHaveText(formatInt(l.forecast_p50_19m_units));
+  {
+    const pop = await popover(t1);
+    await expect(pop).toContainText(`${formatMonthLabel(from)} to ${formatMonthLabel(to)}`);
+    await page.keyboard.press('Escape');
+  }
+  {
+    const pop = await popover(t1);
+    await expect(pop).toContainText(`P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}`);
+    await page.keyboard.press('Escape');
+  }
 
   const t2 = tile(/Next 12 months against the last 12/);
   await expect(t2.locator('dd')).toHaveText(formatSignedPct(l.change_vs_last12_demand));
-  await expect(t2).toContainText(`${formatInt(l.forecast_p50_first12m_units)} forecast against ${formatInt(l.history_last12_demand_units)} units of demand`);
+  {
+    const pop = await popover(t2);
+    await expect(pop).toContainText(`${formatInt(l.forecast_p50_first12m_units)} forecast against ${formatInt(l.history_last12_demand_units)} units of demand`);
+    await page.keyboard.press('Escape');
+  }
 
   const t3 = tile(/Backtest error/);
   await expect(t3.locator('dd')).toHaveText(formatPct(l.backtest_reliability.row_wape));
-  await expect(t3).toContainText(`Seasonal naive: ${formatPct(naive)}`);
+  {
+    const pop = await popover(t3);
+    await expect(pop).toContainText(`Seasonal naive: ${formatPct(naive)}`);
+    await page.keyboard.press('Escape');
+  }
 
   const t4 = tile(/Value at risk/);
   await expect(t4.locator('dd')).toHaveText(formatUsd(L.actions.value_at_risk_exception_headline_usd));
-  await expect(t4).toContainText(`${formatInt(L.actions.units_at_risk_exception_headline)} units across ${formatInt(L.actions.series_rows)} flagged series`);
+  {
+    const pop = await popover(t4);
+    await expect(pop).toContainText(`${formatInt(L.actions.units_at_risk_exception_headline)} units across ${formatInt(L.actions.series_rows)} flagged series`);
+    await page.keyboard.press('Escape');
+  }
 
   // the top planner actions: value at risk and units, in file order
   const items = page.locator('ol > li').filter({ has: page.locator('a[href*="exceptions"]') });
@@ -74,20 +99,40 @@ test('the Today tiles follow the family filter (BSS)', async ({ page }) => {
   await settle(page);
   const tiles = page.locator('section[aria-label="Headline numbers"] dl').locator('xpath=..');
   const tile = (label: RegExp) => tiles.filter({ has: page.locator('dt', { hasText: label }) });
+  const popover = async (t: ReturnType<typeof tile>) => {
+    await t.getByRole('button', { name: /^What is / }).click();
+    return page.getByRole('dialog');
+  };
 
   const t1 = tile(/Forecast demand/);
-  await expect(t1.locator('dd')).toHaveText(formatInt(p50));
-  await expect(t1).toContainText(`P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}`);
+  await expect(t1.locator('dd .kpi-figure')).toHaveText(formatInt(p50));
+  {
+    const pop = await popover(t1);
+    await expect(pop).toContainText(`P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}`);
+    await page.keyboard.press('Escape');
+  }
   const t2 = tile(/Next 12 months against the last 12/);
   await expect(t2.locator('dd')).toHaveText(formatSignedPct(next12 / last12 - 1));
-  await expect(t2).toContainText(`${formatInt(next12)} forecast against ${formatInt(last12)} units of demand`);
+  {
+    const pop = await popover(t2);
+    await expect(pop).toContainText(`${formatInt(next12)} forecast against ${formatInt(last12)} units of demand`);
+    await page.keyboard.press('Escape');
+  }
   const t3 = tile(/Backtest error/);
   await expect(t3.locator('dd')).toHaveText(formatPct(wape));
-  await expect(t3).toContainText(`Seasonal naive: ${formatPct(naive)}`);
+  {
+    const pop = await popover(t3);
+    await expect(pop).toContainText(`Seasonal naive: ${formatPct(naive)}`);
+    await page.keyboard.press('Escape');
+  }
   await expect(t3).not.toContainText('Portfolio, filter not applied');
   const t4 = tile(/Value at risk/);
   await expect(t4.locator('dd')).toHaveText(formatUsd(usd));
-  await expect(t4).toContainText(`${formatInt(units)} units across ${formatInt(bss.length)} flagged series`);
+  {
+    const pop = await popover(t4);
+    await expect(pop).toContainText(`${formatInt(units)} units across ${formatInt(bss.length)} flagged series`);
+    await page.keyboard.press('Escape');
+  }
 });
 
 /** A filter with no slice for a tile keeps the portfolio value and says so. */

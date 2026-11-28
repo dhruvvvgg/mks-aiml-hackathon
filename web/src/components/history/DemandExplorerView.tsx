@@ -197,15 +197,17 @@ function Kpis({ agg }: { agg: NonNullable<ReturnType<typeof aggregate>> }) {
   return (
     <div className={`${kpiGrid} lg:grid-cols-4`}>
       <KpiTile label="Series in this selection" value={formatInt(agg.nSeries)} detail={`${formatInt(agg.rows)} product-region-months`} />
-      <KpiTile label="Recorded shipments" value={formatInt(shipped)} detail="units over the history" />
+      <KpiTile label="Recorded shipments" value={formatInt(shipped)} unit="units" detail="units over the history" />
       <KpiTile
         label="Reconstructed demand"
         value={formatInt(demand)}
+        unit="units"
         detail={`${formatInt(demand - shipped)} more than shipped (${formatPct(shipped ? (demand - shipped) / shipped : null)})`}
       />
       <KpiTile
         label="Forecast P50"
         value={formatInt(fc)}
+        unit="units"
         detail="units over the forecast months"
         footnote="Sum of the P50 in the series files (each series month to one decimal). Today sums rounded point forecasts and the accuracy page sums unrounded P50, so the totals differ slightly: rounding each series month adds up across thousands of series."
       />
