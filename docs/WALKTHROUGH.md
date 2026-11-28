@@ -60,7 +60,7 @@ Where it loses: the ensemble is worse than seasonal naive on 11.5% of series. Er
 
 ### 6. Live dashboard: from outlook to an exception action (2 min)
 
-The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, 2026-11: P10 154,308, P50 167,141, P90 181,042 units. The first 12 months total 1,878,924 units, +10.3% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.273, coverage 81.8%.
+The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, 2026-11: P10 159,086, P50 167,141, P90 175,604 units. The first 12 months total 1,878,924 units, +10.3% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.273, coverage 81.8%.
 
 From the outlook a planner goes to an exception. Rank 1 is PTC-005 | North America, end of life: 1,171 units and $2,934,821 at risk. The suggested action is to confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together. The owner is product management, confidence medium.
 
@@ -74,9 +74,9 @@ The forecasts add up. Family, region, channel and customer totals each match the
 
 ### 7. Business impact and open assumptions (0.5 min)
 
-Revenue at P50 is $2,532,860,481, using list prices plus the January increases of 4.5% and 4.0%. Exceptions put $52,321,882 at risk. The gap from P50 to P90 at company level is $245,657,826, taken from the company-level interval, not from adding row-level P90s.
+Revenue at P50 is $2,532,860,481, using list prices plus the January increases of 4.5% and 4.0%. Exceptions put $52,321,882 at risk. The gap from P50 to P90 at company level is $176,961,462, taken from the company-level interval, not from adding row-level P90s.
 
-Open assumption: electric-vehicle parts. The plateau hold cannot be backtested and the short windows contradict it, so the forecast does not apply it: 290,623 EV units in the forecast, 280,673 under the hold scenario. The aggregate P90 for these parts is 332,995 units; the recovery case of 296,156 sits inside it in 19 of 19 months.
+Open assumption: electric-vehicle parts. The plateau hold cannot be backtested and the short windows contradict it, so the forecast does not apply it: 290,623 EV units in the forecast, 280,673 under the hold scenario. The aggregate P90 for these parts is 329,324 units; the recovery case of 296,156 sits inside it in 19 of 19 months.
 
 Known limit: launches. Per pair, the error runs from 0.31 to 1.09. Replacement pairs score 0.522 and cold starts 0.648. Treat launch numbers as rough.
 
@@ -221,7 +221,7 @@ Source: `outputs/review/val_launch_pairs.parquet` (matches `outputs/experiments/
 | family_region | 0.0 |
 | sum of all rows | 0.0 |
 
-Coherent: True. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between 0.870 and 0.937. The row-level P90 sum is a ceiling, not a P90: for revenue it is $1,025,583,655 above P50 against $245,657,826 for the company-level P90 (the same gap, P90 minus P50). *(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*
+Coherent: True. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between 0.853 and 0.876. The row-level P90 sum is a ceiling, not a P90: for revenue it is $1,025,583,655 above P50 against $176,961,462 for the company-level P90 (the same gap, P90 minus P50). *(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*
 
 ### Expert tier: each item and its evidence
 

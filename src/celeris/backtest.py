@@ -291,9 +291,11 @@ def aggregate_sigmas(agg: pd.DataFrame, level_err: pd.DataFrame) -> pd.DataFrame
     """Log-scale spread of aggregate errors = window level error (shared by every month of a
     window) + month noise around it.
 
-    sigma_level: robust sd of log(actual / cycle-level forecast) of 19-month totals over all monthly
-    origins since LEVEL_ERR_FROM (outputs/level_error_by_aggregate.parquet; the final model's
-    family totals equal the cycle model's, so this is its level error).
+    sigma_level: robust sd of log(actual / forecast) of 19-month totals over all monthly origins since
+    LEVEL_ERR_FROM (outputs/level_error_by_aggregate.parquet). The forecast is the cycle model times the
+    macro multiplier fitted leak-free at each origin (D87 rule, D91), because the final model's family
+    totals equal the cycle model's only before the macro adjustment (D87-D90); so sigma_level measures the
+    macro-adjusted level, the same model as sigma_month.
     sigma_month: sd of month log errors around their window mean, from the backtest.
     Five backtest origins alone are too few for the level part: their empirical ratio quantiles
     covered only 58-75% out of sample.
@@ -410,6 +412,8 @@ def run() -> dict:
     sc = score(pred, POINT_MODELS)
     seg = pd.concat([segment_scores(pred, POINT_MODELS, s) for s in SEGMENTS], ignore_index=True)
     agg = aggregate_errors(pred)
+    from . import level_test
+    level_test.origin_table(pred)   # writes level_error_by_aggregate.parquet from the macro-adjusted level
     level_err = pd.read_parquet(OUT / "level_error_by_aggregate.parquet")
     aggt = aggregate_sigmas(agg, level_err)
     aggc = aggregate_coverage_loo(agg, level_err)

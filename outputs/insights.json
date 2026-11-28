@@ -680,8 +680,8 @@
   },
   "forecast_total_units": 2822368.0,
   "forecast_total_p10_p90_first_12m": [
-    1723187.8120245214,
-    2048765.765106902
+    1770627.6909270966,
+    1993911.432359569
   ],
   "forecast_revenue_usd": 2532860480.76,
   "forecast_by_year": {
@@ -1796,13 +1796,13 @@
       ],
       "numbers": {
         "p50_first_12m": 1878924.0,
-        "p90_first_12m": 2191456.3317689374,
+        "p90_first_12m": 2176654.843377985,
         "cost_p90_r4": 0.5997979291111796,
         "cost_p90_r9": 0.7808800524044709,
         "coverage_80": 0.8116122978948185,
-        "p90_uplift_first_12m": 0.1663358027088575
+        "p90_uplift_first_12m": 0.1584581618937142
       },
-      "insight": "Ordering to P90 adds 16.6% over P50 for the next 12 months at family x region level. In the backtest, planning on P90 cost 0.60 of volume when a shortage costs 4x a held unit and 0.78 at 9x; choose the cover level from your own shortage-to-holding ratio. Family x region P90s are not additive to a company P90."
+      "insight": "Ordering to P90 adds 15.8% over P50 for the next 12 months at family x region level. In the backtest, planning on P90 cost 0.60 of volume when a shortage costs 4x a held unit and 0.78 at 9x; choose the cover level from your own shortage-to-holding ratio. Family x region P90s are not additive to a company P90."
     },
     "lifecycle": {
       "inputs": [

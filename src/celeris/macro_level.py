@@ -105,6 +105,27 @@ def backtest_multipliers(pred: pd.DataFrame, p50: str = PRE) -> tuple[np.ndarray
     return mult, coefs, pd.DataFrame(rows)
 
 
+def monthly_origin_multipliers(pred: pd.DataFrame, p50: str = PRE):
+    """Multiplier function for ANY monthly origin o ('YYYY-MM'), the same leak-free rule as the backtest:
+    coefficients fitted only on the final model's pre-adjustment errors from backtest origins <= o with
+    target months <= o (none yet -> coefficient 0, multiplier 1). Returns f(o, families, dates) -> array.
+    Used to put the macro adjustment on the monthly-origin level errors behind the aggregate intervals."""
+    clean = pred[pred.clean]
+    Pco, Pfam = _panel(clean, p50, []), _panel(clean, p50, ["Family_Code"])
+    families = sorted(pred.Family_Code.unique())
+    mac = _macro()
+    fits = {}
+
+    def multipliers(o: str, fam, dates) -> np.ndarray:
+        if o not in fits:
+            fits[o] = _fit(Pco, Pfam, lambda P: (P.origin <= o).to_numpy(), mi(o), families)
+        fit = fits[o]
+        beta = pd.Series(np.asarray(fam)).map({f: v["beta"] for f, v in fit["family"].items()}).fillna(fit["company_beta"])
+        x = pd.Series(np.asarray(dates)).map({t: feature(t, mac) for t in set(dates)})
+        return np.exp(SHRINK * beta.to_numpy() * x.to_numpy())
+    return multipliers
+
+
 def forecast_multipliers(pred: pd.DataFrame, months: list[str], p50: str = PRE) -> tuple[pd.DataFrame, dict]:
     """Family x month multipliers for the live origin: coefficients fitted on all backtest origins
     (every target month is <= FINAL_ORIGIN, so the fit is leak-free for the live origin)."""

@@ -1,6 +1,6 @@
 # Backend freeze v3 (proposed, not tagged)
 
-Proposed on branch `exp/macro-level` for the macro level adjustment (D87-D90); no tag. Supersedes `backend-freeze-v2` (D86) once the PR is merged. Last verified pipeline commit: (pending make verify on exp/macro-level)
+Proposed on branch `exp/macro-level` for the macro level adjustment (D87-D91); no tag. Supersedes `backend-freeze-v2` (D86) once the PR is merged. Last verified pipeline commit: (pending make verify on exp/macro-level)
 (`make verify` on a fresh clone, all compared files byte-identical, `outputs/verify_report.json`).
 
 From here on the dashboard reads these outputs and nothing else. It does not change them. Any backend change
@@ -15,7 +15,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 |---|---|
 | `submission.csv` | `4e9681a9f02911233b3dce3e0ad7440f` |
 | `outputs/ablation.parquet` | `2f1efaae4e170f2393e095ac7db94529` |
-| `outputs/aggregate_interval_ratios.parquet` | `08502ef8b81e63b0cb60f20bc9c49539` |
+| `outputs/aggregate_interval_ratios.parquet` | `90cfd102e8c793ff5752b869ab0dafdd` |
 | `outputs/anomaly_register.parquet` | `2bd38e62b3a6022b8b6470629f37e56a` |
 | `outputs/audit_log.parquet` | `0bcac0d56e3e69f2e058bc96d1fd989c` |
 | `outputs/backtest_aggregate_scores.parquet` | `46c12d3189c3a4b012508d0839ca8f0f` |
@@ -41,15 +41,15 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/feature_importance.parquet` | `3f7fd3ed911270ef0b1407bae7bff35e` |
 | `outputs/forecast_checks.json` | `da172c7eb93ccb89a68a92d2e9d5540f` |
 | `outputs/forecast_full.parquet` | `f55b6c8708404411ecab59c4874ecce0` |
-| `outputs/forecast_hierarchy.parquet` | `83d14bf376d5dd16fdff503144842d79` |
+| `outputs/forecast_hierarchy.parquet` | `05fd4c6ef4df992d0d194d696226f93d` |
 | `outputs/forecast_sanity.json` | `d3be96e3f01d9bfdfd16ce5b7088eead` |
-| `outputs/insights.json` | `f0516c14732909967ae97e2c32680eb2` |
+| `outputs/insights.json` | `9508f254bb92a4040d7844e8e119b25f` |
 | `outputs/interval_calibration.json` | `e8dc990c7cec30a1130f015fee0a2160` |
 | `outputs/interval_top_decile.parquet` | `1130ecbe02fe4ad3feb9a3983a308299` |
 | `outputs/launch_replacement_backtest.parquet` | `ce9be85259d04a25c22b1c75a41b19b2` |
 | `outputs/leadlag_long.parquet` | `2a76202352aeee9a21252b33f7c8d966` |
 | `outputs/leadlag_table.parquet` | `9b2244675fe0de800e5ee95c1abc582d` |
-| `outputs/level_error_by_aggregate.parquet` | `ea1a3900fc20277211c9879295c280b8` |
+| `outputs/level_error_by_aggregate.parquet` | `c31e8334472df2825ddae4a05e67c609` |
 | `outputs/level_model_origins.parquet` | `9206cbc79a752064ebf0c403163e568a` |
 | `outputs/level_model_test.parquet` | `79ff77619c17e98ab035156155101cb0` |
 | `outputs/lifecycle_params.json` | `4ea824676d7f47accc9a693aa6943810` |
@@ -71,15 +71,15 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/dashboard/backtest_accuracy.parquet` | `a875c831ef04dd37445e07b3c15a0619` |
 | `outputs/dashboard/data_health.parquet` | `bc41e7e1546395f6ce81a44f371dc8d4` |
 | `outputs/dashboard/macro_leadlag_heatmap.parquet` | `1fc9ef9f485aca90b9ae0cba5c88e784` |
-| `outputs/dashboard/monthly_channel.parquet` | `30b8f5af40fb2340ec157760440f08d6` |
-| `outputs/dashboard/monthly_customer.parquet` | `db74395513f6ca1eaa6e2d60710f8c44` |
-| `outputs/dashboard/monthly_family.parquet` | `69f028cf55b8162b9fe278e9a2f1bd78` |
-| `outputs/dashboard/monthly_family_region.parquet` | `80dbbef40014928e43654c1b53283fa7` |
+| `outputs/dashboard/monthly_channel.parquet` | `b626b347d5d5d84b382b962f139d1e36` |
+| `outputs/dashboard/monthly_customer.parquet` | `9e0d697c434d62883f3c67af0d846074` |
+| `outputs/dashboard/monthly_family.parquet` | `c977f2d026bb35d6c6cd467122314a6d` |
+| `outputs/dashboard/monthly_family_region.parquet` | `d704c456b9696e809e897d8f6a00f878` |
 | `outputs/dashboard/monthly_powertrain.parquet` | `19400ae1101cc58097f2139f7c30af8f` |
-| `outputs/dashboard/monthly_region.parquet` | `83e4c0026468bf1f6d6502beacd98567` |
-| `outputs/dashboard/monthly_total.parquet` | `ab0b9b23a7811e31ba66e77e8bb707a3` |
+| `outputs/dashboard/monthly_region.parquet` | `b244eb202fb17868e9dbfbc74cd88bda` |
+| `outputs/dashboard/monthly_total.parquet` | `2f9db08269dd686dc63655ca3d6f80c8` |
 | `outputs/dashboard/order_timing_family_region.parquet` | `cf55d5d23f298080db8c905ea38d27b6` |
-| `outputs/dashboard/p90_demand_exposure.parquet` | `614e94c1baf13a20e240b175149d3c00` |
-| `outputs/dashboard/procurement_plan.parquet` | `a0b053e70249bc6f89794589eb184d46` |
+| `outputs/dashboard/p90_demand_exposure.parquet` | `e77bdf64ab8d6bf06594e250ce85d896` |
+| `outputs/dashboard/procurement_plan.parquet` | `dd7c20824c8581250b131005e5de6aae` |
 | `outputs/dashboard/sku_profile.parquet` | `c572f26ad2737bbcacdc5c4278eea68b` |
 | `outputs/dashboard/whatif_support.json` | `e356477101f085df82364b2a7c782df6` |

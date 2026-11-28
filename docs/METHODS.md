@@ -441,14 +441,16 @@ EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate
   intervals are P50_aggregate x exp(+-1.2816 sigma), with sigma^2 = window level variance + month
   noise. The level part is the robust spread of log(actual / forecast) of 19-month totals over
-  every monthly origin since 2022-06 (`outputs/level_error_by_aggregate.parquet`); the month part
-  comes from the backtest. The decomposed version covers 87-94% at every level (81-85% before D88; the macro adjustment moves the aggregate P50 while the decomposed widths keep their calibration, so aggregate ranges now over-cover)
+  every monthly origin since 2022-06 (`outputs/level_error_by_aggregate.parquet`), measured on the
+  macro-adjusted level (cycle model times the macro multiplier fitted leak-free at each origin, D91); the month
+  part comes from the backtest. The decomposed version covers 85-88% at every level (81-85% before D88, 87-94%
+  from D88 to D91, when the level part still measured the pre-macro cycle model while the month part and the P50 were macro-adjusted; the remaining excess over 80% is reported, not tuned away)
   (leave-one-origin-out, `outputs/aggregate_interval_ratios.parquet`); using only the five backtest
   origins' ratio quantiles covered too little in an exploratory run. Aggregate P10 and P90 come from these
   aggregate interval ratios, not from sums of row quantiles; the row sums are stored separately as
   `row_p10_sum` and `row_p90_sum` in `outputs/forecast_hierarchy.parquet` (for the company total they are a floor and a
   ceiling in each of the 19 months, not a P10 and a P90: for 2026-11 the row sums are 104,303 and 232,035
-  against an aggregate P10 of 154,308 and P90 of 181,042).
+  against an aggregate P10 of 159,086 and P90 of 175,604).
 - New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts; replacement
   successors use the quantiles of the six past replacements instead.
 - Lost accounts: P50 0, P90 = the series' monthly level in the 12 months before it stopped (an

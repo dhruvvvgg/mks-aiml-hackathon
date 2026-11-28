@@ -7,19 +7,19 @@
     "forecast_p50_19m_units": 2822368.0,
     "forecast_p50_first12m_units": 1878924.0,
     "range_first12m_sum_of_monthly_p10_p90": [
-      1723187.8120245214,
-      2048765.765106902
+      1770627.6909270966,
+      1993911.432359569
     ],
     "range_19m_sum_of_monthly_p10_p90": [
-      2573356.637661726,
-      3095718.504721739
+      2638897.3479897655,
+      3019038.331469619
     ],
     "range_note": "the range is the sum of the monthly total-level P10 and P90 from forecast_hierarchy; monthly errors partly offset, so a true 12 or 19 month interval is narrower",
     "next_month": {
       "Date": "2026-11",
-      "p10": 154307.554075919,
+      "p10": 159085.5373160706,
       "p50": 167141.0,
-      "p90": 181041.7775610356
+      "p90": 175604.35946792967
     },
     "history_last12_demand_units": 1704081.0,
     "history_last12_shipments_units": 1700170.0,
@@ -37,7 +37,7 @@
     },
     "revenue_p50_usd": 2532860480.76,
     "value_at_risk_exceptions_usd": 52321882.417359084,
-    "revenue_p90_minus_p50_hierarchy_total_usd": 245657826.32601842,
+    "revenue_p90_minus_p50_hierarchy_total_usd": 176961461.71554837,
     "top_exceptions": [
       {
         "rank": 1,
@@ -436,34 +436,34 @@
           "total": 290656.7852906878,
           "covered_by_aggregate_p90_total": true,
           "months_within_aggregate_p90": 19,
-          "max_ratio_to_p90": 0.8826051551886401
+          "max_ratio_to_p90": 0.8933601168687678
         },
         "hold": {
           "total": 280666.2610951075,
           "covered_by_aggregate_p90_total": true,
           "months_within_aggregate_p90": 19,
-          "max_ratio_to_p90": 0.851799518815929
+          "max_ratio_to_p90": 0.8621790992321101
         },
         "decline": {
           "total": 263435.9797299594,
           "covered_by_aggregate_p90_total": true,
           "months_within_aggregate_p90": 19,
-          "max_ratio_to_p90": 0.8113324237002542
+          "max_ratio_to_p90": 0.8212188934035457
         },
         "recovery": {
           "total": 296156.47923871677,
           "covered_by_aggregate_p90_total": true,
           "months_within_aggregate_p90": 19,
-          "max_ratio_to_p90": 0.9132444074837067
+          "max_ratio_to_p90": 0.9243727229590214
         },
         "path_3m": {
           "total": 320920.7502506912,
           "covered_by_aggregate_p90_total": true,
-          "months_within_aggregate_p90": 19,
-          "max_ratio_to_p90": 0.9903757478871714
+          "months_within_aggregate_p90": 18,
+          "max_ratio_to_p90": 1.002443945262676
         }
       },
-      "ev_p90_aggregate": 332995.4703599359,
+      "ev_p90_aggregate": 329323.97904547484,
       "aggregate_p90_covers_recovery_total": true,
       "months_recovery_within_aggregate_p90": 19,
       "ratio_level": "family",
@@ -556,9 +556,9 @@
       "months": 19,
       "months_covered": 19,
       "all_months": true,
-      "max_scenario_to_p90": 0.9232217378839196,
+      "max_scenario_to_p90": 0.951808400519909,
       "scenario_sum": 2822293.478286971,
-      "p90_sum": 3095718.504721739,
+      "p90_sum": 3019038.331469619,
       "source": "forecast_hierarchy level total p90"
     },
     "backtest_record": {
@@ -1062,9 +1062,9 @@
   },
   "money": {
     "revenue_p50_usd": 2532860480.76,
-    "revenue_p90_minus_p50_hierarchy_total_usd": 245657826.32601842,
+    "revenue_p90_minus_p50_hierarchy_total_usd": 176961461.71554837,
     "revenue_p90_minus_p50_row_sum_usd": 1025583655.2110882,
-    "family_revenue_p90_minus_p50_hierarchy_sum_usd": 369046067.4769548,
+    "family_revenue_p90_minus_p50_hierarchy_sum_usd": 337059679.7132438,
     "value_at_risk_exceptions_usd": 52321882.417359084,
     "cost_view_unit_costs": {
       "P90_r2": 0.527365079793863,
@@ -1163,13 +1163,13 @@
       "launch_units_p90": 6625.743075081789
     },
     "p90_exposure_by_family_units": {
-      "BSS": 77262.32951858325,
-      "CSS": 61843.78303714085,
-      "ELA": 41504.11735047109,
-      "HYD": 49669.75072588533,
-      "PMP": 63989.4748659301,
-      "PTC": 54714.51005953073,
-      "THM": 61832.32439574704
+      "BSS": 70572.68109415646,
+      "CSS": 56488.85559905745,
+      "ELA": 37889.74576151074,
+      "HYD": 45342.19694088161,
+      "PMP": 58423.88121052738,
+      "PTC": 49960.092711124686,
+      "THM": 56465.254376600264
     },
     "master_data": {
       "unresolved_rows": 14,
