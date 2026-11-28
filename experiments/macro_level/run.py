@@ -6,6 +6,8 @@ Writes only outputs/experiments/macro_level/{results.parquet, summary.json}. The
 PRE-REGISTERED DESIGN (fixed before any number was looked at)
   origins            2023-04 2023-10 2024-04 | 2024-10 2025-03  (selection | confirmation), H = 19, clean rows
   final model        backtest_predictions columns hybrid (P50), p10, p90 (scorecard 'sprint 3 final (ensemble)')
+                     [after integration these are the *_pre_macro columns and the scorecard row
+                      'sprint 3 final before macro level adjustment'; see pre_macro_frame]
   target             r(o,t) = log( sum_clean y / sum_clean hybrid ), company total, origin o, target month t
   features x(o,t)    per indicator I, lag L in 0..3, form in {level, mom, yoy}; F = log(I) (I/100 for
                      Auto_Production_YoY_Pct, which can be negative)
@@ -73,7 +75,21 @@ def mi(d: str) -> int:
 
 
 # ----------------------------------------------------------------------------- data
-pred = pd.read_parquet(OUT / "backtest_predictions.parquet")
+PRE = {"hybrid": "hybrid_pre_macro", "q10": "q10_pre_macro", "q90": "q90_pre_macro", "p10": "p10_pre_macro", "p90": "p90_pre_macro"}
+
+
+def pre_macro_frame(pred: pd.DataFrame) -> pd.DataFrame:
+    """The experiment baseline is the PRE-macro final model. Once the macro adjustment is integrated, the
+    backtest's hybrid / q10 / q90 / p10 / p90 are already macro-adjusted, so building panels from them would
+    fit a second macro adjustment on top of the first. Use the *_pre_macro columns when they exist."""
+    b = pred.copy()
+    if "hybrid_pre_macro" in b:
+        for k, v in PRE.items():
+            b[k] = b[v]
+    return b
+
+
+pred = pre_macro_frame(pd.read_parquet(OUT / "backtest_predictions.parquet"))
 bt = pred[pred.clean].reset_index(drop=True)
 mac = pd.read_parquet(ROOT / "data" / "clean" / "macro_clean.parquet")
 raw = pd.read_csv(ROOT / "data" / "raw" / "macro_indicators.csv")
@@ -97,7 +113,9 @@ def feat(ind, form, lag, o, t) -> float:
 # ----------------------------------------------------------------------------- metrics
 def baseline_check() -> dict:
     s = SC.score(pred, "hybrid", "p10", "p90", name="final")
-    sc = pd.read_parquet(OUT / "scorecard.parquet").set_index("candidate").loc["sprint 3 final (ensemble)"]
+    card = pd.read_parquet(OUT / "scorecard.parquet").set_index("candidate")
+    pre = "sprint 3 final before macro level adjustment"
+    sc = card.loc[pre if pre in card.index else "sprint 3 final (ensemble)"]
     mine = {k: float(s[k]) for k in ["row_wape", "bias", "wape_month_total", "coverage_80"]}
     st = {k: float(sc[k]) for k in mine}
     ok = all(round(mine[k], 4) == round(st[k], 4) for k in mine)
@@ -257,13 +275,12 @@ def table_for(mult: np.ndarray, lo, hi, variant, coverage_method) -> list[dict]:
 
 
 # ----------------------------------------------------------------------------- main
-def main():
-    EXPOUT.mkdir(parents=True, exist_ok=True)
+def compute():
+    """Rerun the whole selection and gate; returns (summary, results frame) without writing anything."""
     base = baseline_check()
     print("baseline", base)
     if not base["reproduced_to_4dp"]:
-        (EXPOUT / "summary.json").write_text(json.dumps({"baseline": base, "stopped": "baseline did not reproduce"}, indent=1))
-        raise SystemExit("baseline did not reproduce; stopped")
+        return {"baseline": base, "stopped": "baseline did not reproduce"}, None
 
     fast = Fast(bt)
     ones = np.ones(len(bt))
@@ -343,7 +360,6 @@ def main():
     bsub = res[(res.variant == "baseline") & (res.coverage_method.str.startswith("stored"))].set_index("subset")
     res["d_row_wape"] = res.row_wape - res.subset.map(bsub.row_wape)
     res["d_wape_month_total"] = res.wape_month_total - res.subset.map(bsub.wape_month_total)
-    res.to_parquet(EXPOUT / "results.parquet", index=False)
 
     # ---- gate on confirmation, chosen variant (primary coverage: loo recalibration)
     summary = {
@@ -430,7 +446,16 @@ def main():
         {"variant": g["variant"], **{f"sel_{k}": v for k, v in g["res"]["selection"].items()},
          **{f"conf_{k}": v for k, v in g["res"]["confirmation"].items()}}
         for g in sorted(grid, key=lambda g: g["res"]["selection"]["row_wape"])[:10]]
+    return summary, res
+
+
+def main():
+    EXPOUT.mkdir(parents=True, exist_ok=True)
+    summary, res = compute()
     (EXPOUT / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
+    if res is None:
+        raise SystemExit("baseline did not reproduce; stopped")
+    res.to_parquet(EXPOUT / "results.parquet", index=False)
     print(json.dumps({k: summary[k] for k in ["grid", "chosen", "gate_confirmation"] if k in summary}, indent=1, default=float))
 
 

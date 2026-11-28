@@ -49,9 +49,15 @@ def eval_rows() -> pd.DataFrame:
     global _E
     if _E is None:
         e = pd.read_parquet(OUT / "backtest_predictions.parquet")
+        if "hybrid_pre_macro" in e:
+            # Experiments compare against the model they were run on: the final model BEFORE the macro level
+            # adjustment (D88). hybrid / p10 / p90 / q10 / q90 are macro-adjusted once it is integrated.
+            for c in ["hybrid", "p10", "p90", "q10", "q90"]:
+                if f"{c}_pre_macro" in e:
+                    e[c] = e[f"{c}_pre_macro"]
         lc = np.where(e.lifecycle_flag.isin(["eol_zero", "pre_launch_zero"]), 0.0,
                       np.where(e.lifecycle_flag == "eol_rundown",
-                               (e.hybrid_pre_macro if "hybrid_pre_macro" in e else e.hybrid) / e.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
+                               e.hybrid / e.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
         e["lc"] = np.nan_to_num(lc, nan=1.0)
         e["sprint2_hybrid"] = e.hybrid_lgb * e.lc
         _E = e

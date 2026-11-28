@@ -284,7 +284,7 @@ def score_variant(name: str, by_origin: dict[str, pd.DataFrame], source: str) ->
     m = sub.drop(columns=["p10", "p90", "p50"], errors="ignore").merge(p[["origin", "sid", "h", "p50"]], on=C.KEYS, how="left")
     assert m.p50.notna().all(), f"{name}: rows without a forecast"
     m["ens"] = 0.5 * m.p50 + 0.5 * m.lc * m.generative      # inside the final ensemble (the EV switch never fires in the backtest)
-    sub["alone"], sub["ens"] = sub.sprint2_hybrid, sub.hybrid
+    sub["alone"], sub["ens"] = sub.sprint2_hybrid, sub.hybrid   # eval_rows: hybrid is the pre-macro final model
     out = []
     for approach, ref_col, new_col in [("LightGBM alone (sprint 2 path)", "alone", "p50"),
                                        ("inside the final ensemble", "ens", "ens")]:
