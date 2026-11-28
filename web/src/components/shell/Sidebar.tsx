@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 /** The product name on one line: "Celeris Demand Plan". On the icon rail it is read out but not drawn. */
 export function Brand({ rail }: { rail?: boolean }) {
   return (
-    <div className={cn('flex shrink-0 items-center px-2', rail ? 'h-[var(--nav-brand)]' : 'h-11')}>
+    <div className={cn('flex shrink-0 items-center px-2', rail ? 'pt-2' : 'h-11')}>
       <span className={cn('min-w-0 truncate text-headline font-semibold leading-tight', rail && 'max-lg:sr-only')}>
         <span>Celeris</span> <span>Demand Plan</span>
       </span>
@@ -30,7 +30,7 @@ export function Sidebar() {
       <aside className="sticky top-0 h-dvh w-full overflow-hidden">
         <div className="flex h-full min-h-0 flex-col px-3 pb-3 pt-2">
           <Brand rail />
-          <div className="flex min-h-0 flex-1 flex-col" data-sidebar-scroll="">
+          <div className="flex min-h-0 flex-1 flex-col py-[var(--nav-edge)]" data-sidebar-scroll="">
             <NavListConnected variant="sidebar" />
           </div>
           <div className="shrink-0 border-t border-rule pt-2">

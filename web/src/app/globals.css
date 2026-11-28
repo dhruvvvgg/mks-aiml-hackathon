@@ -796,6 +796,8 @@ details[open] > summary::after {
   --nav-gap: clamp(2px, calc(2px + (100dvh - 700px) * 0.02), 10px);
   --nav-title-pt: clamp(8px, calc(8px + (100dvh - 700px) * 0.03), 14px);
   --nav-brand: clamp(36px, calc(36px + (100dvh - 700px) * 0.04), 44px);
+  /* equal space between the brand and the first row, and between the last row and the theme divider */
+  --nav-edge: clamp(8px, calc(8px + (100dvh - 700px) * 0.03), 16px);
 }
 
 .kpi-tile {
