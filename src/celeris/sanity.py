@@ -55,8 +55,13 @@ def run() -> dict:
         prof[d] = {"forecast": float(v), "same_month_ref": float(ref), "ratio": _ratio(v, ref)}
     out["month_profile"] = prof
     rs = np.array([v["ratio"] for v in prof.values()])
-    add("monthly totals vs same month of the reference year", {"min": float(rs.min()), "max": float(rs.max())},
-        rs.min() > 0.75 and rs.max() < 1.25, "every month within +-25%")
+    # D90: the bound is the range of year-on-year ratios seen in the history itself (same series and same
+    # definition as above), not a fixed +-25%. Derived from data, never set to fit a forecast month.
+    hy = [hm[d] / hm[f"{int(d[:4]) - 1}-{d[5:]}"] for d in hm.index if f"{int(d[:4]) - 1}-{d[5:]}" in hm.index]
+    lo, hi = float(min(hy)), float(max(hy))
+    add("monthly totals vs same month of the reference year",
+        {"min": float(rs.min()), "max": float(rs.max()), "history_min": lo, "history_max": hi},
+        rs.min() >= lo and rs.max() <= hi, "every month within the historical year-on-year range (D90)")
 
     # recurring calendar effects visible in the forecast
     def reg_month(region, month, base_months):

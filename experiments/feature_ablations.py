@@ -222,7 +222,7 @@ def finish(comp, org, l1, tw) -> pd.DataFrame:
     out = B.assemble(c, D(), org, _master)
     lc = np.where(out.lifecycle_flag.isin(["eol_zero", "pre_launch_zero"]), 0.0,
                   np.where(out.lifecycle_flag == "eol_rundown",
-                           out.hybrid / out.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
+                           (out.hybrid_pre_macro if "hybrid_pre_macro" in out else out.hybrid) / out.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
     out["p50"] = out.hybrid_lgb.to_numpy() * np.nan_to_num(lc, nan=1.0)
     return out[["origin", "sid", "h", "p50"]]
 

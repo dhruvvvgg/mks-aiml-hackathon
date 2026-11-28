@@ -1,7 +1,6 @@
-# Candidate freeze (branch exp/macro-level, not shipped)
+# Backend freeze v3 (proposed, not tagged)
 
-Not a release and not tagged: hashes of the macro level candidate (D87-D89) so the branch tests run. `main` keeps `backend-freeze-v2`, which followed D86 (the `announced_next` leak fix, found by an
-automated PR review; before and after in `docs/leak_fix_d86.json`). Last verified pipeline commit: (not verified; candidate on exp/macro-level)
+Proposed on branch `exp/macro-level` for the macro level adjustment (D87-D90); no tag. Supersedes `backend-freeze-v2` (D86) once the PR is merged. Last verified pipeline commit: (pending make verify on exp/macro-level)
 (`make verify` on a fresh clone, all compared files byte-identical, `outputs/verify_report.json`).
 
 From here on the dashboard reads these outputs and nothing else. It does not change them. Any backend change
@@ -43,7 +42,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/forecast_checks.json` | `da172c7eb93ccb89a68a92d2e9d5540f` |
 | `outputs/forecast_full.parquet` | `f55b6c8708404411ecab59c4874ecce0` |
 | `outputs/forecast_hierarchy.parquet` | `83d14bf376d5dd16fdff503144842d79` |
-| `outputs/forecast_sanity.json` | `95e14a9e9f8a9c616696a420c7f49505` |
+| `outputs/forecast_sanity.json` | `d3be96e3f01d9bfdfd16ce5b7088eead` |
 | `outputs/insights.json` | `f0516c14732909967ae97e2c32680eb2` |
 | `outputs/interval_calibration.json` | `e8dc990c7cec30a1130f015fee0a2160` |
 | `outputs/interval_top_decile.parquet` | `1130ecbe02fe4ad3feb9a3983a308299` |

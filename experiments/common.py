@@ -51,7 +51,7 @@ def eval_rows() -> pd.DataFrame:
         e = pd.read_parquet(OUT / "backtest_predictions.parquet")
         lc = np.where(e.lifecycle_flag.isin(["eol_zero", "pre_launch_zero"]), 0.0,
                       np.where(e.lifecycle_flag == "eol_rundown",
-                               e.hybrid / e.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
+                               (e.hybrid_pre_macro if "hybrid_pre_macro" in e else e.hybrid) / e.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
         e["lc"] = np.nan_to_num(lc, nan=1.0)
         e["sprint2_hybrid"] = e.hybrid_lgb * e.lc
         _E = e
