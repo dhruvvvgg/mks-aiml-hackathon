@@ -21,7 +21,7 @@ Every page also loads these through the shared shell (`web/src/lib/useSelection.
 | `/forecast/accuracy/` | Forecast | The forecast against history, and how accurate past forecasts were, next to seasonal naive. | `accuracy.json`, `lifecycle.json`, `insights.json` |
 | `/forecast/lifecycle/` | Forecast | Which series are launches, end-of-life run-downs or lost accounts in the forecast. | `lifecycle.json`, `series/<FAM>.json`, `insights.json` |
 | `/forecast/p90-exposure/` | Forecast | How much extra demand the high case (P90) holds, and what planning on P90 costs. Not a procurement plan. | `p90_exposure.json`, `hierarchy.json`, `insights.json` |
-| `/forecast/what-if/` | Forecast | What each stored scenario changes in units (EV, upswing, price pull-forward, Orion shutdown, macro). | `scenarios.json`, `insights.json` |
+| `/forecast/what-if/` | Forecast | What each stored scenario changes in units (EV, upswing, price pull-forward, Orion shutdown, macro lead-lag pairs, macro path as a P50 change only, D88). | `scenarios.json`, `insights.json` |
 | `/forecast/macro/` | Forecast | Which macro series lead demand, and whether the lag held in both halves. Correlation, not a model input. | `macro.json`, `insights.json` |
 | `/act/exceptions/` | Act | Which series need action, who owns it, units and value at risk. | `actions.json`, `insights.json` |
 | `/act/download/` | Act | The files and the filtered history or forecast as CSV. | `series/<FAM>.json`, `insights.json`, `download/*.csv` (6 files) |
@@ -152,3 +152,4 @@ Fixed (commits 2e0c33a and 1a26579):
 ## Number audit
 
 Number audit (`outputs/app/dashboard_audit.json`): three rounds. Round 1 checked 1,393 figures and found 8 mismatches and 0 unsourced; round 2 checked 1,745 and found 3 minor ones; round 3 rechecked those and scanned every page. Final result: 0 mismatches, 0 unsourced.
+- **Macro path scenario** (`p50_macro_path`, D88): the macro level adjustment rejected for the P50 in D87 (Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company one) applied to the published P50 by family and month, shown as a P50 change only with no intervals: +57,774 units over 19 months (+2.1%), largest monthly change +21,940 in 2027-01 (+16.0%), negative from 2027-08 (`outputs/review/plan_summary.json`, `macro_path`). It is conditional on the macro path given in macro_indicators.csv; its backtest gain is not reproducible with information available at forecast time, and the projected path is smoother than history (see D87 in `docs/DECISIONS.md`).
