@@ -238,7 +238,12 @@ function EolPanel({ part, matched, life, first, hLen, fLen, forecastStart }: { p
     return <DataTable caption="Series reaching end of life" columns={cols} rows={rows} csvName="eol_run_downs" rowKey={(r) => `${r.sku}-${r.region}`} emptyTitle="No end-of-life series in this selection" emptyHint="Clear the SKU, region or customer filter." />;
   }
   return (
-    <Panel title="End-of-life run-downs" description="History, then the P50 run-down to zero, summed over the series." hint="Summed over the series with an announced end of life.">
+    <Panel
+      title="End-of-life run-downs"
+      description="History, then the P50 run-down to zero, summed over the series."
+      hint="Summed over the series with an announced end of life."
+      footer={eol.length > 0 ? 'The solid line is demand as reconstructed from the history; the dashed green line is the P50 forecast running down to zero after the line where the forecast starts. Both are summed over the series with an announced end of life.' : undefined}
+    >
       {eol.length === 0 ? (
         <EmptyState className="min-h-40" title="No end-of-life series in this selection" hint="Clear the SKU, region or customer filter, or pick a family with an announced end of life." />
       ) : (

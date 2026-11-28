@@ -281,13 +281,41 @@ function PairsPanel({ hist, pairs, all, stats, footer }: { hist: string[]; pairs
     if (!chosen || !pred) return { series: [] };
     const preM = stats.get(pred.sku)?.monthly ?? [];
     const sucM = stats.get(chosen.sku)?.monthly ?? [];
+    /*
+     * The two hand-over markers sit only a few months apart, so their labels never share a row: the earlier marker's label is at the top,
+     * the later one's is one step lower, each beside its own line (on the left of a marker in the right part of the plot), on a solid
+     * ground so a line behind a label does not strike through it.
+     */
+    const found = [
+      { at: chosen.launch, text: 'Successor launch', color: colors.good },
+      ...(pred.eol ? [{ at: pred.eol, text: 'Predecessor ends', color: colors.risk }] : []),
+    ]
+      .filter((m): m is { at: string; text: string; color: string } => Boolean(m.at))
+      .sort((a, b) => a.at.localeCompare(b.at));
+    const markers = found.map((m, i) => {
+      const left = hist.indexOf(m.at) > (hist.length - 1) * SIZE.markLabelFlip;
+      return {
+        at: m.at,
+        color: m.color,
+        label: {
+          formatter: m.text,
+          color: colors.ink2,
+          position: 'insideEndTop',
+          rotate: 0,
+          align: left ? 'right' : 'left',
+          backgroundColor: colors.surface,
+          padding: [2, SIZE.markLabelGap],
+          offset: [left ? -SIZE.markLabelGap : SIZE.markLabelGap, i * SIZE.markLabelStagger],
+        },
+      };
+    });
     return {
       legend: { data: [pred.sku, chosen.sku] },
       tooltip: { trigger: 'axis', confine: true, valueFormatter: (v: number) => `${formatInt(v)} units` },
       xAxis: { type: 'category', data: hist, boundaryGap: false, axisLabel: { interval: 0, formatter: yearAxisLabel, hideOverlap: true } },
       yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatInt(v) } },
       series: [
-        { ...seriesStyle.shipments, type: 'line', name: pred.sku, data: preM, lineStyle: { ...seriesStyle.shipments.lineStyle, width: SIZE.shipmentsLine / SIZE.shipmentsLine + 1 } },
+        { ...seriesStyle.history, type: 'line', name: pred.sku, data: preM, lineStyle: { ...seriesStyle.history.lineStyle, color: colors.ink2 }, itemStyle: { color: colors.ink2 } },
         {
           ...seriesStyle.history,
           type: 'line',
@@ -296,11 +324,7 @@ function PairsPanel({ hist, pairs, all, stats, footer }: { hist: string[]; pairs
           markLine: {
             silent: true,
             symbol: 'none',
-            label: { color: colors.ink2, position: 'insideEndTop', rotate: 0, align: 'right' },
-            data: [
-              { xAxis: chosen.launch, label: { formatter: 'Successor launch' }, lineStyle: { color: colors.good, type: 'solid' } },
-              ...(pred.eol ? [{ xAxis: pred.eol, label: { formatter: 'Predecessor ends' }, lineStyle: { color: colors.risk, type: 'solid' } }] : []),
-            ],
+            data: markers.map((m) => ({ xAxis: m.at, label: m.label, lineStyle: { color: m.color, type: 'solid' } })),
           },
         },
       ],
@@ -312,14 +336,14 @@ function PairsPanel({ hist, pairs, all, stats, footer }: { hist: string[]; pairs
       title="A launch that replaced another SKU"
       footer={footer}
       description={chosen ? `${esc(chosen.sku)} (all regions) against its predecessor ${esc(pred?.sku ?? '')}.` : 'A launch that names the SKU it replaces.'}
-      actions={
+      legend={
         pairs.length > 1 ? (
-          <label className="flex items-center gap-2 text-callout text-ink-2">
-            Pair
+          <label className="flex w-full min-w-0 items-center gap-2 text-callout text-ink-2">
+            <span className="shrink-0">Pair</span>
             <select
               value={chosen?.sku ?? ''}
               onChange={(e) => setPick(e.target.value)}
-              className="min-h-10 max-w-48 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule-strong max-lg:min-h-11"
+              className="min-h-10 min-w-0 flex-1 rounded-control bg-control px-2 text-callout text-ink ring-1 ring-inset ring-rule-strong max-lg:min-h-11"
             >
               {pairs.map((p) => (
                 <option key={p.sku} value={p.sku}>
@@ -328,7 +352,7 @@ function PairsPanel({ hist, pairs, all, stats, footer }: { hist: string[]; pairs
               ))}
             </select>
           </label>
-        ) : null
+        ) : undefined
       }
     >
       {pairs.length === 0 ? (

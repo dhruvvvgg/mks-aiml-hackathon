@@ -28,6 +28,11 @@ export const SIZE = {
   qHigh: 0.9, // check-numbers: allow percentile for the ramp band
   topIssues: 12, // check-numbers: allow layout constant
   /** How many reasons a hover lists per type before it says "and more". */
+  /** Gap between a hand-over marker line and its label, and the drop of the later marker's label under the earlier one's, in px. */
+  markLabelGap: 4, // check-numbers: allow chart layout constant
+  markLabelStagger: 22, // check-numbers: allow chart layout constant
+  /** A marker in the right part of the plot (share of the width) puts its label on its left, so it is never cut at the edge. */
+  markLabelFlip: 0.6, // check-numbers: allow chart layout constant
   hoverReasons: 3, // check-numbers: allow layout constant
   /** Rows of the ranked table shown in the chart legend colours. */
   topShown: 8, // check-numbers: allow layout constant

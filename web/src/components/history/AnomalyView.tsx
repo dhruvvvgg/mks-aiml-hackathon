@@ -15,7 +15,7 @@ import { InsetList, ListItem } from '@/components/ui/list';
 import { config } from '@/config';
 import { colors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
-import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
+import { formatChangeNote, formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { Segmented } from '@/components/ui/segmented';
 import { FilterNote, Gate, NoMatch } from './common';
 import { EFFECT_LABEL, EFFECT_SHORT, EFFECT_SYMBOL, SIZE } from './consts';
@@ -300,19 +300,21 @@ function useTopRows(top: TopFile | null, kind: Kind, anomalies: Anomaly[]): TopR
   }, [top, kind, anomalies, filters.sku, filters.region, filters.family]);
 }
 
+const sentenceCase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** The few largest flags as an inset list: rank, type, where and when, and the units they moved. The full ranking is a table at the foot of the page. */
 function TopFlags({ rows }: { rows: TopRow[] }) {
   const shown = rows.slice(0, config.windows.topFlags);
   return (
     <Panel title="Largest flagged points" description="Ranked by units changed or at stake." hint="Ranked by units changed or at stake, so one large scale error outranks many small fixes." flush>
       {shown.length ? (
-        <InsetList ordered flush label="Largest flagged points">
+        <InsetList ordered flush className="pb-2" label="Largest flagged points">
           {shown.map((r) => (
             <ListItem
               key={`${r.id}-${r.rank}`}
               leading={<span className="w-5 text-center text-callout font-semibold tabular-nums text-ink-2">{r.rank}</span>}
-              title={r.type}
-              subtitle={[r.sku, r.region, r.date ? formatMonthLabel(r.date) : 'Series level', r.detail].filter(Boolean).join(' · ')}
+              title={sentenceCase(r.type)}
+              subtitle={[r.sku, r.region, r.date ? formatMonthLabel(r.date) : 'Series level', r.detail ? formatChangeNote(r.detail.replace(/ -> /g, ' → ')) : null].filter(Boolean).join(' · ')}
               trailing={<span className="font-semibold text-ink">{formatInt(r.impact)} units</span>}
             />
           ))}

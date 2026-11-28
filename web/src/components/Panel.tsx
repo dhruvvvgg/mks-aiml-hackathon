@@ -12,8 +12,9 @@ type PanelVariant = 'primary' | 'default';
 interface PanelProps {
   title: string;
   /**
-   * One line under the title (footnote, secondaryLabel): what the card shows, 90 characters at most. It never wraps (it ends in an
-   * ellipsis and keeps its full text in `title`); anything longer goes in `hint`.
+   * Under the title (footnote, secondaryLabel): what the card shows, 90 characters at most. It wraps to a second line when the card
+   * is narrow and is never cut or ellipsised; the cards of a row share the header's height, so their bodies still line up.
+   * Anything longer goes in `hint`.
    */
   description?: string;
   /** The card's one info button, in the header's actions slot: the longer explanation, the source, how to read it. At most one Hint per card, never in the body. */
@@ -54,7 +55,7 @@ interface PanelProps {
  *
  *   +-------------------------------------------------+
  *   | Title (14/20 semibold)           [actions] [(i)] |  header: a two-column grid that never wraps, 28 px high at least
- *   | One-line description (12/16, secondaryLabel)    |  one line, 90 characters; the rest goes in the (i) popover
+ *   | Description (12/16, secondaryLabel)             |  up to two lines, 90 characters; the rest goes in the (i) popover
  *   |                                                 |
  *   |   legend slot (24 px)                           |  <- one block, centred vertically in the space under the header:
  *   |   body: chart, list or table                    |     the free space above it equals the free space below it
@@ -166,7 +167,7 @@ export function Panel({
             )}
           </h2>
           {description ? (
-            <p title={description} className={cn('truncate text-footnote text-ink-2', collapsible && 'pl-5')}>
+            <p data-panel-description="" className={cn('text-footnote text-ink-2', collapsible && 'pl-5')}>
               {description}
             </p>
           ) : null}

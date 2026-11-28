@@ -91,31 +91,49 @@ for (const width of WIDTHS) {
   });
 }
 
-test.describe('the sidebar at 1440 x 800', () => {
-  test.use({ viewport: { width: 1440, height: 800 } });
-  test('fits without scrolling: every section, Glossary and the theme button are in view', async ({ page }) => {
-    await page.goto('/history/data-health/');
-    await settle(page);
-    const side = await page.locator('aside').evaluate((el) => {
-      const list = el.querySelector<HTMLElement>('[data-sidebar-scroll]')!;
-      const glossary = [...el.querySelectorAll<HTMLElement>('nav a')].find((a) => a.textContent?.trim() === 'Glossary')!.getBoundingClientRect();
-      const theme = [...el.querySelectorAll<HTMLElement>('button')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith('Theme: '))!.getBoundingClientRect();
-      return { asideOver: el.scrollHeight - el.clientHeight, listOver: list.scrollHeight - list.clientHeight, glossaryBottom: glossary.bottom, themeBottom: theme.bottom, themeTop: theme.top, glossaryTop: glossary.top };
+/** The sidebar never scrolls and never shows a scrollbar: brand, every section, Help and the theme button are all inside the window. */
+for (const [w, h] of [
+  [1440, 800],
+  [1366, 768],
+  [1280, 700],
+] as const) {
+  test.describe(`the sidebar at ${w} x ${h}`, () => {
+    test.use({ viewport: { width: w, height: h } });
+    test('fits without scrolling: every item, Glossary and the theme button are in view', async ({ page }) => {
+      await page.goto('/history/data-health/');
+      await settle(page);
+      const side = await page.locator('aside').evaluate((el) => {
+        const list = el.querySelector<HTMLElement>('[data-sidebar-scroll]')!;
+        const inner = el.firstElementChild as HTMLElement;
+        const links = [...el.querySelectorAll<HTMLElement>('nav a')].map((a) => ({ name: a.textContent?.trim() ?? '', top: a.getBoundingClientRect().top, bottom: a.getBoundingClientRect().bottom }));
+        const brand = el.querySelector<HTMLElement>('span.truncate')!.getBoundingClientRect();
+        const theme = [...el.querySelectorAll<HTMLElement>('button')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith('Theme: '))!.getBoundingClientRect();
+        const scrollers = [el, inner, list, ...el.querySelectorAll<HTMLElement>('*')].filter((n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight);
+        return {
+          asideOver: el.scrollHeight - el.clientHeight,
+          listOver: list.scrollHeight - list.clientHeight,
+          scrollers: scrollers.length,
+          links,
+          brandTop: brand.top,
+          themeBottom: theme.bottom,
+          themeTop: theme.top,
+        };
+      });
+      expect(side.asideOver, 'the sidebar scrolls').toBeLessThanOrEqual(0);
+      expect(side.listOver, 'the section list scrolls').toBeLessThanOrEqual(0);
+      expect(side.scrollers, 'something in the sidebar can scroll').toBe(0);
+      expect(side.links.map((l) => l.name), 'every nav item is in the sidebar').toEqual(expect.arrayContaining(['Today', 'Data health', 'Exception list', 'Data download', 'Glossary']));
+      expect(side.links.length).toBe(14);
+      for (const l of side.links) {
+        expect(l.top, `${l.name} top`).toBeGreaterThanOrEqual(0);
+        expect(l.bottom, `${l.name} bottom`).toBeLessThanOrEqual(h);
+      }
+      expect(side.brandTop).toBeGreaterThanOrEqual(0);
+      expect(side.themeBottom).toBeLessThanOrEqual(h);
+      expect(side.themeTop).toBeGreaterThan(side.links[side.links.length - 1].bottom);
     });
-    expect(side.asideOver, 'the sidebar scrolls').toBeLessThanOrEqual(0);
-    expect(side.listOver, 'the section list scrolls').toBeLessThanOrEqual(0);
-    expect(side.glossaryBottom).toBeLessThanOrEqual(800);
-    expect(side.themeBottom).toBeLessThanOrEqual(800);
-    expect(side.themeTop).toBeGreaterThan(side.glossaryBottom);
   });
-  test('and at 768 px tall too', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 768 });
-    await page.goto('/');
-    await settle(page);
-    const over = await page.locator('aside [data-sidebar-scroll]').evaluate((n) => n.scrollHeight - n.clientHeight);
-    expect(over).toBeLessThanOrEqual(0);
-  });
-});
+}
 
 /** Today on a laptop: the first chart is in view without scrolling (the header is two columns, the tiles compact, no aside card). */
 test.describe('Today at 1366 x 768', () => {

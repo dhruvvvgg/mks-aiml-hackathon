@@ -18,9 +18,9 @@ interface PageHeaderProps {
 /**
  * Page title (large title, bold) and the description under it, across the full width of the content. Two columns from xl (1280 px):
  * the title above the lede (up to 90 characters a line) on the left, and on the right what the page already knows, such as the
- * other computed sentences of the view (see <PageAside>). The two texts start on the same line: the grid has a title row and a text
- * row, the lede is the first thing in the left cell of the text row and the aside is the first thing in the right one, both
- * 13/18 callout, so their first lines share a top and a baseline grid. The column exists only while something is in it, so a page with
+ * other computed sentences of the view (see <PageAside>). The right column spans the whole header, from the top of the title to the
+ * bottom of the lede (the grid has a title row and a text row that takes the rest; the aside spans both), so the two columns are
+ * equal-height blocks: the aside's top is the title's top and its bottom is the lede block's bottom. The column exists only while something is in it, so a page with
  * nothing to add gives the lede the whole width. The title moves into the toolbar once it scrolls away.
  *
  * The sources of the sentences are not a disclosure under the text any more: one info button (the same <Hint> popover the cards
@@ -41,7 +41,7 @@ export function PageHeader({ title, children }: PageHeaderProps) {
   }, []);
   const sources = useMemo(() => [...new Set(Object.values(bySource).flat())], [bySource]);
   return (
-    <header className="grid gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:gap-y-1.5">
+    <header className="grid gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:grid-rows-[auto_1fr] xl:gap-y-1.5">
       <div className="flex min-w-0 items-center gap-2">
         <h1 className="min-w-0 text-large-title font-bold tracking-[-0.02em]">{title}</h1>
         {sources.length > 0 ? (
@@ -57,12 +57,12 @@ export function PageHeader({ title, children }: PageHeaderProps) {
           </span>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-col gap-1.5 xl:col-start-1">
+      <div data-page-lede="" className="flex min-w-0 flex-col gap-1.5 xl:col-start-1">
         <SourcesRegistry.Provider value={register}>
           <AsideTarget.Provider value={target}>{children}</AsideTarget.Provider>
         </SourcesRegistry.Provider>
       </div>
-      <div ref={setTarget} className="empty:hidden xl:col-start-2 xl:row-start-2 xl:w-[28rem]" data-page-aside="" />
+      <div ref={setTarget} className="flex flex-col empty:hidden xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:w-[28rem]" data-page-aside="" />
     </header>
   );
 }

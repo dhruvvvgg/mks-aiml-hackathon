@@ -116,10 +116,11 @@ changes. DOM styles and tooltip HTML use the references directly.
 - Sidebar: a solid source list, 240 px from 1024 px, an icon rail (64 px, tooltips on hover and focus) from 768 to 1023, and
   below 768 a left sheet opened from the toolbar's menu button. Grouped sections (Today, History, Forecast, Act, Help) with
   full labels and lucide icons at a 1.75 stroke; the selected row is the tint at 13% mixed into the sidebar (one solid
-  colour) with tint text and icon. It scrolls vertically only; a label that would not fit is cut with an ellipsis and keeps its
+  colour) with tint text and icon. It never scrolls (no scrollbar); a label that would not fit is cut with an ellipsis and keeps its
   text in `title`. The product name is one line, "Celeris Demand Plan". The rows are 28 px (32 on the rail) and the section
-  headings tight, so every section, Help (Glossary) and the theme menu fit a 768 px tall window with no scrolling (a layout test
-  holds this at 1440 x 800). The theme is one pop-up button at the bottom: System, Light and Dark, each with an icon and a check
+  headings tight, so every section, Help (Glossary) and the theme menu fit with no scrolling; below 760 px tall a compact mode (a height
+  media query) tightens the rows (24 px), section headings and brand so it holds down to 700 px (a layout test holds this at 1440 x 800,
+  1366 x 768 and 1280 x 700). The theme is one pop-up button at the bottom: System, Light and Dark, each with an icon and a check
   on the current one.
 - Toolbar: 56 px, solid `paper`, a hairline below, sticky; always one row. The compact page title appears when the page's own
   large title has scrolled away (always visible on a phone). The five filters are pop-up buttons (label over the choice,
@@ -141,8 +142,8 @@ changes. DOM styles and tooltip HTML use the references directly.
 - Cards (`Panel`), one anatomy: secondarySystemGroupedBackground on the grouped page, 12 px radius, 16 px padding on all four sides, a
   hairline ring and a 1 px shadow in light (10% black and 6% black: the card edge reads against the page), neither in dark. Header: a
   two-column grid that never wraps (title in headline, 28 px high at least, and an actions slot at the right; at most one `Hint`
-  per card, in that slot, passed as the `hint` prop); under the title one line of description (footnote, secondaryLabel, 90 characters,
-  ending in an ellipsis; the longer text goes in the Hint). Only this title row is pinned to the top. Everything under it, the optional
+  per card, in that slot, passed as the `hint` prop); under the title a description (footnote, secondaryLabel, 90 characters, up to two lines, never
+  cut; the cards of a row share the header's height; the longer text goes in the Hint). Only this title row is pinned to the top. Everything under it, the optional
   `legend` slot (24 px, above the plot), the body and the optional `footer` (a hairline and one or two footnote lines), is ONE block
   (`data-panel-block`) centred vertically in the region that fills the rest of the card (`data-panel-body`, 16 px padding above and below):
   the free space above the block equals the free space below it, the legend stays attached to its chart and the footer to its content.

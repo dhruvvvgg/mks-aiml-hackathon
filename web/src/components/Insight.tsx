@@ -52,7 +52,7 @@ export function Insight({ view, ids, scope = 'portfolio', className }: InsightPr
       {/* The other sentences of the view fill the header's right-hand column, their first line level with the lede's. */}
       {more.length > 0 ? (
         <PageAside>
-          <div data-insight-aside="" className="flex flex-col gap-2 border-l border-rule-strong pl-4 text-callout text-ink-2">
+          <div data-insight-aside="" className="flex flex-1 flex-col gap-2 border-l border-rule-strong pl-4 text-callout text-ink-2">
             {more.map((r) => (
               <p key={r.id}>{r.text}</p>
             ))}

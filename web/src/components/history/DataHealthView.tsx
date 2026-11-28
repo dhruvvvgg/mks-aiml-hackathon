@@ -181,6 +181,8 @@ function IssuesChart({ issues }: { issues: Issue[] }) {
             return `<b>${r.issue_type}</b><br/>${r.file} (rule ${r.rule})<br/>${formatInt(r.rows_affected)} rows<br/>${r.action}`;
           },
         },
+        // the same gutter on all four sides, so the labels on the left and the plot on the right sit evenly in the card
+        grid: { left: SIZE.gridSmall / 2, right: SIZE.gridSmall / 2, top: SIZE.gridSmall / 2, bottom: SIZE.gridSmall / 2 },
         xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => formatInt(v) } },
         yAxis: { type: 'category', inverse: true, data: rows.map((r) => r.issue_type), axisLabel: { interval: 0 } },
         series: [
