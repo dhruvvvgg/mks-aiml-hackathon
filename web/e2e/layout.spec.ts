@@ -117,6 +117,28 @@ test.describe('the sidebar at 1440 x 800', () => {
   });
 });
 
+/** Today on a laptop: the first chart is in view without scrolling (the header is two columns, the tiles compact, no aside card). */
+test.describe('Today at 1366 x 768', () => {
+  test.use({ viewport: { width: 1366, height: 768 } });
+  test('the top of the first chart is above the fold, and the page has no aside card', async ({ page }) => {
+    await page.goto('/');
+    await settle(page);
+    const plot = page.getByTestId('timeline-chart').locator('[role="img"]').first();
+    const box = (await plot.boundingBox())!;
+    expect(box.y, 'the chart plot starts above the fold, under the toolbar').toBeLessThanOrEqual(768 - TOOLBAR_PX);
+    // the whole 320 px plot fits as well
+    expect(box.y + box.height).toBeLessThanOrEqual(768);
+    // the other computed sentences sit beside the title as plain text, not in a card
+    const aside = page.locator('[data-insight-aside]');
+    await expect(aside).toBeVisible();
+    expect(await aside.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
+    expect(await aside.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    // compact tiles
+    const tile = (await page.locator('.kpi-tile').first().boundingBox())!;
+    expect(tile.height).toBeLessThan(92);
+  });
+});
+
 test.describe('the toolbar carries the context', () => {
   test('wide: scope, months, series, rows, reliability and the data notes sit to the right of the filters, in the bar', async ({ page }) => {
     await page.setViewportSize({ width: 2000, height: 900 });

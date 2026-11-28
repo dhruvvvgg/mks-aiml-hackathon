@@ -26,7 +26,7 @@ export function PageHeader({ title, children }: PageHeaderProps) {
         <h1 className="text-large-title font-bold tracking-[-0.02em]">{title}</h1>
         <AsideTarget.Provider value={target}>{children}</AsideTarget.Provider>
       </div>
-      <div ref={setTarget} className="empty:hidden xl:w-[26rem]" data-page-aside="" />
+      <div ref={setTarget} className="empty:hidden xl:w-[28rem]" data-page-aside="" />
     </header>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { CardGrid } from '@/components/CardGrid';
-import { Note } from '@/components/Note';
+import { FilterNote } from '@/components/FilterNote';
+import { TablesPanel } from '@/components/TablesPanel';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Reveal } from '@/components/Reveal';
 import { Panel } from '@/components/Panel';
@@ -74,6 +75,13 @@ const nominalCoverage = Number(/\d+/.exec(COVERAGE_KEY)?.[0]) / config.format.pe
 const FINAL_WIDTH_MODEL = 'final (calibrated)';
 const NAIVE_WIDTH_MODEL = 'naive: seasonal naive x LOO ratio quantiles';
 
+const SECTIONS = [
+  { id: 'forecast', label: 'Forecast' },
+  { id: 'backtest', label: 'Backtest' },
+  { id: 'launches', label: 'Launches' },
+  { id: 'tables', label: 'Tables' },
+] as const;
+
 export function AccuracyView() {
   const sel = useSelection();
   const acc = useJson<AccuracyJson>('accuracy');
@@ -89,8 +97,10 @@ export function AccuracyView() {
       title="Forecast and accuracy"
       context={{ monthsCovered: sel.monthsCovered, seriesCount: sel.seriesCount, rows: sel.rows, reliable: sel.reliable }}
       insight={<Insights view="forecast_accuracy" reliable={sel.reliable} />}
+      sections={SECTIONS}
     >
       <div className="flex flex-col gap-6">
+        <Section id="forecast" title="Future forecast" description="Where demand is heading, and how far the model can be trusted.">
         <Loadable state={acc} what="accuracy figures" shape="kpis">
           {(a) => <Kpis a={a} />}
         </Loadable>
@@ -138,6 +148,7 @@ export function AccuracyView() {
             )}
           </Reveal>
         </Panel>
+        </Section>
 
         <Loadable state={acc} what="backtest accuracy" shape="chart">
           {(a) => (
@@ -245,6 +256,7 @@ function BacktestPanels({
   return (
     <>
       <Section
+        id="backtest"
         title="Backtest: past forecasts scored against what happened"
         description={`${a.scope.scope}. Final ensemble next to a seasonal naive forecast that repeats last year.`}
         actions={
@@ -254,7 +266,7 @@ function BacktestPanels({
           </>
         }
       >
-        {skuSelected ? <Note tone="neutral" className="w-fit max-w-[80ch]">Backtest accuracy is stored by family, region, channel, customer and horizon, not by SKU. The tables at the foot of the page show every segment.</Note> : null}
+        {skuSelected ? <FilterNote>Backtests are kept by family, region, channel, customer and horizon, not by SKU.</FilterNote> : null}
         {rows.length === 0 ? (
           <EmptyState title="No backtest rows for this breakdown" hint="Choose another breakdown or the other origins." />
         ) : (
@@ -290,28 +302,53 @@ function BacktestPanels({
         )}
       </Section>
       {life ? <LaunchCharts l={life} overall={a} /> : null}
-      <Section title="All tables" description="Every segment behind the charts, to sort, search and download.">
-        <Panel collapsible defaultOpen={false} keepMounted={false} title={`Accuracy by ${dimInfo.label}`} description="Error, bias and the naive comparison for each segment.">
-          <div className="flex flex-col gap-3">
-            <BiasLegend />
-            <DataTable caption={`Backtest accuracy by ${dimInfo.label}`} columns={segCols} rows={rows} csvName={`backtest_by_${dim}`} rowKey={(r) => r.segment} />
-          </div>
-        </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title={`Interval width and coverage by ${dimInfo.label}`} description="A narrower range with the same coverage is better." hint="Width is P90 minus P10 as a share of P50, weighted by units.">
-          <DataTable caption={`Interval coverage and width by ${dimInfo.label}`} columns={covCols} rows={cover} csvName={`interval_by_${dim}`} rowKey={(r) => r.seg} />
-          {worse ? (
-            <div className="mt-3">
-              <Caption>
-                {formatPct(worse.share_worse_unweighted)} of {formatInt(worse.series)} series scored worse than seasonal naive.
-              </Caption>
-            </div>
-          ) : null}
-        </Panel>
-        {life ? (
-          <Panel collapsible defaultOpen={false} keepMounted={false} title="Launch backtest by replacement pair" description="Error of each level method and the bias of the blend, per launch.">
-            <LaunchTable l={life} />
-          </Panel>
-        ) : null}
+      <Section id="tables" title="Tables" description="Every segment behind the charts, to sort, search and download.">
+        <TablesPanel
+          tables={[
+            {
+              id: 'accuracy',
+              label: 'Accuracy',
+              title: `Accuracy by ${dimInfo.label}`,
+              description: 'Error, bias and the naive comparison for each segment.',
+              render: () => (
+                <div className="flex flex-col gap-3">
+                  <BiasLegend />
+                  <DataTable caption={`Backtest accuracy by ${dimInfo.label}`} columns={segCols} rows={rows} csvName={`backtest_by_${dim}`} rowKey={(r) => r.segment} />
+                </div>
+              ),
+            },
+            {
+              id: 'interval',
+              label: 'Interval width',
+              title: `Interval width and coverage by ${dimInfo.label}`,
+              description: 'A narrower range with the same coverage is better.',
+              hint: 'Width is P90 minus P10 as a share of P50, weighted by units.',
+              render: () => (
+                <>
+                  <DataTable caption={`Interval coverage and width by ${dimInfo.label}`} columns={covCols} rows={cover} csvName={`interval_by_${dim}`} rowKey={(r) => r.seg} />
+                  {worse ? (
+                    <div className="mt-3">
+                      <Caption>
+                        {formatPct(worse.share_worse_unweighted)} of {formatInt(worse.series)} series scored worse than seasonal naive.
+                      </Caption>
+                    </div>
+                  ) : null}
+                </>
+              ),
+            },
+            ...(life
+              ? [
+                  {
+                    id: 'launch',
+                    label: 'Launch pairs',
+                    title: 'Launch backtest by replacement pair',
+                    description: 'Error of each level method and the bias of the blend, per launch.',
+                    render: () => <LaunchTable l={life} />,
+                  },
+                ]
+              : []),
+          ]}
+        />
       </Section>
     </>
   );
@@ -338,6 +375,7 @@ function LaunchCharts({ l, overall }: { l: LifecycleJson; overall: AccuracyJson 
   const overallRow = records<Seg>(overall?.segments).find((s) => s.dimension === 'all' && s.subset === 'all origins');
   return (
     <Section
+      id="launches"
       title="Launches are the weakest area"
       description="New launches with little or no history are scored on their own backtest, without a naive comparison."
     >

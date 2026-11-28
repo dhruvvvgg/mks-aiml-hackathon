@@ -3,7 +3,6 @@
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Reveal } from '@/components/Reveal';
-import { Note } from '@/components/Note';
 import { Button } from '@/components/ui/button';
 import { FILTER_KEYS, FILTER_LABELS, type FilterState } from '@/lib/filters';
 
@@ -44,11 +43,4 @@ export function NoMatch({ filters, reset }: { filters: FilterState; reset: () =>
   );
 }
 
-/** Says which filters do not narrow this view: one neutral inline banner under the lede. */
-export function FilterNote({ children }: { children: React.ReactNode }) {
-  return (
-    <Note tone="neutral" className="mt-2 w-fit max-w-[80ch]">
-      {children}
-    </Note>
-  );
-}
+export { FilterNote } from '@/components/FilterNote';

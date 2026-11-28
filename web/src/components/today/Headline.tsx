@@ -1,7 +1,6 @@
 'use client';
 
 import { config } from '@/config';
-import { Hint } from '@/components/Hint';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { formatInt, formatMonthLabel, formatMonths, formatPct, formatSignedPct, formatUsd } from '@/lib/format';
 import { tableObjects, type AccuracyFile, type ActionsFile, type LandingFile } from '@/lib/dataTypes';
@@ -22,6 +21,13 @@ export function seasonalNaiveWape(accuracy: AccuracyFile | null | undefined): nu
 }
 
 const PORTFOLIO_TAG = 'Portfolio, filter not applied';
+
+/** The first letter capital and one full stop: the export writes the range note as a lower-case clause. */
+const sentence = (t: string) => {
+  const s = t.trim();
+  const up = s.charAt(0).toUpperCase() + s.slice(1);
+  return /[.!?]$/.test(up) ? up : `${up}.`;
+};
 
 export function Headline({
   landing,
@@ -55,15 +61,29 @@ export function Headline({
   const waitText = sel.empty ? 'No series' : 'Loading';
   const bandText = lo != null && hi != null ? `P10 to P90: ${formatInt(lo)} to ${formatInt(hi)}` : 'No P10 to P90 for this combination: ranges do not add up across series';
   return (
-    <section aria-label="Headline numbers" className="flex flex-col gap-2">
+    <section aria-label="Headline numbers">
       <div className={`${kpiGrid} lg:grid-cols-4`}>
         <KpiTile
+          compact
           className="max-lg:col-span-2"
           label={forecastMonths ? `Forecast demand, ${formatMonths(forecastMonths)} (P50)` : 'Forecast demand (P50)'}
           value={waiting ? waitText : formatInt(p50)}
           detail={waiting ? undefined : `units, ${formatMonthLabel(from)} to ${formatMonthLabel(to)}. ${bandText}`}
           tag={scopeTag(false)}
           source={slice ? slice.f.source : 'landing.json'}
+          extra={
+            <>
+              <p>{sentence(l.range_note)}</p>
+              <dl className="flex flex-col gap-2">
+                {(['P50', 'P10', 'P90'] as const).map((k) => (
+                  <div key={k}>
+                    <dt className="font-semibold text-ink">{k}</dt>
+                    <dd className="text-ink-2">{landing.definitions[k]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          }
           footnote={
             slice
               ? 'Sum of the selection monthly P50 (unrounded). Today with no filter sums rounded point forecasts (landing.json), so the two differ slightly: rounding each series month adds up across thousands of series.'
@@ -71,6 +91,7 @@ export function Headline({
           }
         />
         <KpiTile
+          compact
           label={`Next ${config.windows.mixMonths} months against the last ${config.windows.mixMonths}`}
           value={waiting ? waitText : formatSignedPct(change)}
           detail={waiting ? undefined : `${formatInt(next12)} forecast against ${formatInt(last12)} units of demand`}
@@ -78,6 +99,7 @@ export function Headline({
           source={slice ? slice.c.source : 'landing.json'}
         />
         <KpiTile
+          compact
           label="Backtest error (WAPE)"
           value={formatPct(wape.wape)}
           tone={better ? 'good' : 'neutral'}
@@ -86,6 +108,7 @@ export function Headline({
           source={wape.source}
         />
         <KpiTile
+          compact
           className="max-lg:col-span-2"
           label="Value at risk"
           value={formatUsd(risk.usd)}
@@ -95,19 +118,6 @@ export function Headline({
           source={risk.source}
         />
       </div>
-      <p className="flex flex-wrap items-center gap-x-1 text-footnote text-ink-2">
-        <span>{l.range_note}</span>
-        <Hint label="P10, P50 and P90">
-          <dl className="flex flex-col gap-2">
-            {(['P50', 'P10', 'P90'] as const).map((k) => (
-              <div key={k}>
-                <dt className="font-semibold text-ink">{k}</dt>
-                <dd className="text-ink-2">{landing.definitions[k]}</dd>
-              </div>
-            ))}
-          </dl>
-        </Hint>
-      </p>
     </section>
   );
 }

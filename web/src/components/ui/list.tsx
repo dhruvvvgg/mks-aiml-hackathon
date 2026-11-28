@@ -30,6 +30,8 @@ interface ListItemProps {
   href?: string;
   /** The row acts: it renders as a button with a disclosure chevron when `chevron` is set. */
   onClick?: () => void;
+  /** Let the subtitle run to two lines (a file description) instead of one. */
+  wrapSubtitle?: boolean;
   /** Force the chevron on or off; by default it shows when the row navigates. */
   chevron?: boolean;
   /** Anchor element override, for example next/link: pass a component that takes href and className. */
@@ -41,7 +43,7 @@ const row = 'interactive relative flex min-h-11 w-full items-center gap-3 px-4 p
 // the hairline is inset by the row padding, so it does not touch the card edge, as in a grouped table
 const separator = "after:absolute after:inset-x-4 after:bottom-0 after:border-b after:border-rule last:after:hidden";
 
-export function ListItem({ leading, title, subtitle, trailing, href, onClick, chevron, as, className }: ListItemProps) {
+export function ListItem({ leading, title, subtitle, trailing, href, onClick, chevron, wrapSubtitle, as, className }: ListItemProps) {
   const navigates = Boolean(href) || Boolean(onClick);
   const showChevron = chevron ?? Boolean(href);
   const content = (
@@ -49,7 +51,7 @@ export function ListItem({ leading, title, subtitle, trailing, href, onClick, ch
       {leading ? <span className="flex min-w-5 shrink-0 items-center justify-center text-tint [&_svg]:size-5">{leading}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col">
         <span title={typeof title === 'string' ? title : undefined} className="truncate text-body text-ink">{title}</span>
-        {subtitle ? <span title={typeof subtitle === 'string' ? subtitle : undefined} className="truncate text-footnote text-ink-2">{subtitle}</span> : null}
+        {subtitle ? <span title={typeof subtitle === 'string' ? subtitle : undefined} className={cn('text-footnote text-ink-2', wrapSubtitle ? 'line-clamp-2' : 'truncate')}>{subtitle}</span> : null}
       </span>
       {trailing ? <span className="shrink-0 text-right text-body tabular-nums text-ink-2">{trailing}</span> : null}
       {showChevron ? <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden /> : null}

@@ -92,7 +92,7 @@ export function useFilters() {
   const filters = useMemo(() => parseFilters(query), [query]);
 
   const push = useCallback(
-    (next: string) => router.replace(withQuery(pathname, next), { scroll: false }),
+    (next: string) => router.replace(withQuery(pathname, next) + (typeof window === 'undefined' ? '' : window.location.hash), { scroll: false }),
     [router, pathname],
   );
 

@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Insight } from '@/components/Insight';
 import { CardGrid } from '@/components/CardGrid';
-import { Note } from '@/components/Note';
+import { FilterNote } from '@/components/FilterNote';
 import { PageFrame } from '@/components/PageFrame';
 import { Reveal } from '@/components/Reveal';
 import { ExecutiveOverview } from '@/components/today/ExecutiveOverview';
@@ -41,11 +41,7 @@ export default function TodayPage() {
       title="Today"
       insight={<Insight view="today" />}
       note={
-        sel.active ? (
-          <Note tone="neutral" className="mt-2 max-w-[80ch]">
-            The headline tiles follow the filters where the export has that slice; a tile tagged as portfolio shows all data. The actions and events cover all data.
-          </Note>
-        ) : null
+        sel.active ? <FilterNote>Tiles follow the filters where the export has that slice; the actions and events cover all data.</FilterNote> : null
       }
     >
       {landing.error ? (

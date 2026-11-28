@@ -86,6 +86,9 @@
   /* Hairline ring round a card: light only (dark cards separate by lightness). 10% black on white is 1.3:1 against the #f5f5f7 page, with the 1 px shadow under it the card edge reads at a glance. */
   --card-ring: rgba(0, 0, 0, 0.1);
   --card-shadow: rgba(0, 0, 0, 0.06);
+  /* How much of its tone a note banner mixes into the card: light needs more, or the banner looks washed out on white. */
+  --note-mix: 13%;
+  --chip-mix: 14%;
   /* What a panel sits on: Panel overrides it for variants with no fill, so sticky table cells match their ground. */
   --panel-bg: var(--surface);
 }
@@ -119,6 +122,8 @@
   --shadow-b: rgba(0, 0, 0, 0.5);
   --card-ring: transparent;
   --card-shadow: transparent;
+  --note-mix: 9%;
+  --chip-mix: 14%;
   --sys-bg: #000000;
   --sys-bg-2: #1c1c1e;
   --sys-bg-3: #2c2c2e;
@@ -191,6 +196,8 @@
     --shadow-a: rgba(0, 0, 0, 0.4);
     --shadow-b: rgba(0, 0, 0, 0.5);
     --card-ring: transparent;
+    --note-mix: 9%;
+    --chip-mix: 14%;
     --card-shadow: transparent;
     --sys-bg: #000000;
     --sys-bg-2: #1c1c1e;
@@ -410,6 +417,7 @@
   --spacing-rail: 240px;
   --spacing-rail-icon: 64px;
   --spacing-toolbar: 56px;
+  --section-nav-h: 46px;
   /* Widest the page content grows on very wide screens; it sits centred. */
   --container-page: 1600px;
 
@@ -693,8 +701,8 @@ details[open] > summary::after {
   border-radius: 6px;
   background: var(--thumb);
   box-shadow:
-    0 1px 2px var(--shadow-a),
-    0 0 0 0.5px var(--shadow-a);
+    0 1px 3px var(--shadow-b),
+    0 0 0 0.5px var(--shadow-b);
   transition: transform var(--dur-base) var(--ease-standard);
   pointer-events: none;
 }
@@ -830,4 +838,17 @@ details[open] > summary::after {
   border-radius: var(--radius-pop) !important;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
+}
+
+/* A page section the in-page menu links to: it stops below the toolbar and the menu when scrolled to, in the address bar and by a link. */
+[data-section] {
+  scroll-margin-top: calc(var(--spacing-toolbar) + var(--section-nav-h) + 8px);
+}
+@media (max-width: 1023px) {
+  :root {
+    --section-nav-h: 58px;
+  }
+}
+html {
+  scroll-padding-top: 0;
 }

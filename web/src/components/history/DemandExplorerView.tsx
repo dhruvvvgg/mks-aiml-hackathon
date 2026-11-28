@@ -31,6 +31,12 @@ import type { InsightsFile } from './types';
 const monthShort = (n: number, locale: string) =>
   new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(0, n - 1, 1)));
 
+const SECTIONS = [
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'drill-down', label: 'Drill down' },
+  { id: 'profile', label: 'Profile' },
+] as const;
+
 export function DemandExplorerView() {
   const { filters, setMany, reset } = useHistFilters();
   const months = useMonths();
@@ -98,12 +104,13 @@ export function DemandExplorerView() {
   const cut = Number(insights.data?.insights.find((i) => i.id === 'demand_explorer.zero_months')?.numbers.cut ?? Number.NaN);
 
   return (
-    <PageFrame title="Demand explorer" insight={<Insight view="demand_explorer" />} note={<Breadcrumbs />}>
+    <PageFrame title="Demand explorer" insight={<Insight view="demand_explorer" />} note={<Breadcrumbs />} sections={SECTIONS}>
       <Gate loading={loading} error={err} what="series for this selection">
         {!agg || !axis || !forecastStart.data ? (
           <NoMatch filters={filters} reset={reset} />
         ) : (
           <>
+            <Section id="timeline" title="Timeline" description="What shipped, what was asked for and what is forecast, for the selection above.">
             <Kpis agg={agg} />
             <Panel
               variant="primary"
@@ -124,8 +131,11 @@ export function DemandExplorerView() {
                 extraHover={extraHover}
               />
             </Panel>
-            <DrillPanel refs={refs} level={level} setMany={setMany} />
-            <Section title="Profile of the selection" description="How seasonal it is, how often it sits at zero, how often it orders, and when orders are expected.">
+            </Section>
+            <Section id="drill-down" title="Drill down" description="The next level of the selection, one row each.">
+              <DrillPanel refs={refs} level={level} setMany={setMany} />
+            </Section>
+            <Section id="profile" title="Profile of the selection" description="How seasonal it is, how often it sits at zero, how often it orders, and when orders are expected.">
               <CardGrid cols="four">
                 <SeasonalityPanel refs={refs} histMonths={axis.historyMonths} />
                 <ZeroPanel refs={refs} cut={cut} />

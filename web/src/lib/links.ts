@@ -12,6 +12,7 @@ export const ROUTES = {
   whatIf: '/forecast/what-if/',
   accuracy: '/forecast/accuracy/',
   p90Exposure: '/forecast/p90-exposure/',
+  download: '/act/download/',
 } as const;
 
 export function exceptionHref(series?: string): string {

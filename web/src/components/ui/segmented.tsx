@@ -11,9 +11,9 @@ export interface SegmentedProps<T extends string> {
   className?: string;
   /**
    * For five or more options, or long labels: below the sm breakpoint the control becomes a pop-up button (a native select), so a
-   * phone never gets a strip that scrolls sideways. From sm up it is the segmented control.
+   * phone never gets a strip that scrolls sideways. From sm up it is the segmented control. "lg": the same, up to the lg breakpoint (for a strip of seven).
    */
-  compact?: boolean;
+  compact?: boolean | 'lg';
 }
 
 /**
@@ -31,7 +31,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
       role="group"
       aria-label={label}
       style={{ '--n': options.length, '--i': index } as React.CSSProperties}
-      className={cn('relative inline-grid max-w-full auto-cols-fr grid-flow-col rounded-group bg-fill p-0.5', compact && 'max-sm:hidden', className)}
+      className={cn('relative inline-grid max-w-full auto-cols-fr grid-flow-col rounded-group bg-fill p-0.5', compact === true && 'max-sm:hidden', compact === 'lg' && 'max-lg:hidden', className)}
     >
       <span aria-hidden className="seg-indicator" />
       {options.map((o) => (
@@ -58,7 +58,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
-        className="min-h-11 max-w-full rounded-control bg-control px-3 text-callout text-ink ring-1 ring-inset ring-rule-strong focus-visible:outline-2 focus-visible:outline-focus sm:hidden"
+        className={cn('min-h-11 max-w-full rounded-control bg-control px-3 text-callout text-ink ring-1 ring-inset ring-rule-strong focus-visible:outline-2 focus-visible:outline-focus', compact === 'lg' ? 'lg:hidden' : 'sm:hidden')}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

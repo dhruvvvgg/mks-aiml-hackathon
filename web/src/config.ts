@@ -131,10 +131,21 @@ export const config = {
     inlineFiltersMinPx: 770,
     contextStripMinPx: 380,
     titleScrollPx: 56,
+    /** Mirrors --spacing-toolbar in globals.css: the section menu sticks right under it. */
+    heightPx: 56,
   },
 
+  /** The in-page section menu: the section counts as current while its top is in the upper part of the window (the bottom margin cuts the rest). */
+  sectionNav: { bottomMarginPct: 60, minSections: 3 },
+
   /** Heatmap legend: the strengths drawn as steps (no gradient). */
-  heat: { steps: [0, 0.25, 0.5, 0.75, 1] },
+  heat: {
+    steps: [0, 0.25, 0.5, 0.75, 1],
+    /** The macro heatmap: the indicator label column, the best-lag column and the narrowest a lag column gets before the map scrolls sideways, px. */
+    labelPx: 200,
+    bestPx: 80,
+    cellMinPx: 44,
+  },
 
   /** Hit areas in px, mirrored by the size-9 / size-11 utilities: an icon button is at least 36 px (44 on a phone), its glyph smaller. */
   hitArea: {

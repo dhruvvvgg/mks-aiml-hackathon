@@ -38,12 +38,14 @@ export function ChartLegend({ items, option, hidden = [], onToggle, className }:
         const off = hidden.includes(item.name);
         const body = (
           <>
-            <Swatch item={item} />
+            <span className={cn('flex items-center', off && 'opacity-50')}>
+              <Swatch item={item} />
+            </span>
             <span className={cn(off && 'line-through')}>{item.name}</span>
           </>
         );
         return (
-          <li key={item.name} className={cn('flex items-center gap-2', off && 'opacity-60')}>
+          <li key={item.name} className="flex items-center gap-2">
             {onToggle ? (
               <button
                 type="button"

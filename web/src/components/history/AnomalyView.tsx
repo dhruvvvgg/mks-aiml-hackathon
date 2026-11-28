@@ -5,7 +5,7 @@ import type { EChartsOption } from 'echarts';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EChart } from '@/components/EChart';
 import { EmptyState } from '@/components/EmptyState';
-import { Hint } from '@/components/Hint';
+import { TablesPanel } from '@/components/TablesPanel';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
@@ -50,6 +50,12 @@ interface TopRow {
 }
 
 const KIND_LABEL: Record<string, string> = { data_error: 'Data error', demand_event: 'Demand event', error: 'Data error', event: 'Event' };
+
+const SECTIONS = [
+  { id: 'flags', label: 'Flagged points' },
+  { id: 'effect', label: 'Effect' },
+  { id: 'tables', label: 'Tables' },
+] as const;
 
 export function AnomalyView() {
   const { filters, reset } = useHistFilters();
@@ -136,28 +142,15 @@ export function AnomalyView() {
     <PageFrame
       title="Anomaly monitor"
       insight={<Insight view="anomaly_monitor" />}
-      note={<FilterNote>The register is keyed by SKU and region, so channel and customer filters narrow the chart totals but not the flags.</FilterNote>}
+      note={<FilterNote>The register is keyed by SKU and region: channel and customer filters narrow the chart, not the flags.</FilterNote>}
+      sections={SECTIONS}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented<Kind>
-          label="Which flagged points to show: all, data errors or events"
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'error', label: 'Data errors' },
-            { value: 'event', label: 'Events' },
-          ]}
-        />
-        <Hint label="the two kinds of flag">
-          A data error is a recording problem in one row (a scale slip, a sign, a missing value) that was corrected or flagged. An event is a real swing or a stockout: it stays in the history and is modelled. The Effect on label says what each flag changes: the recorded data, supply, or customer demand.
-        </Hint>
-      </div>
       <Gate loading={loading} error={err} what="flagged points for this selection">
         {!agg || !forecastStart.data ? (
           <NoMatch filters={filters} reset={reset} />
         ) : (
           <>
+            <Section id="flags" title="Flagged points" description="How many points were flagged, and where they sit on the series.">
             <div className={`${kpiGrid} lg:grid-cols-4`}>
               <KpiTile label="Flagged points" value={formatInt(anomalies.all.length)} detail={`in this selection; ${formatInt(counts.none)} changed nothing`} />
               <KpiTile label="Data (recording)" value={formatInt(counts.observation)} detail={EFFECT_LABEL.observation} />
@@ -168,8 +161,21 @@ export function AnomalyView() {
               variant="primary"
               title="Flagged points on the series"
               description="Each marker is a type in a month, drawn on the recorded line. Hover a month for the detail."
+              actions={
+                <Segmented<Kind>
+                  label="Which flagged points to show: all, data errors or events"
+                  value={kind}
+                  onChange={setKind}
+                  options={[
+                    { value: 'all', label: 'All' },
+                    { value: 'error', label: 'Data errors' },
+                    { value: 'event', label: 'Events' },
+                  ]}
+                />
+              }
               hint={
                 <>
+                  <p>A data error is a recording problem in one row (a scale slip, a sign, a missing value) that was corrected or flagged. An event is a real swing or a stockout: it stays in the history and is modelled. The Effect on label says what each flag changes: the recorded data, supply, or customer demand.</p>
                   <p>Each marker is a type in a month, drawn on the recorded line. Hover a month for type, reason, action and confidence.</p>
                   <p>Shape is the effect (circle data, diamond supply, triangle demand, square no effect); colour is the type, named in the hover.{undated ? ` ${formatInt(undated)} flags have no single month and appear in the tables only.` : ''}</p>
                 </>
@@ -187,17 +193,33 @@ export function AnomalyView() {
                 <EmptyState className="min-h-40" title="No flagged points for this view" hint="Choose All, or broaden the filters." />
               )}
             </Panel>
-            <CardGrid>
-              <ImpactByType top={top.data} kind={kind} />
-              <TopFlags rows={topRows} />
-            </CardGrid>
-            <Section title="Full register" description="Every ranked and every flagged point, as tables you can sort, search and download.">
-              <Panel collapsible defaultOpen={false} keepMounted={false} title="All ranked flags" description="From the review table of top anomalies, narrowed by SKU, region and family." hint="The ranking uses units changed or at stake. Whole portfolio, narrowed by SKU, region and family filters.">
-                <TopTable rows={topRows} />
-              </Panel>
-              <Panel collapsible defaultOpen={false} keepMounted={false} title="Every flagged point in this selection" description="Latest first. Sort or filter, then download the rows you see.">
-                <RegisterTable rows={shown} />
-              </Panel>
+            </Section>
+            <Section id="effect" title="Effect on the forecast" description="Which types of flag moved the most units, and the largest single points.">
+              <CardGrid>
+                <ImpactByType top={top.data} kind={kind} />
+                <TopFlags rows={topRows} />
+              </CardGrid>
+            </Section>
+            <Section id="tables" title="Tables" description="Every ranked and every flagged point, as tables you can sort, search and download.">
+              <TablesPanel
+                tables={[
+                  {
+                    id: 'ranked',
+                    label: 'Ranked flags',
+                    title: 'All ranked flags',
+                    description: 'From the review table of top anomalies, narrowed by SKU, region and family.',
+                    hint: 'The ranking uses units changed or at stake. Whole portfolio, narrowed by SKU, region and family filters.',
+                    render: () => <TopTable rows={topRows} />,
+                  },
+                  {
+                    id: 'register',
+                    label: 'Every point',
+                    title: 'Every flagged point in this selection',
+                    description: 'Latest first. Sort or filter, then download the rows you see.',
+                    render: () => <RegisterTable rows={shown} />,
+                  },
+                ]}
+              />
             </Section>
           </>
         )}

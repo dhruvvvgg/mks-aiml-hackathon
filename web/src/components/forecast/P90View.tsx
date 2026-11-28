@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { TablesPanel } from '@/components/TablesPanel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
@@ -50,6 +51,12 @@ const fmtCost = (v: number | null | undefined) =>
 const PLAN_P50 = 'plan on P50';
 const PLAN_P90 = 'plan on P90';
 
+const SECTIONS = [
+  { id: 'exposure', label: 'Exposure' },
+  { id: 'where', label: 'Where it sits' },
+  { id: 'tables', label: 'Tables' },
+] as const;
+
 export function P90View() {
   const sel = useSelection();
   const ex = useJson<ExposureJson>('p90_exposure');
@@ -66,12 +73,13 @@ export function P90View() {
         nonComparable: ['Revenue uses the latest list prices carried forward. Announced price rises are not applied, so revenue is not comparable with a year that has a price rise.'],
       }}
       insight={<Insights view="p90_exposure" reliable={sel.reliable} />}
+      sections={SECTIONS}
     >
       <Loadable state={ex} what="P90 exposure">
         {(e) => (
           <>
-            <Note tone="amber" title="This is demand exposure, not a procurement plan.">
-              {e.summary.p90_demand_exposure.meaning}
+            <Note tone="amber" title="This is demand exposure, not a procurement plan." hint={<p>{e.summary.p90_demand_exposure.meaning}</p>}>
+              It is the high case; a real plan needs inputs that are not in this data.
             </Note>
             <Loadable state={hier} what="the forecast hierarchy">
               {(h) => <ExposureBody e={e} h={h} sel={sel} />}
@@ -96,6 +104,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
 
   return (
     <>
+      <Section id="exposure" title="Exposure" description="How far the high case sits above the central case, month by month.">
       {!node ? (
         <EmptyState
           title="P90 exposure needs a total, family, region, channel, customer or family and region"
@@ -107,7 +116,6 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
             label="Central case (P50), units"
             value={formatInt(p50Sum)}
             detail="Over the forecast window"
-           
             footnote="Sum of whole-unit monthly P50 (rounded point forecasts), the same basis as Today. The demand explorer sums series files to one decimal and the accuracy page sums unrounded P50, so their totals differ slightly: rounding each series month adds up across thousands of series."
           />
           <KpiTile label="High case (P90), units" value={formatInt(p90Sum)} detail="Monthly P90s added up" />
@@ -116,7 +124,6 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
             value={formatInt(gap)}
             detail={p50Sum ? `${formatPct((gap ?? 0) / p50Sum)} above P50` : undefined}
             tone="risk"
-           
           />
           <KpiTile label="Revenue at P50" value={formatUsd(revenue)} detail="At the assumed list prices" />
         </div>
@@ -140,29 +147,51 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
           />
         </Panel>
       ) : null}
+      </Section>
 
-      <CardGrid cols="three">
-        <FamilyPanel part="chart" money={money} filterFamily={sel.filters.family} />
-        <CostPanel part="chart" money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
-        <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand." footer={e.note}>
-          <ul className="flex flex-col text-body">
-            {e.summary.p90_demand_exposure.inputs_a_real_plan_needs.map((i) => (
-              <li key={i} className="border-t border-rule py-2 first:border-t-0 first:pt-0">
-                {i}
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </CardGrid>
+      <Section id="where" title="Where it sits" description="Exposure by family, what planning at P90 would have cost in the backtest, and what a real plan needs.">
+        <CardGrid cols="three">
+          <FamilyPanel part="chart" money={money} filterFamily={sel.filters.family} />
+          <CostPanel part="chart" money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
+          <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand." footer={e.note}>
+            <ul className="flex flex-col text-body">
+              {e.summary.p90_demand_exposure.inputs_a_real_plan_needs.map((i) => (
+                <li key={i} className="border-t border-rule py-2 first:border-t-0 first:pt-0">
+                  {i}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </CardGrid>
+      </Section>
 
-      <Section title="All tables" description="The tables behind the charts, to sort, search and download.">
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Exposure by family" description="Family P90s are the family's own interval; rows do not add up.">
-          <FamilyPanel part="table" money={money} filterFamily={sel.filters.family} />
-        </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Planning cost at stated ratios" description="Scored on past forecasts, not the future.">
-          <CostPanel part="table" money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
-        </Panel>
-        <DetailPanel e={e} filters={sel.filters} />
+      <Section id="tables" title="Tables" description="The tables behind the charts, to sort, search and download.">
+        <TablesPanel
+          tables={[
+            {
+              id: 'family',
+              label: 'By family',
+              title: 'Exposure by family',
+              description: "Family P90s are the family's own interval; rows do not add up.",
+              render: () => <FamilyPanel part="table" money={money} filterFamily={sel.filters.family} />,
+            },
+            {
+              id: 'cost',
+              label: 'Planning cost',
+              title: 'Planning cost at stated ratios',
+              description: 'Scored on past forecasts, not the future.',
+              render: () => <CostPanel part="table" money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />,
+            },
+            {
+              id: 'detail',
+              label: 'Family, region, month',
+              title: 'Detail: family, region and month',
+              description: 'High-case demand per cell of the plan grid.',
+              hint: 'Do not add the P90 column across rows or months.',
+              render: () => <DetailTable e={e} filters={sel.filters} />,
+            },
+          ]}
+        />
       </Section>
     </>
   );
@@ -261,7 +290,7 @@ function CostPanel({ part, money, basis, before }: { part: 'chart' | 'table'; mo
   );
 }
 
-function DetailPanel({ e, filters }: { e: ExposureJson; filters: { family?: string; region?: string } }) {
+function DetailTable({ e, filters }: { e: ExposureJson; filters: { family?: string; region?: string } }) {
   const all = useMemo(() => records<{ Family_Code: string; Region: string; Date: string; h: number; p10: number; p50: number; p90: number; coverage_80: number }>(e.table), [e]);
   const rows = all.filter((r) => (!filters.family || r.Family_Code === filters.family) && (!filters.region || r.Region === filters.region));
   const cols: Column<(typeof all)[number]>[] = [
@@ -273,9 +302,5 @@ function DetailPanel({ e, filters }: { e: ExposureJson; filters: { family?: stri
     { key: 'p90', header: 'P90', numeric: true, value: (r) => r.p90, render: (r) => formatInt(r.p90) },
     { key: 'cov', header: 'Backtest coverage', numeric: true, value: (r) => r.coverage_80, render: (r) => formatPct(r.coverage_80) },
   ];
-  return (
-    <Panel collapsible defaultOpen={false} keepMounted={false} title="Detail: family, region and month" description="High-case demand per cell of the plan grid." hint="Do not add the P90 column across rows or months.">
-      <DataTable caption="P90 demand exposure by family, region and month" columns={cols} rows={rows} csvName="p90_exposure_detail" emptyTitle="No family and region cells match these filters" emptyHint="Clear the channel, customer or SKU filter, or choose another region." rowKey={(r) => `${r.Family_Code}-${r.Region}-${r.Date}`} />
-    </Panel>
-  );
+  return <DataTable caption="P90 demand exposure by family, region and month" columns={cols} rows={rows} csvName="p90_exposure_detail" emptyTitle="No family and region cells match these filters" emptyHint="Clear the channel, customer or SKU filter, or choose another region." rowKey={(r) => `${r.Family_Code}-${r.Region}-${r.Date}`} />;
 }

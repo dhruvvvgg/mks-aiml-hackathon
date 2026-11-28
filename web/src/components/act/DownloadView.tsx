@@ -21,7 +21,7 @@ import { familiesFor, useMatchedSeries, useSeriesFiles } from '@/components/fore
 import type { Manifest } from '@/components/forecast/data';
 
 const FILES: Array<{ path: string; title: string; what: string }> = [
-  { path: 'download/forecast_p10_p50_p90.csv', title: 'Forecast with P10, P50 and P90', what: 'One row per product, region and month, with the low, central and high case, series status and revenue at P50.' },
+  { path: 'download/forecast_p10_p50_p90.csv', title: 'Forecast with P10, P50 and P90 (all series)', what: 'One row per product, region and month, with the low, central and high case, series status and revenue at P50.' },
   { path: 'download/submission.csv', title: 'submission.csv', what: 'The forecast in the submission format: date, SKU, region and forecast units.' },
   { path: 'download/exceptions_actions.csv', title: 'Exceptions: planner actions', what: 'Series-level actions with owner, risk type, units and value at risk, and confidence.' },
   { path: 'download/exceptions_list.csv', title: 'Exceptions: every flag', what: 'All exception flags with the reason, detail and units at risk.' },
@@ -59,10 +59,15 @@ export function DownloadView() {
                       key={f.path}
                       as={FileLink}
                       href={`${config.dataBase}/${f.path}`}
-                      leading={<Download aria-hidden />}
+                      wrapSubtitle
                       title={f.title}
                       subtitle={f.what}
-                      trailing={info ? <span className="text-footnote">{formatInt(info.rows)} rows, {size(info.bytes)}</span> : undefined}
+                      trailing={
+                        <span className="flex items-center gap-3">
+                          {info ? <span className="text-footnote">{formatInt(info.rows)} rows, {size(info.bytes)}</span> : null}
+                          <Download className="size-4 text-tint" aria-hidden />
+                        </span>
+                      }
                     />
                   );
                 })}
@@ -149,15 +154,15 @@ function FilteredPanel({ m }: { m: Manifest }) {
           ) : (
             <div className="flex flex-col gap-5">
               <div className="flex min-w-0 flex-col items-start gap-2">
-                <p className="font-semibold">History: recorded shipments and reconstructed demand</p>
+                <h3 className="text-headline font-semibold">History: recorded shipments and reconstructed demand</h3>
                 <p className="text-callout text-ink-2 tabular-nums">{formatInt(counts.hist)} rows from {formatInt(matched.length)} series, with the data-quality flag of each month.</p>
-                <Button variant="prominent" onClick={history} className="mt-1">
+                <Button variant="bordered" onClick={history} className="mt-1">
                   <Download aria-hidden />
                   Download history_filtered.csv
                 </Button>
               </div>
               <div className="flex min-w-0 flex-col items-start gap-2">
-                <p className="font-semibold">Forecast with P10, P50 and P90</p>
+                <h3 className="text-headline font-semibold">Forecast with P10, P50 and P90 (current filters)</h3>
                 <p className="text-callout text-ink-2 tabular-nums">{formatInt(counts.fc)} rows from {formatInt(counts.fcSeries)} series. Row P10 and P90 do not add up across rows.</p>
                 <Button variant="bordered" onClick={forecast} className="mt-1">
                   <Download aria-hidden />

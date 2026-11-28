@@ -50,9 +50,9 @@ export function Insight({ view, ids, scope = 'portfolio', className }: InsightPr
       {/* The other sentences of the view fill the header's right-hand column, with the sources; a view with only one sentence keeps its sources under it. */}
       {more.length > 0 ? (
         <PageAside>
-          <div data-insight-aside="" className="flex flex-col gap-2 rounded-panel bg-surface p-4 text-footnote text-ink-2 shadow-card">
+          <div data-insight-aside="" className="flex flex-col gap-2 border-l border-rule-strong pl-4 text-callout text-ink-2">
             {more.map((r) => (
-              <p key={r.id} className="text-ink">
+              <p key={r.id}>
                 {r.text}
               </p>
             ))}

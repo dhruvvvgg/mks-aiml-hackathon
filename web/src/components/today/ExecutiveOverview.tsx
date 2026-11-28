@@ -12,7 +12,8 @@ import { chartBox, chartVars } from '@/lib/chartTheme';
 import { formatInt, formatUsd } from '@/lib/format';
 import { useFilters } from '@/lib/filters';
 import { useSelection } from '@/lib/useSelection';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Segmented } from '@/components/ui/segmented';
 import { useJson } from '@/lib/data';
 import type { InsightsFile, LandingFile } from '@/lib/dataTypes';
 
@@ -30,6 +31,7 @@ export function ExecutiveOverview() {
   const { data, axis } = sel;
   const insights = useJson<InsightsFile>('insights');
   const landing = useJson<LandingFile>('landing');
+  const [modeId, setModeId] = useState('units');
 
   const modes = useMemo<TimelineMode[]>(() => {
     if (!data) return [];
@@ -93,6 +95,7 @@ export function ExecutiveOverview() {
       title="Demand and forecast timeline"
       description={sel.active ? 'Follows the filters. History is reconstructed demand; the forecast is P50 with its P10 to P90 band.' : 'All products, regions and customers. History is reconstructed demand; the forecast is P50 with its P10 to P90 band.'}
       hint={readMore}
+      actions={modes.length > 1 ? <Segmented label="Chart values" value={modeId} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} /> : undefined}
     >
       <Reveal ready={sel.status !== 'loading' && Boolean(axis)} placeholder={<div style={chartVars('hero')}><LoadingState what="the selection" shape="chart" className={chartBox} /></div>}>
         {sel.empty || !data || !axis ? (
@@ -113,6 +116,7 @@ export function ExecutiveOverview() {
             historyEnd={axis.historyEnd}
             forecastStart={axis.forecastStart}
             modes={modes}
+            modeId={modeId}
             label="Timeline of monthly demand from the first history month into the forecast, with the forecast start marked"
           />
         )}

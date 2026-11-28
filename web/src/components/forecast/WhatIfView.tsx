@@ -1,6 +1,9 @@
 'use client';
 
 import { Note } from '@/components/Note';
+import { FilterNote } from '@/components/FilterNote';
+import { ChartLegend } from '@/components/ChartLegend';
+import { TablesPanel } from '@/components/TablesPanel';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CardGrid } from '@/components/CardGrid';
@@ -9,7 +12,7 @@ import { Panel } from '@/components/Panel';
 import { DataTable, type Column } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { config } from '@/config';
-import { colors } from '@/lib/chartTheme';
+import { colors, type LegendItem } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { useFilters, type FilterState } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct, formatSignedPct } from '@/lib/format';
@@ -133,7 +136,22 @@ const EV_SCENARIOS: Array<{ key: EvKey; name: string; kind: LineSpec['kind']; co
   },
 ];
 
+/** The lines drawn to start with: the base and three scenarios. The EV switch (hold) is one click away. */
+const EV_START: EvKey[] = ['p50_base', 'p50_decline', 'p50_recovery', 'p50_3m'];
+/** The legend of the EV chart, which is also its only control: one entry per line, in the line's own colour and stroke. */
+const EV_LEGEND: LegendItem[] = EV_SCENARIOS.map((d) => ({
+  name: d.name,
+  color: d.color ?? colors.forecast,
+  kind: d.dash === 'dotted' ? 'dotted' : d.dash === 'solid' ? 'line' : 'dashed',
+}));
+
 const ORION_BASE_LABEL = 'base P50 factor';
+
+const SECTIONS = [
+  { id: 'ev', label: 'EV parts' },
+  { id: 'others', label: 'Other scenarios' },
+  { id: 'tables', label: 'Tables' },
+] as const;
 
 export function WhatIfView() {
   const sel = useSelection();
@@ -149,15 +167,22 @@ export function WhatIfView() {
         reliable: sel.reliable,
       }}
       insight={<Insights view="whatif" reliable={sel.reliable} />}
+      sections={SECTIONS}
     >
       <Loadable state={sc} what="scenarios">
         {(s) => (
           <>
-            <Note tone="neutral" title="The base forecast is unchanged by every scenario on this page.">
-              {s.base_forecast_note} Nothing is recomputed in the browser: each line is a stored curve, and a slider only moves between stored points.
+            <Note
+              tone="amber"
+              title="The base forecast is unchanged by every scenario on this page."
+              hint={<p>Each line is a stored curve and nothing is recomputed in the browser: a slider only moves between stored points. Scenarios are overlays on the published base forecast.</p>}
+            >
+              Scenarios are overlays.
             </Note>
-            <EvPanel part="chart" s={s} filters={filters} />
-            <Section title="Other scenarios" description="Each one changes a single assumption and leaves the base forecast as published.">
+            <Section id="ev" title="EV parts" description="Four growth assumptions for EV series, against the base forecast.">
+              <EvPanel part="chart" s={s} filters={filters} />
+            </Section>
+            <Section id="others" title="Other scenarios" description="Each one changes a single assumption and leaves the base forecast as published.">
               <CardGrid>
                 <UpswingPanel s={s} filtered={Object.keys(filters).length > 0} />
                 <PricePanel part="chart" s={s} channel={filters.channel} />
@@ -165,19 +190,15 @@ export function WhatIfView() {
                 <MacroPanel part="chart" s={s} />
               </CardGrid>
             </Section>
-            <Section title="All tables" description="The tables behind the scenarios, to sort, search and download.">
-              <Panel collapsible defaultOpen={false} keepMounted={false} title="EV scenarios: assumption and unit effect">
-                <EvPanel part="table" s={s} filters={filters} />
-              </Panel>
-              <Panel collapsible defaultOpen={false} keepMounted={false} title="Price pull-forward by rise and month">
-                <PricePanel part="table" s={s} channel={filters.channel} />
-              </Panel>
-              <Panel collapsible defaultOpen={false} keepMounted={false} title="Orion shutdown depth points">
-                <OrionPanel part="table" s={s} filters={filters} />
-              </Panel>
-              <Panel collapsible defaultOpen={false} keepMounted={false} title="Macro pairs allowed in a what-if">
-                <MacroPanel part="table" s={s} />
-              </Panel>
+            <Section id="tables" title="Tables" description="The tables behind the scenarios, to sort, search and download.">
+              <TablesPanel
+                tables={[
+                  { id: 'ev', label: 'EV', title: 'EV scenarios: assumption and unit effect', render: () => <EvPanel part="table" s={s} filters={filters} /> },
+                  { id: 'price', label: 'Price rise', title: 'Price pull-forward by rise and month', render: () => <PricePanel part="table" s={s} channel={filters.channel} /> },
+                  { id: 'orion', label: 'Orion depth', title: 'Orion shutdown depth points', render: () => <OrionPanel part="table" s={s} filters={filters} /> },
+                  { id: 'macro', label: 'Macro pairs', title: 'Macro pairs allowed in a what-if', render: () => <MacroPanel part="table" s={s} /> },
+                ]}
+              />
             </Section>
           </>
         )}
@@ -187,7 +208,8 @@ export function WhatIfView() {
 }
 
 function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJson; filters: FilterState }) {
-  const [on, setOn] = useState<Record<string, boolean>>({});
+  // at most four lines are drawn: the base and three scenarios to start with; switching a fifth on switches the oldest off
+  const [shown, setShown] = useState<EvKey[]>(EV_START);
   const ev = s.ev;
   const months = ev.series.months;
   const scoped = Boolean(filters.family || filters.sku || filters.region || filters.customer);
@@ -215,7 +237,12 @@ function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJs
     return out;
   }, [ev, months, picked, scoped]);
   const baseTotal = sumAll(curves.p50_base);
-  const visible = (k: string) => k === 'p50_base' || on[k] !== false;
+  const visible = (k: string) => shown.includes(k as EvKey);
+  const toggle = (name: string) => {
+    const key = EV_SCENARIOS.find((d) => d.name === name)?.key;
+    if (!key) return;
+    setShown((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key].slice(-config.chart.linesMax)));
+  };
   const channelNote = Boolean(filters.channel);
   const rows = EV_SCENARIOS.map((d) => {
     const total = sumAll(curves[d.key]);
@@ -241,6 +268,8 @@ function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJs
       variant="primary"
       title="EV parts: decline, hold, recovery and the 3-month path"
       description="Scenario lines for EV series only; each changes the growth rate of the EV level."
+      legend={picked.length === 0 ? undefined : <ChartLegend items={EV_LEGEND} hidden={EV_SCENARIOS.filter((d) => !visible(d.key)).map((d) => d.name)} onToggle={toggle} />}
+      footer={picked.length === 0 ? undefined : `Click a name in the legend to show or hide a line. At most ${config.chart.linesMax} lines are drawn at once; switching a fifth on switches the oldest off.`}
       hint={
         <p>
           {scoped
@@ -254,18 +283,11 @@ function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJs
         <EmptyState title="No EV series match these filters" hint="Scenarios cover EV parts only. Clear the family, SKU, region or customer filter to see them." />
       ) : (
         <>
-          <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1" role="group" aria-label="Scenario lines to show">
-            {EV_SCENARIOS.filter((d) => d.key !== 'p50_base').map((d) => (
-              <label key={d.key} className="flex min-h-10 items-center gap-2 text-callout max-lg:min-h-11">
-                <input type="checkbox" checked={visible(d.key)} onChange={(e) => setOn((o) => ({ ...o, [d.key]: e.target.checked }))} className="size-4 accent-history" />
-                {d.name}
-              </label>
-            ))}
-          </div>
           <TimelineLines
             months={months}
             label="EV base forecast with decline, hold, recovery and 3-month path scenarios"
             size="hero"
+            legend={false}
             lines={EV_SCENARIOS.filter((d) => visible(d.key)).map((d) => ({ name: d.name, data: curves[d.key], kind: d.kind, color: d.color, dash: d.dash }))}
           />
         </>
@@ -322,7 +344,9 @@ function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: Scenario
   );
   const shown = all.filter((r) => !channel || r.channel === channel);
   const groups = Array.from(new Set(shown.map((r) => `${r.rise_month}|${r.month_role}`)));
-  const channels = Array.from(new Set(all.map((r) => r.channel)));
+  const noEffect = s.price.summary.channels_excluded_as_noise;
+  // channels with no effect have no bars: they are named in the footer instead
+  const channels = Array.from(new Set(all.map((r) => r.channel))).filter((c) => channel || !noEffect.includes(c));
   const byGroup = groups.map((g) => {
     const mine = shown.filter((r) => `${r.rise_month}|${r.month_role}` === g);
     return { group: g, rise: mine[0].rise_month, role: mine[0].month_role, pct: mine[0].rise_pct, month: mine[0].Date, base: sumAll(mine.map((r) => r.base)), scenario: sumAll(mine.map((r) => r.scenario)), delta: sumAll(mine.map((r) => r.delta)) };
@@ -355,6 +379,7 @@ function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: Scenario
   return (
     <Panel
       title="Price rise: pull-forward into December"
+      footer={!channel && noEffect.length ? `${noEffect.join(' and ')}: no effect, left at base.` : undefined}
       description="Customers buy ahead of an announced January price rise, then buy less in January."
       hint={
         <>
@@ -418,14 +443,14 @@ function OrionPanel({ part, s, filters }: { part: 'chart' | 'table'; s: Scenario
       hint={`How much of normal ordering ${sum.customer} keeps during the planned shutdown (${sum.months.map(formatMonthLabel).join(' and ')}). ${sum.label}.`}
     >
       {!inScope ? (
-        <Note tone="neutral" className="mb-3">
-          Your filters leave out {sum.customer} in {sum.region}. The scenario below is shown for reference and does not change with them.
-        </Note>
+        <div className="mb-3">
+          <FilterNote>{`Your filters leave out ${sum.customer} in ${sum.region}: shown for reference.`}</FilterNote>
+        </div>
       ) : null}
       {pt ? (
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-2 text-callout">
-            <span className="font-semibold">Depth point: {pt.what}</span>
+            <span className="font-semibold">Depth point: {pt.what} <span className="font-normal tabular-nums text-ink-2">({formatPct(pt.share)} of normal orders kept)</span></span>
             <input
               type="range"
               min={0}
@@ -492,7 +517,12 @@ function MacroPanel({ part, s }: { part: 'chart' | 'table'; s: ScenariosJson }) 
     <Panel
       title="Macro support: what the indicators can change"
       description="Indicators support monitoring and overlays; they do not move the base forecast."
-      hint="Macro indicators support monitoring and what-if overlays on the few pairs whose lead holds in both halves of history."
+      hint={
+        <>
+          <p>Macro indicators support monitoring and what-if overlays on the few pairs whose lead holds in both halves of history.</p>
+          <p>{s.macro_interval_test.design.replace(/\s*\[[^\]]*\]/g, '')}</p>
+        </>
+      }
       actions={<Link href="/forecast/macro/" className="inline-flex min-h-10 items-center text-callout font-medium text-tint hover:underline max-lg:min-h-11">Open the heatmap</Link>}
     >
       <p className="text-body">
@@ -506,7 +536,6 @@ function MacroPanel({ part, s }: { part: 'chart' | 'table'; s: ScenariosJson }) 
           </li>
         ))}
       </ul>
-      <div className="mt-2"><Caption>{s.macro_interval_test.design}</Caption></div>
     </Panel>
   );
 }

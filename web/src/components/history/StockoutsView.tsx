@@ -10,6 +10,7 @@ import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
+import { TablesPanel } from '@/components/TablesPanel';
 import { colors, topBars } from '@/lib/chartTheme';
 import { config } from '@/config';
 import { useJson } from '@/lib/data';
@@ -91,6 +92,12 @@ const METHOD_LABEL: Record<string, string> = {
 
 const sumBy = <T,>(rows: T[], pick: (r: T) => number) => rows.reduce((t, r) => t + pick(r), 0);
 
+const SECTIONS = [
+  { id: 'lost-demand', label: 'Lost demand' },
+  { id: 'where', label: 'Where it sits' },
+  { id: 'tables', label: 'Tables' },
+] as const;
+
 export function StockoutsView() {
   const { filters, reset } = useHistFilters();
   const state = useJson<StockoutsFile>('stockouts');
@@ -98,11 +105,8 @@ export function StockoutsView() {
     <PageFrame
       title="Stockouts and lost sales"
       insight={<Insight view="stockouts" />}
-      note={
-        <FilterNote>
-          Stockout tables are kept by family, month and reason, so the family filter narrows everything; SKU and region narrow only the missing-months table. Channel and customer do not apply.
-        </FilterNote>
-      }
+      note={<FilterNote>Family narrows everything; SKU and region only the missing months. Channel and customer do not apply.</FilterNote>}
+      sections={SECTIONS}
     >
       <Gate loading={!state.data} error={state.error} what="the stockout tables">
         {state.data ? <Body file={state.data} family={filters.family ?? (filters.sku ? filters.sku.split('-')[0] : undefined)} sku={filters.sku} region={filters.region} reset={reset} /> : null}
@@ -153,6 +157,7 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
 
   return (
     <>
+      <Section id="lost-demand" title="Lost demand" description="What was asked for and not shipped, month by month.">
       <div className={`${kpiGrid} lg:grid-cols-4`}>
         <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} detail="units asked for and never shipped" tone="risk" />
         <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} detail="units, for months missing from the file" footnote="An estimate for months the stockout file does not list. It is not recorded." />
@@ -161,51 +166,50 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
       </div>
 
       <MonthlyLost listed={listed} est={est} />
+      </Section>
 
-      <CardGrid cols="three">
-        <MonthlyBackorders listed={listed} carried={carried} />
-        <ByFamily listed={all.listed} est={all.est} selected={family} />
-        <ByReason listed={listed} />
-      </CardGrid>
+      <Section id="where" title="Where it sits" description="Backorders over time, lost demand by family and by reason.">
+        <CardGrid cols="three">
+          <MonthlyBackorders listed={listed} carried={carried} />
+          <ByFamily listed={all.listed} est={all.est} selected={family} />
+          <ByReason listed={listed} />
+        </CardGrid>
+      </Section>
 
-      <Section title="All checks" description="Where the lost demand sits, the months the stockout file misses, and how the reconstruction was tested.">
-        <Panel
-          collapsible
-          defaultOpen={false}
-          keepMounted={false}
-          title="By family and reason"
-          description="Listed stockouts only: the reason is recorded in the stockout file."
-          hint="Estimated months carry no reason, so they are not in this table."
-        >
-          <ReasonTable listed={listed} />
-        </Panel>
-
-        <Panel
-          collapsible
-          defaultOpen={false}
-          keepMounted={false}
-          title="Stockout months missing from the stockout file"
-          description="A backorder was carried in, so the month before was a stockout the file does not list."
-          hint="A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region."
-        >
-          <MissingTable rows={missing} />
-        </Panel>
-
-        <Panel
-          collapsible
-          defaultOpen={false}
-          keepMounted={false}
-          title="How well the reconstruction was tested"
-          description="Listed stockout rows were hidden, re-estimated and compared with the real figure."
-          hint={
-            <>
-              <p>{file.note}</p>
-              <p>WAPE is the total miss in units divided by total units. A lower figure means the rebuilt demand was closer to the real demand on the rows hidden for the test.</p>
-            </>
-          }
-        >
-          <MethodTables file={file} />
-        </Panel>
+      <Section id="tables" title="Tables" description="Where the lost demand sits, the months the stockout file misses, and how the reconstruction was tested.">
+        <TablesPanel
+          tables={[
+            {
+              id: 'reason',
+              label: 'By reason',
+              title: 'By family and reason',
+              description: 'Listed stockouts only: the reason is recorded in the stockout file.',
+              hint: 'Estimated months carry no reason, so they are not in this table.',
+              render: () => <ReasonTable listed={listed} />,
+            },
+            {
+              id: 'missing',
+              label: 'Missing months',
+              title: 'Stockout months missing from the stockout file',
+              description: 'A backorder was carried in, so the month before was a stockout the file does not list.',
+              hint: 'A backorder was carried in, so the month before must have been a stockout, but the file has no row for it. Narrowed by family, SKU and region.',
+              render: () => <MissingTable rows={missing} />,
+            },
+            {
+              id: 'tested',
+              label: 'Method check',
+              title: 'How well the reconstruction was tested',
+              description: 'Listed stockout rows were hidden, re-estimated and compared with the real figure.',
+              hint: (
+                <>
+                  <p>{file.note}</p>
+                  <p>WAPE is the total miss in units divided by total units. A lower figure means the rebuilt demand was closer to the real demand on the rows hidden for the test.</p>
+                </>
+              ),
+              render: () => <MethodTables file={file} />,
+            },
+          ]}
+        />
       </Section>
     </>
   );

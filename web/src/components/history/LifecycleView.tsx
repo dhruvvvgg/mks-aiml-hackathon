@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
-import { Note } from '@/components/Note';
+import { TablesPanel } from '@/components/TablesPanel';
 import { PageFrame, Section } from '@/components/PageFrame';
 import { Panel } from '@/components/Panel';
 import { config } from '@/config';
@@ -34,6 +34,12 @@ interface SkuStats {
   lastOrder: string | null;
   regions: number;
 }
+
+const SECTIONS = [
+  { id: 'run-down', label: 'Run-down' },
+  { id: 'launches', label: 'Launches and pairs' },
+  { id: 'tables', label: 'Tables' },
+] as const;
 
 export function LifecycleView() {
   const { filters, reset, hrefFor } = useHistFilters();
@@ -77,7 +83,8 @@ export function LifecycleView() {
     <PageFrame
       title="Lifecycle: history side"
       insight={<Insight view="lifecycle" />}
-      note={<FilterNote>Family, SKU, region, channel and customer all narrow the series behind these tables and charts.</FilterNote>}
+      note={<FilterNote>Every filter narrows the series behind these charts and tables.</FilterNote>}
+      sections={SECTIONS}
     >
       <Gate loading={loading || !axis || !life.data} error={err} what="lifecycle and series data">
         {!axis || !life.data ? null : skus.length === 0 ? (
@@ -103,36 +110,63 @@ function Body({ axis, file, skus, stats, forecastHref }: { axis: MonthAxis; file
 
   return (
     <>
-      <div className={`${kpiGrid} lg:grid-cols-3`}>
-        <KpiTile label="Launches in the history" value={formatInt(launches.length)} detail="SKUs first sold after the history began" />
-        <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" />
-        <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" />
-      </div>
-      <Note tone="neutral" className="w-fit max-w-[80ch]">
-        {formatInt(plannedLaunch)} planned launches and {formatInt(plannedEol)} announced ends of life look forward, so they are on{' '}
-        <Link className="font-semibold text-tint underline-offset-2 hover:underline" href={forecastHref}>
-          Lifecycle: forecast side
-        </Link>
-        .
-      </Note>
+      <Section id="run-down" title="Run-down" description="How many SKUs launched and ended inside the history, and how orders tapered before the end.">
+        <div className={`${kpiGrid} lg:grid-cols-3`}>
+          <KpiTile label="Launches in the history" value={formatInt(launches.length)} detail="SKUs first sold after the history began" />
+          <KpiTile label="Ended in the history" value={formatInt(eols.length)} detail="SKUs past their end-of-life date" />
+          <KpiTile label="Replacement pairs" value={formatInt(pairs.length)} detail="a launch that names a predecessor" />
+        </div>
+        <EolPanel hist={hist} eols={eols} stats={stats} />
+      </Section>
 
-      <EolPanel hist={hist} eols={eols} stats={stats} />
+      <Section id="launches" title="Launches and pairs" description="How past launches ramped up, and a launch that took over from another SKU.">
+        <CardGrid>
+          <RampPanel hist={hist} launches={launches} stats={stats} file={file} />
+          <PairsPanel
+            hist={hist}
+            pairs={pairs}
+            all={skus}
+            stats={stats}
+            footer={
+              <>
+                {formatInt(plannedLaunch)} planned launches and {formatInt(plannedEol)} announced ends of life look forward: see{' '}
+                <Link className="font-semibold text-tint underline-offset-2 hover:underline" href={forecastHref}>
+                  Lifecycle: forecast side
+                </Link>
+                .
+              </>
+            }
+          />
+        </CardGrid>
+      </Section>
 
-      <CardGrid>
-        <RampPanel hist={hist} launches={launches} stats={stats} file={file} />
-        <PairsPanel hist={hist} pairs={pairs} all={skus} stats={stats} />
-      </CardGrid>
-
-      <Section title="All SKUs" description="Every SKU that ended, every SKU that launched and every replacement pair inside the history.">
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="End-of-life history" description="SKUs that reached their end-of-life date inside the history.">
-          <EolTable eols={eols} stats={stats} all={skus} />
-        </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Past launches" description="SKUs launched inside the history, with their first order and first-year units.">
-          <LaunchTable launches={launches} stats={stats} hist={hist} />
-        </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Replacement pairs and predecessor mapping" description="A launch that names the SKU it replaces." hint="The forecast borrows the predecessor's level for the successor, so the hand-over matters.">
-          <PairsTable hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />
-        </Panel>
+      <Section id="tables" title="Tables" description="Every SKU that ended, every SKU that launched and every replacement pair inside the history.">
+        <TablesPanel
+          tables={[
+            {
+              id: 'eol',
+              label: 'End of life',
+              title: 'End-of-life history',
+              description: 'SKUs that reached their end-of-life date inside the history.',
+              render: () => <EolTable eols={eols} stats={stats} all={skus} />,
+            },
+            {
+              id: 'launches',
+              label: 'Past launches',
+              title: 'Past launches',
+              description: 'SKUs launched inside the history, with their first order and first-year units.',
+              render: () => <LaunchTable launches={launches} stats={stats} hist={hist} />,
+            },
+            {
+              id: 'pairs',
+              label: 'Replacement pairs',
+              title: 'Replacement pairs and predecessor mapping',
+              description: 'A launch that names the SKU it replaces.',
+              hint: "The forecast borrows the predecessor's level for the successor, so the hand-over matters.",
+              render: () => <PairsTable hist={hist} pairs={pairs} all={skus} stats={stats} file={file} />,
+            },
+          ]}
+        />
       </Section>
     </>
   );
@@ -238,7 +272,7 @@ function RampPanel({ hist, launches, stats, file }: { hist: string[]; launches: 
   );
 }
 
-function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: LifecycleSku[]; all: LifecycleSku[]; stats: Map<string, SkuStats> }) {
+function PairsPanel({ hist, pairs, all, stats, footer }: { hist: string[]; pairs: LifecycleSku[]; all: LifecycleSku[]; stats: Map<string, SkuStats>; footer?: React.ReactNode }) {
   const [pick, setPick] = useState<string | null>(null);
   const chosen = pairs.find((p) => p.sku === pick) ?? pairs[0];
   const pred = chosen ? all.find((s) => s.sku === chosen.replaces) : undefined;
@@ -262,7 +296,7 @@ function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: Lifecy
           markLine: {
             silent: true,
             symbol: 'none',
-            label: { color: colors.ink2, position: 'insideEndTop' },
+            label: { color: colors.ink2, position: 'insideEndTop', rotate: 0, align: 'right' },
             data: [
               { xAxis: chosen.launch, label: { formatter: 'Successor launch' }, lineStyle: { color: colors.good, type: 'solid' } },
               ...(pred.eol ? [{ xAxis: pred.eol, label: { formatter: 'Predecessor ends' }, lineStyle: { color: colors.risk, type: 'solid' } }] : []),
@@ -276,6 +310,7 @@ function PairsPanel({ hist, pairs, all, stats }: { hist: string[]; pairs: Lifecy
   return (
     <Panel
       title="A launch that replaced another SKU"
+      footer={footer}
       description={chosen ? `${esc(chosen.sku)} (all regions) against its predecessor ${esc(pred?.sku ?? '')}.` : 'A launch that names the SKU it replaces.'}
       actions={
         pairs.length > 1 ? (

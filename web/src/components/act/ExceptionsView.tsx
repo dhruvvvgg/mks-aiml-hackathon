@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CardGrid } from '@/components/CardGrid';
-import { PageFrame } from '@/components/PageFrame';
+import { PageFrame, Section } from '@/components/PageFrame';
 import { InsetList, ListItem } from '@/components/ui/list';
 import { Panel } from '@/components/Panel';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
@@ -12,6 +13,7 @@ import { colors, topBars } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { useFilters, type FilterState } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
+import { ROUTES } from '@/lib/links';
 import { cn } from '@/lib/utils';
 import { Insights } from '@/components/forecast/insights';
 import { Loadable } from '@/components/forecast/Loadable';
@@ -110,11 +112,11 @@ function inScope(w: Where, f: FilterState): boolean {
   return true;
 }
 
-const DOWNLOADS: Partial<Record<Tab, string>> = {
-  actions: 'exceptions_actions.csv',
-  dormant: 'dormant_accounts.csv',
-  flags: 'exceptions_list.csv',
-};
+const SECTIONS = [
+  { id: 'summary', label: 'Summary' },
+  { id: 'breakdown', label: 'Where the risk sits' },
+  { id: 'exceptions', label: 'Exceptions' },
+] as const;
 
 export function ExceptionsView() {
   const { filters } = useFilters();
@@ -201,11 +203,13 @@ export function ExceptionsView() {
         nonComparable: filters.channel ? ['The channel filter does not apply here: exceptions are not stored by channel.'] : [],
       }}
       insight={<Insights view="exceptions" reliable={parsed && scoped ? reliable : null} />}
+      sections={SECTIONS}
     >
       <Loadable state={data} what="the exception list">
         {(d) =>
           !parsed || !model || !counts ? null : (
             <>
+              <Section id="summary" title="Summary" description="What is flagged for action, and what it is worth.">
               <div className={`${kpiGrid} lg:grid-cols-4`}>
                 <KpiTile label="Series flagged for action" value={formatInt(kpiRows.length)} detail={scoped ? 'Matching your filters' : 'All series-level actions'} />
                 <KpiTile label="Value at risk" value={formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))} detail="Units at risk times assumed price" tone="risk" />
@@ -214,71 +218,10 @@ export function ExceptionsView() {
                   label="Low-confidence actions"
                   value={formatInt(kpiRows.filter((r) => r.confidence === 'low').length)}
                   detail={`${formatInt(kpiRows.filter((r) => r.confidence !== 'low').length)} medium or high`}
-                 
                 />
               </div>
-
-              <Panel
-                variant="primary"
-                title="Exceptions"
-                description="Sortable and filterable. The shared filters apply; the series in the URL is marked."
-                actions={
-                  scoped ? (
-                    <label className="flex min-h-10 items-center gap-2 text-callout max-lg:min-h-11">
-                      <input type="checkbox" checked={limit} onChange={(e) => setLimit(e.target.checked)} className="size-4 accent-history" />
-                      Only rows matching the filters
-                    </label>
-                  ) : null
-                }
-              >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <Segmented
-                    compact
-                    label="Exception table"
-                    value={active}
-                    onChange={(v) => setTab(v)}
-                    options={[
-                      { value: 'actions', label: `Planner actions (${formatInt(apply ? counts.actions : model.series.length)})` },
-                      { value: 'dormant', label: `Dormant (${formatInt(apply ? counts.dormant : parsed.dormant.length)})` },
-                      { value: 'flags', label: `All flags (${formatInt(apply ? counts.flags : parsed.flags.length)})` },
-                      { value: 'ev', label: `EV drivers (${formatInt(apply ? counts.ev : parsed.drivers.length)})` },
-                    ]}
-                  />
-                  {DOWNLOADS[active] ? (
-                    <a href={`/data/download/${DOWNLOADS[active]}`} download className="inline-flex min-h-10 items-center text-callout font-medium text-tint hover:underline max-lg:min-h-11">
-                      Download the full file
-                    </a>
-                  ) : null}
-                </div>
-
-                <div className="min-h-[24rem]">
-                {active === 'actions' ? (
-                  <ActionsTable
-                    rows={actionRows}
-                    allRows={model.series}
-                    owner={owner}
-                    setOwner={setOwner}
-                    risk={risk}
-                    setRisk={setRisk}
-                    conf={conf}
-                    setConf={setConf}
-                    target={target}
-                  />
-                ) : null}
-                {active === 'dormant' ? <DormantTable rows={parsed.dormant.filter((r) => (apply ? model.matchDormant(r) : true))} target={target} /> : null}
-                {active === 'flags' ? (
-                  <FlagsTable
-                    rows={parsed.flags.filter((r) => (apply ? model.matchFlag(r) : true)).filter((r) => !reason || r.reason === reason)}
-                    all={parsed.flags}
-                    target={target}
-                    reason={reason}
-                    setReason={setReason}
-                  />
-                ) : null}
-                {active === 'ev' ? <DriversTable rows={parsed.drivers.filter((r) => (apply ? model.matchDriver(r) : true)).filter((r) => !view || r.view === view)} all={parsed.drivers} view={view} setView={setView} /> : null}
-                </div>
-              </Panel>
-
+              </Section>
+              <Section id="breakdown" title="Where the risk sits" description="Value at risk by owner and by type of risk, and the portfolio groups.">
               <CardGrid cols="three">
                 <Panel title="Value at risk by owner" description="Who has to act, from the series-level actions in view.">
                   <GroupBars rows={kpiRows} by={(r) => r.owner} label="Value at risk by owner" />
@@ -315,6 +258,78 @@ export function ExceptionsView() {
                   </InsetList>
                 </Panel>
               </CardGrid>
+              </Section>
+              <Section id="exceptions" title="Exceptions" description="Every flagged series, to sort, search and download.">
+              <Panel
+                variant="primary"
+                title="Exception table"
+                description="Sortable and filterable. The shared filters apply; the series in the URL is marked."
+                hint={
+                  <>
+                    <p>
+                      Rows are numbered 1 to n in priority order for the filters in force; Overall rank is the series' place among all flags in the full file, where portfolio groups and other flags take places too.
+                    </p>
+                    <p>
+                      The whole file is on the{' '}
+                      <Link href={ROUTES.download} className="font-medium text-tint hover:underline">
+                        Data download
+                      </Link>{' '}
+                      page.
+                    </p>
+                  </>
+                }
+                actions={
+                  scoped ? (
+                    <label className="flex min-h-10 items-center gap-2 text-callout max-lg:min-h-11">
+                      <input type="checkbox" checked={limit} onChange={(e) => setLimit(e.target.checked)} className="size-4 accent-history" />
+                      Only rows matching the filters
+                    </label>
+                  ) : null
+                }
+              >
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <Segmented
+                    compact
+                    label="Exception table"
+                    value={active}
+                    onChange={(v) => setTab(v)}
+                    options={[
+                      { value: 'actions', label: `Planner actions (${formatInt(apply ? counts.actions : model.series.length)})` },
+                      { value: 'dormant', label: `Dormant (${formatInt(apply ? counts.dormant : parsed.dormant.length)})` },
+                      { value: 'flags', label: `All flags (${formatInt(apply ? counts.flags : parsed.flags.length)})` },
+                      { value: 'ev', label: `EV drivers (${formatInt(apply ? counts.ev : parsed.drivers.length)})` },
+                    ]}
+                  />
+                </div>
+
+                <div className="min-h-[24rem]">
+                {active === 'actions' ? (
+                  <ActionsTable
+                    rows={actionRows}
+                    allRows={model.series}
+                    owner={owner}
+                    setOwner={setOwner}
+                    risk={risk}
+                    setRisk={setRisk}
+                    conf={conf}
+                    setConf={setConf}
+                    target={target}
+                  />
+                ) : null}
+                {active === 'dormant' ? <DormantTable rows={parsed.dormant.filter((r) => (apply ? model.matchDormant(r) : true))} target={target} /> : null}
+                {active === 'flags' ? (
+                  <FlagsTable
+                    rows={parsed.flags.filter((r) => (apply ? model.matchFlag(r) : true)).filter((r) => !reason || r.reason === reason)}
+                    all={parsed.flags}
+                    target={target}
+                    reason={reason}
+                    setReason={setReason}
+                  />
+                ) : null}
+                {active === 'ev' ? <DriversTable rows={parsed.drivers.filter((r) => (apply ? model.matchDriver(r) : true)).filter((r) => !view || r.view === view)} all={parsed.drivers} view={view} setView={setView} /> : null}
+                </div>
+              </Panel>
+              </Section>
             </>
           )
         }
@@ -344,6 +359,24 @@ function ConfidenceTag({ c }: { c: string }) {
   return <span className={cn('rounded-full px-2 py-0.5 text-footnote font-medium', c === 'low' ? 'bg-[color-mix(in_srgb,var(--risk)_8%,var(--surface))] text-risk' : 'bg-fill-4 text-ink-2')}>{c}</span>;
 }
 
+/**
+ * The position of each row in priority order (the flag rank) among the rows in view: 1 to n for the current filters, and it stays with the row when
+ * the table is sorted another way. Today numbers its top actions the same way, so the first action is 1 in both places; the flag rank is the
+ * series' place among all flags (portfolio groups and other flags hold the places before it), shown as "Overall rank".
+ */
+function positions<T extends { rank: number }>(rows: T[]): Map<T, number> {
+  return new Map([...rows].sort((a, b) => a.rank - b.rank).map((r, i) => [r, i + 1]));
+}
+
+/** Prose in a table cell: two lines at most, the whole text on hover. */
+function Clamp({ text, className }: { text: string; className?: string }) {
+  return (
+    <span title={text} className={cn('line-clamp-2 block', className)}>
+      {text}
+    </span>
+  );
+}
+
 function useMark(target: Where) {
   return (w: Where) => Boolean(target.sku) && w.sku === target.sku && (!target.region || w.region === target.region);
 }
@@ -371,8 +404,9 @@ function ActionsTable({
 }) {
   const mark = useMark(target);
   const uniq = (f: (r: Action) => string) => Array.from(new Set(allRows.map(f))).sort();
+  const pos = useMemo(() => positions(rows), [rows]);
   const cols: ExColumn<Action>[] = [
-    { key: 'rank', header: 'Rank', numeric: true, value: (r) => r.rank, render: (r) => formatInt(r.rank) },
+    { key: 'pos', header: '#', numeric: true, value: (r) => pos.get(r), render: (r) => formatInt(pos.get(r)) },
     { key: 'series', header: 'Series', value: (r) => r.series },
     { key: 'customer', header: 'Customer', value: (r) => r.customer },
     { key: 'risk', header: 'Risk type', value: (r) => r.risk_type },
@@ -380,8 +414,9 @@ function ActionsTable({
     { key: 'units', header: 'Units at risk', numeric: true, value: (r) => r.units_at_risk, render: (r) => formatInt(r.units_at_risk) },
     { key: 'val', header: 'Value at risk', numeric: true, value: (r) => r.value_at_risk_usd, render: (r) => formatUsd(r.value_at_risk_usd) },
     { key: 'conf', header: 'Confidence', value: (r) => r.confidence, render: (r) => <ConfidenceTag c={r.confidence} /> },
-    { key: 'basis', header: 'Confidence basis', value: (r) => r.confidence_basis },
-    { key: 'act', header: 'Suggested action', value: (r) => r.suggested_action, render: (r) => <span className="block min-w-64 max-w-md">{r.suggested_action}</span> },
+    { key: 'basis', header: 'Confidence basis', value: (r) => r.confidence_basis, render: (r) => <Clamp text={r.confidence_basis} /> },
+    { key: 'act', header: 'Suggested action', value: (r) => r.suggested_action, render: (r) => <Clamp text={r.suggested_action} className="min-w-64 max-w-md" /> },
+    { key: 'rank', header: 'Overall rank', numeric: true, value: (r) => r.rank, render: (r) => <span className="text-ink-2">{formatInt(r.rank)}</span> },
   ];
   return (
     <ExceptionTable
@@ -390,7 +425,7 @@ function ActionsTable({
       rows={rows}
       csvName="exceptions_actions_view"
       rowKey={(r) => `${r.series}-${r.rank}`}
-      initialSort={{ key: 'rank', dir: 'asc' }}
+      initialSort={{ key: 'pos', dir: 'asc' }}
       highlight={target.sku ? (r) => mark({ ...(splitSeries(r.series) ?? {}) }) : undefined}
       emptyTitle="No planner actions match these filters"
       emptyHint="Broaden the filters (clear the SKU, region or customer), or untick Only rows matching the filters. Other tabs may still list this series."
@@ -438,8 +473,9 @@ function DormantTable({ rows, target }: { rows: Dormant[]; target: Where }) {
 function FlagsTable({ rows, all, target, reason, setReason }: { rows: Flag[]; all: Flag[]; target: Where; reason: string; setReason: (v: string) => void }) {
   const mark = useMark(target);
   const reasons = Array.from(new Set(all.map((r) => r.reason))).sort();
+  const pos = useMemo(() => positions(rows), [rows]);
   const cols: ExColumn<Flag>[] = [
-    { key: 'rank', header: 'Rank', numeric: true, value: (r) => r.rank, render: (r) => formatInt(r.rank) },
+    { key: 'pos', header: '#', numeric: true, value: (r) => pos.get(r), render: (r) => formatInt(pos.get(r)) },
     { key: 'sku', header: 'SKU', value: (r) => r.SKU_ID },
     { key: 'region', header: 'Region', value: (r) => r.Region },
     { key: 'cust', header: 'Customer', value: (r) => r.Customer_Name },
@@ -447,7 +483,8 @@ function FlagsTable({ rows, all, target, reason, setReason }: { rows: Flag[]; al
     { key: 'f19', header: 'Forecast P50, window', numeric: true, value: (r) => r.forecast_19m_units, render: (r) => formatInt(r.forecast_19m_units) },
     { key: 'gap', header: 'P90 minus P50', numeric: true, value: (r) => r.p90_minus_p50_units, render: (r) => formatInt(r.p90_minus_p50_units) },
     { key: 'risk', header: 'Units at risk', numeric: true, value: (r) => r.units_at_risk, render: (r) => formatInt(r.units_at_risk) },
-    { key: 'detail', header: 'Detail', value: (r) => r.detail, render: (r) => <span className="block min-w-56 max-w-md">{r.detail}</span> },
+    { key: 'detail', header: 'Detail', value: (r) => r.detail, render: (r) => <Clamp text={r.detail} className="min-w-56 max-w-md" /> },
+    { key: 'rank', header: 'Overall rank', numeric: true, value: (r) => r.rank, render: (r) => <span className="text-ink-2">{formatInt(r.rank)}</span> },
   ];
   return (
     <ExceptionTable
@@ -456,7 +493,7 @@ function FlagsTable({ rows, all, target, reason, setReason }: { rows: Flag[]; al
       rows={rows}
       csvName="exceptions_flags_view"
       rowKey={(r, i) => `${r.SKU_ID}-${r.Region}-${r.reason}-${i}`}
-      initialSort={{ key: 'rank', dir: 'asc' }}
+      initialSort={{ key: 'pos', dir: 'asc' }}
       highlight={target.sku ? (r) => mark({ sku: r.SKU_ID, region: r.Region }) : undefined}
       emptyTitle="No flags match these filters"
       emptyHint="Clear the SKU, region or customer filter, or untick Only rows matching the filters."

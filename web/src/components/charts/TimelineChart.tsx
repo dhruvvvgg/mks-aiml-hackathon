@@ -61,6 +61,8 @@ export interface TimelineChartProps {
   forecastStart: string;
   modes: TimelineMode[];
   defaultMode?: string;
+  /** The chosen mode, when the page draws the toggle itself (for example in a card's actions slot); the chart then draws no toggle of its own. */
+  modeId?: string;
   label: string;
   size?: 'hero' | 'secondary';
   /** Shown instead of the chart when no mode has any value. */
@@ -71,8 +73,9 @@ const hasValue = (data: Nums | undefined) => (data ?? []).some((v) => v != null)
 
 const axisYear = (value: string) => (/-01$/.test(value) ? (value.split('-')[0] ?? '') : '');
 
-export function TimelineChart({ months, historyEnd, forecastStart, modes, defaultMode, label, size = 'hero', emptyHint }: TimelineChartProps) {
-  const [modeId, setModeId] = useState(defaultMode ?? modes[0]?.id);
+export function TimelineChart({ months, historyEnd, forecastStart, modes, defaultMode, modeId: controlled, label, size = 'hero', emptyHint }: TimelineChartProps) {
+  const [ownModeId, setModeId] = useState(defaultMode ?? modes[0]?.id);
+  const modeId = controlled ?? ownModeId;
   const mode = modes.find((m) => m.id === modeId) ?? modes[0];
 
   const seam = useMemo(() => seamOf(months, modes), [months, modes]);
@@ -197,7 +200,7 @@ export function TimelineChart({ months, historyEnd, forecastStart, modes, defaul
 
   return (
     <div {...attrs} className="flex min-w-0 flex-col gap-2">
-      {modes.length > 1 ? (
+      {modes.length > 1 && controlled === undefined ? (
         <div className="flex min-h-9 items-center justify-between gap-2">
           <Segmented label="Chart values" value={mode.id} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} />
         </div>

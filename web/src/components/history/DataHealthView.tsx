@@ -15,7 +15,7 @@ import { colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { tableObjects, type Table } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
-import { Disclosure } from '@/components/ui/disclosure';
+import { TablesPanel, type TableChoice } from '@/components/TablesPanel';
 import { FilterNote, Gate } from './common';
 import { SIZE } from './consts';
 
@@ -86,13 +86,20 @@ const BUCKET: Record<string, Bucket> = {
 };
 const CORRECTED_OVERLAYS = ['sign error (negative units)', 'scale error (x10, x100, x0.1)'];
 
+const SECTIONS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'treatment', label: 'Treatment' },
+  { id: 'tables', label: 'Tables' },
+] as const;
+
 export function DataHealthView() {
   const state = useJson<DataHealth>('data_health');
   return (
     <PageFrame
       title="Data health"
       insight={<Insight view="data_health" scope="always" />}
-      note={<FilterNote>Data health describes the whole dataset: the filters above do not narrow it.</FilterNote>}
+      note={<FilterNote>Filters do not apply: this page describes the whole dataset.</FilterNote>}
+      sections={SECTIONS}
     >
       <Gate loading={!state.data} error={state.error} what="the data health tables">
         {state.data ? <Body dh={state.data} /> : null}
@@ -121,38 +128,28 @@ function Body({ dh }: { dh: DataHealth }) {
   }, [taxonomy, repairs]);
 
   const decisions = shares.sums.stop + shares.sums.reconstructed + shares.sums.excluded + shares.sums.uncertain;
-  const openCount = 6; // check-numbers: allow count of open-item cards below, named in the spec
 
   return (
     <>
-      <div className={`${kpiGrid} lg:grid-cols-4`}>
-        <KpiTile label="Corrected in place" value={formatInt(shares.corrected)} detail={`${formatPct(shares.corrected / shares.total)} of rows: sign, scale, recovered units`} />
-        <KpiTile label="Demand reconstructed" value={formatInt(shares.sums.reconstructed)} detail={`${formatPct(shares.sums.reconstructed / shares.total)} of rows: stockouts and backorders`} />
-        <KpiTile label="Left out of the target" value={formatInt(shares.sums.excluded)} detail={`${formatPct(shares.sums.excluded / shares.total)} of rows: lost rows and ERP gap`} />
-        <KpiTile label="Still uncertain" value={formatInt(shares.sums.uncertain)} detail={`${formatPct(shares.sums.uncertain / shares.total)} of rows: estimated stockouts`} tone="risk" />
-      </div>
-
-      <IssuesChart issues={issues} />
-
-      <CardGrid>
-        <SharesPanel shares={shares} decisions={decisions} panelRows={dh.summary.taxonomy.panel_rows} />
-        <UnitsBeforeAfter taxonomy={taxonomy} />
-      </CardGrid>
-
-      <Section title={`Open items (${formatInt(openCount)})`} description="Known, measured and left as they are. Open a card to see what was measured and why it was not changed.">
-        <OpenItems dh={dh} />
+      <Section id="overview" title="Overview" description="What the cleaning changed, and where the problems were.">
+        <div className={`${kpiGrid} lg:grid-cols-4`}>
+          <KpiTile label="Corrected in place" value={formatInt(shares.corrected)} detail={`${formatPct(shares.corrected / shares.total)} of rows: sign, scale, recovered units`} />
+          <KpiTile label="Demand reconstructed" value={formatInt(shares.sums.reconstructed)} detail={`${formatPct(shares.sums.reconstructed / shares.total)} of rows: stockouts and backorders`} />
+          <KpiTile label="Left out of the target" value={formatInt(shares.sums.excluded)} detail={`${formatPct(shares.sums.excluded / shares.total)} of rows: lost rows and ERP gap`} />
+          <KpiTile label="Still uncertain" value={formatInt(shares.sums.uncertain)} detail={`${formatPct(shares.sums.uncertain / shares.total)} of rows: estimated stockouts`} tone="risk" />
+        </div>
+        <IssuesChart issues={issues} />
       </Section>
 
-      <Section title="All checks" description="The full tables behind the figures above.">
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Target taxonomy: what each row became" description="Every product-region-month falls in exactly one partition row." hint="Overlays are repairs or events on top of those rows.">
-          <TaxonomyTable taxonomy={taxonomy} />
-        </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Issues by type and source file" description="Every check the cleaning ran, with the rows it touched and what it did.">
-          <IssuesTable issues={issues} />
-        </Panel>
-        <Panel collapsible defaultOpen={false} keepMounted={false} title="Checked and ruled out" description="Hypotheses that were tested and did not hold, or were already handled." hint="Nothing here changes the data.">
-          <RuledOut dh={dh} />
-        </Panel>
+      <Section id="treatment" title="Treatment" description="How the rows were treated, and what that did to the units.">
+        <CardGrid>
+          <SharesPanel shares={shares} decisions={decisions} panelRows={dh.summary.taxonomy.panel_rows} />
+          <UnitsBeforeAfter taxonomy={taxonomy} />
+        </CardGrid>
+      </Section>
+
+      <Section id="tables" title="Tables" description="The full tables behind the figures above, one at a time.">
+        <TablesPanel label="Table" tables={tableChoices(dh, taxonomy, issues)} />
       </Section>
     </>
   );
@@ -328,127 +325,161 @@ function RuledOut({ dh }: { dh: DataHealth }) {
   return <DataTable caption="Checked and ruled out" columns={columns} rows={rows} csvName="data-health-ruled-out" rowKey={(r) => r.check} />;
 }
 
-function Fig({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-footnote text-ink-2">{label}</dt>
-      <dd className="text-body font-semibold tabular-nums">{value}</dd>
-    </div>
-  );
+type Rec = Record<string, string | number | boolean | null>;
+
+/** A table of rows the open items point at: every column of the export, named in plain words. */
+function GenericTable({ rows, name, columns }: { rows: Rec[]; name: string; columns: string[] }) {
+  const cols: Column<Rec>[] = columns.map((c) => ({
+    key: c,
+    header: c.replace(/_/g, ' '),
+    value: (r) => (typeof r[c] === 'boolean' ? (r[c] ? 'Yes' : 'No') : (r[c] as string | number | null)),
+    numeric: typeof rows[0]?.[c] === 'number',
+  }));
+  return <DataTable caption={name} columns={cols} rows={rows} csvName={name.toLowerCase().replace(/\W+/g, '-')} />;
 }
 
-/** One open item: a full-width card that is just its title until it is opened, so six of them stay calm and the ones below reflow. */
-function OpenCard({ title, figures, why, children }: { title: string; figures: [string, string][]; why: string; children?: React.ReactNode }) {
-  return (
-    <Panel collapsible defaultOpen={false} title={title}>
-      {/* open, the card is full width: the measured figures on the left, the reason on the right */}
-      <div className="grid gap-x-10 gap-y-3 lg:grid-cols-2">
-        <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3 sm:grid-cols-3">{figures.map(([l, v]) => <Fig key={l} label={l} value={v} />)}</dl>
-        <p className="max-w-[90ch] text-callout text-ink-2">{why}</p>
-      </div>
-      {children}
-    </Panel>
-  );
+/** One open item as a table row: what it is, what was measured, and why it was left as it is. */
+interface OpenRow {
+  item: string;
+  measured: string;
+  why: string;
 }
 
-/** A closed table inside an open-item card: the card grows to the table's height and the cards below it move with it. */
-function Detail({ summary, children }: { summary: string; children: React.ReactNode }) {
-  return (
-    <Disclosure summary={summary} className="-ml-1.5" buttonClassName="font-medium text-tint" bodyClassName="pt-2">
-      {children}
-    </Disclosure>
-  );
+function openRows(d: DataHealth['open_items']['detail']): OpenRow[] {
+  const f = (pairs: [string, string][]) => pairs.map(([l, v]) => `${l}: ${v}`).join('; ');
+  return [
+    {
+      item: `${formatInt(d.recoverable_regions.unresolved_rows)} rows with a recoverable region`,
+      measured: f([
+        ['Units in those rows', formatInt(d.recoverable_regions.units)],
+        ['Before the series starts', formatInt(d.recoverable_regions.rows_before_series_start)],
+        ['After the series ends', formatInt(d.recoverable_regions.rows_after_series_end)],
+      ]),
+      why: d.recoverable_regions.why_not_applied,
+    },
+    {
+      item: `${formatInt(d.stockout_months_missing.rows_prior_month_missing_in_file)} stockout months missing from the stockout file`,
+      measured: f([
+        ['Rows with a backorder carried in', formatInt(d.stockout_months_missing.rows_with_carried_in)],
+        ['Share of those rows', formatPct(d.stockout_months_missing.share_of_carried_in_rows)],
+        ['Carried-in units in these rows', formatInt(d.stockout_months_missing.carried_in_units_in_those_rows)],
+        ['Carried-in units in total', formatInt(d.stockout_months_missing.carried_in_units_total)],
+      ]),
+      why: d.stockout_months_missing.reading,
+    },
+    {
+      item: 'EU Direct OEM price below list',
+      measured: f([
+        ['Months', `${formatMonthLabel(d.europe_oem_price.first_month)} to ${formatMonthLabel(d.europe_oem_price.last_month)}`],
+        ['Rows', formatInt(d.europe_oem_price.rows_in_audit_log)],
+        ['Recorded vs list price', formatPct(d.europe_oem_price.recorded_over_list)],
+        ['Revenue difference', formatUsd(d.europe_oem_price.revenue_difference_usd)],
+        ['Units changed', formatInt(d.europe_oem_price.units_changed)],
+      ]),
+      why: d.europe_oem_price.why,
+    },
+    {
+      item: 'Unlisted ELA stockouts are an assumption',
+      measured: f([
+        ['Months', `${formatMonthLabel(d.unlisted_ela_estimate.first_month)} to ${formatMonthLabel(d.unlisted_ela_estimate.last_month)}`],
+        ['Rows estimated', formatInt(d.unlisted_ela_estimate.rows)],
+        ['Units added', formatInt(d.unlisted_ela_estimate.units)],
+        ['Error on listed rows', formatPct(d.unlisted_ela_estimate.validation_row_wape_on_hidden_listed_rows)],
+        ['Error on the extension', formatPct(d.unlisted_ela_estimate.extension_overall_wape)],
+        ['Can it be tested?', d.unlisted_ela_estimate.testable ? 'Yes' : 'No'],
+      ]),
+      why: d.unlisted_ela_estimate.why_untestable,
+    },
+    {
+      item: 'One-off order cap',
+      measured: f([
+        ['Cells capped', formatInt(d.oneoff_cap.cells)],
+        ['Units capped out', formatInt(d.oneoff_cap.units_capped_out)],
+        ['Effect on forecast total', formatPct(d.oneoff_cap.change_pct, 'percent')],
+        ['Units', formatInt(d.oneoff_cap.change_units)],
+      ]),
+      why: `${d.oneoff_cap.rule}. ${d.oneoff_cap.method}.`,
+    },
+    {
+      item: 'Off-phase imputation of lost rows',
+      measured: f([
+        ['Lost rows imputed', formatInt(d.off_phase_lost_rows.lost_rows)],
+        ['Off the ordering cycle', formatInt(d.off_phase_lost_rows.off_phase_rows)],
+        ['Share of imputed units', formatPct(d.off_phase_lost_rows.share_of_imputed_units)],
+        ['If set to zero instead', formatPct(d.lost_row_vs_zero.change_pct, 'percent')],
+      ]),
+      why: d.off_phase_lost_rows.why_not_changed,
+    },
+  ];
 }
 
-function OpenItems({ dh }: { dh: DataHealth }) {
-  const d = dh.open_items.detail;
-  const region = useMemo(() => tableObjects<Record<string, string | number | boolean | null>>(dh.open_items.recoverable_regions), [dh.open_items.recoverable_regions]);
-  const missing = useMemo(() => tableObjects<Record<string, string | number | boolean | null>>(dh.open_items.stockout_months_missing_from_file), [dh.open_items.stockout_months_missing_from_file]);
-  const price = useMemo(() => tableObjects<Record<string, string | number | boolean | null>>(dh.open_items.europe_price), [dh.open_items.europe_price]);
-  const generic = (rows: Record<string, string | number | boolean | null>[], name: string, columns: string[]) => {
-    const cols: Column<Record<string, string | number | boolean | null>>[] = columns.map((c) => ({
-      key: c,
-      header: c.replace(/_/g, ' '),
-      value: (r) => (typeof r[c] === 'boolean' ? (r[c] ? 'Yes' : 'No') : (r[c] as string | number | null)),
-      numeric: typeof rows[0]?.[c] === 'number',
-    }));
-    return <DataTable caption={name} columns={cols} rows={rows} csvName={name.toLowerCase().replace(/\W+/g, '-')} />;
-  };
-  return (
-    <div className="flex flex-col gap-4">
-      <OpenCard
-        title={`${formatInt(d.recoverable_regions.unresolved_rows)} rows with a recoverable region`}
-        figures={[
-          ['Units in those rows', formatInt(d.recoverable_regions.units)],
-          ['Before the series starts', formatInt(d.recoverable_regions.rows_before_series_start)],
-          ['After the series ends', formatInt(d.recoverable_regions.rows_after_series_end)],
-        ]}
-        why={d.recoverable_regions.why_not_applied}
-      >
-        <Detail summary="Show the rows">{generic(region, 'Recoverable regions', ['Date', 'SKU_ID', 'Region_unique_match', 'Customer_Name', 'Sales_Channel', 'units'])}</Detail>
-      </OpenCard>
+function OpenItemsTable({ rows }: { rows: OpenRow[] }) {
+  const columns: Column<OpenRow>[] = [
+    { key: 'item', header: 'Open item', value: (r) => r.item },
+    { key: 'measured', header: 'What was measured', value: (r) => r.measured },
+    { key: 'why', header: 'Why it was left as it is', value: (r) => r.why },
+  ];
+  return <DataTable caption="Open items" columns={columns} rows={rows} csvName="data-health-open-items" rowKey={(r) => r.item} />;
+}
 
-      <OpenCard
-        title={`${formatInt(d.stockout_months_missing.rows_prior_month_missing_in_file)} stockout months missing from the stockout file`}
-        figures={[
-          ['Rows with a backorder carried in', formatInt(d.stockout_months_missing.rows_with_carried_in)],
-          ['Share of those rows', formatPct(d.stockout_months_missing.share_of_carried_in_rows)],
-          ['Carried-in units in these rows', formatInt(d.stockout_months_missing.carried_in_units_in_those_rows)],
-          ['Carried-in units in total', formatInt(d.stockout_months_missing.carried_in_units_total)],
-        ]}
-        why={d.stockout_months_missing.reading}
-      >
-        <Detail summary="Show the months">{generic(missing, 'Stockout months missing from the file', ['Date', 'SKU_ID', 'Region', 'Carried_In_Units', 'Shipped_Units', 'Reason', 'prior_month'])}</Detail>
-      </OpenCard>
-
-      <OpenCard
-        title="EU Direct OEM price below list"
-        figures={[
-          ['Months', `${formatMonthLabel(d.europe_oem_price.first_month)} to ${formatMonthLabel(d.europe_oem_price.last_month)}`],
-          ['Rows', formatInt(d.europe_oem_price.rows_in_audit_log)],
-          ['Recorded vs list price', formatPct(d.europe_oem_price.recorded_over_list)],
-          ['Revenue difference', formatUsd(d.europe_oem_price.revenue_difference_usd)],
-          ['Units changed', formatInt(d.europe_oem_price.units_changed)],
-        ]}
-        why={d.europe_oem_price.why}
-      >
-        <Detail summary="Show the rows">{generic(price, 'Europe OEM price rows', ['period', 'SKU', 'Reg', 'Sales_Channel', 'u', 'p', 'ref_price', 'rev'])}</Detail>
-      </OpenCard>
-
-      <OpenCard
-        title="Unlisted ELA stockouts are an assumption"
-        figures={[
-          ['Months', `${formatMonthLabel(d.unlisted_ela_estimate.first_month)} to ${formatMonthLabel(d.unlisted_ela_estimate.last_month)}`],
-          ['Rows estimated', formatInt(d.unlisted_ela_estimate.rows)],
-          ['Units added', formatInt(d.unlisted_ela_estimate.units)],
-          ['Error on listed rows', formatPct(d.unlisted_ela_estimate.validation_row_wape_on_hidden_listed_rows)],
-          ['Error on the extension', formatPct(d.unlisted_ela_estimate.extension_overall_wape)],
-          ['Can it be tested?', d.unlisted_ela_estimate.testable ? 'Yes' : 'No'],
-        ]}
-        why={d.unlisted_ela_estimate.why_untestable}
-      />
-
-      <OpenCard
-        title="One-off order cap"
-        figures={[
-          ['Cells capped', formatInt(d.oneoff_cap.cells)],
-          ['Units capped out', formatInt(d.oneoff_cap.units_capped_out)],
-          ['Effect on forecast total', formatPct(d.oneoff_cap.change_pct, 'percent')],
-          ['Units', formatInt(d.oneoff_cap.change_units)],
-        ]}
-        why={`${d.oneoff_cap.rule}. ${d.oneoff_cap.method}.`}
-      />
-
-      <OpenCard
-        title="Off-phase imputation of lost rows"
-        figures={[
-          ['Lost rows imputed', formatInt(d.off_phase_lost_rows.lost_rows)],
-          ['Off the ordering cycle', formatInt(d.off_phase_lost_rows.off_phase_rows)],
-          ['Share of imputed units', formatPct(d.off_phase_lost_rows.share_of_imputed_units)],
-          ['If set to zero instead', formatPct(d.lost_row_vs_zero.change_pct, 'percent')],
-        ]}
-        why={d.off_phase_lost_rows.why_not_changed}
-      />
-    </div>
-  );
+/** The seven tables of the page, for the one "Tables" card: the open items (known, measured and left as they are), the three full checks, and the rows the open items point at. */
+function tableChoices(dh: DataHealth, taxonomy: Taxon[], issues: Issue[]): TableChoice[] {
+  const region = tableObjects<Rec>(dh.open_items.recoverable_regions);
+  const missing = tableObjects<Rec>(dh.open_items.stockout_months_missing_from_file);
+  const price = tableObjects<Rec>(dh.open_items.europe_price);
+  const open = openRows(dh.open_items.detail);
+  return [
+    {
+      id: 'open',
+      label: 'Open items',
+      title: `Open items (${formatInt(open.length)})`,
+      description: 'Known, measured and left as they are.',
+      hint: 'Each row is a check that found something and was not applied to the data, with what was measured and why.',
+      render: () => <OpenItemsTable rows={open} />,
+    },
+    {
+      id: 'taxonomy',
+      label: 'Taxonomy',
+      title: 'Target taxonomy: what each row became',
+      description: 'Every product-region-month falls in exactly one partition row.',
+      hint: 'Overlays are repairs or events on top of those rows.',
+      render: () => <TaxonomyTable taxonomy={taxonomy} />,
+    },
+    {
+      id: 'issues',
+      label: 'Issues',
+      title: 'Issues by type and source file',
+      description: 'Every check the cleaning ran, with the rows it touched and what it did.',
+      render: () => <IssuesTable issues={issues} />,
+    },
+    {
+      id: 'ruled-out',
+      label: 'Ruled out',
+      title: 'Checked and ruled out',
+      description: 'Hypotheses that were tested and did not hold, or were already handled.',
+      hint: 'Nothing here changes the data.',
+      render: () => <RuledOut dh={dh} />,
+    },
+    {
+      id: 'regions',
+      label: 'Regions',
+      title: 'Rows with a recoverable region',
+      description: 'The rows behind the first open item.',
+      render: () => <GenericTable rows={region} name="Recoverable regions" columns={['Date', 'SKU_ID', 'Region_unique_match', 'Customer_Name', 'Sales_Channel', 'units']} />,
+    },
+    {
+      id: 'missing',
+      label: 'Missing months',
+      title: 'Stockout months missing from the file',
+      description: 'The rows behind the second open item.',
+      render: () => <GenericTable rows={missing} name="Stockout months missing from the file" columns={['Date', 'SKU_ID', 'Region', 'Carried_In_Units', 'Shipped_Units', 'Reason', 'prior_month']} />,
+    },
+    {
+      id: 'eu-price',
+      label: 'EU price',
+      title: 'EU Direct OEM price rows',
+      description: 'The rows behind the third open item.',
+      render: () => <GenericTable rows={price} name="Europe OEM price rows" columns={['period', 'SKU', 'Reg', 'Sales_Channel', 'u', 'p', 'ref_price', 'rev']} />,
+    },
+  ];
 }

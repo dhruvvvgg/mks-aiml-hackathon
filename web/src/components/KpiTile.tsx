@@ -14,6 +14,10 @@ interface KpiTileProps {
   footnote?: string;
   /** The scope line at the foot of the tile, for example "Follows the filters". Give it to every tile of a row or to none, so the row stays uniform. */
   tag?: string;
+  /** More for the info popover (for example the definitions of P10, P50 and P90): the page prints no footnote under the row. */
+  extra?: React.ReactNode;
+  /** A tighter tile for a page that must show its first chart on a laptop: 12 px padding, 80 px high. */
+  compact?: boolean;
   className?: string;
 }
 
@@ -28,10 +32,10 @@ const toneClass = { neutral: 'text-ink', good: 'text-good', risk: 'text-risk' } 
  * In a `kpiGrid` row each tile is a subgrid of three rows (label, figure, detail): the labels, the figures and the detail lines
  * line up across the row.
  */
-export function KpiTile({ label, value, detail, tone = 'neutral', source, footnote, tag, className }: KpiTileProps) {
-  const info = source || footnote;
+export function KpiTile({ label, value, detail, tone = 'neutral', source, footnote, tag, extra, compact = false, className }: KpiTileProps) {
+  const info = source || footnote || extra;
   return (
-    <div className={cn('kpi-tile relative grid min-h-[92px] min-w-0 grid-rows-[auto_auto_1fr] p-4', cardSurface, className)}>
+    <div className={cn('kpi-tile relative grid min-w-0 grid-rows-[auto_auto_1fr]', compact ? 'min-h-20 p-3' : 'min-h-[92px] p-4', cardSurface, className)}>
       <dl className="row-span-2 grid grid-rows-subgrid">
         <dt className={cn('text-footnote font-medium text-ink-2', info && 'pr-8')}>{label}</dt>
         <dd className={cn('kpi-figure h-7 truncate font-bold tracking-[-0.02em] tabular-nums', toneClass[tone])} title={value}>
@@ -51,10 +55,11 @@ export function KpiTile({ label, value, detail, tone = 'neutral', source, footno
         <div aria-hidden />
       )}
       {info ? (
-        <span className="absolute right-2 top-2">
+        <span className={cn('absolute', compact ? 'right-1 top-1' : 'right-2 top-2')}>
           <Hint label={label}>
             {detail ? <p className="tabular-nums">{detail}</p> : null}
             {footnote ? <p>{footnote}</p> : null}
+            {extra}
             {source ? <p className="text-footnote text-ink-2">Source: {source}</p> : null}
           </Hint>
         </span>
