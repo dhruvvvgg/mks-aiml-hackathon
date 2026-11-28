@@ -13,9 +13,9 @@ interface CardGridProps {
 
 /**
  * Sibling cards in aligned rows. Every card in a row is as tall as the tallest one, so tops and bottoms are flush; each
- * card is a subgrid (header row, body row), so the headers of a row share a height and the bodies start on one line, and a
- * <Panel> body is top-aligned: its content starts at the top and spare height is left at the bottom (a footer sits on the bottom
- * edge). A last row that is not full shares the width between its cards, so the right side is never left empty. Pair cards by
+ * card is a subgrid (header row, body row), so the headers of a row share a height, and a <Panel>
+ * centres everything under its header (legend, body, footer) as one block in the space that is left; content that marks itself
+ * data-fill (charts, lists) grows to use it. A last row that is not full shares the width between its cards, so the right side is never left empty. Pair cards by
  * content too: the same chart size (config.chart), the same number of list rows. The rules are in globals.css (.card-grid).
  *
  *   <CardGrid>

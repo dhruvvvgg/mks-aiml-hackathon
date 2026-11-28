@@ -15,7 +15,7 @@ const firstStep = (action: string) => action.split('; also:')[0] ?? action;
 export function TopActions({ decisions, totalSeries, className }: { decisions: Decision[]; totalSeries: number; className?: string }) {
   const shown = decisions.slice(0, config.windows.topActions);
   return (
-    <Panel title="Top planner actions" description="Ranked by value at risk. Select one to open it in the exception list." className={className} bodyClassName="px-0 pb-0">
+    <Panel title="Top planner actions" description="Ranked by value at risk. Select one to open it in the exception list." className={className} flush>
       <InsetList ordered flush label="Top planner actions">
         {shown.map((d) => (
           <ListItem

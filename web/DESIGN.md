@@ -131,7 +131,10 @@ changes. DOM styles and tooltip HTML use the references directly.
   "i" button with a popover holding the same facts (an amber triangle when there are notes or the selection is thin). The toolbar
   measures its own room, so it stays one row and never scrolls sideways. Being in the toolbar, the context stays in view while the page scrolls.
 - Page header: the title and the lede (up to 90 characters a line) on the left; on wide screens a right-hand column holds the view's
-  other computed sentences and its sources (`PageAside`), so the header uses the full content width. A page with one sentence has no column.
+  other computed sentences (`PageAside`), so the header uses the full content width. A page with one sentence has no column. The
+  header is a grid of a title row and a text row: the lede and the aside both start the text row, in the same 13/18 callout, so their
+  first lines share a top and a baseline grid. The sources are not a disclosure: one info button (the same `Hint` popover as the cards)
+  sits right of the title on every page and lists them (`PageSources`, one list per page).
 - Spacing is a 4 px base (`--spacing: 4px` in `globals.css`, so `p-4` is 16 and `size-9` is 36; the root font size stays 14 px for
   rem sizes): 4, 8, 12, 16, 24, 32. Page margins 24 px (16 px on a phone), 24 px between page blocks, 16 px between cards, 12 px
   from a card's header to its body, 16 px card padding, 12 px table cell padding, 8 px between controls. Nothing at 10, 14, 18 or 28.
@@ -139,9 +142,12 @@ changes. DOM styles and tooltip HTML use the references directly.
   hairline ring and a 1 px shadow in light (10% black and 6% black: the card edge reads against the page), neither in dark. Header: a
   two-column grid that never wraps (title in headline, 28 px high at least, and an actions slot at the right; at most one `Hint`
   per card, in that slot, passed as the `hint` prop); under the title one line of description (footnote, secondaryLabel, 90 characters,
-  ending in an ellipsis; the longer text goes in the Hint). 12 px, then an optional `legend` slot (24 px, always above the plot), then
-  the body, which is TOP-aligned (`data-panel-body`: content starts at the top, spare height is left at the bottom), then an
-  optional `footer` (a hairline and one or two footnote lines at the bottom edge of the card). Alone on a page a card is as tall as its content.
+  ending in an ellipsis; the longer text goes in the Hint). Only this title row is pinned to the top. Everything under it, the optional
+  `legend` slot (24 px, above the plot), the body and the optional `footer` (a hairline and one or two footnote lines), is ONE block
+  (`data-panel-block`) centred vertically in the region that fills the rest of the card (`data-panel-body`, 16 px padding above and below):
+  the free space above the block equals the free space below it, the legend stays attached to its chart and the footer to its content.
+  Content that should use the space marks itself `data-fill` (a chart in fill mode, a list whose rows share the height, a wrapper that spreads
+  its parts), and then the block takes the whole region instead. KPI tiles follow the same rule. Alone on a page a card is as tall as its content.
   `collapsible`: the whole header row is the button; only a closed card tints on hover (fill-3, the card's 12 px radius; an open card
   never does, so a click leaves no second surface over the body); keyboard focus outlines the row; the chevron sits left of the title
   (right when closed, down when open) and the description lines up under the title. Closed, the whole card shrinks to its header row:

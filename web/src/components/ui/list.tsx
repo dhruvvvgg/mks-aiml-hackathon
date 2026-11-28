@@ -9,10 +9,10 @@ import { cn } from '@/lib/utils';
  *     <ListItem leading={<PackageX />} title="BSS-204" subtitle="Europe, Direct OEM" trailing="$41,200" href="/act/exceptions/" />
  *   </InsetList>
  */
-export function InsetList({ label, className, ordered = false, flush = false, children }: { label?: string; className?: string; /** A ranked list: renders an <ol>. */ ordered?: boolean; /** Inside a card that is already a grouped surface: no second background or corners, and no side padding in the card body (use bodyClassName="px-0"). */ flush?: boolean; children: React.ReactNode }) {
+export function InsetList({ label, className, ordered = false, flush = false, fill = true, children }: { label?: string; className?: string; /** A ranked list: renders an <ol>. */ ordered?: boolean; /** Inside a card that is already a grouped surface: no second background or corners, and no side padding in the card body (use <Panel flush>). */ flush?: boolean; /** Spare height in a stretched card is shared by the rows (each row grows, its content stays centred), so the list fills the card evenly. Default on; it changes nothing when the card is no taller than the list. */ fill?: boolean; children: React.ReactNode }) {
   const List = ordered ? 'ol' : 'ul';
   return (
-    <List aria-label={label} className={cn('m-0 flex list-none flex-col overflow-hidden p-0', flush ? 'rounded-none' : 'rounded-panel bg-surface', className)}>
+    <List aria-label={label} data-fill={fill ? '' : undefined} className={cn('m-0 flex list-none flex-col overflow-hidden p-0', fill && 'grow', flush ? 'rounded-none' : 'rounded-panel bg-surface', className)}>
       {children}
     </List>
   );
@@ -39,7 +39,7 @@ interface ListItemProps {
   className?: string;
 }
 
-const row = 'interactive relative flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left';
+const row = 'interactive relative flex min-h-11 w-full flex-1 items-center gap-3 px-4 py-2 text-left';
 // the hairline is inset by the row padding, so it does not touch the card edge, as in a grouped table
 const separator = "after:absolute after:inset-x-4 after:bottom-0 after:border-b after:border-rule last:after:hidden";
 
@@ -59,7 +59,7 @@ export function ListItem({ leading, title, subtitle, trailing, href, onClick, ch
   );
   const Link = as ?? 'a';
   return (
-    <li className={cn('relative list-none', separator, className)}>
+    <li className={cn('relative flex grow list-none flex-col', separator, className)}>
       {href ? (
         <Link href={href} className={cn(row, 'hover:bg-fill-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus')}>
           {content}

@@ -5,7 +5,7 @@ import { settle } from './helpers';
 /**
  * The shell never overflows: no sideways scroll on the page or in the sidebar, the toolbar is one row, a collapsed card is
  * exactly as tall as its header (no leftover background, no reserved height), the sidebar fits a short window without
- * scrolling, and sibling cards sit in aligned rows: flush tops and bottoms, content top-aligned in each card's body.
+ * scrolling, and sibling cards sit in aligned rows: flush tops and bottoms, and each card's content block (legend, body and footer) is vertically centred in the space under its header.
  */
 const WIDTHS = [1440, 1024, 768, 390] as const;
 const ROUTES = ['/', '/history/demand-explorer/', '/forecast/accuracy/', '/act/exceptions/'] as const;
@@ -139,6 +139,30 @@ test.describe('Today at 1366 x 768', () => {
   });
 });
 
+/** KPI tiles follow the card rule: the label row is pinned to the top, and the figure with its detail is one block centred in the rest of the tile. */
+test.describe('KPI tiles', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  test('the figure block is centred under the label row', async ({ page }) => {
+    await page.goto('/history/data-health/');
+    await settle(page);
+    const problems = await page.evaluate(() => {
+      const out: string[] = [];
+      document.querySelectorAll<HTMLElement>('.kpi-tile').forEach((t) => {
+        const label = t.querySelector('dt');
+        const figure = t.querySelector('dd');
+        const detail = t.querySelector<HTMLElement>('p');
+        if (!label || !figure) return;
+        const lastBottom = (detail ?? figure).getBoundingClientRect().bottom;
+        const above = figure.getBoundingClientRect().top - label.getBoundingClientRect().bottom;
+        const below = t.getBoundingClientRect().bottom - parseFloat(getComputedStyle(t).paddingBottom) - lastBottom;
+        if (Math.abs(above - below) > 2) out.push(`${label.textContent}: ${above.toFixed(1)}px above the block, ${below.toFixed(1)}px below`);
+      });
+      return out;
+    });
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe('the toolbar carries the context', () => {
   test('wide: scope, months, series, rows, reliability and the data notes sit to the right of the filters, in the bar', async ({ page }) => {
     await page.setViewportSize({ width: 2000, height: 900 });
@@ -238,7 +262,7 @@ test.describe('every page, cards at 1440px', () => {
       }
     });
 
-    test(`${p.slug}: cards in one grid row share top and bottom, and each body is top-aligned`, async ({ page }) => {
+    test(`${p.slug}: cards in one grid row share top and bottom, and each content block is centred under its header`, async ({ page }) => {
       await page.goto(p.path);
       await settle(page);
       const problems = await page.evaluate(() => {
@@ -264,15 +288,20 @@ test.describe('every page, cards at 1440px', () => {
           const right = Math.max(...cards.map((c) => c.getBoundingClientRect().right));
           if (Math.abs(right - grid.getBoundingClientRect().right) > 1) out.push('the grid has an empty right side');
         });
-        // each card's body is top-aligned: its content starts at the top of the body (below the padding), within 2 px
-        document.querySelectorAll<HTMLElement>('[data-card-grid] > [data-panel] [data-panel-body]').forEach((body) => {
-          const kids = [...body.children].filter((k): k is HTMLElement => k instanceof HTMLElement && k.getBoundingClientRect().height > 0 && getComputedStyle(k).position !== 'absolute');
-          if (kids.length === 0) return;
-          const cs = getComputedStyle(body);
-          const inTop = body.getBoundingClientRect().top + parseFloat(cs.paddingTop);
-          const above = Math.min(...kids.map((k) => k.getBoundingClientRect().top)) - inTop;
-          const name = body.closest('section')?.querySelector('h2')?.textContent ?? 'card';
-          if (Math.abs(above) > 2) out.push(`${name}: content starts ${above.toFixed(1)}px below the top of the body`);
+        // the title row is pinned to the top; everything under it (legend, body, footer) is one block, centred in the rest of the card:
+        // the gap between the header and the block equals the gap between the block and the card's bottom edge, within 2 px
+        document.querySelectorAll<HTMLElement>('[data-card-grid] > [data-panel]').forEach((card) => {
+          const header = card.querySelector<HTMLElement>(':scope > header');
+          const block = card.querySelector<HTMLElement>('[data-panel-block]');
+          if (!header || !block || block.getBoundingClientRect().height === 0) return;
+          const name = card.querySelector('h2')?.textContent ?? 'card';
+          const above = block.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+          const below = card.getBoundingClientRect().bottom - block.getBoundingClientRect().bottom;
+          if (Math.abs(above - below) > 2) out.push(`${name}: the gap above the content block is ${above.toFixed(1)}px, below it ${below.toFixed(1)}px`);
+          // the legend and the footer belong to the block: nothing of the card's content sits outside it
+          card.querySelectorAll<HTMLElement>('[data-panel-legend], [data-panel-footer]').forEach((n) => {
+            if (!block.contains(n)) out.push(`${name}: the legend or footer floats outside the content block`);
+          });
         });
         return out;
       });

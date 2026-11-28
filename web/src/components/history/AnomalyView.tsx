@@ -304,7 +304,7 @@ function useTopRows(top: TopFile | null, kind: Kind, anomalies: Anomaly[]): TopR
 function TopFlags({ rows }: { rows: TopRow[] }) {
   const shown = rows.slice(0, config.windows.topFlags);
   return (
-    <Panel title="Largest flagged points" description="Ranked by units changed or at stake." hint="Ranked by units changed or at stake, so one large scale error outranks many small fixes." bodyClassName="px-0 pb-0">
+    <Panel title="Largest flagged points" description="Ranked by units changed or at stake." hint="Ranked by units changed or at stake, so one large scale error outranks many small fixes." flush>
       {shown.length ? (
         <InsetList ordered flush label="Largest flagged points">
           {shown.map((r) => (

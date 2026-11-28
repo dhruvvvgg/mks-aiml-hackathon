@@ -100,7 +100,7 @@ export function UpcomingEvents({
       className={className}
       title="Upcoming events"
       description={forecastStart ? `Inside the forecast window, counted from ${formatMonthLabel(forecastStart)}.` : 'Inside the forecast window.'}
-      bodyClassName="px-0 pb-0"
+      flush
     >
       <InsetList flush label="Upcoming events">
         {items.slice(0, FIRST_SHOWN).map(row)}

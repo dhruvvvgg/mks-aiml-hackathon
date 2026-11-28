@@ -1,7 +1,7 @@
 'use client';
 
-import { PageAside } from '@/components/PageHeader';
-import { InsightSentence, InsightSources } from '@/components/InsightSentence';
+import { PageAside, PageSources } from '@/components/PageHeader';
+import { InsightSentence } from '@/components/InsightSentence';
 import { useJson } from '@/lib/data';
 import type { InsightRow, InsightsFile } from '@/lib/dataTypes';
 import { useSelection } from '@/lib/useSelection';
@@ -38,30 +38,27 @@ export function Insight({ view, ids, scope = 'portfolio', className }: InsightPr
   const sel = useSelection();
   if (sel.reliable === false) return null;
   if (scope === 'portfolio' && sel.active) return null;
-  // reserve the lede and the Sources row while insights.json loads, so the page below does not jump
+  // reserve the lede while insights.json loads, so the page below does not jump
   if (!data) return <div aria-hidden className="min-h-[3.75rem]" />;
   const rows = pickInsights(data, view, ids);
   if (rows.length === 0) return null;
   const [lede, ...more] = rows;
-  const sources = <InsightSources sources={rows.map((r) => r.source ?? '')} />;
+  const sources = [...new Set(rows.map((r) => r.source ?? '').filter(Boolean))];
   return (
     <div className={cn('flex flex-col', className)} data-insight-view={view}>
       <InsightSentence text={lede.text} reliable={sel.reliable} />
-      {/* The other sentences of the view fill the header's right-hand column, with the sources; a view with only one sentence keeps its sources under it. */}
+      {/* The sources of every sentence open from one (i) beside the page title. */}
+      <PageSources id={view} sources={sources} />
+      {/* The other sentences of the view fill the header's right-hand column, their first line level with the lede's. */}
       {more.length > 0 ? (
         <PageAside>
           <div data-insight-aside="" className="flex flex-col gap-2 border-l border-rule-strong pl-4 text-callout text-ink-2">
             {more.map((r) => (
-              <p key={r.id}>
-                {r.text}
-              </p>
+              <p key={r.id}>{r.text}</p>
             ))}
-            {sources}
           </div>
         </PageAside>
-      ) : (
-        sources
-      )}
+      ) : null}
     </div>
   );
 }

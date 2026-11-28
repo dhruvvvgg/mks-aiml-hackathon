@@ -525,17 +525,48 @@ function MacroPanel({ part, s }: { part: 'chart' | 'table'; s: ScenariosJson }) 
       }
       actions={<Link href="/forecast/macro/" className="inline-flex min-h-10 items-center text-callout font-medium text-tint hover:underline max-lg:min-h-11">Open the heatmap</Link>}
     >
-      <p className="text-body">
-        {formatInt(s.macro.n_stable)} of {formatInt(s.macro.n_pairs)} family and indicator pairs are stable enough for a what-if. {s.macro.statement}
-      </p>
-      <h3 className="mb-1 mt-4 text-callout font-semibold">Did macro-widened intervals help? {s.macro_interval_test.kept_any ? 'Some were kept.' : 'None was kept.'}</h3>
-      <ul className="flex flex-col text-callout">
-        {tests.map(([name, r]) => (
-          <li key={name} className="border-t border-rule py-2 first:border-t-0">
-            <span className="font-semibold">{name.replace(/_/g, ' ')}</span>: late pinball loss {r.late_pinball_sum_current.toFixed(4)} now, {r.late_pinball_sum_widened.toFixed(4)} widened. {r.keep ? 'Kept.' : 'Not kept.'}
-          </li>
-        ))}
-      </ul>
+      <div data-fill="" className="flex grow flex-col justify-between gap-4">
+        <p className="text-body">
+          {formatInt(s.macro.n_stable)} of {formatInt(s.macro.n_pairs)} family and indicator pairs are stable enough for a what-if. {s.macro.statement}
+        </p>
+        <div>
+          <h3 className="mb-1 text-callout font-semibold">The pairs a what-if may use</h3>
+          <table className="w-full border-collapse text-callout tabular-nums">
+            <caption className="sr-only">Stable family and indicator pairs: lag and correlation in each half of the history</caption>
+            <thead>
+              <tr className="text-footnote text-ink-2">
+                <th scope="col" className="pb-1 text-left font-medium">Pair</th>
+                <th scope="col" className="pb-1 text-right font-medium">Lag, months</th>
+                <th scope="col" className="pb-1 text-right font-medium">Correlation</th>
+                <th scope="col" className="pb-1 text-right font-medium">R2 out of sample</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pairs.map((r) => (
+                <tr key={`${r.Family_Code}-${r.indicator}`} className="border-t border-rule">
+                  <td className="py-1.5 pr-2">
+                    <span className="font-semibold">{r.Family_Code}</span> <span className="text-ink-2">{r.indicator.replace(/_/g, ' ')}</span>
+                  </td>
+                  <td className="py-1.5 text-right">{formatInt(r.lag_first_half)} and {formatInt(r.lag_second_half)}</td>
+                  <td className="py-1.5 text-right">{r.corr_first_half.toFixed(2)} and {r.corr_second_half.toFixed(2)}</td>
+                  <td className="py-1.5 text-right">{r.second_half_out_of_sample_r2.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1 text-footnote text-ink-2">Each pair shows the first half of history, then the second.</p>
+        </div>
+        <div>
+          <h3 className="mb-1 text-callout font-semibold">Did macro-widened intervals help? {s.macro_interval_test.kept_any ? 'Some were kept.' : 'None was kept.'}</h3>
+          <ul className="flex flex-col text-callout">
+            {tests.map(([name, r]) => (
+              <li key={name} className="border-t border-rule py-2 first:border-t-0">
+                <span className="font-semibold">{name.replace(/_/g, ' ')}</span>: late pinball loss {r.late_pinball_sum_current.toFixed(4)} now, {r.late_pinball_sum_widened.toFixed(4)} widened. {r.keep ? 'Kept.' : 'Not kept.'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </Panel>
   );
 }

@@ -710,8 +710,8 @@ details[open] > summary::after {
 /*
  * Card rows. <CardGrid> lays sibling cards out in a 12-column grid; every card spans two rows of it (its header, then its
  * body) as a subgrid. So the cards of one row get the same height, tops and bottoms flush, and their headers share the
- * tallest header's height, so each body starts on one line. A body is top-aligned: its content starts at the top of the body
- * and any spare height is left at the bottom (a card's footer sits at the bottom edge). A last row that is not full shares the
+ * tallest header's height, so each body starts on one line. Under the header, the card's content (legend, body, footer) is one block,
+ * centred in the space that is left (see <Panel>). A last row that is not full shares the
  * width between the cards it holds. 1 column below 768 px; 2 from md; data-cols three adds a third column from xl (1280) and
  * four a fourth from 2xl (1536).
  */
@@ -779,6 +779,16 @@ details[open] > summary::after {
   }
 }
 
+/*
+ * A card block that holds something that fills (a chart in fill mode, a list that shares its spare height: data-fill) takes the whole body
+ * region instead of being centred in it, and so does every wrapper between the block and that content. Cards with nothing that fills keep their
+ * block at its natural height, centred.
+ */
+[data-panel-block]:has([data-fill]),
+[data-panel-block] :has([data-fill]) {
+  flex-grow: 1;
+}
+
 /* The KPI figure: 26 px with a 28 px line, shrinking to 18 px in a narrow tile (a container query on the tile's width), so an 8-digit figure fits a phone's two-column tile. */
 .kpi-tile {
   container-type: inline-size;
@@ -786,14 +796,6 @@ details[open] > summary::after {
 .kpi-figure {
   font-size: clamp(18px, 15cqw, 26px);
   line-height: 28px;
-}
-
-/* A row of KPI tiles: each tile spans three rows (label, figure, detail) as a subgrid, so the labels, the figures and the detail lines line up across the row. */
-.kpi-grid > * {
-  grid-row: span 3;
-  display: grid;
-  grid-template-rows: subgrid;
-  row-gap: 0;
 }
 
 /*
@@ -838,6 +840,14 @@ details[open] > summary::after {
   border-radius: var(--radius-pop) !important;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
+}
+/*
+ * ECharts appends its tooltip element to the chart at start-up, empty and with no inline style (so static, full width, 0 high), and
+ * only styles and hides it on the first hover. The ring and shadow above would draw on that empty box: a stray 2 px line along the
+ * bottom edge of every chart until the first hover. An empty tooltip draws nothing.
+ */
+.chart-tooltip:empty {
+  box-shadow: none !important;
 }
 
 /* A page section the in-page menu links to: it stops below the toolbar and the menu when scrolled to, in the address bar and by a link. */

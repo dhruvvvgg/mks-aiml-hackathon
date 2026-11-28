@@ -115,16 +115,20 @@ function Body({ dh }: { dh: DataHealth }) {
 
   const shares = useMemo(() => {
     const sums: Record<Bucket, number> = { plain: 0, stop: 0, reconstructed: 0, excluded: 0, uncertain: 0 };
+    const units: Record<Bucket, number> = { plain: 0, stop: 0, reconstructed: 0, excluded: 0, uncertain: 0 };
     let corrected = 0;
     for (const t of taxonomy) {
       const b = BUCKET[t.situation];
-      if (b) sums[b] += t.rows;
+      if (b) {
+        sums[b] += t.rows;
+        units[b] += t.units_demand ?? 0;
+      }
       if (CORRECTED_OVERLAYS.includes(t.situation)) corrected += t.rows;
     }
     const recovered = repairs.find((r) => r.repair === 'recovered_from_revenue')?.rows ?? 0;
     corrected += recovered;
     const total = sums.plain + sums.stop + sums.reconstructed + sums.excluded + sums.uncertain;
-    return { sums, corrected, total, recovered };
+    return { sums, units, corrected, total, recovered };
   }, [taxonomy, repairs]);
 
   const decisions = shares.sums.stop + shares.sums.reconstructed + shares.sums.excluded + shares.sums.uncertain;
@@ -206,17 +210,18 @@ function SharesPanel({
   decisions,
   panelRows,
 }: {
-  shares: { sums: Record<Bucket, number>; corrected: number; total: number; recovered: number };
+  shares: { sums: Record<Bucket, number>; units: Record<Bucket, number>; corrected: number; total: number; recovered: number };
   decisions: number;
   panelRows: number;
 }) {
   const parts = [
-    { name: 'Plain: shipped as recorded or a real zero month', value: shares.sums.plain, color: colors.shipments },
-    { name: 'Genuine stop (lost account)', value: shares.sums.stop, color: colors.ink3 },
-    { name: 'Reconstructed demand', value: shares.sums.reconstructed, color: colors.history },
-    { name: 'Left out of the target', value: shares.sums.excluded, color: colors.scenario },
-    { name: 'Still uncertain', value: shares.sums.uncertain, color: colors.risk },
+    { name: 'Plain: shipped as recorded or a real zero month', value: shares.sums.plain, units: shares.units.plain, color: colors.shipments },
+    { name: 'Genuine stop (lost account)', value: shares.sums.stop, units: shares.units.stop, color: colors.ink3 },
+    { name: 'Reconstructed demand', value: shares.sums.reconstructed, units: shares.units.reconstructed, color: colors.history },
+    { name: 'Left out of the target', value: shares.sums.excluded, units: shares.units.excluded, color: colors.scenario },
+    { name: 'Still uncertain', value: shares.sums.uncertain, units: shares.units.uncertain, color: colors.risk },
   ];
+  const totalUnits = parts.reduce((a, p) => a + p.units, 0);
   return (
     <Panel
       title="Share of rows by treatment"
@@ -227,22 +232,44 @@ function SharesPanel({
         </p>
       }
     >
-      <ShareBar parts={parts} />
-      <table className="mt-3 w-full border-collapse text-callout tabular-nums">
-        <caption className="sr-only">Rows and share by treatment</caption>
-        <tbody>
-          {parts.map((p) => (
-            <tr key={p.name} className="border-b border-rule last:border-b-0">
-              <td className="py-1.5 pr-2">
-                <span aria-hidden className="mr-2 inline-block size-3 rounded-sm align-middle" style={{ background: p.color }} />
-                {p.name}
-              </td>
-              <td className="py-1.5 text-right font-semibold">{formatInt(p.value)}</td>
-              <td className="w-16 py-1.5 text-right text-ink-2">{formatPct(p.value / shares.total)}</td>
+      <div data-fill="" className="flex grow flex-col justify-between gap-3">
+        <ShareBar parts={parts} />
+        <table className="w-full border-collapse text-callout tabular-nums">
+          <caption className="sr-only">Rows, share and target units by treatment</caption>
+          <thead>
+            <tr className="text-footnote text-ink-2">
+              <th scope="col" className="pb-1 text-left font-medium">Treatment</th>
+              <th scope="col" className="pb-1 text-right font-medium">Rows</th>
+              <th scope="col" className="w-16 pb-1 text-right font-medium">Share</th>
+              <th scope="col" className="pb-1 pl-3 text-right font-medium">Target units</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {parts.map((p) => (
+              <tr key={p.name} className="border-t border-rule">
+                <td className="py-1.5 pr-2">
+                  <span aria-hidden className="mr-2 inline-block size-3 rounded-sm align-middle" style={{ background: p.color }} />
+                  {p.name}
+                </td>
+                <td className="py-1.5 text-right font-semibold">{formatInt(p.value)}</td>
+                <td className="w-16 py-1.5 text-right text-ink-2">{formatPct(p.value / shares.total)}</td>
+                <td className="py-1.5 pl-3 text-right text-ink-2">{formatInt(p.units)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-rule-strong font-semibold">
+              <td className="py-1.5 pr-2">All rows</td>
+              <td className="py-1.5 text-right">{formatInt(shares.total)}</td>
+              <td className="w-16 py-1.5 text-right">{formatPct(1)}</td>
+              <td className="py-1.5 pl-3 text-right">{formatInt(totalUnits)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <p className="border-t border-rule pt-2 text-callout text-ink-2">
+          Of these rows, {formatInt(shares.corrected)} were corrected in place ({formatPct(shares.corrected / shares.total)}): sign, scale and recovered unit counts.
+        </p>
+      </div>
     </Panel>
   );
 }

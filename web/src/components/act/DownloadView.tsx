@@ -14,7 +14,7 @@ import { config } from '@/config';
 import { downloadCsv, toCsv, type CsvValue } from '@/lib/csv';
 import { useJson } from '@/lib/data';
 import { useFilters, FILTER_KEYS, FILTER_LABELS } from '@/lib/filters';
-import { formatInt } from '@/lib/format';
+import { formatInt, formatUsd } from '@/lib/format';
 import { Insights } from '@/components/forecast/insights';
 import { Loadable } from '@/components/forecast/Loadable';
 import { familiesFor, useMatchedSeries, useSeriesFiles } from '@/components/forecast/series';
@@ -49,7 +49,7 @@ export function DownloadView() {
               variant="primary"
               title="Files for the whole forecast"
               description="Exported from the frozen pipeline outputs. Select a file to download it."
-              bodyClassName="px-0 pb-0"
+              flush
             >
               <InsetList flush label="Download files">
                 {FILES.map((f) => {
@@ -100,13 +100,26 @@ function FilteredPanel({ m }: { m: Manifest }) {
     let hist = 0;
     let fc = 0;
     let fcSeries = 0;
+    let histUnits = 0;
+    let fcUnits = 0;
+    let fcRevenue = 0;
     matched.forEach((r) => {
-      hist += r.file.hist.demand[r.i].filter((v) => v !== null).length;
-      const n = (r.file.fc.series_status[r.i] ?? '').split('').filter((c) => c !== '-').length;
+      r.file.hist.demand[r.i].forEach((v) => {
+        if (v === null) return;
+        hist += 1;
+        histUnits += v;
+      });
+      const st = r.file.fc.series_status[r.i] ?? '';
+      const n = st.split('').filter((c) => c !== '-').length;
       fc += n;
       if (n > 0) fcSeries += 1; // history-only series have no forecast rows, so they are not forecast series
+      r.file.fc_months.forEach((_, k) => {
+        if (st[k] === '-' || st[k] === undefined) return;
+        fcUnits += r.file.fc.p50[r.i][k] ?? 0;
+        fcRevenue += r.file.fc.revenue_p50_usd[r.i][k] ?? 0;
+      });
     });
-    return { hist, fc, fcSeries };
+    return { hist, fc, fcSeries, histUnits, fcUnits, fcRevenue };
   }, [matched]);
 
   const label = active.length ? active.map((k) => `${FILTER_LABELS[k]}: ${filters[k]}`).join(', ') : 'all series';
@@ -152,7 +165,20 @@ function FilteredPanel({ m }: { m: Manifest }) {
           {matched.length === 0 ? (
             <EmptyState title="No series match these filters" hint="Broaden the selection: clear the SKU or customer first, or reset all filters." />
           ) : (
-            <div className="flex flex-col gap-5">
+            <div data-fill="" className="flex grow flex-col justify-between gap-5">
+              <dl className="grid grid-cols-3 gap-3 text-callout">
+                {[
+                  { k: 'Series in selection', v: formatInt(matched.length), d: `${formatInt(counts.fcSeries)} with a forecast` },
+                  { k: 'History demand', v: formatInt(counts.histUnits), d: `units, ${m.history_start} to ${m.history_end}` },
+                  { k: 'Forecast P50', v: formatInt(counts.fcUnits), d: `units, ${formatUsd(counts.fcRevenue)}` },
+                ].map((x) => (
+                  <div key={x.k} className="flex min-w-0 flex-col rounded-group bg-fill-4 p-3">
+                    <dt className="text-footnote text-ink-2">{x.k}</dt>
+                    <dd className="truncate text-headline font-semibold tabular-nums" title={x.v}>{x.v}</dd>
+                    <dd className="truncate text-footnote tabular-nums text-ink-2" title={x.d}>{x.d}</dd>
+                  </div>
+                ))}
+              </dl>
               <div className="flex min-w-0 flex-col items-start gap-2">
                 <h3 className="text-headline font-semibold">History: recorded shipments and reconstructed demand</h3>
                 <p className="text-callout text-ink-2 tabular-nums">{formatInt(counts.hist)} rows from {formatInt(matched.length)} series, with the data-quality flag of each month.</p>

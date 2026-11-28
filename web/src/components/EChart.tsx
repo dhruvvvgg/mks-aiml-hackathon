@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { EChartsOption } from 'echarts';
-import { adaptOption, chartFillStyle, chartBox, chartThemeId, echartsThemeFor, chartVars, legendItemsOf, resolveTokens, type ChartSize } from '@/lib/chartTheme';
+import { adaptOption, chartFillStyle, chartMin, chartThemeId, echartsThemeFor, chartVars, legendItemsOf, resolveTokens, type ChartSize } from '@/lib/chartTheme';
 import { useActiveTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChartLegend } from '@/components/ChartLegend';
@@ -21,7 +21,11 @@ const useReducedMotion = () => useSyncExternalStore(subscribeReduced, () => wind
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), {
   ssr: false,
-  loading: () => <ChartSkeleton />,
+  loading: () => (
+    <div className="absolute inset-0">
+      <ChartSkeleton />
+    </div>
+  ),
 });
 
 interface EChartProps {
@@ -30,9 +34,16 @@ interface EChartProps {
   label: string;
   /**
    * The chart standard (config.chart): "hero" (the one timeline of a page, 320), "secondary" (240, the default), "multiple" (one small
-   * multiple) or { bars: n } for a horizontal bar list (n x 32 + 40, 160 to 360, at most 8 bars). The size is the plot's; a legend sits above it.
+   * multiple) or { bars: n } for a horizontal bar list (n x 32 + 40, 160 to 360, at most 8 bars). The size is the plot's and is a minimum:
+   * the plot grows into spare height (see `fill`). A legend sits above it.
    */
   size?: ChartSize;
+  /**
+   * Fill mode (default): the plot is at least the height of its size and grows to the height the card gives it, so a chart in a card
+   * that a taller neighbour stretched uses the whole body instead of leaving it empty. The canvas is measured from its container
+   * (ResizeObserver), never from a fixed height. Pass false for a plot that must keep exactly its size.
+   */
+  fill?: boolean;
   /** The HTML legend above the plot (two or more series only), derived from the option. Pass false when the page draws <ChartLegend> itself. */
   legend?: boolean;
   /** Extra classes for the wrapper (never a height: the size sets it). */
@@ -44,7 +55,7 @@ interface EChartProps {
  * state. The wrapper is a column: the HTML legend (when the option has two or more series), then the plot at the height of its size.
  * While ECharts loads the plot is a skeleton of the same height, so nothing jumps.
  */
-export function EChart({ option, label, size = 'secondary', legend = true, className }: EChartProps) {
+export function EChart({ option, label, size = 'secondary', fill = true, legend = true, className }: EChartProps) {
   const [ready, setReady] = useState(false);
   /** Counts completed renders; tests and the filter-timing script read it from data-render-seq. */
   const [seq, setSeq] = useState(0);
@@ -89,16 +100,22 @@ export function EChart({ option, label, size = 'secondary', legend = true, class
   const heights = chartVars(size);
   if (empty) {
     return (
-      <div style={heights} className="w-full min-w-0">
-        <EmptyState title="Nothing to chart for this selection" hint="Clear the SKU or customer filter to see more" className={cn(chartBox, 'min-h-0')} />
+      <div style={heights} className={cn('flex w-full min-w-0 flex-col', fill && 'grow')} data-fill={fill ? '' : undefined}>
+        <EmptyState title="Nothing to chart for this selection" hint="Clear the SKU or customer filter to see more" className={cn(chartMin, fill && 'grow', 'h-auto')} />
       </div>
     );
   }
   return (
-    <div className={cn('flex w-full min-w-0 flex-col gap-2', className)} style={heights}>
+    <div className={cn('flex w-full min-w-0 flex-col gap-2', fill && 'grow', className)} style={heights} data-fill={fill ? '' : undefined}>
       {items.length >= 2 ? <ChartLegend items={items} /> : null}
-      <div ref={box} role="img" aria-label={label} data-render-seq={seq} className={cn(chartBox, 'w-full')}>
-        {ready ? <ReactECharts option={themed} theme={chartThemeId(theme)} style={chartFillStyle} notMerge onEvents={events} /> : <ChartSkeleton />}
+      <div ref={box} role="img" aria-label={label} data-render-seq={seq} data-chart-box="" className={cn('relative w-full', chartMin, fill && 'grow')}>
+        {ready ? (
+          <ReactECharts option={themed} theme={chartThemeId(theme)} style={chartFillStyle} notMerge onEvents={events} />
+        ) : (
+          <div className="absolute inset-0">
+            <ChartSkeleton />
+          </div>
+        )}
       </div>
     </div>
   );

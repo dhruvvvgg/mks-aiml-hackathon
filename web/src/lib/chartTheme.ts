@@ -258,6 +258,8 @@ export const chartVars = (size: ChartSize) => {
   return { '--chart-h': `${desktop}px`, '--chart-hm': `${mobile}px` } as CSSProperties;
 };
 export const chartBox = 'h-(--chart-h) max-sm:h-(--chart-hm)';
+/** The same size as a floor: the box is at least this tall and grows into spare height of a stretched card (see <EChart fill>). */
+export const chartMin = 'min-h-(--chart-h) max-sm:min-h-(--chart-hm)';
 
 /** The first `max` rows of an already sorted list, for a bar list: the rest belong in "Other" or in the table below. */
 export const topBars = <T,>(rows: readonly T[], max: number = config.chart.barsMax): T[] => rows.slice(0, max);
@@ -431,8 +433,8 @@ export function adaptOption<T extends object>(option: T, width: number): T {
   return o as T;
 }
 
-/** Inline style that makes the chart fill its wrapper. */
-export const chartFillStyle = { height: '100%', width: '100%' } as const;
+/** Inline style that makes the chart fill its box, which is its positioning context (echarts-for-react puts a default height: 300 under any style, so height is reset). */
+export const chartFillStyle = { position: 'absolute', inset: 0, height: 'auto' } as const;
 
 /** The same stack as the page: the system font first, Inter (self-hosted) after it. */
 const fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', Inter, system-ui, sans-serif";

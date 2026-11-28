@@ -232,7 +232,7 @@ export function ExceptionsView() {
                 <Panel
                   title="Portfolio groups"
                   description="Each group overlaps the series rows, so never add the two together."
-                  bodyClassName="px-0 pb-0"
+                  flush
                   hint={
                     <>
                       <p>Each group covers many series at once and overlaps the series rows, so never add the two together.</p>
