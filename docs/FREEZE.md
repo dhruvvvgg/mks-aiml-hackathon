@@ -1,6 +1,6 @@
 # Backend freeze v3 (proposed, not tagged)
 
-Proposed on branch `exp/macro-level` for the macro level adjustment (D87-D91); no tag. Supersedes `backend-freeze-v2` (D86) once the PR is merged. Last verified pipeline commit: (pending make verify on exp/macro-level)
+Proposed on branch `exp/macro-level` for the macro level adjustment (D87-D91); no tag. Supersedes `backend-freeze-v2` (D86) once the PR is merged. Last verified pipeline commit: d25acba
 (`make verify` on a fresh clone, all compared files byte-identical, `outputs/verify_report.json`).
 
 From here on the dashboard reads these outputs and nothing else. It does not change them. Any backend change
@@ -66,7 +66,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/quantile_choice.parquet` | `16bcfd2ff0473d90dfe95d6e14455cb1` |
 | `outputs/scorecard.parquet` | `3ecf398f5e3d31e92eb672241046d0af` |
 | `outputs/unconstrained_validation.json` | `da1e62c0434c8bc3f0bd6af3a75bda5d` |
-| `outputs/verify_report.json` | `7031a0768a324829ab6f53d58d2c37e1` |
+| `outputs/verify_report.json` | `a8a30892c3e1746cfed37870f522e4d3` |
 | `outputs/dashboard/anomaly_summary.parquet` | `19bf5cd714bdca29725d1c9e03508104` |
 | `outputs/dashboard/backtest_accuracy.parquet` | `a875c831ef04dd37445e07b3c15a0619` |
 | `outputs/dashboard/data_health.parquet` | `bc41e7e1546395f6ce81a44f371dc8d4` |
