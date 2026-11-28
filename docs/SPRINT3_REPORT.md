@@ -1,5 +1,7 @@
 # Sprint 3 report: the strongest model this data supports
 
+Superseded note (D87-D90): the figures in this report are the model and forecast at the end of sprint 3. The current final model (macro level adjustment, shipped on `exp/macro-level`) has row WAPE 0.2727, bias -0.68%, company-total monthly WAPE 3.65% and a 19-month submission total of 2,822,368 units (`outputs/scorecard.parquet`, `submission.csv`); see `docs/SPRINT4_REPORT.md` and `docs/PROGRESS.md`.
+
 Scope: judge every candidate on one scorecard, fix the known holes (EV, level, launches, exception
 list), and try different modelling approaches. No dashboard work. Every number comes from pipeline
 outputs (`outputs/scorecard.parquet` -> `docs/generated/SCORECARD.md`, `docs/generated/ABLATION.md`,

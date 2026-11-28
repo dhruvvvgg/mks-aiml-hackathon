@@ -9,11 +9,11 @@ The click path follows the walkthrough's Case 1: PTC-034 in Asia Pacific, the se
 Open `/?family=PTC&region=Asia%20Pacific`.
 
 - The insight sentence is hidden, because a filter is set (D74). The note under the title says which tiles follow the filters.
-- Forecast, 19 months (P50): 74,587 units for Nov 2026 to May 2028, with a P10 to P90 range of 63,123 to 88,113 (`monthly/family_region.json`).
-- Next 12 months against the last 12: +1.8%, 47,284 forecast against 46,468 of demand (`monthly/family_region.json`).
-- Backtest error: 27.6%, with the tag "Portfolio, filter not applied", and seasonal naive at 36.4% (`landing.json`, `accuracy.json`). Two filters have no stored accuracy slice, so the tile keeps the portfolio value and says so (D81).
-- Value at risk: $3.38M, 1,344 units across 2 flagged series (`actions.json`).
-- Top planner actions and upcoming events cover all data. Action 1 is PTC-005 | North America, end of life, 1,244 units, $3.12M at risk (`landing.json`).
+- Forecast, 19 months (P50): 76,242 units for Nov 2026 to May 2028, with a P10 to P90 range of 65,021 to 89,422 (`monthly/family_region.json`).
+- Next 12 months against the last 12: +9.7%, 50,972 forecast against 46,468 of demand (`monthly/family_region.json`).
+- Backtest error: 27.3%, with the tag "Portfolio, filter not applied", and seasonal naive at 36.4% (`landing.json`, `accuracy.json`). Two filters have no stored accuracy slice, so the tile keeps the portfolio value and says so (D81).
+- Value at risk: $3.29M, 1,309 units across 2 flagged series (`actions.json`).
+- Top planner actions and upcoming events cover all data. Action 1 is PTC-005 | North America, end of life, 1,171 units, $2.93M at risk (`landing.json`).
 
 The filters are now in the address bar. Copy the link and anyone sees the same view.
 
@@ -22,24 +22,24 @@ The filters are now in the address bar. Copy the link and anyone sees the same v
 Open `/history/demand-explorer/?sku=PTC-034&region=Asia%20Pacific` (the filters carry over from the rail).
 
 - One series in the selection.
-- Recorded shipments 4,762 units; reconstructed demand 4,938, which is 176 more than shipped (3.7%); forecast P50 1,366 units (`series/PTC.json`).
+- Recorded shipments 4,762 units; reconstructed demand 4,938, which is 176 more than shipped (3.7%); forecast P50 1,396 units (`series/PTC.json`).
 - Hover 2024-12 on the chart: demand 264, shipped 41. This is the gap from part 1 of the walkthrough.
-- The forecast line is high in order months and near zero between: 218.0 in 2026-12 and 224.8 in 2027-03 (`series/PTC.json`, `fc.p50`). The "Zero months" panel shows 67.1% of months with no order, and the seasonality panel names December as the strongest month.
+- The forecast line is high in order months and near zero between: 250.7 in 2026-12 and 255.4 in 2027-03 (`series/PTC.json`, `fc.p50`). The "Zero months" panel shows 67.1% of months with no order, and the seasonality panel names December as the strongest month.
 - The band on this chart is the series' own P10 to P90. It appears because one series is selected (D75).
 
 ## 3. Forecast, Forecast and accuracy
 
 Open `/forecast/accuracy/?sku=PTC-034&region=Asia%20Pacific`.
 
-- Top tiles are past accuracy, not the future: row error 27.6% against 36.4% for seasonal naive, range coverage 81.8% against 80.0% aimed for (`accuracy.json`).
-- "Future forecast: Nov 2026 to May 2028" shows PTC-034, Asia Pacific with its own band, P50 1,366 units over the window. The backtest panels below it are separate and titled as past.
-- The page says backtest accuracy is stored by family, region, channel, customer and horizon, not by SKU. The family table gives PTC 27.4% against 35.7% for seasonal naive, bias +4.7% (`accuracy.json`).
+- Top tiles are past accuracy, not the future: row error 27.3% against 36.4% for seasonal naive, range coverage 81.8% against 80.0% aimed for (`accuracy.json`).
+- "Future forecast: Nov 2026 to May 2028" shows PTC-034, Asia Pacific with its own band, P50 1,396 units over the window. The backtest panels below it are separate and titled as past.
+- The page says backtest accuracy is stored by family, region, channel, customer and horizon, not by SKU. The family table gives PTC 27.0% against 35.7% for seasonal naive, bias +4.4% (`accuracy.json`).
 
 ## 4. Forecast, P90 demand exposure
 
 A SKU has no honest P90 (D75), so the page shows an empty state for the filters above. Open `/forecast/p90-exposure/?family=PTC&region=Asia%20Pacific`.
 
-- High case (P90): 88,113 units against 74,577 at P50, so 13,536 extra units, 18.2% above P50 (`hierarchy.json`). Today's 74,587 differs by a few units because it sums unrounded P50; the page notes the basis (D83).
+- High case (P90): 89,422 units against 76,249 at P50, so 13,173 extra units, 17.3% above P50 (`hierarchy.json`). Today's 76,242 differs by a few units because it sums unrounded P50; the page notes the basis (D83).
 - The cost table (`p90_exposure.json`, from `scorecard.parquet`, a backtest): planning on P50 costs 0.41 per actual unit and on P90 0.54 when a shortage costs 2 times a unit held. At 4 to 1 it is 0.69 against 0.61, and at 9 to 1 it is 1.39 against 0.78. Costs are in units of holding cost; the ratios are assumptions.
 - The page says this is exposure, not a procurement plan.
 
@@ -48,9 +48,9 @@ A SKU has no honest P90 (D75), so the page shows an empty state for the filters 
 Open `/act/exceptions/?series=PTC-005%20%7C%20Asia%20Pacific`. PTC-034 | Asia Pacific is not flagged: it has no row in `actions.json` (series actions or exception flags). The flagged series in the same family and region is PTC-005 | Asia Pacific, so the click path ends there.
 
 - The `series` parameter takes `SKU | Region`. The page moves the matching row to the top of the table with a "Selected" tag (the Today action links use the same form).
-- The row: PTC-005 | Asia Pacific, customer Vantara Auto, risk type end of life, owner product management, 780 units at risk, $1.95M, confidence medium, basis "worst backtest WAPE 0.274 (Family_Code=PTC)" (`actions.json`).
+- The row: PTC-005 | Asia Pacific, customer Vantara Auto, risk type end of life, owner product management, 745 units at risk, $1.87M, confidence medium, basis "worst backtest WAPE 0.271 (intermittency=smooth)" (`actions.json`).
 - Suggested action: confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together.
-- The tiles above the table show the whole list: 56 flagged series and $53.30M value at risk (`actions.json`). The Rank column counts group rows as well as series rows, so a series can have a different rank here than on Today.
+- The tiles above the table show the whole list: 56 flagged series and $52.32M value at risk (`actions.json`). The Rank column counts group rows as well as series rows, so a series can have a different rank here than on Today.
 - Download CSV saves exactly the rows on screen.
 
 That is the path: what to plan (Today), what the series looks like and why (Demand explorer), how far to trust it (Forecast and accuracy), what the high case costs (P90 exposure), and who acts on what (Exception list).

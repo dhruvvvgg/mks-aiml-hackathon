@@ -57,12 +57,12 @@ Measured on `web/public/data/` with `stat` and `gzip -9` per file. Production se
 
 | Group | Files | Bytes | Gzipped bytes |
 |---|---:|---:|---:|
-| All of `web/public/data/` | 44 | 23,415,179 | 3,290,220 |
-| JSON only | 38 | 9,735,850 | 1,825,960 |
-| `download/*.csv` | 6 | 13,679,329 | 1,464,260 |
+| All of `web/public/data/` | 44 | 23,420,087 | 3,332,626 |
+| JSON only | 38 | 9,738,576 | 1,840,561 |
+| `download/*.csv` | 6 | 13,681,511 | 1,492,065 |
 
-- Largest file gzipped: `download/forecast_p10_p50_p90.csv`, 6,118,981 bytes, 847,674 gzipped. It loads only when a person clicks the download.
-- Largest JSON gzipped: `series/PMP.json`, 595,263 bytes, 160,755 gzipped.
+- Largest file gzipped: `download/forecast_p10_p50_p90.csv`, 6,120,546 bytes, 864,269 gzipped. It loads only when a person clicks the download.
+- Largest JSON gzipped: `series/PMP.json`, 595,416 bytes, 162,797 gzipped.
 - Every file is under the 5 MB gzipped limit in the sprint spec, and so is the whole folder.
 - Page weight in the Lighthouse run (`web/e2e/results/lighthouse.json`, `transfer_kb`): Today 911 KB, Forecast and accuracy 887 KB, Demand explorer 1,952 KB.
 
