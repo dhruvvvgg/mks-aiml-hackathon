@@ -86,13 +86,13 @@ Where a filter does not apply:
 | Export (pytest) | `PYTHONPATH=src python3 -m pytest -q tests/test_export_web.py` | 12 passed |
 | Freeze | `PYTHONPATH=src python3 -m pytest -q tests/test_freeze.py` | 68 passed |
 | Unit (Vitest) | `cd web && npm test` | 67 passed, 8 files |
-| End to end (Playwright) | `cd web && npm run build && npm run test:e2e` | 467 tests, 6 files |
+| End to end (Playwright) | `cd web && npm run build && npm run test:e2e` | 577 tests, 11 files |
 | No typed-in numbers | `cd web && npm run check:numbers` | `web/scripts/check-no-numbers.mjs` |
 | Types | `cd web && npm run typecheck` | |
 
 What the export tests check: every manifest entry matches its frozen source md5, every headline figure equals its value in the source file, the series files add up to the hierarchy totals, and a second export is byte-identical.
 
-What the 431 end-to-end tests cover (`npx playwright test --list`):
+What the 577 end-to-end tests cover (the main files listed below) (`npx playwright test --list`):
 
 - `pages.spec.ts`, 295: each of the 14 pages loads with no console errors for each of 21 filter sets (`web/e2e/filter-combos.json`: the default, each family, a SKU, a customer, a channel, a region, combinations, a thin selection of one series, a thin selection of four, and an empty selection), plus one more test.
 - `filters-url.spec.ts`, 4: filters persist across pages through the URL.
@@ -151,4 +151,4 @@ Fixed (commits 2e0c33a and 1a26579):
 
 ## Number audit
 
-Number audit (`outputs/app/dashboard_audit.json`): three rounds. Round 1 checked 1,393 figures and found 8 mismatches and 0 unsourced; round 2 checked 1,745 and found 3 minor ones; round 3 rechecked those and scanned every page. Final result: 0 mismatches, 0 unsourced.
+Number audit (`outputs/app/dashboard_audit.json`): three rounds. Round 1 checked 1,393 figures and found 8 mismatches and 0 unsourced; round 2 checked 1,745 and found 3 minor ones (plus 4 unsourced, resolved); round 3 rechecked those and scanned every page. Final result: 0 mismatches, 0 unsourced.

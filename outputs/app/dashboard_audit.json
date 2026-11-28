@@ -222,5 +222,18 @@
       "mismatch": 0,
       "unsourced": 0
     }
+  },
+  "d88_macro_refresh": {
+    "date": "2026-11-28",
+    "checked": 1433,
+    "pre_change_values_on_screen": 0,
+    "mismatch": 1,
+    "mismatch_detail": "accuracy page shows accuracy.json scope.wape_month_total 0.0365 as 3.7% (tile) and 3.6% (sentence): two roundings of one stored value; the fix is in page code under web/, out of scope for this run",
+    "doc_stale_fixed": [
+      "DASHBOARD.md e2e count 467/6 -> 577/11",
+      "DASHBOARD.md 431 -> 577",
+      "DASHBOARD.md round-2 note adds the 4 unsourced"
+    ],
+    "unsourced_note": "6 figures checked by presence only (lifecycle counts, stockout totals, macro pair counts, launch WAPE, DASHBOARD.md test counts)"
   }
 }

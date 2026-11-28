@@ -180,5 +180,30 @@
     },
     "decision_time_records": "D27, D37, D41, D48, D50, D52 keep pre-D86 experiment comparisons with the note 'at decision time, before D86; experiments not rerun'",
     "deferred_to_dashboard_audit": "D75, D81, D83 and docs/DASHBOARD.md cite the web export, checked after the re-export"
+  },
+  "d88_macro_refresh": {
+    "date": "2026-11-28",
+    "why": "macro level adjustment (D87-D90) changed the shipped model; hand-written docs refreshed",
+    "audit": {
+      "checked_tokens": 3155,
+      "stale": 5,
+      "not_stale": 8,
+      "unsourced": 8
+    },
+    "fixed": [
+      "decomposed aggregate coverage 81-85% -> 87-94% (aggregate_interval_ratios coverage_loo)",
+      "top decile 79.3% -> 79.2% (4 places)",
+      "Nexon analogue 1,329 -> 1,328",
+      "cycle k=0 WAPE 0.85 -> 0.86",
+      "upswing units were in months 1-3",
+      "multiplier range 14-16% -> 15-17%"
+    ],
+    "kept": [
+      "'8 of 19 before D88' quotes the breakdown count (8), not the upswing field (9)",
+      "0.1278 pinball sits in a paragraph marked as run before D88"
+    ],
+    "result": {
+      "stale_remaining": 0
+    }
   }
 }

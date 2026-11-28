@@ -56,7 +56,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/macro_level.json` | `c427a1e50ebd21f32b0efd857b11c6d2` |
 | `outputs/macro_level_multipliers.parquet` | `7482c7a41e2b92b4559621eecb9d4c16` |
 | `outputs/macro_level_multipliers_backtest.parquet` | `d59fdda3595405aa4ac53546322ea84d` |
-| `outputs/number_audit.json` | `615a152e455dea8defd84e54066adbe1` |
+| `outputs/number_audit.json` | `9f03f8f8b05dcbe6498c7d34ba984b69` |
 | `outputs/order_cycles.parquet` | `8e65d288aaef4e0fc38d97947c4debc9` |
 | `outputs/order_timing.parquet` | `6d81c080dcf52823afb30a55b7dab35c` |
 | `outputs/price_effects.json` | `5868b49f1fd760532bca0d5162a7f812` |
