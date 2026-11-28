@@ -57,6 +57,8 @@ def run() -> dict:
     rs = np.array([v["ratio"] for v in prof.values()])
     # D90: the bound is the range of year-on-year ratios seen in the history itself (same series and same
     # definition as above), not a fixed +-25%. Derived from data, never set to fit a forecast month.
+    # Caveat: the range is dominated by the 2020-21 COVID swing (-58.1% / +192.0%); the largest change since
+    # 2023 was +20.7%, and the forecast peaks at +26.2% in 2027-03, driven by the macro path.
     hy = [hm[d] / hm[f"{int(d[:4]) - 1}-{d[5:]}"] for d in hm.index if f"{int(d[:4]) - 1}-{d[5:]}" in hm.index]
     lo, hi = float(min(hy)), float(max(hy))
     add("monthly totals vs same month of the reference year",
