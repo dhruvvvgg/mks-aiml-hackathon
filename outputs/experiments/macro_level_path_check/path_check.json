@@ -1,0 +1,29 @@
+{
+ "indicator": "Industrial_Util_Rate_Pct",
+ "history": {
+  "months": 94,
+  "changes": 93,
+  "std_change": 1.2476345079219484,
+  "lag1_autocorr_change": 0.03560615382588525,
+  "sign_changes": 27,
+  "sign_changes_per_12m": 3.6818181818181817
+ },
+ "history_since_2023": {
+  "months": 46,
+  "changes": 45,
+  "std_change": 0.546041771443922,
+  "lag1_autocorr_change": 0.5681628789603556,
+  "sign_changes": 15,
+  "sign_changes_per_12m": 4.285714285714286
+ },
+ "projection": {
+  "months": 19,
+  "changes": 19,
+  "std_change": 0.2586514735997478,
+  "lag1_autocorr_change": 0.49875972297416155,
+  "sign_changes": 1,
+  "sign_changes_per_12m": 0.8,
+  "first": "2026-11",
+  "last": "2028-05"
+ }
+}
