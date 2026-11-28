@@ -18,6 +18,8 @@ test('the Today headline numbers match landing.json', async ({ page }) => {
   const tile = (label: RegExp) => tiles.filter({ has: page.locator('dt', { hasText: label }) });
   /** The detail text no longer sits on the tile: it is the first thing in the tile's (i) popover. */
   const popover = async (t: ReturnType<typeof tile>) => {
+    // a popover closed with Escape fades out; wait until it is gone so only the new one is a dialog
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await t.getByRole('button', { name: /^What is / }).click();
     return page.getByRole('dialog');
   };
@@ -100,6 +102,8 @@ test('the Today tiles follow the family filter (BSS)', async ({ page }) => {
   const tiles = page.locator('section[aria-label="Headline numbers"] dl').locator('xpath=..');
   const tile = (label: RegExp) => tiles.filter({ has: page.locator('dt', { hasText: label }) });
   const popover = async (t: ReturnType<typeof tile>) => {
+    // a popover closed with Escape fades out; wait until it is gone so only the new one is a dialog
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await t.getByRole('button', { name: /^What is / }).click();
     return page.getByRole('dialog');
   };
