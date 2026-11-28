@@ -4,15 +4,15 @@
 
 ## Spoken part
 
-> The sections below are the spoken part: 1,451 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
+> The sections below are the spoken part: 1,452 words, about 10 minutes. Tables, the glossary and the Expert-tier mapping are in the appendix.
 
 ### 1. The business problem, with the case study's raw-shipment failure (1 min)
 
-We forecast 58,219 SKU-region-month rows for the next 19 months, 2026-11 to 2028-05. That is 2,764,379 units as rounded point forecasts (2,764,311 as a P50 sum). Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. The baseline is seasonal naive: repeat the same month from last year.
+We forecast 58,219 SKU-region-month rows for the next 19 months, 2026-11 to 2028-05. That is 2,822,368 units as rounded point forecasts (2,822,293 as a P50 sum). Three numbers tell you whether to trust it, and each comes with the simplest baseline next to it. The baseline is seasonal naive: repeat the same month from last year.
 
-First, bias: total forecast minus total actual, as a share of the actual. It is -0.23% for us and -4.27% for the baseline. Second, row WAPE: the absolute error on every series and month, added up, divided by the actual units. It is 0.276 against 0.364. Third, planning cost: a surplus unit costs 1 and a missing unit costs 4. It is 0.693 against 0.974. All three are measured on past forecasts from 5 origins, against what customers asked for, not what we shipped. I will use two series: one for the data, one for the model.
+First, bias: total forecast minus total actual, as a share of the actual. It is -0.68% for us and -4.27% for the baseline. Second, row WAPE: the absolute error on every series and month, added up, divided by the actual units. It is 0.273 against 0.364. Third, planning cost: a surplus unit costs 1 and a missing unit costs 4. It is 0.692 against 0.974. All three are measured on past forecasts from 5 origins, against what customers asked for, not what we shipped. I will use two series: one for the data, one for the model.
 
-One more point before the series. We quote demand, never shipments. The last 12 months of demand were 1,704,081 units; shipments were 1,700,170. The first 12 forecast months are 1,747,183 units, +2.5% against that demand. The forecast is not flat: November to January is +7.8% on the same three months a year earlier. Some later months fall below the same month a year earlier, mainly because of end of life, the Orion shutdown, and P50 not carrying the 2026 high forward (a tested flat-level choice).
+One more point before the series. We quote demand, never shipments. The last 12 months of demand were 1,704,081 units; shipments were 1,700,170. The first 12 forecast months are 1,878,924 units, +10.3% against that demand. The forecast is not flat: November to January is +23.8% on the same three months a year earlier. Some later months fall below the same month a year earlier, mainly because of end of life, the Orion shutdown, and P50 not carrying the 2026 high forward (a tested flat-level choice).
 
 > Sources: outputs/forecast_checks.json; outputs/scorecard.parquet; outputs/review/val_summary.json (headline); outputs/review/plan_summary.json (landing, forecast_yoy_nov_jan)
 
@@ -30,7 +30,7 @@ So we rebuild demand. To test the rebuild, we hid 4,314 stockout months where th
 
 Back to Case 1. Seasonal naive copied last year's month. For 2025-12 it copied 2024-12, a stockout listed month, and forecast 41. The actual was 294. Over the backtest at origin 2025-03, seasonal naive on shipments has an error of 0.373. On rebuilt demand, the same method has 0.172. Same method, only the input changed. Rebuilding demand fixes the shipment error.
 
-Now the honest part. On this series the full ensemble scores 0.236, which does not beat seasonal naive on demand. Its gain is over many series, not on every one: it has the lower error on 85 of 90 series that pass the Case 1 rules.
+Now the honest part. On this series the full ensemble scores 0.271, which does not beat seasonal naive on demand. Its gain is over many series, not on every one: it has the lower error on 86 of 90 series that pass the Case 1 rules.
 
 This customer also orders every 3 months. 757 of 3,037 series with current history order every second or third month, so the model has to know when an order is due, not only how big it is.
 
@@ -38,33 +38,33 @@ This customer also orders every 3 months. 757 of 3,037 series with current histo
 
 ### 4. The model, explained through the same example (2 min)
 
-Case 2 is the model story. We picked it by a rule, not by looking at results. For every series with clean rows at all 5 origins, take seasonal naive error minus ensemble error. The median gain is 0.089. The ensemble beats seasonal naive on 2,770 of 2,828 such series. We pick the series nearest the median.
+Case 2 is the model story. We picked it by a rule, not by looking at results. For every series with clean rows at all 5 origins, take seasonal naive error minus ensemble error. The median gain is 0.092. The ensemble beats seasonal naive on 2,763 of 2,828 such series. We pick the series nearest the median.
 
-That is THM-056 in Latin America, Industrial 100 mm Expansion Tank. It orders every month, around 57 units. At the latest origin, 2025-03, the error is 0.457 for seasonal naive, 0.292 for the order-cycle model, 0.332 for the generative model, and 0.334 for the final ensemble. The generative model simulates how a customer orders many times and reads the middle and spread. The final forecast averages it with a tree model, half and half. The gain over seasonal naive is 0.123 at this origin and 0.089 over all 5 origins.
+That is ELA-036 in Latin America, Large 45 mm Power Distribution Module. It orders every month, around 29 units. At the latest origin, 2025-03, the error is 0.452 for seasonal naive, 0.459 for the order-cycle model, 0.388 for the generative model, and 0.294 for the final ensemble. The generative model simulates how a customer orders many times and reads the middle and spread. The final forecast averages it with a tree model, half and half. The gain over seasonal naive is 0.158 at this origin and 0.092 over all 5 origins.
 
-What did the ensemble add? In 2026-07 seasonal naive copied 2024-07, a month with 22 units. The actual was 83; the ensemble said 61. That one month is 11.8% of seasonal naive's error. It also holds the level: 1099 units forecast against 1135 actual over 19 months. It does not predict swings. Its worst miss is 2026-08: actual 22, forecast 60. The range carries the swings: 11 of 19 months landed inside P10 to P90.
+What did the ensemble add? In 2025-09 seasonal naive copied 2024-09, a month with 54 units. The actual was 23; the ensemble said 26. That one month is 13.7% of seasonal naive's error. It also holds the level: 575 units forecast against 500 actual over 19 months. It does not predict swings. Its worst miss is 2025-04: actual 12, forecast 32. The range carries the swings: 13 of 19 months landed inside P10 to P90.
 
-Scores use only the 19 months read straight from the raw file. Next month: P10 34.4, P50 60.2, P90 90.5. One choice to defend: the blend weight is 0.5, the equal split. Picking on early origins would give 0.4, but 0.5 scores 0.2780 on the late origins against 0.2792, and the all-origin error stays between 0.2758 and 0.2770 from 0.3 to 0.7.
+Scores use only the 19 months read straight from the raw file. Next month: P10 18.5, P50 33.3, P90 51.3. One choice to defend: the blend weight is 0.5, the equal split. Picking on early origins would give 0.4, but 0.5 scores 0.2727 on the late origins against 0.2737, and the all-origin error stays between 0.2727 and 0.2739 from 0.3 to 0.7.
 
 > Sources: outputs/review/case_study.json (case_2); outputs/review/val_summary.json (item_31); outputs/review/val_blend_grid.parquet
 
 ### 5. Validation: baseline, horizon, bias, ranges (1.5 min)
 
-Drop any one origin and the row error stays between 0.274 and 0.278, always 0.086 to 0.091 below seasonal naive. By horizon it moves from 0.264 in months 01-03 to 0.280 in months 13-19, below seasonal naive in every bucket. Bias by horizon runs from -1.99% to +0.77%.
+Drop any one origin and the row error stays between 0.270 and 0.275, always 0.089 to 0.094 below seasonal naive. By horizon it moves from 0.261 in months 01-03 to 0.282 in months 13-19, below seasonal naive in every bucket. Bias by horizon runs from -1.21% to -0.15%.
 
-At company level, the error on monthly totals is 0.054 against 0.081 for seasonal naive. Ranges: 81.8% of actuals fall inside P10 to P90, against 80% aimed for, with a width of 0.84 of the P50 against 1.48 for a naive range. We found one weak spot. The top tenth of rows by P50 was covered only 75.7% of the time, scored by leaving one origin out. A separate multiplier for those rows lifts it to 79.0%. Pinball loss, the score for a quantile forecast, did not get worse: 0.1180 before and 0.1174 after for those rows.
+At company level, the error on monthly totals is 0.037 against 0.081 for seasonal naive. Ranges: 81.8% of actuals fall inside P10 to P90, against 80% aimed for, with a width of 0.84 of the P50 against 1.48 for a naive range. We found one weak spot. The top tenth of rows by P50 was covered only 75.5% of the time, scored by leaving one origin out. A separate multiplier for those rows lifts it to 78.4%. Pinball loss, the score for a quantile forecast, did not get worse: 0.1174 before and 0.1171 after for those rows.
 
-Where it loses: the ensemble is worse than seasonal naive on 11.5% of series. Error rises as volume falls, and the weakest region is Middle East & Africa at 0.352.
+Where it loses: the ensemble is worse than seasonal naive on 11.5% of series. Error rises as volume falls, and the weakest region is Middle East & Africa at 0.348.
 
 > Sources: outputs/review/val_loo_origin.parquet; outputs/review/val_segments.parquet; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet; outputs/interval_calibration.json; outputs/review/val_series_vs_snaive.parquet
 
 ### 6. Live dashboard: from outlook to an exception action (2 min)
 
-The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, 2026-11: P10 130,052, P50 146,506, P90 165,042 units. The first 12 months total 1,747,183 units, +2.5% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.276, coverage 81.8%.
+The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, 2026-11: P10 154,308, P50 167,141, P90 181,042 units. The first 12 months total 1,878,924 units, +10.3% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.273, coverage 81.8%.
 
-From the outlook a planner goes to an exception. Rank 1 is PTC-005 | North America, end of life: 1,244 units and $3,117,726 at risk. The suggested action is to confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together. The owner is product management, confidence medium.
+From the outlook a planner goes to an exception. Rank 1 is PTC-005 | North America, end of life: 1,171 units and $2,934,821 at risk. The suggested action is to confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together. The owner is product management, confidence medium.
 
-Series get rules too. For Case 2, which orders every month: plan to P50 every month and hold the gap between P90 and P50 as flexible cover, 30.3 units next month. For Case 1, which orders every 3 months: plan only in order months, the next being 2026-12 at P50 218, and hold 59 units of cover.
+Series get rules too. For Case 2, which orders every month: plan to P50 every month and hold the gap between P90 and P50 as flexible cover, 18.0 units next month. For Case 1, which orders every 3 months: plan only in order months, the next being 2026-12 at P50 251, and hold 68 units of cover.
 
 Every filter shows how much history sits behind it; 0 of 32 filter values are flagged thin. The P90 table is a demand exposure, not a purchase plan.
 
@@ -74,9 +74,9 @@ The forecasts add up. Family, region, channel and customer totals each match the
 
 ### 7. Business impact and open assumptions (0.5 min)
 
-Revenue at P50 is $2,480,798,118, using list prices plus the January increases of 4.5% and 4.0%. Exceptions put $53,295,290 at risk. The gap from P50 to P90 at company level is $278,812,812, taken from the company-level interval, not from adding row-level P90s.
+Revenue at P50 is $2,532,860,481, using list prices plus the January increases of 4.5% and 4.0%. Exceptions put $52,321,882 at risk. The gap from P50 to P90 at company level is $245,657,826, taken from the company-level interval, not from adding row-level P90s.
 
-Open assumption: electric-vehicle parts. The plateau hold cannot be backtested and the short windows contradict it, so the forecast does not apply it: 284,750 EV units in the forecast, 275,009 under the hold scenario. The aggregate P90 for these parts is 328,744 units; the recovery case of 296,156 sits inside it in 19 of 19 months.
+Open assumption: electric-vehicle parts. The plateau hold cannot be backtested and the short windows contradict it, so the forecast does not apply it: 290,623 EV units in the forecast, 280,673 under the hold scenario. The aggregate P90 for these parts is 332,995 units; the recovery case of 296,156 sits inside it in 19 of 19 months.
 
 Known limit: launches. Per pair, the error runs from 0.31 to 1.09. Replacement pairs score 0.522 and cold starts 0.648. Treat launch numbers as rough.
 
@@ -92,12 +92,12 @@ Reference material for questions. None of it is read aloud.
 
 | metric | final model | seasonal naive | file |
 |---|---|---|---|
-| 1. Aggregate bias | -0.23% | -4.27% | outputs/scorecard.parquet (bias) |
-|    WAPE of monthly company totals | 0.054 | 0.081 | outputs/scorecard.parquet (wape_month_total) |
-| 2. Row WAPE | 0.2758 | 0.3641 | outputs/review/val_summary.json (headline, 270,713 rows) |
-|    Row WAPE, late origins only | 0.278 | 0.357 | outputs/scorecard.parquet (late_wape) |
-| 3. Planning cost, planning to P50 (missing unit = 4 x surplus unit) | 0.693 | 0.974 | outputs/scorecard.parquet (cost_p50_r4) |
-|    Planning cost, planning to P90 | 0.609 | not defined (no P90) | outputs/scorecard.parquet (cost_p90_r4) |
+| 1. Aggregate bias | -0.68% | -4.27% | outputs/scorecard.parquet (bias) |
+|    WAPE of monthly company totals | 0.037 | 0.081 | outputs/scorecard.parquet (wape_month_total) |
+| 2. Row WAPE | 0.2727 | 0.3641 | outputs/review/val_summary.json (headline, 270,713 rows) |
+|    Row WAPE, late origins only | 0.273 | 0.357 | outputs/scorecard.parquet (late_wape) |
+| 3. Planning cost, planning to P50 (missing unit = 4 x surplus unit) | 0.692 | 0.974 | outputs/scorecard.parquet (cost_p50_r4) |
+|    Planning cost, planning to P90 | 0.607 | not defined (no P90) | outputs/scorecard.parquet (cost_p90_r4) |
 
 ### The ten minutes
 
@@ -122,11 +122,11 @@ Order and minutes are a presentation choice taken from the walkthrough plan in t
 | Case 1: PTC-034 / Asia Pacific | seasonal naive on reconstructed demand | 0.172 | 0.203 |
 | Case 1: PTC-034 / Asia Pacific | order-cycle model | 0.254 | 0.267 |
 | Case 1: PTC-034 / Asia Pacific | generative model | 0.248 | 0.226 |
-| Case 1: PTC-034 / Asia Pacific | final ensemble | 0.236 | 0.211 |
-| Case 2: THM-056 / Latin America | seasonal naive on reconstructed demand | 0.457 | 0.445 |
-| Case 2: THM-056 / Latin America | order-cycle model | 0.292 | 0.333 |
-| Case 2: THM-056 / Latin America | generative model | 0.332 | 0.369 |
-| Case 2: THM-056 / Latin America | final ensemble | 0.334 | 0.357 |
+| Case 1: PTC-034 / Asia Pacific | final ensemble | 0.271 | 0.230 |
+| Case 2: ELA-036 / Latin America | seasonal naive on reconstructed demand | 0.452 | 0.375 |
+| Case 2: ELA-036 / Latin America | order-cycle model | 0.459 | 0.362 |
+| Case 2: ELA-036 / Latin America | generative model | 0.388 | 0.316 |
+| Case 2: ELA-036 / Latin America | final ensemble | 0.294 | 0.283 |
 
 Case 1 is at origin 2025-03 and Case 2 at origin 2025-03; clean rows only. Source: `outputs/review/case_study.json`. Full tables: `docs/CASE_STUDY.md`.
 
@@ -145,7 +145,7 @@ Case 1 is at origin 2025-03 and Case 2 at origin 2025-03; clean rows only. Sourc
 | sign error (negative units) | overlay | 490 | 26,433 | 26,650 |
 | scale error (x10, x100, x0.1) | overlay | 717 | 40,446 | 41,030 |
 | customer demand event: Nexon strike EV-038 | overlay | 93 | 1,138 | 1,141 |
-| customer demand event: Orion shutdown EV-062 (forecast window) | overlay | 124 |  | 2,805 |
+| customer demand event: Orion shutdown EV-062 (forecast window) | overlay | 124 |  | 2,819 |
 
 Source: `outputs/review/data_taxonomy.parquet`. Headline scores use the clean subset, which keeps 97.26% of rows and 97.37% of units (`outputs/review/val_summary.json`, item_34). Order cycles: 2,297 series order monthly, 296 every second month, 472 every third month; the register holds 125 cycle changes and 0 phase shifts. The order-cycle model alone has row WAPE 0.334 against 0.364 for seasonal naive.
 
@@ -161,7 +161,8 @@ Source: `outputs/review/data_taxonomy.parquet`. Headline scores use the clean su
 | 5 + hybrid rescaling to cycle family level | 0.2821 | -0.22% |
 | 6 + generative model, equal-weight ensemble | 0.2758 | -0.22% |
 | 7 + lifecycle rules (lost accounts, EOL run-down) | 0.2758 | -0.23% |
-| 8 + interval calibration | 0.2758 | -0.23% |
+| 7b + macro level adjustment (D87, D88) | 0.2727 | -0.68% |
+| 8 + interval calibration | 0.2727 | -0.68% |
 
 Each step adds one piece; the steps were chosen with these windows in view. Source: `outputs/ablation.parquet`.
 
@@ -169,16 +170,16 @@ Each step adds one piece; the steps were chosen with these windows in view. Sour
 
 | months ahead | final row WAPE | seasonal naive row WAPE | final bias |
 |---|---|---|---|
-| 01-03 | 0.264 | 0.364 | -1.99% |
-| 04-06 | 0.272 | 0.360 | -0.03% |
-| 07-12 | 0.279 | 0.365 | +0.77% |
-| 13-19 | 0.280 | 0.365 | -0.40% |
+| 01-03 | 0.261 | 0.364 | -1.11% |
+| 04-06 | 0.267 | 0.360 | -0.43% |
+| 07-12 | 0.270 | 0.365 | -1.21% |
+| 13-19 | 0.282 | 0.365 | -0.15% |
 
 | ABC class | share of units | final row WAPE | seasonal naive row WAPE |
 |---|---|---|---|
-| A | 76.9% | 0.262 | 0.343 |
-| B | 16.0% | 0.299 | 0.397 |
-| C | 7.1% | 0.370 | 0.519 |
+| A | 76.9% | 0.260 | 0.343 |
+| B | 16.0% | 0.295 | 0.397 |
+| C | 7.1% | 0.365 | 0.519 |
 
 Source: `outputs/review/val_segments.parquet`. ABC class: A is the high-volume series that make most of the units, then B, then C.
 
@@ -186,12 +187,12 @@ Source: `outputs/review/val_segments.parquet`. ABC class: A is the high-volume s
 
 | subset | version | coverage_80 | width_rel | pinball_p10 | pinball_p90 | pinball_sum |
 |---|---|---|---|---|---|---|
-| all | before | 81.4% | 0.820 | 0.0518 | 0.0784 | 0.1302 |
-| all | after | 81.8% | 0.841 | 0.0518 | 0.0783 | 0.1301 |
-| top decile | before | 75.7% | 0.710 | 0.0485 | 0.0695 | 0.1180 |
-| top decile | after | 79.0% | 0.779 | 0.0486 | 0.0688 | 0.1174 |
+| all | before | 81.5% | 0.818 | 0.0515 | 0.0779 | 0.1294 |
+| all | after | 81.7% | 0.836 | 0.0515 | 0.0778 | 0.1293 |
+| top decile | before | 75.5% | 0.711 | 0.0485 | 0.0688 | 0.1174 |
+| top decile | after | 78.4% | 0.770 | 0.0486 | 0.0685 | 0.1171 |
 
-Source: `outputs/interval_top_decile.parquet`. The multipliers for the top decile are lower x1.05 and upper x1.15 above a P50 of 94.2 units (`outputs/interval_calibration.json`); coverage of the final intervals on all five origins is 81.8%. Pinball sum is the P10 loss plus the P90 loss. Looked at one side at a time, the P90 loss falls and the P10 loss rises slightly.
+Source: `outputs/interval_top_decile.parquet`. The multipliers for the top decile are lower x1.05 and upper x1.15 above a P50 of 94.0 units (`outputs/interval_calibration.json`); coverage of the final intervals on all five origins is 81.8%. Pinball sum is the P10 loss plus the P90 loss. Looked at one side at a time, the P90 loss falls and the P10 loss rises slightly.
 
 ### Launch accuracy per replacement pair (blended level, leave-one-pair-out)
 
@@ -220,7 +221,7 @@ Source: `outputs/review/val_launch_pairs.parquet` (matches `outputs/experiments/
 | family_region | 0.0 |
 | sum of all rows | 0.0 |
 
-Coherent: True. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between 0.811 and 0.850. The row-level P90 sum is a ceiling, not a P90: for revenue it is $987,728,599 above P50 against $278,812,812 for the company-level P90 (the same gap, P90 minus P50). *(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*
+Coherent: True. *(outputs/forecast_checks.json)* Aggregate P10 and P90 are not sums of row quantiles: each level has its own interval from past error ratios, with leave-one-origin-out coverage between 0.870 and 0.937. The row-level P90 sum is a ceiling, not a P90: for revenue it is $1,025,583,655 above P50 against $245,657,826 for the company-level P90 (the same gap, P90 minus P50). *(outputs/aggregate_interval_ratios.parquet; outputs/review/plan_summary.json, money)*
 
 ### Expert tier: each item and its evidence
 
@@ -235,7 +236,7 @@ The tier table is in section 4 of `data/raw/problem_statement.pdf`. Each Expert 
 | 2 Anomalies | Lost accounts | outputs/dormant_series.parquet; outputs/review/plan_dormant.parquet | 16 series |
 | 2 Anomalies | Master data against transactions | outputs/anomaly_register.parquet (classification error (master data)) | 1 sale before launch date; 25 discontinued SKUs |
 | 3 Features and drivers | Is the lag structure stable over time? | outputs/leadlag_table.parquet; outputs/leadlag_long.parquet | 4 of 56 family-indicator pairs have a stable best lag |
-| 3 Features and drivers | The shift to electric vehicles | outputs/ev_shift.parquet; outputs/ev_switch.json; outputs/review/plan_ev_scenarios.parquet | EV units 284,750 in the forecast (275,009 under the EV hold scenario) |
+| 3 Features and drivers | The shift to electric vehicles | outputs/ev_shift.parquet; outputs/ev_switch.json; outputs/review/plan_ev_scenarios.parquet | EV units 290,623 in the forecast (280,673 under the EV hold scenario) |
 | 4 Forecasting | New launches with no history (via Replaces_SKU) | outputs/forecast_full.parquet (series_status); outputs/review/val_launch_headline.parquet | 117 new-launch forecast rows; cold-start backtest row WAPE 0.648 |
 | 4 Forecasting | EOL | outputs/forecast_full.parquet (series_status) | 156 rows zero after EOL; 54 rows in run-down |
 | 4 Forecasting | Events in the forecast window | outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet | 9 events in the window; 10 change the forecast |

@@ -105,6 +105,22 @@ def run() -> dict:
         return np.where(c > 0, np.asarray(x) / np.where(c > 0, c, 1.0), 1.0)
     # every later step scales or zeroes P50, so these ratios carry the alternative versions through
     ev_mix_ratio, ev_off_ratio, ev_on_ratio = _ratio(mix.p50), _ratio(p50_pre_switch), _ratio(on.p50)
+    # macro level adjustment (D87, D88): per-family, per-month multiplier on P50 and the uncalibrated
+    # quantiles, coefficients fitted on all five backtest origins' (pre-adjustment) errors; applied to history
+    # series (new launches follow the launch curve, as in the backtest, which scores only series with history)
+    from . import macro_level
+    bt = pd.read_parquet(OUT / "backtest_predictions.parquet")
+    mm, macro_fit = macro_level.forecast_multipliers(bt, months, "hybrid_pre_macro")
+    mm.to_parquet(OUT / "macro_level_multipliers.parquet", index=False)
+    macro_level.write_coefficients(None, macro_fit)
+    mkey = mm.set_index(["Family_Code", "Date"]).multiplier
+    fam_row = D.keys.Family_Code.to_numpy()[fr.sid.to_numpy()]
+    date_row = [per_str(D.t0 + c) for c in fr.c]
+    macro_mult = mkey.reindex(list(zip(fam_row, date_row))).to_numpy()
+    if np.isnan(macro_mult).any():
+        raise ValueError("macro multiplier missing for some forecast rows")
+    for c in ["p50", "q10", "q90"]:
+        comb[c] = comb[c].to_numpy() * macro_mult
     comb["p10"], comb["p90"] = hybrid.apply_calibration_groups(comb.p50, comb.q10, comb.q90, fr.cyc_k.to_numpy(), calib)
     comb["p10"], comb["p90"] = hybrid.apply_top_decile(comb.p50, comb.p10, comb.p90, calib.get("top_decile"))
     comb.loc[dorm, ["p10", "p90"]] = 0.0
@@ -117,7 +133,7 @@ def run() -> dict:
                         "dormant": fr.dormant.to_numpy().astype(bool), "cyc_k": fr.cyc_k.to_numpy(),
                         "cust_shutdown": fr.cust_shutdown.to_numpy(),
                         "hybrid_lgb": comb.hybrid_lgb.to_numpy(), "generative": comb.generative.to_numpy(),
-                        "ev_off_ratio": ev_off_ratio, "ev_on_ratio": ev_on_ratio, "ev_mix_ratio": ev_mix_ratio, "p_order": np.where(dorm, 0.0, p_order.to_numpy())})
+                        "macro_multiplier": macro_mult, "ev_off_ratio": ev_off_ratio, "ev_on_ratio": ev_on_ratio, "ev_mix_ratio": ev_mix_ratio, "p_order": np.where(dorm, 0.0, p_order.to_numpy())})
     out["model"] = "ensemble: 0.5 lightgbm hybrid + 0.5 generative, family cycle level" + (
         ", EV plateau rescale" if ev_switch else "")
     out["SKU_ID"] = k.SKU_ID.to_numpy()[out.sid]

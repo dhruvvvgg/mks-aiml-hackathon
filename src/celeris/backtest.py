@@ -126,7 +126,7 @@ def baseline_models() -> dict[str, Callable]:
 
 
 POINT_MODELS = ["seasonal_naive_shipped", "naive_ma12", "naive_ma3", "seasonal_naive", "croston", "sba", "tsb",
-                "cycle", "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid_lgb", "generative", "hybrid_pre_lifecycle", "hybrid"]
+                "cycle", "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid_lgb", "generative", "hybrid_pre_lifecycle", "hybrid_pre_macro", "hybrid"]
 SEGMENTS = ["Family_Code", "Region", "Sales_Channel", "Customer_Name", "Powertrain_Application", "h",
             "h_bucket", "intermittency", "cyc_k"]
 AGG_LEVELS = {"total": [], "family": ["Family_Code"], "region": ["Region"], "channel": ["Sales_Channel"],
@@ -340,6 +340,27 @@ def run() -> dict:
         if cold is not None:
             colds.append(cold)
     pred = pd.concat(preds, ignore_index=True)
+    # macro level adjustment (D87, D88): the final P50 (and the uncalibrated quantiles) times a per-family,
+    # per-month multiplier fitted leak-free (expanding window) on the pre-adjustment final model's errors;
+    # the pre-adjustment columns are kept, and the intervals below are calibrated on the adjusted P50
+    from . import macro_level
+    for c in ["hybrid", "q10", "q90"]:
+        pred[f"{c}_pre_macro"] = pred[c]
+    mult, macro_coefs, macro_tab = macro_level.backtest_multipliers(pred, "hybrid_pre_macro")
+    pred["macro_multiplier"] = mult
+    for c in ["hybrid", "q10", "q90", "hybrid_ev_switch_off"]:
+        pred[c] = pred[c] * mult
+    macro_tab.to_parquet(OUT / "macro_level_multipliers_backtest.parquet", index=False)
+    macro_level.write_coefficients(macro_coefs)
+    # the same calibration on the pre-adjustment columns, for the scorecard's pre-macro row
+    clp = pred[pred.clean]
+    calp = hybrid.fit_calibration_groups(clp.y, clp.hybrid_pre_macro, clp.q10_pre_macro, clp.q90_pre_macro, clp.cyc_k)
+    pred["p10_pre_macro"], pred["p90_pre_macro"] = hybrid.apply_calibration_groups(
+        pred.hybrid_pre_macro, pred.q10_pre_macro, pred.q90_pre_macro, pred.cyc_k, calp)
+    topp = hybrid.fit_top_decile(clp.y, clp.hybrid_pre_macro, pred.loc[clp.index, "p10_pre_macro"],
+                                 pred.loc[clp.index, "p90_pre_macro"])
+    pred["p10_pre_macro"], pred["p90_pre_macro"] = hybrid.apply_top_decile(
+        pred.hybrid_pre_macro, pred.p10_pre_macro, pred.p90_pre_macro, topp)
     # interval calibration: leave-one-origin-out for honest coverage, then on all origins for use
     # interval calibration per cycle group, fitted on clean rows: leave-one-origin-out for honest
     # coverage, then on all origins for use in the forecast

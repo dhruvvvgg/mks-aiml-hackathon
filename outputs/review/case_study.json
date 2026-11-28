@@ -510,7 +510,7 @@
    "wape_seasonal_naive": 0.18457300275482094,
    "wape_cycle": 0.22530753050988192,
    "wape_generative": 0.2006037704436052,
-   "wape_hybrid": 0.1660224790169858
+   "wape_hybrid": 0.17810791432468845
   },
   {
    "origin": "2024-04",
@@ -521,7 +521,7 @@
    "wape_seasonal_naive": 0.2224025974025974,
    "wape_cycle": 0.22323290706176352,
    "wape_generative": 0.21348496254437924,
-   "wape_hybrid": 0.20381725370525128
+   "wape_hybrid": 0.22353052658318798
   },
   {
    "origin": "2024-10",
@@ -532,7 +532,7 @@
    "wape_seasonal_naive": 0.11857018308631212,
    "wape_cycle": 0.2648090304841453,
    "wape_generative": 0.2664427643205254,
-   "wape_hybrid": 0.23416488038946542
+   "wape_hybrid": 0.26492824724096886
   },
   {
    "origin": "2025-03",
@@ -543,7 +543,7 @@
    "wape_seasonal_naive": 0.1720029784065525,
    "wape_cycle": 0.2537652366417031,
    "wape_generative": 0.24761077460856798,
-   "wape_hybrid": 0.23603255215476227
+   "wape_hybrid": 0.27129402320523566
   }
  ],
  "origin": "2025-03",
@@ -561,9 +561,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.003920156599610889,
+    "hybrid": 0.004025734060195028,
     "p10": 0.0,
-    "p90": 0.09252043773550932,
+    "p90": 0.09501219351618853,
     "p_order": 0.0
    },
    {
@@ -577,9 +577,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.003268578344084764,
+    "hybrid": 0.003237163573432311,
     "p10": 0.0,
-    "p90": 0.09197263385939677,
+    "p90": 0.09108867181387204,
     "p_order": 0.0
    },
    {
@@ -593,9 +593,9 @@
     "seasonal_naive": 301.0,
     "cycle": 201.86653191915056,
     "generative": 242.29612890416053,
-    "hybrid": 239.00108039705486,
-    "p10": 157.97186824904236,
-    "p90": 300.0317640138765,
+    "hybrid": 229.37164001849465,
+    "p10": 151.60712427271068,
+    "p90": 287.94337521477104,
     "p_order": 0.9914662797125484
    },
    {
@@ -609,9 +609,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.0026232755433006154,
+    "hybrid": 0.0024865516958500673,
     "p10": 0.0,
-    "p90": 0.09165960266452104,
+    "p90": 0.08688234868367767,
     "p_order": 0.0
    },
    {
@@ -625,9 +625,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.0025673936187932205,
+    "hybrid": 0.0023520615135338104,
     "p10": 0.0,
-    "p90": 0.09164060281018853,
+    "p90": 0.0839545340337012,
     "p_order": 0.0
    },
    {
@@ -641,9 +641,9 @@
     "seasonal_naive": 223.0,
     "cycle": 216.69525058398676,
     "generative": 227.09192975574615,
-    "hybrid": 227.57649967863938,
-    "p10": 153.54616527366295,
-    "p90": 288.30028982505837,
+    "hybrid": 204.0134747582453,
+    "p10": 137.64816120082037,
+    "p90": 258.449989274266,
     "p_order": 0.998
    },
    {
@@ -657,9 +657,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.0024835856226807255,
+    "hybrid": 0.0022310932574318124,
     "p10": 0.0,
-    "p90": 0.09246664059065886,
+    "p90": 0.08306607047294483,
     "p_order": 0.0
    },
    {
@@ -673,9 +673,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.002488893532890441,
+    "hybrid": 0.002209274965977376,
     "p10": 0.0,
-    "p90": 0.09301550672245394,
+    "p90": 0.08256553674715328,
     "p_order": 0.0
    },
    {
@@ -689,9 +689,9 @@
     "seasonal_naive": 264.0,
     "cycle": 208.52065870422763,
     "generative": 217.29296625832052,
-    "hybrid": 225.8158968169028,
-    "p10": 154.99783689234388,
-    "p90": 284.69617880393713,
+    "hybrid": 204.89708213740894,
+    "p10": 140.6393658042683,
+    "p90": 258.3228955749513,
     "p_order": 0.9875152253349574
    },
    {
@@ -705,9 +705,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.018557861937216633,
+    "hybrid": 0.016555733699809328,
     "p10": 0.0,
-    "p90": 0.07982027585304294,
+    "p90": 0.07120880817731205,
     "p_order": 0.0
    },
    {
@@ -721,9 +721,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.0034610949992476274,
+    "hybrid": 0.0031174385798577236,
     "p10": 0.0,
-    "p90": 0.08589565019738261,
+    "p90": 0.07736696445069928,
     "p_order": 0.0
    },
    {
@@ -737,9 +737,9 @@
     "seasonal_naive": 188.0,
     "cycle": 222.66993418436246,
     "generative": 241.95922235306082,
-    "hybrid": 226.69660239683023,
-    "p10": 154.6929697940913,
-    "p90": 302.3301515335374,
+    "hybrid": 211.76659704147787,
+    "p10": 144.50504971482047,
+    "p90": 282.4189983280788,
     "p_order": 0.998
    },
    {
@@ -753,9 +753,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.007249428181186981,
+    "hybrid": 0.006854645806601016,
     "p10": 0.0,
-    "p90": 0.049064718536702676,
+    "p90": 0.04639279937174311,
     "p_order": 0.0
    },
    {
@@ -769,9 +769,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.005574874444671631,
+    "hybrid": 0.005521022178364939,
     "p10": 0.0,
-    "p90": 0.04821307017585537,
+    "p90": 0.0477473407463693,
     "p_order": 0.0
    },
    {
@@ -785,9 +785,9 @@
     "seasonal_naive": 301.0,
     "cycle": 201.86653191915056,
     "generative": 234.73005740651905,
-    "hybrid": 239.04124280891716,
-    "p10": 156.55579259502534,
-    "p90": 301.5578970443175,
+    "hybrid": 247.291417362302,
+    "p10": 161.95909706698606,
+    "p90": 311.9657465824662,
     "p_order": 0.9914662797125484
    },
    {
@@ -801,9 +801,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.007186495793209789,
+    "hybrid": 0.007691161292872722,
     "p10": 0.0,
-    "p90": 0.04882512008617063,
+    "p90": 0.05225382224274485,
     "p_order": 0.0
    },
    {
@@ -817,9 +817,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.007930626870609863,
+    "hybrid": 0.008842913484931136,
     "p10": 0.0,
-    "p90": 0.04907812465248666,
+    "p90": 0.054723745976871505,
     "p_order": 0.0
    },
    {
@@ -833,9 +833,9 @@
     "seasonal_naive": 223.0,
     "cycle": 216.69525058398676,
     "generative": 227.34915594646176,
-    "hybrid": 227.4160005918868,
-    "p10": 154.82505776217738,
-    "p90": 292.2582544593301,
+    "hybrid": 258.4942340431659,
+    "p10": 175.98315251680117,
+    "p90": 332.1977056699342,
     "p_order": 0.998
    },
    {
@@ -849,9 +849,9 @@
     "seasonal_naive": 0.0,
     "cycle": 0.0,
     "generative": 0.0,
-    "hybrid": 0.011037016042284227,
+    "hybrid": 0.01269683772574813,
     "p10": 0.0,
-    "p90": 0.04882820133987462,
+    "p90": 0.05617131899395495,
     "p_order": 0.0
    }
   ],
@@ -892,10 +892,10 @@
    {
     "model": "hybrid",
     "label": "final ensemble",
-    "wape_origin": 0.23603255215476227,
-    "bias_origin": 0.03173914517629262,
-    "wape_all_origins": 0.21050506624327225,
-    "bias_all_origins": -0.07176225521586983
+    "wape_origin": 0.27129402320523566,
+    "bias_origin": 0.009614495154824489,
+    "wape_all_origins": 0.2299338849837942,
+    "bias_all_origins": -0.08275663379699918
    }
   ],
   "inside_p10_p90": 16,
@@ -908,10 +908,10 @@
    "actual": 294.0,
    "naive_shipments": 41.0,
    "naive_demand": 264.0,
-   "final": 225.8158968169028,
+   "final": 204.89708213740894,
    "error_naive_shipments": 253.0,
    "error_naive_demand": 30.0,
-   "error_final": 68.18410318309719
+   "error_final": 89.10291786259106
   },
   "seasonal_naive_rule": "same calendar month of the latest year available at the origin"
  },
@@ -920,313 +920,313 @@
    "text": "Among series that have clean backtest rows at all backtest origins, take the gain of the final ensemble over seasonal naive (seasonal naive WAPE minus final WAPE, both pooled over the origins' clean rows). Pick the series whose gain is nearest the median gain; ties go to the larger volume (clean actual units), then SKU_ID, then Region.",
    "series_with_clean_rows": 3042,
    "series_at_all_origins": 2828,
-   "median_gain": 0.08889345536217205,
-   "series_final_beats_snaive": 2770,
+   "median_gain": 0.0922081826853135,
+   "series_final_beats_snaive": 2763,
    "ranked_top": [
     {
-     "SKU_ID": "THM-056",
+     "SKU_ID": "ELA-036",
      "Region": "Latin America",
-     "gain": 0.08889761282588676,
-     "distance_to_median": 4.157463714710152e-06,
-     "units": 5327.0
+     "gain": 0.09220283066579354,
+     "distance_to_median": 5.352019519955231e-06,
+     "units": 2672.0
+    },
+    {
+     "SKU_ID": "PTC-052",
+     "Region": "Europe",
+     "gain": 0.09221353470483346,
+     "distance_to_median": 5.352019519955231e-06,
+     "units": 2433.0
+    },
+    {
+     "SKU_ID": "PTC-049",
+     "Region": "North America",
+     "gain": 0.09220259611182857,
+     "distance_to_median": 5.586573484928081e-06,
+     "units": 6355.0
     },
     {
      "SKU_ID": "PTC-062",
      "Region": "Latin America",
-     "gain": 0.08888929789845734,
-     "distance_to_median": 4.157463714710152e-06,
+     "gain": 0.09221811341596914,
+     "distance_to_median": 9.930730655638431e-06,
      "units": 2797.0
     },
     {
-     "SKU_ID": "PMP-077",
-     "Region": "Europe",
-     "gain": 0.08885542014074133,
-     "distance_to_median": 3.8035221430726684e-05,
-     "units": 6970.0
-    },
-    {
-     "SKU_ID": "HYD-030",
-     "Region": "Latin America",
-     "gain": 0.08893793225129795,
-     "distance_to_median": 4.447688912589953e-05,
-     "units": 3655.0
-    },
-    {
-     "SKU_ID": "PTC-036",
-     "Region": "North America",
-     "gain": 0.08894052836170468,
-     "distance_to_median": 4.707299953263244e-05,
-     "units": 3795.0
+     "SKU_ID": "ELA-071",
+     "Region": "India",
+     "gain": 0.09218933917826111,
+     "distance_to_median": 1.8843507052390684e-05,
+     "units": 3229.0
     }
    ]
   },
   "series": {
-   "sku": "THM-056",
+   "sku": "ELA-036",
    "region": "Latin America",
-   "family": "THM",
-   "description": "Industrial 100 mm Expansion Tank",
-   "customer": "Helios Auto Parts",
-   "channel": "Export",
+   "family": "ELA",
+   "description": "Large 45 mm Power Distribution Module",
+   "customer": "Solaris Automotive",
+   "channel": "Direct OEM",
    "powertrain": "Universal",
    "window": [
     "2023-11",
     "2026-10"
    ],
-   "gain": 0.08889761282588676,
-   "wape_seasonal_naive_all_origins": 0.4454664914586071,
-   "wape_final_all_origins": 0.35656887863272035,
-   "clean_units_all_origins": 5327.0
+   "gain": 0.09220283066579354,
+   "wape_seasonal_naive_all_origins": 0.375,
+   "wape_final_all_origins": 0.28279716933420646,
+   "clean_units_all_origins": 2672.0
   },
   "history": [
    {
     "Date": "2023-11",
-    "shipments": 76.0,
-    "demand": 76.0,
+    "shipments": 43.0,
+    "demand": 43.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
     "Date": "2023-12",
-    "shipments": 22.0,
-    "demand": 22.0,
+    "shipments": 28.0,
+    "demand": 28.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
     "Date": "2024-01",
-    "shipments": 48.0,
-    "demand": 48.0,
+    "shipments": 32.0,
+    "demand": 32.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
     "Date": "2024-02",
-    "shipments": 38.0,
-    "demand": 38.0,
+    "shipments": 24.0,
+    "demand": 24.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
     "Date": "2024-03",
-    "shipments": 41.0,
-    "demand": 41.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-04",
-    "shipments": 79.0,
-    "demand": 79.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-05",
-    "shipments": 57.0,
-    "demand": 57.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-06",
-    "shipments": 47.0,
-    "demand": 47.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-07",
     "shipments": 22.0,
     "demand": 22.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2024-08",
-    "shipments": 83.0,
-    "demand": 83.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-09",
-    "shipments": 78.0,
-    "demand": 78.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-10",
-    "shipments": 61.0,
-    "demand": 61.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-11",
-    "shipments": 80.0,
-    "demand": 80.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2024-12",
-    "shipments": 25.0,
-    "demand": 25.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-01",
-    "shipments": 54.0,
-    "demand": 54.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-02",
-    "shipments": 72.0,
-    "demand": 72.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-03",
-    "shipments": 67.0,
-    "demand": 67.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-04",
-    "shipments": 73.0,
-    "demand": 73.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-05",
-    "shipments": 90.0,
-    "demand": 90.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-06",
-    "shipments": 64.0,
-    "demand": 64.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-07",
-    "shipments": 89.0,
-    "demand": 89.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-08",
-    "shipments": 35.0,
-    "demand": 35.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2025-09",
+    "Date": "2024-04",
     "shipments": 29.0,
     "demand": 29.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2025-10",
-    "shipments": 74.0,
-    "demand": 74.0,
+    "Date": "2024-05",
+    "shipments": 31.0,
+    "demand": 31.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2025-11",
-    "shipments": 52.0,
-    "demand": 52.0,
+    "Date": "2024-06",
+    "shipments": 48.0,
+    "demand": 48.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2025-12",
-    "shipments": 27.0,
-    "demand": 27.0,
+    "Date": "2024-07",
+    "shipments": 28.0,
+    "demand": 28.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2026-01",
-    "shipments": 15.0,
-    "demand": 15.0,
+    "Date": "2024-08",
+    "shipments": 51.0,
+    "demand": 51.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2026-02",
-    "shipments": 45.0,
-    "demand": 45.0,
+    "Date": "2024-09",
+    "shipments": 54.0,
+    "demand": 54.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2026-03",
-    "shipments": 58.0,
-    "demand": 58.0,
+    "Date": "2024-10",
+    "shipments": 33.0,
+    "demand": 33.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2026-04",
-    "shipments": 93.0,
-    "demand": 93.0,
+    "Date": "2024-11",
+    "shipments": 30.0,
+    "demand": 30.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2026-05",
-    "shipments": 97.0,
-    "demand": 97.0,
+    "Date": "2024-12",
+    "shipments": 40.0,
+    "demand": 40.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2026-06",
-    "shipments": 50.0,
-    "demand": 50.0,
+    "Date": "2025-01",
+    "shipments": 29.0,
+    "demand": 29.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
-    "Date": "2026-07",
-    "shipments": 83.0,
-    "demand": 83.0,
-    "difference": 0.0,
-    "demand_flag": "observed"
-   },
-   {
-    "Date": "2026-08",
+    "Date": "2025-02",
     "shipments": 22.0,
     "demand": 22.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
+    "Date": "2025-03",
+    "shipments": 21.0,
+    "demand": 21.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-04",
+    "shipments": 12.0,
+    "demand": 12.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-05",
+    "shipments": 28.0,
+    "demand": 28.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-06",
+    "shipments": 23.0,
+    "demand": 23.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-07",
+    "shipments": 17.0,
+    "demand": 17.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-08",
+    "shipments": 30.0,
+    "demand": 30.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-09",
+    "shipments": 23.0,
+    "demand": 23.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-10",
+    "shipments": 15.0,
+    "demand": 15.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-11",
+    "shipments": 30.0,
+    "demand": 30.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2025-12",
+    "shipments": 13.0,
+    "demand": 13.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-01",
+    "shipments": 11.0,
+    "demand": 11.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-02",
+    "shipments": 24.0,
+    "demand": 24.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-03",
+    "shipments": 21.0,
+    "demand": 21.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-04",
+    "shipments": 28.0,
+    "demand": 28.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-05",
+    "shipments": 43.0,
+    "demand": 43.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-06",
+    "shipments": 21.0,
+    "demand": 21.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-07",
+    "shipments": 30.0,
+    "demand": 30.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
+    "Date": "2026-08",
+    "shipments": 44.0,
+    "demand": 44.0,
+    "difference": 0.0,
+    "demand_flag": "observed"
+   },
+   {
     "Date": "2026-09",
-    "shipments": 77.0,
-    "demand": 77.0,
+    "shipments": 52.0,
+    "demand": 52.0,
     "difference": 0.0,
     "demand_flag": "observed"
    },
    {
     "Date": "2026-10",
-    "shipments": 62.0,
-    "demand": 62.0,
+    "shipments": 35.0,
+    "demand": 35.0,
     "difference": 0.0,
     "demand_flag": "observed"
    }
@@ -1239,11 +1239,11 @@
    "order_months_in_window": 36,
    "zero_months_in_window": 0,
    "stockout_months_in_window": 0,
-   "window_shipments": 2085.0,
-   "window_demand": 2085.0,
-   "monthly_mean_last12": 56.75,
-   "monthly_min_last12": 15.0,
-   "monthly_max_last12": 97.0
+   "window_shipments": 1065.0,
+   "window_demand": 1065.0,
+   "monthly_mean_last12": 29.333333333333332,
+   "monthly_min_last12": 11.0,
+   "monthly_max_last12": 52.0
   },
   "origin": "2025-03",
   "backtest": {
@@ -1253,266 +1253,266 @@
      "Date": "2025-04",
      "h": 1,
      "source_month": "2024-04",
-     "y": 73.0,
+     "y": 12.0,
      "clean": true,
-     "seasonal_naive": 79.0,
-     "cycle": 67.9015928423385,
-     "generative": 57.712666104235865,
-     "hybrid": 59.10120357502629,
-     "p10": 32.83379195870166,
-     "p90": 86.87453227910737,
+     "seasonal_naive": 29.0,
+     "cycle": 35.71081643867861,
+     "generative": 31.703718204960936,
+     "hybrid": 32.413759195517294,
+     "p10": 20.558476799005504,
+     "p90": 47.41478024078553,
      "p_order": 0.998
     },
     {
      "Date": "2025-05",
      "h": 2,
      "source_month": "2024-05",
-     "y": 90.0,
+     "y": 28.0,
      "clean": true,
-     "seasonal_naive": 57.0,
-     "cycle": 73.3231356776346,
-     "generative": 59.91129826302493,
-     "hybrid": 59.469497963015115,
-     "p10": 34.09498156933911,
-     "p90": 88.94146263989418,
+     "seasonal_naive": 31.0,
+     "cycle": 38.89159803439206,
+     "generative": 33.82132742089449,
+     "hybrid": 31.354956974451778,
+     "p10": 19.033387193807414,
+     "p90": 47.52681197219077,
      "p_order": 0.998
     },
     {
      "Date": "2025-06",
      "h": 3,
      "source_month": "2024-06",
-     "y": 64.0,
+     "y": 23.0,
      "clean": true,
-     "seasonal_naive": 47.0,
-     "cycle": 63.16530051975531,
-     "generative": 59.034720603984546,
-     "hybrid": 59.878924713946596,
-     "p10": 34.25951062659871,
-     "p90": 88.89115025462736,
+     "seasonal_naive": 48.0,
+     "cycle": 36.92219502226574,
+     "generative": 32.79964669181009,
+     "hybrid": 29.26991766904277,
+     "p10": 18.747773826744584,
+     "p90": 43.27958164946871,
      "p_order": 0.9883693117263649
     },
     {
      "Date": "2025-07",
      "h": 4,
      "source_month": "2024-07",
-     "y": 89.0,
+     "y": 17.0,
      "clean": true,
-     "seasonal_naive": 22.0,
-     "cycle": 68.80520948727994,
-     "generative": 61.451027541578526,
-     "hybrid": 60.51176931056925,
-     "p10": 32.41807629386249,
-     "p90": 87.7770521831824,
+     "seasonal_naive": 28.0,
+     "cycle": 37.227351259504985,
+     "generative": 35.26782958853272,
+     "hybrid": 29.55786522105047,
+     "p10": 18.03354623819546,
+     "p90": 43.734819998546776,
      "p_order": 0.998
     },
     {
      "Date": "2025-08",
      "h": 5,
      "source_month": "2024-08",
-     "y": 35.0,
+     "y": 30.0,
      "clean": true,
-     "seasonal_naive": 83.0,
-     "cycle": 67.34549534909921,
-     "generative": 57.67353600849963,
-     "hybrid": 59.05469205711986,
-     "p10": 32.649844048176746,
-     "p90": 86.22931126913068,
+     "seasonal_naive": 51.0,
+     "cycle": 36.13722826754212,
+     "generative": 33.225903996643545,
+     "hybrid": 27.15747150256639,
+     "p10": 15.920547281247764,
+     "p90": 39.945486423225944,
      "p_order": 0.998
     },
     {
      "Date": "2025-09",
      "h": 6,
      "source_month": "2024-09",
-     "y": 29.0,
+     "y": 23.0,
      "clean": true,
-     "seasonal_naive": 78.0,
-     "cycle": 59.885045039892894,
-     "generative": 59.18605432146697,
-     "hybrid": 59.719808939070916,
-     "p10": 34.670069720782756,
-     "p90": 85.8148271951494,
+     "seasonal_naive": 54.0,
+     "cycle": 37.71791372147802,
+     "generative": 31.599331064565565,
+     "hybrid": 25.59852523797547,
+     "p10": 15.345909350238728,
+     "p90": 37.958565907036956,
      "p_order": 0.998
     },
     {
      "Date": "2025-10",
      "h": 7,
      "source_month": "2024-10",
-     "y": 74.0,
+     "y": 15.0,
      "clean": true,
-     "seasonal_naive": 61.0,
-     "cycle": 65.91360495299993,
-     "generative": 58.08046692443017,
-     "hybrid": 59.658194085012404,
-     "p10": 34.4161054458716,
-     "p90": 89.18812666065284,
+     "seasonal_naive": 33.0,
+     "cycle": 34.58074392665569,
+     "generative": 33.825382975644104,
+     "hybrid": 26.502488864725326,
+     "p10": 16.360365403263188,
+     "p90": 38.26580839286242,
      "p_order": 0.998
     },
     {
      "Date": "2025-11",
      "h": 8,
      "source_month": "2024-11",
-     "y": 52.0,
+     "y": 30.0,
      "clean": true,
-     "seasonal_naive": 80.0,
-     "cycle": 58.505718331490414,
-     "generative": 54.86327490540675,
-     "hybrid": 57.09151218525716,
-     "p10": 34.775518883252374,
-     "p90": 84.45629255243642,
+     "seasonal_naive": 30.0,
+     "cycle": 37.92052002749152,
+     "generative": 31.50237125790421,
+     "hybrid": 25.14587702074208,
+     "p10": 15.772969886404663,
+     "p90": 37.9120706167181,
      "p_order": 0.998
     },
     {
      "Date": "2025-12",
      "h": 9,
      "source_month": "2024-12",
-     "y": 27.0,
+     "y": 13.0,
      "clean": true,
-     "seasonal_naive": 25.0,
-     "cycle": 52.71126834214677,
-     "generative": 50.34212808280363,
-     "hybrid": 50.35261207580896,
-     "p10": 29.553275594508197,
-     "p90": 77.63927470518561,
+     "seasonal_naive": 40.0,
+     "cycle": 27.422336486680944,
+     "generative": 28.486642230280847,
+     "hybrid": 23.822628622074784,
+     "p10": 13.695356509553475,
+     "p90": 34.56546313252113,
      "p_order": 0.971949221949222
     },
     {
      "Date": "2026-01",
      "h": 10,
      "source_month": "2025-01",
-     "y": 15.0,
+     "y": 11.0,
      "clean": true,
-     "seasonal_naive": 54.0,
-     "cycle": 43.67313816879772,
-     "generative": 44.6237898187992,
-     "hybrid": 46.85243311538652,
-     "p10": 25.234476982663317,
-     "p90": 71.65448280325393,
+     "seasonal_naive": 29.0,
+     "cycle": 28.87680561692926,
+     "generative": 24.41236236362013,
+     "hybrid": 20.782052460888035,
+     "p10": 12.73625567970598,
+     "p90": 32.467275541352045,
      "p_order": 0.9891793018335684
     },
     {
      "Date": "2026-02",
      "h": 11,
      "source_month": "2025-02",
-     "y": 45.0,
+     "y": 24.0,
      "clean": true,
-     "seasonal_naive": 72.0,
-     "cycle": 56.91270442852537,
-     "generative": 52.50452616143709,
-     "hybrid": 52.95620648130712,
-     "p10": 29.072514274682717,
-     "p90": 79.50724947755685,
+     "seasonal_naive": 22.0,
+     "cycle": 30.78998784830492,
+     "generative": 29.223132231068814,
+     "hybrid": 23.51243008860381,
+     "p10": 14.11305050784068,
+     "p90": 34.8857247864953,
      "p_order": 0.998
     },
     {
      "Date": "2026-03",
      "h": 12,
      "source_month": "2025-03",
-     "y": 58.0,
+     "y": 21.0,
      "clean": true,
-     "seasonal_naive": 67.0,
-     "cycle": 56.22101628309408,
-     "generative": 58.66729467760519,
-     "hybrid": 58.26860252715139,
-     "p10": 33.30107820594197,
-     "p90": 85.06524858714273,
+     "seasonal_naive": 21.0,
+     "cycle": 36.65981496089053,
+     "generative": 32.312137961076,
+     "hybrid": 27.53755439460784,
+     "p10": 16.439299267681463,
+     "p90": 40.720093798912814,
      "p_order": 0.998
     },
     {
      "Date": "2026-04",
      "h": 13,
      "source_month": "2024-04",
-     "y": 93.0,
+     "y": 28.0,
      "clean": true,
-     "seasonal_naive": 79.0,
-     "cycle": 67.9015928423385,
-     "generative": 57.80406574879253,
-     "hybrid": 59.0344392413869,
-     "p10": 33.17683324711132,
-     "p90": 86.3118227932548,
+     "seasonal_naive": 29.0,
+     "cycle": 35.71081643867861,
+     "generative": 31.76883255786416,
+     "hybrid": 28.26941548837199,
+     "p10": 17.52202237090563,
+     "p90": 40.75394719781976,
      "p_order": 0.998
     },
     {
      "Date": "2026-05",
      "h": 14,
      "source_month": "2024-05",
-     "y": 97.0,
+     "y": 43.0,
      "clean": true,
-     "seasonal_naive": 57.0,
-     "cycle": 73.3231356776346,
-     "generative": 60.654912416036375,
-     "hybrid": 59.71498380536278,
-     "p10": 33.09787117739398,
-     "p90": 89.73591049343246,
+     "seasonal_naive": 31.0,
+     "cycle": 38.89159803439206,
+     "generative": 34.19290306826461,
+     "hybrid": 31.94041450098762,
+     "p10": 19.134934271613282,
+     "p90": 47.809027678021344,
      "p_order": 0.998
     },
     {
      "Date": "2026-06",
      "h": 15,
      "source_month": "2024-06",
-     "y": 50.0,
+     "y": 21.0,
      "clean": true,
-     "seasonal_naive": 47.0,
-     "cycle": 63.16530051975531,
-     "generative": 60.238234801751005,
-     "hybrid": 60.38019676732971,
-     "p10": 34.33210945378505,
-     "p90": 91.08190832166281,
+     "seasonal_naive": 48.0,
+     "cycle": 36.92219502226574,
+     "generative": 33.91116061592011,
+     "hybrid": 34.659327006242584,
+     "p10": 21.096848267989245,
+     "p90": 51.45178063111489,
      "p_order": 0.9883693117263649
     },
     {
      "Date": "2026-07",
      "h": 16,
      "source_month": "2024-07",
-     "y": 83.0,
+     "y": 30.0,
      "clean": true,
-     "seasonal_naive": 22.0,
-     "cycle": 68.80520948727994,
-     "generative": 62.70209670627213,
-     "hybrid": 60.928512329516906,
-     "p10": 34.51767745324961,
-     "p90": 87.45070449751505,
+     "seasonal_naive": 28.0,
+     "cycle": 37.227351259504985,
+     "generative": 34.58655621209207,
+     "hybrid": 36.934870128275286,
+     "p10": 22.720602314287433,
+     "p90": 55.294480174170445,
      "p_order": 0.998
     },
     {
      "Date": "2026-08",
      "h": 17,
      "source_month": "2024-08",
-     "y": 22.0,
+     "y": 44.0,
      "clean": true,
-     "seasonal_naive": 83.0,
-     "cycle": 67.34549534909921,
-     "generative": 60.40710468132737,
-     "hybrid": 59.9232483642717,
-     "p10": 34.586685127828474,
-     "p90": 87.54177974668804,
+     "seasonal_naive": 51.0,
+     "cycle": 36.13722826754212,
+     "generative": 33.23313012706685,
+     "hybrid": 39.14759797383902,
+     "p10": 23.40411352001201,
+     "p90": 57.53398008858508,
      "p_order": 0.998
     },
     {
      "Date": "2026-09",
      "h": 18,
      "source_month": "2024-09",
-     "y": 77.0,
+     "y": 52.0,
      "clean": true,
-     "seasonal_naive": 78.0,
-     "cycle": 59.885045039892894,
-     "generative": 59.52301945533833,
-     "hybrid": 58.970809807915984,
-     "p10": 34.48511817614124,
-     "p90": 86.00855754295424,
+     "seasonal_naive": 54.0,
+     "cycle": 37.71791372147802,
+     "generative": 32.37145286231514,
+     "hybrid": 40.214201613773504,
+     "p10": 24.816380973268508,
+     "p90": 60.5099902750615,
      "p_order": 0.998
     },
     {
      "Date": "2026-10",
      "h": 19,
      "source_month": "2024-10",
-     "y": 62.0,
+     "y": 35.0,
      "clean": true,
-     "seasonal_naive": 61.0,
-     "cycle": 65.91360495299993,
-     "generative": 53.93853139803958,
-     "hybrid": 57.10139101682934,
-     "p10": 33.58017614892902,
-     "p90": 86.0151466613435,
+     "seasonal_naive": 33.0,
+     "cycle": 34.58074392665569,
+     "generative": 32.84173971764534,
+     "hybrid": 41.256182944632876,
+     "p10": 24.81263325382863,
+     "p90": 60.544772964292726,
      "p_order": 0.998
     }
    ],
@@ -1521,104 +1521,104 @@
     {
      "model": "seasonal_naive",
      "label": "seasonal naive on reconstructed demand",
-     "wape_origin": 0.4572687224669604,
-     "bias_origin": 0.014977973568281937,
-     "wape_all_origins": 0.4454664914586071,
-     "bias_all_origins": -0.160503097428196
+     "wape_origin": 0.452,
+     "bias_origin": 0.38,
+     "wape_all_origins": 0.375,
+     "bias_all_origins": 0.045883233532934095
     },
     {
      "model": "cycle",
      "label": "order-cycle model",
-     "wape_origin": 0.2918175574198754,
-     "bias_origin": 0.057887765015026675,
-     "wape_all_origins": 0.3333357147148385,
-     "bias_all_origins": -0.13425424295128607
+     "wape_origin": 0.4587803807623917,
+     "bias_origin": 0.3520903165626635,
+     "wape_all_origins": 0.36194629564521047,
+     "bias_all_origins": 0.0445297996844104
     },
     {
      "model": "generative",
      "label": "generative model",
-     "wape_origin": 0.33188822757476993,
-     "bias_origin": -0.04024779857195607,
-     "wape_all_origins": 0.36926871785151283,
-     "bias_all_origins": -0.2142312943351159
+     "wape_origin": 0.3876142191951717,
+     "bias_origin": 0.22217112229633948,
+     "wape_all_origins": 0.3159680098359541,
+     "bias_all_origins": 0.033308789330763366
     },
     {
      "model": "hybrid",
      "label": "final ensemble",
-     "wape_origin": 0.33412298384504113,
-     "bias_origin": -0.03174534065085031,
-     "wape_all_origins": 0.35656887863272035,
-     "bias_all_origins": -0.18399661394178013
+     "wape_origin": 0.2936831030146882,
+     "bias_origin": 0.15015507381673773,
+     "wape_all_origins": 0.28279716933420646,
+     "bias_all_origins": 0.00863009229474311
     }
    ],
-   "inside_p10_p90": 11,
-   "coverage_in_origin": 0.5789473684210527
+   "inside_p10_p90": 13,
+   "coverage_in_origin": 0.6842105263157895
   },
   "explanation": {
    "clean_months": 19,
-   "months_final_closer": 12,
-   "months_naive_closer": 7,
+   "months_final_closer": 11,
+   "months_naive_closer": 8,
    "largest_gain_month": {
-    "Date": "2026-07",
-    "source_month": "2024-07",
-    "actual": 83.0,
-    "naive": 22.0,
-    "final": 60.928512329516906,
-    "error_naive": 61.0,
-    "error_final": 22.071487670483094,
-    "share_of_naive_error": 0.11753371868978806
+    "Date": "2025-09",
+    "source_month": "2024-09",
+    "actual": 23.0,
+    "naive": 54.0,
+    "final": 25.59852523797547,
+    "error_naive": 31.0,
+    "error_final": 2.598525237975469,
+    "share_of_naive_error": 0.13716814159292035
    },
    "wape_without_that_month": {
-    "seasonal_naive": 0.435361216730038,
-    "final": 0.3395038963817858
+    "seasonal_naive": 0.4088050314465409,
+    "final": 0.3023962814871459
    },
    "naive_range": [
-    22.0,
-    83.0
+    21.0,
+    54.0
    ],
    "final_range": [
-    46.85243311538652,
-    60.928512329516906
+    20.782052460888035,
+    41.256182944632876
    ],
    "actual_range": [
-    15.0,
-    97.0
+    11.0,
+    52.0
    ],
-   "actual_units": 1135.0,
-   "naive_units": 1152.0,
-   "final_units": 1098.969038361285,
+   "actual_units": 500.0,
+   "naive_units": 690.0,
+   "final_units": 575.0775369083689,
    "months_with_no_actual_order": 0,
    "naive_units_in_no_order_months": 0.0,
    "final_units_in_no_order_months": 0.0,
    "largest_final_miss": {
-    "Date": "2026-08",
-    "actual": 22.0,
-    "naive": 83.0,
-    "final": 59.9232483642717,
-    "error_naive": 61.0,
-    "error_final": 37.9232483642717
+    "Date": "2025-04",
+    "actual": 12.0,
+    "naive": 29.0,
+    "final": 32.413759195517294,
+    "error_naive": 17.0,
+    "error_final": 20.413759195517294
    }
   },
   "forecast": {
    "rows": 19,
-   "p50_sum_19m": 1117.9859816940484,
-   "p50_sum_first12": 714.3406236248566,
-   "history_demand_last12": 681.0,
+   "p50_sum_19m": 536.9557361468752,
+   "p50_sum_first12": 365.3928479296124,
+   "history_demand_last12": 352.0,
    "expected_order_months": 19,
    "min_p_order": 0.97551613462873,
    "series_status": [
     "active"
    ],
-   "change_vs_last12": 0.048958331314033154
+   "change_vs_last12": 0.038047863436398766
   },
   "forecast_rows": [
    {
     "Date": "2026-11",
     "h": 1,
-    "p10": 34.389207619430366,
-    "p50": 60.16359832745293,
-    "p90": 90.460844995017,
-    "point_forecast": 60,
+    "p10": 18.480343122873812,
+    "p50": 33.301921255616634,
+    "p90": 51.33504052187486,
+    "point_forecast": 33,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1626,10 +1626,10 @@
    {
     "Date": "2026-12",
     "h": 2,
-    "p10": 28.04965787526896,
-    "p50": 49.014991609740676,
-    "p90": 78.09781584948968,
-    "point_forecast": 49,
+    "p10": 16.839755004488822,
+    "p50": 29.971196481226297,
+    "p90": 47.52354173713258,
+    "point_forecast": 30,
     "p_order": 0.97551613462873,
     "expected_order_month": true,
     "series_status": "active"
@@ -1637,10 +1637,10 @@
    {
     "Date": "2027-01",
     "h": 3,
-    "p10": 25.95937526397751,
-    "p50": 47.37225688537542,
-    "p90": 73.57940430535848,
-    "point_forecast": 47,
+    "p10": 15.280393823566206,
+    "p50": 28.712162727773837,
+    "p90": 44.83053274494519,
+    "point_forecast": 29,
     "p_order": 0.990446616439286,
     "expected_order_month": true,
     "series_status": "active"
@@ -1648,10 +1648,10 @@
    {
     "Date": "2027-02",
     "h": 4,
-    "p10": 31.72291734709228,
-    "p50": 55.44188061526554,
-    "p90": 80.14333266051887,
-    "point_forecast": 55,
+    "p10": 17.352701953632746,
+    "p50": 30.987599870617288,
+    "p90": 47.76572937432494,
+    "point_forecast": 31,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1659,10 +1659,10 @@
    {
     "Date": "2027-03",
     "h": 5,
-    "p10": 33.733106117578075,
-    "p50": 59.296818840383835,
-    "p90": 87.39064051186175,
-    "point_forecast": 59,
+    "p10": 18.929560993524916,
+    "p50": 33.73329267996327,
+    "p90": 49.23311958739219,
+    "point_forecast": 34,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1670,10 +1670,10 @@
    {
     "Date": "2027-04",
     "h": 6,
-    "p10": 36.307319534521454,
-    "p50": 62.44172787186483,
-    "p90": 93.33650535752565,
-    "point_forecast": 62,
+    "p10": 18.17382059032512,
+    "p50": 32.099971467886185,
+    "p90": 48.88110570737614,
+    "point_forecast": 32,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1681,10 +1681,10 @@
    {
     "Date": "2027-05",
     "h": 7,
-    "p10": 36.25842168333256,
-    "p50": 65.60152043571279,
-    "p90": 97.49602452002635,
-    "point_forecast": 66,
+    "p10": 18.579903054243587,
+    "p50": 33.00116356942943,
+    "p90": 51.53260242235781,
+    "point_forecast": 33,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1692,10 +1692,10 @@
    {
     "Date": "2027-06",
     "h": 8,
-    "p10": 34.86376976568478,
-    "p50": 63.974762325853405,
-    "p90": 91.83948465360137,
-    "point_forecast": 64,
+    "p10": 16.923167243780505,
+    "p50": 30.1064778851482,
+    "p90": 46.25355804315852,
+    "point_forecast": 30,
     "p_order": 0.9909960511982571,
     "expected_order_month": true,
     "series_status": "active"
@@ -1703,10 +1703,10 @@
    {
     "Date": "2027-07",
     "h": 9,
-    "p10": 37.82650982451341,
-    "p50": 65.39740320586696,
-    "p90": 96.65861301009669,
-    "point_forecast": 65,
+    "p10": 17.417243477705046,
+    "p50": 29.706053506676135,
+    "p90": 45.710978635919645,
+    "point_forecast": 30,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1714,10 +1714,10 @@
    {
     "Date": "2027-08",
     "h": 10,
-    "p10": 35.33735830192792,
-    "p50": 62.61464097467813,
-    "p90": 91.47001910332706,
-    "point_forecast": 63,
+    "p10": 16.80950285930723,
+    "p50": 28.883634462204082,
+    "p90": 43.13101733518496,
+    "point_forecast": 29,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1725,10 +1725,10 @@
    {
     "Date": "2027-09",
     "h": 11,
-    "p10": 35.78172223332691,
-    "p50": 60.46778910714255,
-    "p90": 89.2243376101529,
-    "point_forecast": 60,
+    "p10": 15.55059061043949,
+    "p50": 27.669281794786592,
+    "p90": 42.24703075419178,
+    "point_forecast": 28,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1736,10 +1736,10 @@
    {
     "Date": "2027-10",
     "h": 12,
-    "p10": 35.10092771524922,
-    "p50": 62.553233425519636,
-    "p90": 93.36805102733317,
-    "point_forecast": 63,
+    "p10": 15.579699499524166,
+    "p50": 27.22009222828444,
+    "p90": 42.086461913933114,
+    "point_forecast": 27,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1747,10 +1747,10 @@
    {
     "Date": "2027-11",
     "h": 13,
-    "p10": 33.52059444483943,
-    "p50": 59.47648468340151,
-    "p90": 90.77602089916591,
-    "point_forecast": 59,
+    "p10": 15.086321741930243,
+    "p50": 26.112718501556852,
+    "p90": 39.27150188149061,
+    "point_forecast": 26,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1758,10 +1758,10 @@
    {
     "Date": "2027-12",
     "h": 14,
-    "p10": 28.677007288480073,
-    "p50": 51.109580897700496,
-    "p90": 80.20280578024617,
-    "point_forecast": 51,
+    "p10": 13.063353698827349,
+    "p50": 23.18544595844912,
+    "p90": 36.602628309958945,
+    "point_forecast": 23,
     "p_order": 0.97551613462873,
     "expected_order_month": true,
     "series_status": "active"
@@ -1769,10 +1769,10 @@
    {
     "Date": "2028-01",
     "h": 15,
-    "p10": 25.90804289727529,
-    "p50": 48.50686036299169,
-    "p90": 74.90005303660729,
-    "point_forecast": 49,
+    "p10": 11.167881226758839,
+    "p50": 20.96399071936463,
+    "p90": 33.18038977229602,
+    "point_forecast": 21,
     "p_order": 0.990446616439286,
     "expected_order_month": true,
     "series_status": "active"
@@ -1780,10 +1780,10 @@
    {
     "Date": "2028-02",
     "h": 16,
-    "p10": 30.935205687553466,
-    "p50": 55.82519364509142,
-    "p90": 83.94962964773589,
-    "point_forecast": 56,
+    "p10": 12.424220694344463,
+    "p50": 22.72531176324524,
+    "p90": 35.656850987943315,
+    "point_forecast": 23,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1791,10 +1791,10 @@
    {
     "Date": "2028-03",
     "h": 17,
-    "p10": 33.57794028692087,
-    "p50": 59.830480658995754,
-    "p90": 87.75118237353956,
-    "point_forecast": 60,
+    "p10": 13.848473562430224,
+    "p50": 25.391445119198426,
+    "p90": 38.35392984957566,
+    "point_forecast": 25,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1802,10 +1802,10 @@
    {
     "Date": "2028-04",
     "h": 18,
-    "p10": 36.792440781361236,
-    "p50": 62.891036657439685,
-    "p90": 94.55560025211041,
-    "point_forecast": 63,
+    "p10": 14.459429612292935,
+    "p50": 25.566503941473588,
+    "p90": 39.0469229689859,
+    "point_forecast": 26,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1813,10 +1813,10 @@
    {
     "Date": "2028-05",
     "h": 19,
-    "p10": 36.96412181587232,
-    "p50": 66.00572116357117,
-    "p90": 99.43001461295361,
-    "point_forecast": 66,
+    "p10": 15.677239756395027,
+    "p50": 27.61747221397502,
+    "p90": 41.92761890823111,
+    "point_forecast": 28,
     "p_order": 0.998,
     "expected_order_month": true,
     "series_status": "active"
@@ -1829,37 +1829,37 @@
    "next_order_months": [
     {
      "Date": "2026-11",
-     "p10": 34.389207619430366,
-     "p50": 60.16359832745293,
-     "p90": 90.460844995017,
-     "gap_p90_minus_p50": 30.297246667564067,
+     "p10": 18.480343122873812,
+     "p50": 33.301921255616634,
+     "p90": 51.33504052187486,
+     "gap_p90_minus_p50": 18.033119266258225,
      "p_order": 0.998
     },
     {
      "Date": "2026-12",
-     "p10": 28.04965787526896,
-     "p50": 49.014991609740676,
-     "p90": 78.09781584948968,
-     "gap_p90_minus_p50": 29.082824239749,
+     "p10": 16.839755004488822,
+     "p50": 29.971196481226297,
+     "p90": 47.52354173713258,
+     "gap_p90_minus_p50": 17.552345255906285,
      "p_order": 0.97551613462873
     },
     {
      "Date": "2027-01",
-     "p10": 25.95937526397751,
-     "p50": 47.37225688537542,
-     "p90": 73.57940430535848,
-     "gap_p90_minus_p50": 26.20714741998306,
+     "p10": 15.280393823566206,
+     "p50": 28.712162727773837,
+     "p90": 44.83053274494519,
+     "gap_p90_minus_p50": 16.11837001717135,
      "p_order": 0.990446616439286
     }
    ],
    "months_without_expected_order": 0,
    "max_p_order_in_those_months": null,
-   "family_backtest_wape": 0.2674370752508882,
+   "family_backtest_wape": 0.2933293489950291,
    "family_reliability": "medium",
-   "region_backtest_wape": 0.30249471385463417,
+   "region_backtest_wape": 0.29994117127386566,
    "region_reliability": "medium",
-   "cost_p50_r4": 0.6928316073057467,
-   "cost_p90_r4": 0.608867114119009,
+   "cost_p50_r4": 0.6919202231373753,
+   "cost_p90_r4": 0.6068454707865331,
    "rule_text": "Rule: plan to P50 in every month, because an order is expected in every month (p_order is at or above the threshold throughout); hold the gap between P90 and P50 of the next three months as flexible cover, and when a month's actual lands outside P10 to P90, review the level before the next planning run."
   }
  },
@@ -1871,31 +1871,31 @@
    "seasonal_naive": 0.35249418232568613,
    "cycle": 0.3410392766939234,
    "generative": 0.27592809948919034,
-   "hybrid": 0.2723277456571704
+   "hybrid": 0.2712131214751454
   },
-  "pool_series_final_beats_snaive": 85,
+  "pool_series_final_beats_snaive": 86,
   "pool_series_scored": 90
  },
  "forecast": {
   "rows": 19,
-  "p50_sum_19m": 1365.9672410184905,
-  "point_sum_19m": 1366.0,
-  "p50_sum_first12": 892.5072273749379,
+  "p50_sum_19m": 1396.2580570719128,
+  "point_sum_19m": 1395.0,
+  "p50_sum_first12": 960.4450120496059,
   "history_demand_last12": 823.0,
   "expected_order_months": 6,
   "series_status": [
    "active"
   ],
-  "max_p90": 306.46349727667007,
-  "change_vs_last12": 0.08445592633649812
+  "max_p90": 341.3785525620241,
+  "change_vs_last12": 0.16700487490839122
  },
  "forecast_rows": [
   {
    "Date": "2026-11",
    "h": 1,
    "p10": 0.0,
-   "p50": 0.001241806086014476,
-   "p90": 0.16950907184318706,
+   "p50": 0.0014239207682178285,
+   "p90": 0.19436809862440013,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -1904,10 +1904,10 @@
   {
    "Date": "2026-12",
    "h": 2,
-   "p10": 136.78890084201652,
-   "p50": 217.99894600540063,
-   "p90": 276.9156834892825,
-   "point_forecast": 218,
+   "p10": 157.3255558904935,
+   "p50": 250.7279841619036,
+   "p90": 318.49012289427986,
+   "point_forecast": 251,
    "p_order": 0.9893695737963694,
    "expected_order_month": true,
    "series_status": "active"
@@ -1916,8 +1916,8 @@
    "Date": "2027-01",
    "h": 3,
    "p10": 0.0,
-   "p50": 0.003108702339822365,
-   "p90": 0.1692048092407691,
+   "p50": 0.003626247315617893,
+   "p90": 0.19737447276281755,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -1927,8 +1927,8 @@
    "Date": "2027-02",
    "h": 4,
    "p10": 0.0,
-   "p50": 0.001221903193727325,
-   "p90": 0.16762189818008089,
+   "p50": 0.001422304289726294,
+   "p90": 0.19511312030075234,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -1937,10 +1937,10 @@
   {
    "Date": "2027-03",
    "h": 5,
-   "p10": 147.15625163667332,
-   "p50": 224.8448265758633,
-   "p90": 300.54849502029913,
-   "point_forecast": 225,
+   "p10": 167.1476950193598,
+   "p50": 255.39040360971808,
+   "p90": 341.3785525620241,
+   "point_forecast": 255,
    "p_order": 0.998,
    "expected_order_month": true,
    "series_status": "active"
@@ -1949,8 +1949,8 @@
    "Date": "2027-04",
    "h": 6,
    "p10": 0.0,
-   "p50": 0.0011896257501012538,
-   "p90": 0.16937878327658898,
+   "p50": 0.0013273055537164557,
+   "p90": 0.18898161855156323,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -1960,8 +1960,8 @@
    "Date": "2027-05",
    "h": 7,
    "p10": 0.0,
-   "p50": 0.001432547399900088,
-   "p90": 0.16797456167171818,
+   "p50": 0.0015406028926206164,
+   "p90": 0.18064470021458118,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -1970,10 +1970,10 @@
   {
    "Date": "2027-06",
    "h": 8,
-   "p10": 139.26990675197425,
-   "p50": 222.3672107548338,
-   "p90": 292.56294990123064,
-   "point_forecast": 222,
+   "p10": 145.28495986006138,
+   "p50": 231.97122797134253,
+   "p90": 305.19871395217183,
+   "point_forecast": 232,
    "p_order": 0.9935141509433962,
    "expected_order_month": true,
    "series_status": "active"
@@ -1982,8 +1982,8 @@
    "Date": "2027-07",
    "h": 9,
    "p10": 0.0,
-   "p50": 0.001374068382315823,
-   "p90": 0.16683523470033076,
+   "p50": 0.0014075660844792993,
+   "p90": 0.17090242456823707,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -1993,8 +1993,8 @@
    "Date": "2027-08",
    "h": 10,
    "p10": 0.0,
-   "p50": 0.0012580205073889498,
-   "p90": 0.16462324154550956,
+   "p50": 0.0012504914603394199,
+   "p90": 0.16363799836086962,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -2003,10 +2003,10 @@
   {
    "Date": "2027-09",
    "h": 11,
-   "p10": 133.49000804171695,
-   "p50": 227.28422366137124,
-   "p90": 292.7900891948485,
-   "point_forecast": 227,
+   "p10": 130.58745330726248,
+   "p50": 222.34224403957847,
+   "p90": 286.4237755503975,
+   "point_forecast": 222,
    "p_order": 0.998,
    "expected_order_month": true,
    "series_status": "active"
@@ -2015,8 +2015,8 @@
    "Date": "2027-10",
    "h": 12,
    "p10": 0.0,
-   "p50": 0.0011937038095423552,
-   "p90": 0.16470159193081088,
+   "p50": 0.0011538286984713359,
+   "p90": 0.1591998131651616,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -2026,8 +2026,8 @@
    "Date": "2027-11",
    "h": 13,
    "p10": 0.0,
-   "p50": 0.0013816122047999187,
-   "p90": 0.16476558975341687,
+   "p50": 0.0013039942168138268,
+   "p90": 0.1555091764693043,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -2036,10 +2036,10 @@
   {
    "Date": "2027-12",
    "h": 14,
-   "p10": 143.3242168695807,
-   "p50": 230.70474400102665,
-   "p90": 288.2208244286985,
-   "point_forecast": 231,
+   "p10": 132.62651237872694,
+   "p50": 213.48496614445656,
+   "p90": 266.7080523711045,
+   "point_forecast": 213,
    "p_order": 0.9893695737963694,
    "expected_order_month": true,
    "series_status": "active"
@@ -2048,8 +2048,8 @@
    "Date": "2028-01",
    "h": 15,
    "p10": 0.0,
-   "p50": 0.003104585250740749,
-   "p90": 0.16532942042769322,
+   "p50": 0.0028274845457673873,
+   "p90": 0.1505728925010015,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -2059,8 +2059,8 @@
    "Date": "2028-02",
    "h": 16,
    "p10": 0.0,
-   "p50": 0.0012892518183730969,
-   "p90": 0.16482522924211973,
+   "p50": 0.0011741792534711883,
+   "p90": 0.15011370305372154,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -2069,10 +2069,10 @@
   {
    "Date": "2028-03",
    "h": 17,
-   "p10": 150.61730281411923,
-   "p50": 242.74665648513096,
-   "p90": 306.46349727667007,
-   "point_forecast": 243,
+   "p10": 137.94323403432543,
+   "p50": 222.32013335083718,
+   "p90": 280.6753615817015,
+   "point_forecast": 222,
    "p_order": 0.998,
    "expected_order_month": true,
    "series_status": "active"
@@ -2081,8 +2081,8 @@
    "Date": "2028-04",
    "h": 18,
    "p10": 0.0,
-   "p50": 0.001358279253070358,
-   "p90": 0.1648486985699168,
+   "p50": 0.0012585161844519879,
+   "p90": 0.1527408702349818,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -2092,8 +2092,8 @@
    "Date": "2028-05",
    "h": 19,
    "p10": 0.0,
-   "p50": 0.0014794288681198428,
-   "p90": 0.16489029979122735,
+   "p50": 0.0013813528126526864,
+   "p90": 0.15395919621686446,
    "point_forecast": 0,
    "p_order": 0.0,
    "expected_order_month": false,
@@ -2107,37 +2107,37 @@
   "next_order_months": [
    {
     "Date": "2026-12",
-    "p10": 136.78890084201652,
-    "p50": 217.99894600540063,
-    "p90": 276.9156834892825,
-    "gap_p90_minus_p50": 58.91673748388189,
+    "p10": 157.3255558904935,
+    "p50": 250.7279841619036,
+    "p90": 318.49012289427986,
+    "gap_p90_minus_p50": 67.76213873237626,
     "p_order": 0.9893695737963694
    },
    {
     "Date": "2027-03",
-    "p10": 147.15625163667332,
-    "p50": 224.8448265758633,
-    "p90": 300.54849502029913,
-    "gap_p90_minus_p50": 75.70366844443583,
+    "p10": 167.1476950193598,
+    "p50": 255.39040360971808,
+    "p90": 341.3785525620241,
+    "gap_p90_minus_p50": 85.988148952306,
     "p_order": 0.998
    },
    {
     "Date": "2027-06",
-    "p10": 139.26990675197425,
-    "p50": 222.3672107548338,
-    "p90": 292.56294990123064,
-    "gap_p90_minus_p50": 70.19573914639685,
+    "p10": 145.28495986006138,
+    "p50": 231.97122797134253,
+    "p90": 305.19871395217183,
+    "gap_p90_minus_p50": 73.2274859808293,
     "p_order": 0.9935141509433962
    }
   ],
   "months_without_expected_order": 13,
   "max_p_order_in_those_months": 0.0,
-  "family_backtest_wape": 0.2736914252979898,
+  "family_backtest_wape": 0.27026658064044196,
   "family_reliability": "medium",
-  "region_backtest_wape": 0.26094651812724484,
+  "region_backtest_wape": 0.2574303712451888,
   "region_reliability": "medium",
-  "cost_p50_r4": 0.6928316073057467,
-  "cost_p90_r4": 0.608867114119009,
+  "cost_p50_r4": 0.6919202231373753,
+  "cost_p90_r4": 0.6068454707865331,
   "rule_text": "Rule: plan to P50 in each month where an order is expected (p_order at or above the threshold); plan nothing in the other months; hold the gap between P90 and P50 of the next order month as flexible cover, to be released when the customer's order arrives."
  },
  "sources": {

@@ -513,6 +513,12 @@ Rows: 278,337
 | q90 | double | uncalibrated P90 |
 | lifecycle_flag | large_string | eol_rundown etc. |
 | scale | double | MASE scale |
+| hybrid_pre_macro | double |  |
+| q10_pre_macro | double |  |
+| q90_pre_macro | double |  |
+| macro_multiplier | double |  |
+| p10_pre_macro | double |  |
+| p90_pre_macro | double |  |
 | p10 | double | calibrated P10 |
 | p90 | double | calibrated P90 |
 | p10_lgb | double | LightGBM P10, calibrated |
@@ -522,7 +528,7 @@ Rows: 278,337
 
 Summary metrics per subset, origin and model (origin 'all' = pooled).
 
-Rows: 180
+Rows: 192
 
 | column | type | meaning |
 |---|---|---|
@@ -545,7 +551,7 @@ Rows: 180
 
 WAPE and bias per subset, segment and model.
 
-Rows: 1,980
+Rows: 2,112
 
 | column | type | meaning |
 |---|---|---|
@@ -562,7 +568,7 @@ Rows: 1,980
 
 Full scorecard (celeris.scorecard) per candidate model.
 
-Rows: 7
+Rows: 8
 
 | column | type | meaning |
 |---|---|---|
@@ -648,7 +654,7 @@ Rows: 56
 
 Ablation: one piece added per step, scored per subset.
 
-Rows: 18
+Rows: 20
 
 | column | type | meaning |
 |---|---|---|
@@ -1732,7 +1738,7 @@ Rows: 5
 
 For each origin, the final model against every candidate: WAPE difference and who wins.
 
-Rows: 30
+Rows: 35
 
 | column | type | meaning |
 |---|---|---|
