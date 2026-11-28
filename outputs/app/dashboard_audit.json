@@ -1,226 +1,247 @@
 {
-  "what": "Number audit of every figure shown by the dashboard (web/out) against web/public/data and the frozen outputs/",
-  "method": "Headless browser read the visible text, KPI tiles, insight sentences and the first 5 rows of each table on all 14 pages with default filters, plus Today with family, region and channel filters. Each number was matched at its displayed rounding to an export value, or recomputed from a named export file.",
-  "rounds": [
+ "what": "Number audit of every figure shown by the dashboard (web/out) against web/public/data and the frozen outputs/",
+ "method": "Headless browser read the visible text, KPI tiles, insight sentences and the first 5 rows of each table on all 14 pages with default filters, plus Today with family, region and channel filters. Each number was matched at its displayed rounding to an export value, or recomputed from a named export file.",
+ "rounds": [
+  {
+   "round": 1,
+   "checked": 1393,
+   "mismatches": 8,
+   "unsourced": 0,
+   "items": [
     {
-      "round": 1,
-      "checked": 1393,
-      "mismatches": 8,
-      "unsourced": 0,
-      "items": [
-        {
-          "page": "/?family=BSS",
-          "text": "Forecast demand, 19 months (P50): 2,764,167 (P10 to P90: 2,486,785 to 3,072,606)",
-          "shown": "2,764,167; 2,486,785 to 3,072,606",
-          "source_file": "web/public/data/monthly/family.json (groups.BSS, forecast months 2026-11..2028-05)",
-          "source_value": "P50 522,692; P10 453,075; P90 603,095 (summed monthly)",
-          "note": "Tile is the portfolio total, not the BSS slice. The page says headline figures cover all data, so the family check fails by design; the number itself is the landing.json total."
-        },
-        {
-          "page": "/?family=BSS",
-          "text": "Next 12 months against the last 12: +2.6%; 1,748,798 forecast against 1,704,081 units of demand",
-          "shown": "+2.6%; 1,748,798; 1,704,081",
-          "source_file": "web/public/data/monthly/family.json (groups.BSS)",
-          "source_value": "next 12 (2026-11..2027-10) P50 330,164; last 12 (2025-11..2026-10) demand 319,591; change +3.3%",
-          "note": "Portfolio figures shown on the BSS filter. Same family-check failure as the forecast tile."
-        },
-        {
-          "page": "/?family=BSS",
-          "text": "Backtest error (WAPE) 27.6%",
-          "shown": "27.6%",
-          "source_file": "web/public/data/accuracy.json (backtest_accuracy, segment_type Family_Code = BSS)",
-          "source_value": "wape 0.2692 (26.9%)",
-          "note": "Tile is the all-family WAPE (landing.json 0.2757). Portfolio value shown on the BSS filter."
-        },
-        {
-          "page": "/?family=BSS",
-          "text": "Value at risk $52.03M",
-          "shown": "$52.03M",
-          "source_file": "web/public/data/actions.json (series rows, Family_Code = BSS)",
-          "source_value": "$5,809,390 (12 BSS series)",
-          "note": "Portfolio value shown on the BSS filter. The page's text says headline figures and actions cover all data."
-        },
-        {
-          "page": "/?family=BSS",
-          "text": "52,240 units across 56 flagged series",
-          "shown": "52,240 units; 56 series",
-          "source_file": "web/public/data/actions.json (series rows, Family_Code = BSS)",
-          "source_value": "11,541 units across 12 BSS series",
-          "note": "Portfolio value shown on the BSS filter. Same family-check failure."
-        },
-        {
-          "page": "/act/download/",
-          "text": "Forecast with P10, P50 and P90 ... 58,219 rows from 3,093 series. Row P10 and P90 do not add up across rows.",
-          "shown": "58,219 rows from 3,093 series",
-          "source_file": "outputs/forecast_full.parquet (unique SKU_ID, Region, Customer_Name, Sales_Channel)",
-          "source_value": "58,219 rows from 3,068 series",
-          "note": "Row count matches. The series count is wrong: 3,093 is the history series count (series/*.json, demand explorer); the forecast covers 3,068."
-        },
-        {
-          "page": "/history/data-health/",
-          "text": "Table: Plain: shipped as recorded or a real zero month 231,025 (94.1%)",
-          "shown": "231,025 (94.1%)",
-          "source_file": "web/public/data/data_health.json (summary.taxonomy.by_situation; also outputs/review/data_taxonomy.parquet)",
-          "source_value": "observed shipment 200,544 + observed zero month 34,650 = 235,194 (the same page's prose says 235,194)",
-          "note": "belief: 231,025 is not an export value. It is 245,507 minus the page's other four categories. The table and the prose disagree on the plain count."
-        },
-        {
-          "page": "/forecast/lifecycle/",
-          "text": "Series with status: active 3,042 ('3,042 series are plain active and are left out of the bars'); 'Of 3,068 forecast series, 18 reach an announced end of life ... 10 are new launches and 16 are lost accounts'",
-          "shown": "3,042 plain active",
-          "source_file": "web/public/data/lifecycle.json (series_status) and outputs/forecast_full.parquet",
-          "source_value": "lifecycle.json active = 3,042 (counts series with any active month, incl. the 18 EOL series); unique plain active = 3,024 (3,024+18+16+10 = 3,068)",
-          "note": "The 3,042 value is in the export, but it is not 'plain active': it overlaps with the EOL series. The status counts as displayed sum to 3,086, not 3,068."
-        }
-      ],
-      "fixed_in": "4dafe5d: Today tiles follow filters (portfolio tag where no slice); download forecast series count; data health Plain row; mutually exclusive lifecycle status; footnotes naming each P50 total basis and P90 cost basis"
+     "page": "/?family=BSS",
+     "text": "Forecast demand, 19 months (P50): 2,764,167 (P10 to P90: 2,486,785 to 3,072,606)",
+     "shown": "2,764,167; 2,486,785 to 3,072,606",
+     "source_file": "web/public/data/monthly/family.json (groups.BSS, forecast months 2026-11..2028-05)",
+     "source_value": "P50 522,692; P10 453,075; P90 603,095 (summed monthly)",
+     "note": "Tile is the portfolio total, not the BSS slice. The page says headline figures cover all data, so the family check fails by design; the number itself is the landing.json total."
     },
     {
-      "round": 2,
-      "checked": 1745,
-      "mismatches": 3,
-      "unsourced": 4,
-      "items": [
-        {
-          "page": "/",
-          "severity": "minor",
-          "text": "Over the next 12 months the forecast adds up to 1,748,798 units",
-          "shown": "1,748,798",
-          "source_file": "web/public/data/monthly/total.json (p50, 2026-11..2027-10); outputs/forecast_full.parquet",
-          "source_value": "rounded point forecasts sum to 1,748,798 (matches); unrounded P50 sum is 1,748,879.9 (gap 82 units)",
-          "note": "The headline matches the rounded-point basis. The footnote says the two sums differ 'by a few units'; the 12-month gap is 82 units, which is more than rounding explains (belief on wording, the 82 is computed)."
-        },
-        {
-          "page": "/history/demand-explorer/",
-          "severity": "minor",
-          "text": "790 of 3,093 series (26%) have no order in more than 20% of their months ... 790 of 3,083 series sit above 20.0%",
-          "shown": "3,093 and 3,083 used as denominators for the same 790 count, on one page",
-          "source_file": "outputs/dashboard/sku_profile.parquet",
-          "source_value": "3,093 rows; 3,083 with observed history (10 launch series have NaN observed_months); 790 above 20% (count is the same under both)",
-          "note": "Not a numeric error; two denominators for one statistic on the same page. The 2,297 of 3,083 'order every month' equals cycle_k == 1 and reconciles."
-        },
-        {
-          "page": "/history/anomalies/",
-          "severity": "minor",
-          "text": "unit scale error ... 16300.0 -> 163.0; revenue x10 ... Revenue_USD: 139708.8 -> 13970.88",
-          "shown": "16300.0, 163.0, 13800.0, 10700.0, 10200.0, 139708.8, 13970.88 (unformatted)",
-          "source_file": "outputs/anomaly_register.parquet; outputs/review/data_anomaly_top.parquet",
-          "source_value": "not recomputed against raw rows",
-          "note": "Presentation defect: raw float renderings without thousands separators or rounding, while the rest of the page uses formatted numbers."
-        }
-      ],
-      "round1_rechecked": [
-        {
-          "round1_page": "/?family=BSS",
-          "item": "Forecast demand, 19 months (P50) tile",
-          "status": "resolved",
-          "evidence": "Now 522,692 (P10 to P90 453,075 to 603,095), matches BSS sums in monthly/family.json. Round 1 showed the portfolio total 2,764,167."
-        },
-        {
-          "round1_page": "/?family=BSS",
-          "item": "Next 12 months against last 12",
-          "status": "resolved",
-          "evidence": "+3.3%; 330,164 forecast against 319,591 demand; matches monthly/family.json."
-        },
-        {
-          "round1_page": "/?family=BSS",
-          "item": "Backtest error (WAPE)",
-          "status": "resolved",
-          "evidence": "26.9%; accuracy.json segments Family_Code BSS, all origins, wape 0.2692."
-        },
-        {
-          "round1_page": "/?family=BSS",
-          "item": "Value at risk",
-          "status": "resolved",
-          "evidence": "$5.81M; actions.json series rows for BSS sum to 5,809,390."
-        },
-        {
-          "round1_page": "/?family=BSS",
-          "item": "52,240 units across 56 flagged series (BSS)",
-          "status": "resolved",
-          "evidence": "Now 11,541 units across 12 flagged series, matching BSS series rows (11,540.8 units)."
-        },
-        {
-          "round1_page": "/act/download/",
-          "item": "Forecast series count",
-          "status": "resolved",
-          "evidence": "Forecast reads 58,219 rows from 3,068 series. The history file reads 244,199 rows from 3,093 series, which matches the 3,093 rows of sku_profile.parquet and 244,199 rows reconcile with data health (245,507 less 1,308 left out)."
-        },
-        {
-          "round1_page": "/history/data-health/",
-          "item": "Plain: shipped as recorded or a real zero month",
-          "status": "resolved",
-          "evidence": "Now 235,194 (95.8%) in the table, which equals 200,544 observed shipments plus 34,650 observed zero months. Prose 4.2% and the category total 245,507 reconcile."
-        },
-        {
-          "round1_page": "/forecast/lifecycle/",
-          "item": "Lifecycle status counts vs series total",
-          "status": "resolved",
-          "evidence": "Exclusive statuses: lost account 16, new launch 10, EOL 18, active 3,024 = 3,068 series (rows 304+117+342+57,456 = 58,219). Round 1's 3,042 active is gone."
-        },
-        {
-          "round1_page": "footnotes (P50 totals, P90 cost basis)",
-          "item": "P50 totals footnote and P90 cost basis footnote",
-          "status": "present",
-          "evidence": "P50 basis footnote on /, /?family=BSS, /?region=Europe, /?channel=Direct%20OEM, /history/demand-explorer/ and /forecast/p90-exposure/. P90 cost basis footnote on /forecast/p90-exposure/ explains the 0.54 (final) vs 0.53 (before top-decile multiplier) difference; summary P90_r2 is 0.5336."
-        }
-      ],
-      "fixed_in": "final commit: footnote wording on rounding gaps; zero-month denominator (series with a share on record, 3,083) in the insight sentence and panels; stored audit notes tidied for display (decimal numbers get separators, '->' reads 'to')"
+     "page": "/?family=BSS",
+     "text": "Next 12 months against the last 12: +2.6%; 1,748,798 forecast against 1,704,081 units of demand",
+     "shown": "+2.6%; 1,748,798; 1,704,081",
+     "source_file": "web/public/data/monthly/family.json (groups.BSS)",
+     "source_value": "next 12 (2026-11..2027-10) P50 330,164; last 12 (2025-11..2026-10) demand 319,591; change +3.3%",
+     "note": "Portfolio figures shown on the BSS filter. Same family-check failure as the forecast tile."
     },
     {
-      "round": 3,
-      "checked": "the 3 round-2 items plus a whole-site scan of all 14 pages for raw decimal numbers and '->'",
-      "mismatches": 0,
-      "unsourced": 0,
-      "note": "Rechecked on the built site: zero-month sentence and panels both read 790 of 3,083; no raw stored numbers on any page; footnote no longer says 'a few units'."
+     "page": "/?family=BSS",
+     "text": "Backtest error (WAPE) 27.6%",
+     "shown": "27.6%",
+     "source_file": "web/public/data/accuracy.json (backtest_accuracy, segment_type Family_Code = BSS)",
+     "source_value": "wape 0.2692 (26.9%)",
+     "note": "Tile is the all-family WAPE (landing.json 0.2757). Portfolio value shown on the BSS filter."
+    },
+    {
+     "page": "/?family=BSS",
+     "text": "Value at risk $52.03M",
+     "shown": "$52.03M",
+     "source_file": "web/public/data/actions.json (series rows, Family_Code = BSS)",
+     "source_value": "$5,809,390 (12 BSS series)",
+     "note": "Portfolio value shown on the BSS filter. The page's text says headline figures and actions cover all data."
+    },
+    {
+     "page": "/?family=BSS",
+     "text": "52,240 units across 56 flagged series",
+     "shown": "52,240 units; 56 series",
+     "source_file": "web/public/data/actions.json (series rows, Family_Code = BSS)",
+     "source_value": "11,541 units across 12 BSS series",
+     "note": "Portfolio value shown on the BSS filter. Same family-check failure."
+    },
+    {
+     "page": "/act/download/",
+     "text": "Forecast with P10, P50 and P90 ... 58,219 rows from 3,093 series. Row P10 and P90 do not add up across rows.",
+     "shown": "58,219 rows from 3,093 series",
+     "source_file": "outputs/forecast_full.parquet (unique SKU_ID, Region, Customer_Name, Sales_Channel)",
+     "source_value": "58,219 rows from 3,068 series",
+     "note": "Row count matches. The series count is wrong: 3,093 is the history series count (series/*.json, demand explorer); the forecast covers 3,068."
+    },
+    {
+     "page": "/history/data-health/",
+     "text": "Table: Plain: shipped as recorded or a real zero month 231,025 (94.1%)",
+     "shown": "231,025 (94.1%)",
+     "source_file": "web/public/data/data_health.json (summary.taxonomy.by_situation; also outputs/review/data_taxonomy.parquet)",
+     "source_value": "observed shipment 200,544 + observed zero month 34,650 = 235,194 (the same page's prose says 235,194)",
+     "note": "belief: 231,025 is not an export value. It is 245,507 minus the page's other four categories. The table and the prose disagree on the plain count."
+    },
+    {
+     "page": "/forecast/lifecycle/",
+     "text": "Series with status: active 3,042 ('3,042 series are plain active and are left out of the bars'); 'Of 3,068 forecast series, 18 reach an announced end of life ... 10 are new launches and 16 are lost accounts'",
+     "shown": "3,042 plain active",
+     "source_file": "web/public/data/lifecycle.json (series_status) and outputs/forecast_full.parquet",
+     "source_value": "lifecycle.json active = 3,042 (counts series with any active month, incl. the 18 EOL series); unique plain active = 3,024 (3,024+18+16+10 = 3,068)",
+     "note": "The 3,042 value is in the export, but it is not 'plain active': it overlaps with the EOL series. The status counts as displayed sum to 3,086, not 3,068."
     }
-  ],
-  "result": {
-    "mismatches": 0,
-    "unsourced": 0
+   ],
+   "fixed_in": "4dafe5d: Today tiles follow filters (portfolio tag where no slice); download forecast series count; data health Plain row; mutually exclusive lifecycle status; footnotes naming each P50 total basis and P90 cost basis"
   },
-  "beliefs_not_counted": [
+  {
+   "round": 2,
+   "checked": 1745,
+   "mismatches": 3,
+   "unsourced": 4,
+   "items": [
     {
-      "page": "/history/anomalies/",
-      "text": "16,137 units; 16300.0 -> 163.0 (and the other anomaly table values)",
-      "status": "belief",
-      "note": "Not traced to the raw anomaly rows in this round."
+     "page": "/",
+     "severity": "minor",
+     "text": "Over the next 12 months the forecast adds up to 1,748,798 units",
+     "shown": "1,748,798",
+     "source_file": "web/public/data/monthly/total.json (p50, 2026-11..2027-10); outputs/forecast_full.parquet",
+     "source_value": "rounded point forecasts sum to 1,748,798 (matches); unrounded P50 sum is 1,748,879.9 (gap 82 units)",
+     "note": "The headline matches the rounded-point basis. The footnote says the two sums differ 'by a few units'; the 12-month gap is 82 units, which is more than rounding explains (belief on wording, the 82 is computed)."
     },
     {
-      "page": "/forecast/p90-exposure/",
-      "text": "Plan on P90 is 0.54 at 2 to 1 (table)",
-      "status": "belief",
-      "note": "Footnote explains the basis (final scorecard, after top-decile multiplier). The summary block shows P90_r2 0.5336 (0.53), which reconciles to the footnote's other basis. The 0.54 final value itself was not recomputed."
+     "page": "/history/demand-explorer/",
+     "severity": "minor",
+     "text": "790 of 3,093 series (26%) have no order in more than 20% of their months ... 790 of 3,083 series sit above 20.0%",
+     "shown": "3,093 and 3,083 used as denominators for the same 790 count, on one page",
+     "source_file": "outputs/dashboard/sku_profile.parquet",
+     "source_value": "3,093 rows; 3,083 with observed history (10 launch series have NaN observed_months); 790 above 20% (count is the same under both)",
+     "note": "Not a numeric error; two denominators for one statistic on the same page. The 2,297 of 3,083 'order every month' equals cycle_k == 1 and reconciles."
     },
     {
-      "page": "/history/demand-explorer/",
-      "text": "Forecast P50 2,764,193 (units over the forecast months)",
-      "status": "belief",
-      "note": "Footnote explains the series-file sum to one decimal. Differs from 2,764,198 (unrounded total) by 5 units; not recomputed from series files."
-    },
-    {
-      "page": "/history/demand-explorer/",
-      "text": "3,058 series are expected to place an order (forecast months)",
-      "status": "belief",
-      "note": "3,068 forecast series less the 10 new launches that have no history (3,068 - 10 = 3,058). Plausible, not confirmed against the chart's source."
+     "page": "/history/anomalies/",
+     "severity": "minor",
+     "text": "unit scale error ... 16300.0 -> 163.0; revenue x10 ... Revenue_USD: 139708.8 -> 13970.88",
+     "shown": "16300.0, 163.0, 13800.0, 10700.0, 10200.0, 139708.8, 13970.88 (unformatted)",
+     "source_file": "outputs/anomaly_register.parquet; outputs/review/data_anomaly_top.parquet",
+     "source_value": "not recomputed against raw rows",
+     "note": "Presentation defect: raw float renderings without thousands separators or rounding, while the rest of the page uses formatted numbers."
     }
-  ],
-  "d86_refreeze": {
-    "date": "2026-11-26",
-    "build": "web/out from the backend-freeze-v2 export",
-    "checked": 1774,
-    "pages": "14 default pages plus /?family=BSS, /?region=Europe, /?channel=Direct OEM",
-    "direct_matches": 1629,
-    "resolved": [
-      "2,485,071 (19-month P10) is landing.json 2,485,070.5 rounded on screen",
-      "BSS next-12 329,865 vs 329,864: one-unit rounding of summed monthly values, explained by the Today footnote",
-      "4,371 corrected in place: sign + scale rows + 3,164 recovered units, row counts identical before and after D86",
-      "remaining unmatched figures are in-page sums, recomputed and matching"
-    ],
-    "doc_stale_fixed": "14 audit items plus 13 more found while fixing (DECISIONS D75, D78, D81, D83; DASHBOARD.md; WALKTHROUGH_DASHBOARD.md)",
-    "result": {
-      "mismatch": 0,
-      "unsourced": 0
+   ],
+   "round1_rechecked": [
+    {
+     "round1_page": "/?family=BSS",
+     "item": "Forecast demand, 19 months (P50) tile",
+     "status": "resolved",
+     "evidence": "Now 522,692 (P10 to P90 453,075 to 603,095), matches BSS sums in monthly/family.json. Round 1 showed the portfolio total 2,764,167."
+    },
+    {
+     "round1_page": "/?family=BSS",
+     "item": "Next 12 months against last 12",
+     "status": "resolved",
+     "evidence": "+3.3%; 330,164 forecast against 319,591 demand; matches monthly/family.json."
+    },
+    {
+     "round1_page": "/?family=BSS",
+     "item": "Backtest error (WAPE)",
+     "status": "resolved",
+     "evidence": "26.9%; accuracy.json segments Family_Code BSS, all origins, wape 0.2692."
+    },
+    {
+     "round1_page": "/?family=BSS",
+     "item": "Value at risk",
+     "status": "resolved",
+     "evidence": "$5.81M; actions.json series rows for BSS sum to 5,809,390."
+    },
+    {
+     "round1_page": "/?family=BSS",
+     "item": "52,240 units across 56 flagged series (BSS)",
+     "status": "resolved",
+     "evidence": "Now 11,541 units across 12 flagged series, matching BSS series rows (11,540.8 units)."
+    },
+    {
+     "round1_page": "/act/download/",
+     "item": "Forecast series count",
+     "status": "resolved",
+     "evidence": "Forecast reads 58,219 rows from 3,068 series. The history file reads 244,199 rows from 3,093 series, which matches the 3,093 rows of sku_profile.parquet and 244,199 rows reconcile with data health (245,507 less 1,308 left out)."
+    },
+    {
+     "round1_page": "/history/data-health/",
+     "item": "Plain: shipped as recorded or a real zero month",
+     "status": "resolved",
+     "evidence": "Now 235,194 (95.8%) in the table, which equals 200,544 observed shipments plus 34,650 observed zero months. Prose 4.2% and the category total 245,507 reconcile."
+    },
+    {
+     "round1_page": "/forecast/lifecycle/",
+     "item": "Lifecycle status counts vs series total",
+     "status": "resolved",
+     "evidence": "Exclusive statuses: lost account 16, new launch 10, EOL 18, active 3,024 = 3,068 series (rows 304+117+342+57,456 = 58,219). Round 1's 3,042 active is gone."
+    },
+    {
+     "round1_page": "footnotes (P50 totals, P90 cost basis)",
+     "item": "P50 totals footnote and P90 cost basis footnote",
+     "status": "present",
+     "evidence": "P50 basis footnote on /, /?family=BSS, /?region=Europe, /?channel=Direct%20OEM, /history/demand-explorer/ and /forecast/p90-exposure/. P90 cost basis footnote on /forecast/p90-exposure/ explains the 0.54 (final) vs 0.53 (before top-decile multiplier) difference; summary P90_r2 is 0.5336."
     }
+   ],
+   "fixed_in": "final commit: footnote wording on rounding gaps; zero-month denominator (series with a share on record, 3,083) in the insight sentence and panels; stored audit notes tidied for display (decimal numbers get separators, '->' reads 'to')"
+  },
+  {
+   "round": 3,
+   "checked": "the 3 round-2 items plus a whole-site scan of all 14 pages for raw decimal numbers and '->'",
+   "mismatches": 0,
+   "unsourced": 0,
+   "note": "Rechecked on the built site: zero-month sentence and panels both read 790 of 3,083; no raw stored numbers on any page; footnote no longer says 'a few units'."
   }
+ ],
+ "result": {
+  "mismatches": 0,
+  "unsourced": 0
+ },
+ "beliefs_not_counted": [
+  {
+   "page": "/history/anomalies/",
+   "text": "16,137 units; 16300.0 -> 163.0 (and the other anomaly table values)",
+   "status": "belief",
+   "note": "Not traced to the raw anomaly rows in this round."
+  },
+  {
+   "page": "/forecast/p90-exposure/",
+   "text": "Plan on P90 is 0.54 at 2 to 1 (table)",
+   "status": "belief",
+   "note": "Footnote explains the basis (final scorecard, after top-decile multiplier). The summary block shows P90_r2 0.5336 (0.53), which reconciles to the footnote's other basis. The 0.54 final value itself was not recomputed."
+  },
+  {
+   "page": "/history/demand-explorer/",
+   "text": "Forecast P50 2,764,193 (units over the forecast months)",
+   "status": "belief",
+   "note": "Footnote explains the series-file sum to one decimal. Differs from 2,764,198 (unrounded total) by 5 units; not recomputed from series files."
+  },
+  {
+   "page": "/history/demand-explorer/",
+   "text": "3,058 series are expected to place an order (forecast months)",
+   "status": "belief",
+   "note": "3,068 forecast series less the 10 new launches that have no history (3,068 - 10 = 3,058). Plausible, not confirmed against the chart's source."
+  }
+ ],
+ "d86_refreeze": {
+  "date": "2026-11-26",
+  "build": "web/out from the backend-freeze-v2 export",
+  "checked": 1774,
+  "pages": "14 default pages plus /?family=BSS, /?region=Europe, /?channel=Direct OEM",
+  "direct_matches": 1629,
+  "resolved": [
+   "2,485,071 (19-month P10) is landing.json 2,485,070.5 rounded on screen",
+   "BSS next-12 329,865 vs 329,864: one-unit rounding of summed monthly values, explained by the Today footnote",
+   "4,371 corrected in place: sign + scale rows + 3,164 recovered units, row counts identical before and after D86",
+   "remaining unmatched figures are in-page sums, recomputed and matching"
+  ],
+  "doc_stale_fixed": "14 audit items plus 13 more found while fixing (DECISIONS D75, D78, D81, D83; DASHBOARD.md; WALKTHROUGH_DASHBOARD.md)",
+  "result": {
+   "mismatch": 0,
+   "unsourced": 0
+  }
+ },
+ "submission_final": {
+  "date": "2026-11-29",
+  "export_files_changed_vs_main": [
+   "landing.json",
+   "manifest.json",
+   "scenarios.json"
+  ],
+  "unchanged_export_files": 40,
+  "what_if_macro_path_on_screen": {
+   "change_19m": "57,774",
+   "pct": "+2.1%",
+   "largest": "21,940",
+   "month": "Jan 2027, +16.0%",
+   "matches_scenarios_json": true
+  },
+  "label_on_screen": "conditional on macro_indicators.csv path; gain not reproducible at forecast time; path smoother than history; D87 link",
+  "intervals_shown": false,
+  "manifest_freeze_tag": "submission-final",
+  "playwright": "578 passed",
+  "mismatches": 0
+ }
 }

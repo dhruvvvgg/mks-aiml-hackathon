@@ -1,7 +1,7 @@
-# Backend freeze v2
+# Submission freeze (submission-final)
 
-Tag: `backend-freeze-v2`. Supersedes `backend-freeze-v1` after D86 (the `announced_next` leak fix, found by an
-automated PR review; before and after in `docs/leak_fix_d86.json`). Last verified pipeline commit: efae15b
+Label: `submission-final` (the dashboard export's freeze tag; no git tag is created). Same model and submission as
+`backend-freeze-v2` (D86); adds the macro rejection record and the macro path scenario (D87, D88), which change no file below. Last verified pipeline commit: f5c8f62
 (`make verify` on a fresh clone, all compared files byte-identical, `outputs/verify_report.json`).
 
 From here on the dashboard reads these outputs and nothing else. It does not change them. Any backend change
@@ -54,7 +54,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/level_model_origins.parquet` | `9206cbc79a752064ebf0c403163e568a` |
 | `outputs/level_model_test.parquet` | `79ff77619c17e98ab035156155101cb0` |
 | `outputs/lifecycle_params.json` | `4ea824676d7f47accc9a693aa6943810` |
-| `outputs/number_audit.json` | `615a152e455dea8defd84e54066adbe1` |
+| `outputs/number_audit.json` | `ee89436aa464ef34b1b21b725fe3feed` |
 | `outputs/order_cycles.parquet` | `8e65d288aaef4e0fc38d97947c4debc9` |
 | `outputs/order_timing.parquet` | `d3de7c74ca833dc2fcb038f0bd7c9fe5` |
 | `outputs/price_effects.json` | `5868b49f1fd760532bca0d5162a7f812` |
@@ -64,7 +64,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/quantile_choice.parquet` | `8fe597adf4be83b3f3c441875913b242` |
 | `outputs/scorecard.parquet` | `91ef5e2237a3e6c0f26b6e7c7bc2c2e2` |
 | `outputs/unconstrained_validation.json` | `da1e62c0434c8bc3f0bd6af3a75bda5d` |
-| `outputs/verify_report.json` | `7031a0768a324829ab6f53d58d2c37e1` |
+| `outputs/verify_report.json` | `b5f86790b81963d2753e79859ca862ca` |
 | `outputs/dashboard/anomaly_summary.parquet` | `19bf5cd714bdca29725d1c9e03508104` |
 | `outputs/dashboard/backtest_accuracy.parquet` | `6a568ab00b75b5192b16d6f3109e9ed7` |
 | `outputs/dashboard/data_health.parquet` | `bc41e7e1546395f6ce81a44f371dc8d4` |
