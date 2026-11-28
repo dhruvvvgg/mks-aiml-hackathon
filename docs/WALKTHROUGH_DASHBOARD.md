@@ -9,7 +9,7 @@ The click path follows the walkthrough's Case 1: PTC-034 in Asia Pacific, the se
 Open `/?family=PTC&region=Asia%20Pacific`.
 
 - The insight sentence is hidden, because a filter is set (D74). The note under the title says which tiles follow the filters.
-- Forecast, 19 months (P50): 76,242 units for Nov 2026 to May 2028, with a P10 to P90 range of 65,021 to 89,422 (`monthly/family_region.json`).
+- Forecast, 19 months (P50): 76,242 units for Nov 2026 to May 2028, with a P10 to P90 range of 65,449 to 88,838 (`monthly/family_region.json`).
 - Next 12 months against the last 12: +9.7%, 50,972 forecast against 46,468 of demand (`monthly/family_region.json`).
 - Backtest error: 27.3%, with the tag "Portfolio, filter not applied", and seasonal naive at 36.4% (`landing.json`, `accuracy.json`). Two filters have no stored accuracy slice, so the tile keeps the portfolio value and says so (D81).
 - Value at risk: $3.29M, 1,309 units across 2 flagged series (`actions.json`).

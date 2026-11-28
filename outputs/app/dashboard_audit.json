@@ -235,5 +235,12 @@
       "DASHBOARD.md round-2 note adds the 4 unsourced"
     ],
     "unsourced_note": "6 figures checked by presence only (lifecycle counts, stockout totals, macro pair counts, launch WAPE, DASHBOARD.md test counts)"
+  },
+  "d91_aggregate_refresh": {
+    "date": "2026-11-28",
+    "checked": 1119,
+    "babd260_values_on_screen": 0,
+    "stale_doc_fixed": "WALKTHROUGH_DASHBOARD.md PTC Asia Pacific P10-P90 65,021-89,422 -> 65,449-88,838",
+    "not_mismatches": "P50 totals 2,822,291 / 2,822,294 / 2,822,368 are the three documented sum bases (D83), unchanged by D91"
   }
 }
