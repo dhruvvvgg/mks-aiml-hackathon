@@ -53,24 +53,7 @@ The correction was tested by hiding 4,314 listed months and predicting them from
 
 ## The model
 
-```mermaid
-flowchart LR
-    A[Raw ERP extract<br/>248,248 rows] --> B[Cleaning rules<br/>audit log per row]
-    S[Stockout file<br/>5,830 months] --> C
-    B --> C[Unconstrained demand<br/>3,083 series]
-    C --> D[Order-cycle model]
-    C --> E[Global LightGBM]
-    D --> F[Hybrid: LightGBM rescaled<br/>to cycle family level]
-    E --> F
-    C --> G[Generative customer model]
-    F --> H[50/50 blend]
-    G --> H
-    H --> I[Lifecycle rules<br/>launch, EOL, lost accounts]
-    I --> J[Calibrated P10 / P50 / P90]
-    J --> K[submission.csv<br/>58,219 rows]
-    J --> L[Scenarios and planner actions]
-    L --> M[Dashboard]
-```
+<p align="center"><img src="docs/figures/model_pipeline.png" alt="Pipeline from the raw ERP extract to submission.csv, scenarios and the dashboard" width="520"></p>
 
 - **Order-cycle model.** Each series is classified by how its customer orders: 2,297 series monthly, 296 every second month, 472 on a three-month pattern. The model also dates when a customer changed cycle, and the forecast keeps the order slots and the level (`src/celeris/cycles.py`).
 - **Global LightGBM model** on calendar, lag, event and lifecycle features, rescaled to the cycle model's family level so its total cannot drift (`src/celeris/hybrid.py`).
