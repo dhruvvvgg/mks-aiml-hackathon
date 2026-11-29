@@ -91,15 +91,16 @@ interface ScenariosJson {
     summary: { customer: string; region: string; label: string; how_applied: string; series: number; months: string[] };
     table: Table;
   };
-  macro_path: {
+  base_no_macro: {
     by_month: Table;
     decision: string;
     note: string;
     summary: {
       p50_units: number;
-      p50_macro_path_units: number;
+      p50_base_no_macro_units: number;
       delta_units: number;
       delta_pct: number;
+      published_vs_base_pct: number;
       peak_month: string;
       peak_delta_units: number;
       peak_delta_pct: number;
@@ -203,7 +204,7 @@ export function WhatIfView() {
                 <PricePanel part="chart" s={s} channel={filters.channel} />
                 <OrionPanel part="chart" s={s} filters={filters} />
                 <MacroPanel part="chart" s={s} />
-                <MacroPathPanel s={s} filtered={Object.keys(filters).length > 0} />
+                <BaseNoMacroPanel s={s} filtered={Object.keys(filters).length > 0} />
               </CardGrid>
             </Section>
             <Section id="tables" title="Tables" description="The tables behind the scenarios, to sort, search and download.">
@@ -356,9 +357,9 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
 
 const DECISIONS_URL = 'https://github.com/dhruvvvgg/mks-aiml-hackathon/blob/main/docs/DECISIONS.md';
 
-function MacroPathPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) {
-  const m = s.macro_path;
-  const rows = records<{ Date: string; p50: number; p50_macro_path: number; delta: number }>(m.by_month);
+function BaseNoMacroPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) {
+  const m = s.base_no_macro;
+  const rows = records<{ Date: string; p50: number; p50_base_no_macro: number; delta: number }>(m.by_month);
   const q = m.summary;
   const fig = (label: string, value: string, detail: string) => (
     <div className="min-w-0">
@@ -369,22 +370,22 @@ function MacroPathPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }
   );
   return (
     <Panel
-      title="Macro path scenario"
-      description="The rejected macro level adjustment, shown as a change to P50 only."
+      title="Forecast without the macro adjustment"
+      description="The published forecast with the macro level adjustment taken out, shown as a change to P50 only."
       hint={
         <>
-          <p>Industrial_Util_Rate_Pct, 12-month change at lag 2, per-family coefficient blended with the company one, applied to the published P50 by family and month. No intervals are shown for this scenario.</p>
+          <p>The published P50 includes a per-family multiplier from Industrial_Util_Rate_Pct (12-month change at lag 2). This scenario divides it back out. No intervals are shown for this scenario.</p>
           {filtered ? <p>This scenario is stored for the company total only; your filters do not change it.</p> : null}
         </>
       }
     >
       <div data-testid="macro-path-scenario">
         <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3">
-          {fig(`Change over ${formatInt(q.months)} months`, formatInt(q.delta_units), `${formatSignedPct(q.delta_pct)} against the base P50`)}
+          {fig(`Change over ${formatInt(q.months)} months`, formatInt(q.delta_units), `${formatSignedPct(q.delta_pct)} against the published P50`)}
           {fig('Largest monthly change', formatInt(q.peak_delta_units), `${formatMonthLabel(q.peak_month)}, ${formatSignedPct(q.peak_delta_pct)}`)}
         </dl>
         <p className="mb-3 text-footnote text-ink-2" data-testid="macro-path-note">
-          {m.note} The base forecast P50 is unchanged. Decision record:{' '}
+          {m.note} The published forecast includes the macro adjustment. Decision record:{' '}
           <a href={DECISIONS_URL} className="underline" target="_blank" rel="noreferrer" data-testid="macro-path-decision">
             {m.decision} in DECISIONS.md
           </a>
@@ -394,7 +395,7 @@ function MacroPathPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }
           categories={rows.map((r) => formatMonthLabel(r.Date))}
           series={[{ name: 'Change to P50 (units)', data: rows.map((r) => r.delta), color: colors.forecast }]}
           format={formatInt}
-          label="Monthly change to the company total P50 under the macro path scenario"
+          label="Monthly change to the company total P50 without the macro adjustment"
         />
       </div>
     </Panel>
