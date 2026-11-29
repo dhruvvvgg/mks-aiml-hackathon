@@ -207,3 +207,26 @@ def test_reader_refuses_unlisted_files():
         R.parquet("outputs/cache/anything.parquet")
     with pytest.raises(PermissionError):
         R.json("data/raw/problem_statement.pdf")
+
+
+def test_macro_path_scenario_is_a_p50_delta_only(runs):
+    """D88: the macro path scenario is a stored overlay; P50 stays the forecast P50, no intervals, labelled conditional."""
+    import pandas as pd
+    a, _, _, _ = runs
+    mp = _load(a, "scenarios.json")["macro_path"]
+    by, s = mp["by_month"], mp["summary"]
+    cols = by["columns"] if isinstance(by, dict) and "columns" in by else None
+    rows = [dict(zip(cols, r)) for r in by["rows"]] if cols else by
+    assert len(rows) == 19 and s["months"] == 19
+    assert not any(k in r for r in rows for k in ("p10", "p90", "p10_macro_path", "p90_macro_path"))
+    fc = pd.read_parquet(ROOT / "outputs" / "forecast_full.parquet").groupby("Date").p50.sum()
+    for r in rows:
+        assert math.isclose(r["p50"], fc[r["Date"]], rel_tol=1e-6)
+        assert math.isclose(r["p50_macro_path"] - r["p50"], r["delta"], rel_tol=1e-6, abs_tol=0.5)
+    assert math.isclose(sum(r["delta"] for r in rows), s["delta_units"], abs_tol=1.0)
+    pk = max(rows, key=lambda r: abs(r["delta"]))
+    assert pk["Date"] == s["peak_month"]
+    note = mp["note"]
+    for phrase in ("macro_indicators.csv", "not reproducible", "smoother than history", "D87"):
+        assert phrase in note
+    assert mp["decision"] == "D87"

@@ -721,6 +721,26 @@
       "note": "year earlier = actual demand for months 1-12 and the base P50 a year earlier for months 13+ (never the scenario); the flat-level part is (last-6-month demand level - P50 level) of the rest series times the gap months in 1-12"
     }
   },
+  "macro_path": {
+    "p50_units": 2764310.7646363396,
+    "p50_macro_path_units": 2822084.3058116226,
+    "delta_units": 57773.541175283026,
+    "delta_pct": 0.02089979965869845,
+    "peak_month": "2027-01",
+    "peak_delta_units": 21940.399324309874,
+    "peak_delta_pct": 0.1595697630323683,
+    "months": 19,
+    "company_beta": 1.5557766475715045,
+    "variant": {
+      "indicator": "Industrial_Util_Rate_Pct",
+      "form": "yoy",
+      "lag": 2,
+      "family_blend_w": 0.5,
+      "shrink": 1.0
+    },
+    "note": "Conditional on the macro path given in macro_indicators.csv (Industrial_Util_Rate_Pct, csv projection from 2026-11). The backtest gain of this adjustment is not reproducible with information available at forecast time, and the projected path is smoother than history (D87, D88). P50 delta only; no intervals.",
+    "decision": "D87, D88"
+  },
   "forecast_yoy_nov_jan": {
     "forecast_months": [
       "2026-11",

@@ -1,184 +1,215 @@
 {
-  "description": "Final number audit before outside review: every number in README, METHODS, INSIGHTS, DISCOVERY, DECISIONS, PROGRESS, all SPRINT reports and docs/generated checked against stored outputs by independent read-only auditors; every finding fixed in the docs, then the fixed lines rechecked.",
+ "description": "Final number audit before outside review: every number in README, METHODS, INSIGHTS, DISCOVERY, DECISIONS, PROGRESS, all SPRINT reports and docs/generated checked against stored outputs by independent read-only auditors; every finding fixed in the docs, then the fixed lines rechecked.",
+ "passes": [
+  {
+   "scope": "README.md, docs/INSIGHTS.md",
+   "ok": 157,
+   "mismatch": 0,
+   "unsourced": 2
+  },
+  {
+   "scope": "docs/METHODS.md, docs/DISCOVERY.md",
+   "ok_approx": 330,
+   "mismatch": 2,
+   "unsourced": 2
+  },
+  {
+   "scope": "docs/DECISIONS.md D01-D57 (rows)",
+   "ok": 53,
+   "mismatch": 1,
+   "unsourced": 3
+  },
+  {
+   "scope": "docs/PROGRESS.md, SPRINT1-4 reports, docs/generated",
+   "ok": 484,
+   "mismatch": 10,
+   "unsourced": 9
+  },
+  {
+   "scope": "recheck of every fixed line plus D54, D57 and the EV paragraphs",
+   "ok_approx": 115,
+   "mismatch": 1,
+   "unsourced": 3
+  }
+ ],
+ "after_fixes": {
+  "mismatch": 0,
+  "unsourced": 0
+ },
+ "note": "Every finding in every pass was fixed: the value replaced with the stored one, the stored source named, or the number removed. The last pass's 4 findings were fixed by naming or correcting the stored source (discovery_stats, backtest_predictions, backtest_segments, rule T13).",
+ "critique_round": {
+  "description": "After the critique response: every number in README, INSIGHTS, CRITIQUE_RESPONSE, CASE_STUDY, WALKTHROUGH, METHODS, DECISIONS, DISCOVERY, PROGRESS, all sprint reports and the generated docs rechecked against stored outputs; generated docs re-rendered and diffed (identical).",
   "passes": [
-    {
-      "scope": "README.md, docs/INSIGHTS.md",
-      "ok": 157,
-      "mismatch": 0,
-      "unsourced": 2
-    },
-    {
-      "scope": "docs/METHODS.md, docs/DISCOVERY.md",
-      "ok_approx": 330,
-      "mismatch": 2,
-      "unsourced": 2
-    },
-    {
-      "scope": "docs/DECISIONS.md D01-D57 (rows)",
-      "ok": 53,
-      "mismatch": 1,
-      "unsourced": 3
-    },
-    {
-      "scope": "docs/PROGRESS.md, SPRINT1-4 reports, docs/generated",
-      "ok": 484,
-      "mismatch": 10,
-      "unsourced": 9
-    },
-    {
-      "scope": "recheck of every fixed line plus D54, D57 and the EV paragraphs",
-      "ok_approx": 115,
-      "mismatch": 1,
-      "unsourced": 3
-    }
+   {
+    "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, CASE_STUDY, WALKTHROUGH",
+    "mismatch": 4,
+    "unsourced": 1
+   },
+   {
+    "scope": "METHODS",
+    "mismatch": 1,
+    "unsourced": 0
+   },
+   {
+    "scope": "DECISIONS, DISCOVERY",
+    "mismatch": 3,
+    "unsourced": 2
+   },
+   {
+    "scope": "SPRINT1-4, PROGRESS, generated docs",
+    "mismatch": 0,
+    "unsourced": 2
+   }
   ],
   "after_fixes": {
-    "mismatch": 0,
-    "unsourced": 0
+   "mismatch": 0,
+   "unsourced": 0
   },
-  "note": "Every finding in every pass was fixed: the value replaced with the stored one, the stored source named, or the number removed. The last pass's 4 findings were fixed by naming or correcting the stored source (discovery_stats, backtest_predictions, backtest_segments, rule T13).",
-  "critique_round": {
-    "description": "After the critique response: every number in README, INSIGHTS, CRITIQUE_RESPONSE, CASE_STUDY, WALKTHROUGH, METHODS, DECISIONS, DISCOVERY, PROGRESS, all sprint reports and the generated docs rechecked against stored outputs; generated docs re-rendered and diffed (identical).",
-    "passes": [
-      {
-        "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, CASE_STUDY, WALKTHROUGH",
-        "mismatch": 4,
-        "unsourced": 1
-      },
-      {
-        "scope": "METHODS",
-        "mismatch": 1,
-        "unsourced": 0
-      },
-      {
-        "scope": "DECISIONS, DISCOVERY",
-        "mismatch": 3,
-        "unsourced": 2
-      },
-      {
-        "scope": "SPRINT1-4, PROGRESS, generated docs",
-        "mismatch": 0,
-        "unsourced": 2
-      }
-    ],
-    "after_fixes": {
-      "mismatch": 0,
-      "unsourced": 0
-    },
-    "note": "Each finding fixed by correcting the value or label, naming the stored source, or removing the number."
-  },
-  "fix_pass": {
-    "description": "Fix pass (second case study, walkthrough, top-decile intervals D62, aggregate EV P90 D63): every changed doc line plus CASE_STUDY and WALKTHROUGH in full checked against stored outputs; key case numbers recomputed independently from the parquet files.",
-    "passes": [
-      {
-        "scope": "CASE_STUDY, WALKTHROUGH",
-        "mismatch": 3,
-        "unsourced": 2
-      },
-      {
-        "scope": "all other doc lines changed in the pass, D62, D63, VALIDATION and PLANNING additions",
-        "mismatch": 1,
-        "unsourced": 3
-      }
-    ],
-    "after_fixes": {
-      "mismatch": 0,
-      "unsourced": 0
-    }
-  },
-  "data_audit_fix_pass": {
-    "description": "After the data-cleaning audit / council fix pass (D64-D67): every line of every jury-facing doc rechecked against stored outputs by three independent auditors; generated docs re-rendered and diffed (identical).",
-    "passes": [
-      {
-        "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, WALKTHROUGH, CASE_STUDY, PROGRESS",
-        "mismatch": 3,
-        "unsourced": 7
-      },
-      {
-        "scope": "METHODS, DISCOVERY, DECISIONS D01-D67",
-        "mismatch": 4,
-        "unsourced": 4
-      },
-      {
-        "scope": "SPRINT1-4 reports, generated docs",
-        "mismatch": 0,
-        "unsourced": 3,
-        "render_defects": 1
-      }
-    ],
-    "after_fixes": {
-      "mismatch": 0,
-      "unsourced": 0
-    },
-    "note": "Audit-quoted figures that the code did not reproduce are stored in outputs/review/audit_quoted.json and cited as quotes."
-  },
-  "upswing_fix": {
-    "description": "Upswing gap-rule correction (D66): every changed doc line, the PLANNING upswing section and all upswing mentions checked; held-out check recomputed independently and matched.",
-    "mismatch": 2,
-    "unsourced": 0,
-    "after_fixes": {
-      "mismatch": 0,
-      "unsourced": 0
-    }
-  },
-  "freeze_check": {
-    "description": "Final check before backend freeze: every line of every jury-facing doc rechecked against stored outputs by three independent auditors; generated docs re-rendered and diffed (identical).",
-    "passes": [
-      {
-        "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, WALKTHROUGH, CASE_STUDY, PROGRESS",
-        "mismatch": 4,
-        "unsourced": 1
-      },
-      {
-        "scope": "METHODS, DISCOVERY, DECISIONS D01-D67",
-        "mismatch": 4,
-        "unsourced": 4,
-        "citation": 1
-      },
-      {
-        "scope": "SPRINT1-4, generated docs",
-        "mismatch": 4,
-        "unsourced": 0
-      }
-    ],
-    "after_fixes": {
-      "mismatch": 0,
-      "unsourced": 0
-    },
-    "note": "The PLANNING flat-level sentence was corrected: it compares the May-Oct 2026 average with the 12-month P50 average, and the seasonal ratio and adjusted split are now stored and quoted. plan_money P90 costs now read the scorecard."
-  },
-  "d86_refresh": {
-    "date": "2026-11-26",
-    "why": "D86 leak fix reran the pipeline; every changed figure in the hand-written docs was refreshed",
-    "scope": "README.md, docs/METHODS.md, INSIGHTS.md, DECISIONS.md, CRITIQUE_RESPONSE.md, SPRINT1-4_REPORT.md",
-    "rounds": [
-      {
-        "round": 1,
-        "checked_approx": 1090,
-        "mismatch": 19,
-        "stale": 16,
-        "unsourced": 8
-      },
-      {
-        "round": 2,
-        "rechecked": 23,
-        "still_mismatched": 8,
-        "still_unsourced": 4,
-        "note": "all fixed; one briefed fix (METHODS coverage 0.86) was correct as written"
-      },
-      {
-        "round": 3,
-        "sweep_raw_hits": 1944,
-        "confirmed_stale": 0,
-        "uncertain_resolved": 5,
-        "note": "INSIGHTS coverage range 81.3-82.5% and four untraced figures traced to current outputs"
-      }
-    ],
-    "result": {
-      "mismatch": 0,
-      "unsourced": 0
-    },
-    "decision_time_records": "D27, D37, D41, D48, D50, D52 keep pre-D86 experiment comparisons with the note 'at decision time, before D86; experiments not rerun'",
-    "deferred_to_dashboard_audit": "D75, D81, D83 and docs/DASHBOARD.md cite the web export, checked after the re-export"
+  "note": "Each finding fixed by correcting the value or label, naming the stored source, or removing the number."
+ },
+ "fix_pass": {
+  "description": "Fix pass (second case study, walkthrough, top-decile intervals D62, aggregate EV P90 D63): every changed doc line plus CASE_STUDY and WALKTHROUGH in full checked against stored outputs; key case numbers recomputed independently from the parquet files.",
+  "passes": [
+   {
+    "scope": "CASE_STUDY, WALKTHROUGH",
+    "mismatch": 3,
+    "unsourced": 2
+   },
+   {
+    "scope": "all other doc lines changed in the pass, D62, D63, VALIDATION and PLANNING additions",
+    "mismatch": 1,
+    "unsourced": 3
+   }
+  ],
+  "after_fixes": {
+   "mismatch": 0,
+   "unsourced": 0
   }
+ },
+ "data_audit_fix_pass": {
+  "description": "After the data-cleaning audit / council fix pass (D64-D67): every line of every jury-facing doc rechecked against stored outputs by three independent auditors; generated docs re-rendered and diffed (identical).",
+  "passes": [
+   {
+    "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, WALKTHROUGH, CASE_STUDY, PROGRESS",
+    "mismatch": 3,
+    "unsourced": 7
+   },
+   {
+    "scope": "METHODS, DISCOVERY, DECISIONS D01-D67",
+    "mismatch": 4,
+    "unsourced": 4
+   },
+   {
+    "scope": "SPRINT1-4 reports, generated docs",
+    "mismatch": 0,
+    "unsourced": 3,
+    "render_defects": 1
+   }
+  ],
+  "after_fixes": {
+   "mismatch": 0,
+   "unsourced": 0
+  },
+  "note": "Audit-quoted figures that the code did not reproduce are stored in outputs/review/audit_quoted.json and cited as quotes."
+ },
+ "upswing_fix": {
+  "description": "Upswing gap-rule correction (D66): every changed doc line, the PLANNING upswing section and all upswing mentions checked; held-out check recomputed independently and matched.",
+  "mismatch": 2,
+  "unsourced": 0,
+  "after_fixes": {
+   "mismatch": 0,
+   "unsourced": 0
+  }
+ },
+ "freeze_check": {
+  "description": "Final check before backend freeze: every line of every jury-facing doc rechecked against stored outputs by three independent auditors; generated docs re-rendered and diffed (identical).",
+  "passes": [
+   {
+    "scope": "README, INSIGHTS, CRITIQUE_RESPONSE, WALKTHROUGH, CASE_STUDY, PROGRESS",
+    "mismatch": 4,
+    "unsourced": 1
+   },
+   {
+    "scope": "METHODS, DISCOVERY, DECISIONS D01-D67",
+    "mismatch": 4,
+    "unsourced": 4,
+    "citation": 1
+   },
+   {
+    "scope": "SPRINT1-4, generated docs",
+    "mismatch": 4,
+    "unsourced": 0
+   }
+  ],
+  "after_fixes": {
+   "mismatch": 0,
+   "unsourced": 0
+  },
+  "note": "The PLANNING flat-level sentence was corrected: it compares the May-Oct 2026 average with the 12-month P50 average, and the seasonal ratio and adjusted split are now stored and quoted. plan_money P90 costs now read the scorecard."
+ },
+ "d86_refresh": {
+  "date": "2026-11-26",
+  "why": "D86 leak fix reran the pipeline; every changed figure in the hand-written docs was refreshed",
+  "scope": "README.md, docs/METHODS.md, INSIGHTS.md, DECISIONS.md, CRITIQUE_RESPONSE.md, SPRINT1-4_REPORT.md",
+  "rounds": [
+   {
+    "round": 1,
+    "checked_approx": 1090,
+    "mismatch": 19,
+    "stale": 16,
+    "unsourced": 8
+   },
+   {
+    "round": 2,
+    "rechecked": 23,
+    "still_mismatched": 8,
+    "still_unsourced": 4,
+    "note": "all fixed; one briefed fix (METHODS coverage 0.86) was correct as written"
+   },
+   {
+    "round": 3,
+    "sweep_raw_hits": 1944,
+    "confirmed_stale": 0,
+    "uncertain_resolved": 5,
+    "note": "INSIGHTS coverage range 81.3-82.5% and four untraced figures traced to current outputs"
+   }
+  ],
+  "result": {
+   "mismatch": 0,
+   "unsourced": 0
+  },
+  "decision_time_records": "D27, D37, D41, D48, D50, D52 keep pre-D86 experiment comparisons with the note 'at decision time, before D86; experiments not rerun'",
+  "deferred_to_dashboard_audit": "D75, D81, D83 and docs/DASHBOARD.md cite the web export, checked after the re-export"
+ },
+ "submission_final": {
+  "date": "2026-11-29",
+  "scope": "README.md (rewritten) and the D87/D88 figures in DECISIONS, METHODS, DASHBOARD",
+  "checked": {
+   "58,219 rows": true,
+   "0.2758 / 0.3641": true,
+   "bias -0.23% / -4.27%": true,
+   "month total 5.43% / 8.14%": true,
+   "coverage 81.8%": true,
+   "5,830 listed / 1,925 unlisted": true,
+   "4,314 hidden; 0.083 vs 0.338": true,
+   "+23,284 units": true,
+   "ablation ladder": true,
+   "gate 0.2780->0.2727": true,
+   "OA 0.2782 vs 0.2780, +3.1%": true,
+   "upswing 2.3% -> 10.5%, 2025-03": true,
+   "momentum 0.145 vs 0.064 (D66 text)": true,
+   "off-phase 125/925, 2,645": true,
+   "11.5% lose to snaive": true,
+   "aggregate 81.1%-85.0%": true,
+   "macro path +57,774, +2.1%": true,
+   "3,068 series": true,
+   "18 min pipeline": true
+  },
+  "sources": "outputs/scorecard.parquet, unconstrained_validation.json, interval_calibration.json, aggregate_interval_ratios.parquet, review/plan_summary.json, review/val_series_vs_snaive.parquet (share_worse_unweighted 0.1152), docs/generated/ABLATION.md, exp/macro-level outputs/experiments/macro_level{,_origin_available}/summary.json",
+  "note": "runtime (about 18 minutes for make pipeline) is the measured wall time of this run, not a stored output",
+  "result": {
+   "stale_remaining": 0,
+   "unsourced": 0
+  }
+ }
 }

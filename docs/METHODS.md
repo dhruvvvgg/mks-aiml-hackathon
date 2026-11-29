@@ -425,6 +425,8 @@ We override the model only for structural breaks backed by a full year of eviden
 
 EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12-month fall is contradicted by 6-month growth of +10.8% and 3-month growth of +21.7%; the hold, decline, recovery and 3-month path are shown as scenarios beside the base. The forecast is not flat overall: November 2026 to January 2027 is 7.8% above the same months a year earlier (`outputs/review/plan_summary.json`, `forecast_yoy_nov_jan`); an upswing-persists scenario adds 12,153 units in months 1-6, only the gap above P50, and is not in P50 (D66).
 
+Macro path scenario (`p50_macro_path`, D88): the macro level adjustment rejected for the P50 in D87 (Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company one) applied to the published P50 by family and month, shown as a P50 change only with no intervals: +57,774 units over 19 months (+2.1%), largest monthly change +21,940 in 2027-01 (+16.0%), negative from 2027-08 (`outputs/review/plan_summary.json`, `macro_path`). It is conditional on the macro path given in macro_indicators.csv; its backtest gain is not reproducible with information available at forecast time, and the projected path is smoother than history (see D87 in `docs/DECISIONS.md`).
+
 ## 7. Intervals
 
 - Row level: LightGBM quantile models at 0.10 and 0.90, rescaled by the same family anchor, then

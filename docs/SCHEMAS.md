@@ -2122,6 +2122,34 @@ Rows: 98
 | scenario_units | double |  |
 | diff_vs_base | double |  |
 
+## `outputs/review/plan_macro_path_scenario.parquet`
+
+Macro path scenario (D87, D88) by family and month: P50, the rejected macro level multiplier and p50_macro_path. Conditional on the macro csv path; P50 unchanged.
+
+Rows: 133
+
+| column | type | meaning |
+|---|---|---|
+| Family_Code | large_string |  |
+| Date | large_string |  |
+| p50 | double |  |
+| multiplier | double | exp(beta x) of Industrial_Util_Rate_Pct 12-month change at lag 2 |
+| p50_macro_path | double | P50 x multiplier |
+| delta | double | p50_macro_path minus P50 |
+
+## `outputs/review/plan_macro_path_by_month.parquet`
+
+Macro path scenario month totals: P50, p50_macro_path and the difference. No intervals.
+
+Rows: 19
+
+| column | type | meaning |
+|---|---|---|
+| Date | large_string |  |
+| p50 | double |  |
+| p50_macro_path | double | scenario P50 |
+| delta | double | scenario minus P50 |
+
 ## `outputs/review/plan_macro_interval_test.parquet`
 
 Test of widening the intervals when a macro indicator moves: pinball loss and coverage with and without.
