@@ -105,7 +105,7 @@ def run() -> dict:
         return np.where(c > 0, np.asarray(x) / np.where(c > 0, c, 1.0), 1.0)
     # every later step scales or zeroes P50, so these ratios carry the alternative versions through
     ev_mix_ratio, ev_off_ratio, ev_on_ratio = _ratio(mix.p50), _ratio(p50_pre_switch), _ratio(on.p50)
-    # macro level adjustment (D87, D88): per-family, per-month multiplier on P50 and the uncalibrated
+    # macro level adjustment (D89): per-family, per-month multiplier on P50 and the uncalibrated
     # quantiles, coefficients fitted on all five backtest origins' (pre-adjustment) errors; applied to history
     # series (new launches follow the launch curve, as in the backtest, which scores only series with history)
     from . import macro_level

@@ -33,7 +33,7 @@ def origin_table(pred: pd.DataFrame | None = None) -> pd.DataFrame:
     With `pred` (the backtest predictions holding the pre-macro final P50 in `hybrid_pre_macro`) it also
     writes outputs/level_error_by_aggregate.parquet: the window error of every aggregation level at every
     monthly origin, where the forecast is the cycle model TIMES the macro multiplier fitted leak-free at that
-    origin (D87 rule, D91), so it measures the macro-adjusted level the shipped model uses. Called by backtest.run."""
+    origin (D89), so it measures the macro-adjusted level the shipped model uses. Called by backtest.run."""
     D = load()
     mult = macro_level.monthly_origin_multipliers(pred) if pred is not None else None
     mac = Calendar(D).macro

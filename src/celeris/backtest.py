@@ -293,8 +293,8 @@ def aggregate_sigmas(agg: pd.DataFrame, level_err: pd.DataFrame) -> pd.DataFrame
 
     sigma_level: robust sd of log(actual / forecast) of 19-month totals over all monthly origins since
     LEVEL_ERR_FROM (outputs/level_error_by_aggregate.parquet). The forecast is the cycle model times the
-    macro multiplier fitted leak-free at each origin (D87 rule, D91), because the final model's family
-    totals equal the cycle model's only before the macro adjustment (D87-D90); so sigma_level measures the
+    macro multiplier fitted leak-free at each origin (D89), because the final model's family
+    totals equal the cycle model's only before the macro adjustment (D89); so sigma_level measures the
     macro-adjusted level, the same model as sigma_month.
     sigma_month: sd of month log errors around their window mean, from the backtest.
     Five backtest origins alone are too few for the level part: their empirical ratio quantiles
@@ -342,7 +342,7 @@ def run() -> dict:
         if cold is not None:
             colds.append(cold)
     pred = pd.concat(preds, ignore_index=True)
-    # macro level adjustment (D87, D88): the final P50 (and the uncalibrated quantiles) times a per-family,
+    # macro level adjustment (D89): the final P50 (and the uncalibrated quantiles) times a per-family,
     # per-month multiplier fitted leak-free (expanding window) on the pre-adjustment final model's errors;
     # the pre-adjustment columns are kept, and the intervals below are calibrated on the adjusted P50
     from . import macro_level

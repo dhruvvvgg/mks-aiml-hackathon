@@ -74,7 +74,7 @@ def run() -> dict:
              ("5 + hybrid rescaling to cycle family level", "hybrid_lgb"),
              ("6 + generative model, equal-weight ensemble", "hybrid_pre_lifecycle"),
              ("7 + lifecycle rules (lost accounts, EOL run-down)", "hybrid_pre_macro"),
-             ("7b + macro level adjustment (D87, D88)", "hybrid")]
+             ("7b + macro level adjustment (D89)", "hybrid")]
     rows = []
     for sub in ["clean", "all"]:
         P = pred[pred.clean] if sub == "clean" else pred

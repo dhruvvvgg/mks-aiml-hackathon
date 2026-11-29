@@ -113,7 +113,7 @@ def load_inputs():
 # --------------------------------------------- final pipeline replication ----
 class Pipeline:
     """Re-creates the final P50 from the two ensemble components: (1 - w) x hybrid_lgb + w x generative, then the
-    EV plateau rescale, the lifecycle rules and the macro level multiplier (D87, D88). At w = 0.5 and the stored generative column it must return the
+    EV plateau rescale, the lifecycle rules and the macro level multiplier (D89). At w = 0.5 and the stored generative column it must return the
     stored `hybrid` column (checked in run(): `repro_max_abs_diff`)."""
 
     def __init__(self, D, P: pd.DataFrame):
@@ -129,7 +129,7 @@ class Pipeline:
             if len(ok):
                 lf[r] = float(np.median(P.hybrid_pre_macro.to_numpy()[ok] / P.hybrid_pre_lifecycle.to_numpy()[ok]))
         self.lf = lf
-        self.macro = P.macro_multiplier.to_numpy()   # D87/D88 level multiplier, independent of the blend weight
+        self.macro = P.macro_multiplier.to_numpy()   # D89 level multiplier, independent of the blend weight
         self.dorm = P.dormant.to_numpy()
 
     def final(self, hl: np.ndarray, gen: np.ndarray, w: float = 0.5, rules: bool = True) -> np.ndarray:

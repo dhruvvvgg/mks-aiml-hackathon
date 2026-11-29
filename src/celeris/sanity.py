@@ -24,7 +24,7 @@ def _shift(d: str, months: int) -> str:
 
 def month_profile_check(mt: pd.Series, hm: pd.Series) -> tuple[dict, dict]:
     """Forecast month totals against the same month one year earlier, or two years earlier when that
-    month is itself in the forecast. Bounds per reference lag (D90, D93): the min and max of the historical
+    month is itself in the forecast. Bounds per reference lag (D89): the min and max of the historical
     ratios at the SAME lag (12-month ratios for 12-month references, 24-month for 24-month), derived from
     the history only, never set to fit a forecast month.
     Caveat: the 12-month range is dominated by the 2020-21 COVID swing (-58.1% / +192.0%); the largest
@@ -86,7 +86,7 @@ def run() -> dict:
     prof, chk = month_profile_check(mt, hm)
     out["month_profile"] = prof
     add("monthly totals vs same month of the reference year", chk, chk["pass"],
-        "every month within the historical range of ratios at the same reference lag (D90, D93)")
+        "every month within the historical range of ratios at the same reference lag (D89)")
 
     # recurring calendar effects visible in the forecast
     def reg_month(region, month, base_months):

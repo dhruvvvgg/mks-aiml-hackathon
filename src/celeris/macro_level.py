@@ -1,4 +1,4 @@
-"""Gated macro level adjustment of the final P50 (D87, D88).
+"""Macro level adjustment of the final P50 (D89; tested and first rejected in D87).
 
 Same definitions as experiments/macro_level/run.py (validated there, nothing re-tuned):
   indicator   Industrial_Util_Rate_Pct from data/clean/macro_clean.parquet
@@ -148,7 +148,7 @@ def write_coefficients(backtest_coefs: dict, final_fit: dict | None = None) -> N
     path = OUT / "macro_level.json"
     d = json.load(open(path)) if path.exists() else {}
     d["setting"] = {"indicator": INDICATOR, "form": FORM, "lag": LAG, "family_blend_w": BLEND_W, "shrink": SHRINK,
-                    "source": "data/clean/macro_clean.parquet", "decision": "D87, D88"}
+                    "source": "data/clean/macro_clean.parquet", "decision": "D89"}
     if backtest_coefs is not None:
         d["backtest_by_origin"] = backtest_coefs
     if final_fit is not None:
