@@ -125,7 +125,7 @@
         "pass": true
       },
       "pass": true,
-      "rule": "every month within the historical range of ratios at the same reference lag (D90, D93)"
+      "rule": "every month within the historical range of ratios at the same reference lag (D89)"
     },
     {
       "check": "North America July 2027 vs Apr-May/Oct-Nov",

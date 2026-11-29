@@ -23,7 +23,7 @@ Table: retrospective contribution analysis (the steps were chosen with these win
 | 5 + hybrid rescaling to cycle family level | 0.282 | -0.006 | -0.002 | 0.055 | 0.139 |  |  |
 | 6 + generative model, equal-weight ensemble | 0.276 | -0.006 | -0.002 | 0.054 | 0.130 |  |  |
 | 7 + lifecycle rules (lost accounts, EOL run-down) | 0.276 | -0.000 | -0.002 | 0.054 | 0.130 |  |  |
-| 7b + macro level adjustment (D87, D88) | 0.273 | -0.003 | -0.007 | 0.037 | 0.128 |  |  |
+| 7b + macro level adjustment (D89) | 0.273 | -0.003 | -0.007 | 0.037 | 0.128 |  |  |
 | 8 + interval calibration | 0.273 | 0.000 | -0.007 | 0.037 | 0.128 | 0.817 | 0.818 |
 
 ## All target months
@@ -40,5 +40,5 @@ Table: retrospective contribution analysis (the steps were chosen with these win
 | 5 + hybrid rescaling to cycle family level | 0.282 | -0.006 | -0.002 | 0.055 | 0.138 |  |  |
 | 6 + generative model, equal-weight ensemble | 0.276 | -0.006 | -0.002 | 0.054 | 0.130 |  |  |
 | 7 + lifecycle rules (lost accounts, EOL run-down) | 0.276 | -0.000 | -0.002 | 0.054 | 0.130 |  |  |
-| 7b + macro level adjustment (D87, D88) | 0.273 | -0.003 | -0.007 | 0.037 | 0.127 |  |  |
+| 7b + macro level adjustment (D89) | 0.273 | -0.003 | -0.007 | 0.037 | 0.127 |  |  |
 | 8 + interval calibration | 0.273 | 0.000 | -0.007 | 0.037 | 0.127 | 0.817 | 0.818 |

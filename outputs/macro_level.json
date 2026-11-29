@@ -6,7 +6,7 @@
     "family_blend_w": 0.5,
     "shrink": 1.0,
     "source": "data/clean/macro_clean.parquet",
-    "decision": "D87, D88"
+    "decision": "D89"
   },
   "backtest_by_origin": {
     "2023-04": {

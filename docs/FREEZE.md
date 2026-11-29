@@ -15,7 +15,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | File | md5 |
 |---|---|
 | `submission.csv` | `4e9681a9f02911233b3dce3e0ad7440f` |
-| `outputs/ablation.parquet` | `2f1efaae4e170f2393e095ac7db94529` |
+| `outputs/ablation.parquet` | `b1ef0f53b230b52437f2ce277cf323f0` |
 | `outputs/aggregate_interval_ratios.parquet` | `90cfd102e8c793ff5752b869ab0dafdd` |
 | `outputs/anomaly_register.parquet` | `2bd38e62b3a6022b8b6470629f37e56a` |
 | `outputs/audit_log.parquet` | `0bcac0d56e3e69f2e058bc96d1fd989c` |
@@ -43,7 +43,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/forecast_checks.json` | `da172c7eb93ccb89a68a92d2e9d5540f` |
 | `outputs/forecast_full.parquet` | `533f808a9cdf04651b00e1c2a2d9bbda` |
 | `outputs/forecast_hierarchy.parquet` | `05fd4c6ef4df992d0d194d696226f93d` |
-| `outputs/forecast_sanity.json` | `7327736fcf41b87ad0b835f7755d0706` |
+| `outputs/forecast_sanity.json` | `223dfb2746700ea91d23a99339516779` |
 | `outputs/insights.json` | `9508f254bb92a4040d7844e8e119b25f` |
 | `outputs/interval_calibration.json` | `e8dc990c7cec30a1130f015fee0a2160` |
 | `outputs/interval_top_decile.parquet` | `1130ecbe02fe4ad3feb9a3983a308299` |
@@ -54,7 +54,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/level_model_origins.parquet` | `9206cbc79a752064ebf0c403163e568a` |
 | `outputs/level_model_test.parquet` | `79ff77619c17e98ab035156155101cb0` |
 | `outputs/lifecycle_params.json` | `4ea824676d7f47accc9a693aa6943810` |
-| `outputs/macro_level.json` | `c427a1e50ebd21f32b0efd857b11c6d2` |
+| `outputs/macro_level.json` | `d73b27c80bc4c106b9e2f171d521ca32` |
 | `outputs/macro_level_multipliers.parquet` | `7482c7a41e2b92b4559621eecb9d4c16` |
 | `outputs/macro_level_multipliers_backtest.parquet` | `d59fdda3595405aa4ac53546322ea84d` |
 | `outputs/number_audit.json` | `ee89436aa464ef34b1b21b725fe3feed` |

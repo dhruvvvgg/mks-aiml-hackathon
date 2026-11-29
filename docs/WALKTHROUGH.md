@@ -161,7 +161,7 @@ Source: `outputs/review/data_taxonomy.parquet`. Headline scores use the clean su
 | 5 + hybrid rescaling to cycle family level | 0.2821 | -0.22% |
 | 6 + generative model, equal-weight ensemble | 0.2758 | -0.22% |
 | 7 + lifecycle rules (lost accounts, EOL run-down) | 0.2758 | -0.23% |
-| 7b + macro level adjustment (D87, D88) | 0.2727 | -0.68% |
+| 7b + macro level adjustment (D89) | 0.2727 | -0.68% |
 | 8 + interval calibration | 0.2727 | -0.68% |
 
 Each step adds one piece; the steps were chosen with these windows in view. Source: `outputs/ablation.parquet`.
