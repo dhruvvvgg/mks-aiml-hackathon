@@ -1,12 +1,12 @@
 {
   "threshold_used": 0.1,
   "window_used_months": 12,
-  "ev_units_switch_on": 275009.0,
-  "ev_units_switch_off": 284750.0,
-  "ev_units_difference": -9741.0,
+  "ev_units_switch_on": 280673.0,
+  "ev_units_switch_off": 290623.0,
+  "ev_units_difference": -9950.0,
   "ev_prior_window_units": 262878.0,
-  "ev_change_vs_prior_window_switch_on": 0.04614688182350757,
-  "ev_change_vs_prior_window_switch_off": 0.08320209374690912,
+  "ev_change_vs_prior_window_switch_on": 0.06769299827296305,
+  "ev_change_vs_prior_window_switch_off": 0.10554325580687629,
   "forecast_origin_growth_by_window": {
     "3": 0.21729671623454738,
     "6": 0.1083172736808724,
@@ -17,11 +17,11 @@
   "backtest_origins_fire_any_choice": false,
   "backtest_min_growth": 0.408363374188897,
   "company_units_by_version": {
-    "switch on (EV hold, scenario)": 2754541.781864274,
-    "switch off": 2764310.7646363396,
-    "mix-shift design (rejected)": 2764282.449626988
+    "switch on (EV hold, scenario)": 2812302.9540913906,
+    "switch off": 2822293.4782869713,
+    "mix-shift design (rejected)": 2822272.20238538
   },
-  "max_abs_family_change_mix_shift": 17.427271116350312,
+  "max_abs_family_change_mix_shift": 13.742204476729967,
   "units_note": "ev_units_* are sums of rounded point forecasts; ev_switch_versions.parquet sums unrounded P50.",
   "rule": "the hold fires only when 3, 6 and 12-month same-store EV growth are all below the threshold (D64); otherwise the forecast is the switch-off version and the hold is a scenario",
   "fires_in_forecast": false,

@@ -513,6 +513,12 @@ Rows: 278,337
 | q90 | double | uncalibrated P90 |
 | lifecycle_flag | large_string | eol_rundown etc. |
 | scale | double | MASE scale |
+| hybrid_pre_macro | double |  |
+| q10_pre_macro | double |  |
+| q90_pre_macro | double |  |
+| macro_multiplier | double |  |
+| p10_pre_macro | double |  |
+| p90_pre_macro | double |  |
 | p10 | double | calibrated P10 |
 | p90 | double | calibrated P90 |
 | p10_lgb | double | LightGBM P10, calibrated |
@@ -522,7 +528,7 @@ Rows: 278,337
 
 Summary metrics per subset, origin and model (origin 'all' = pooled).
 
-Rows: 180
+Rows: 192
 
 | column | type | meaning |
 |---|---|---|
@@ -545,7 +551,7 @@ Rows: 180
 
 WAPE and bias per subset, segment and model.
 
-Rows: 1,980
+Rows: 2,112
 
 | column | type | meaning |
 |---|---|---|
@@ -562,7 +568,7 @@ Rows: 1,980
 
 Full scorecard (celeris.scorecard) per candidate model.
 
-Rows: 7
+Rows: 8
 
 | column | type | meaning |
 |---|---|---|
@@ -648,7 +654,7 @@ Rows: 56
 
 Ablation: one piece added per step, scored per subset.
 
-Rows: 18
+Rows: 20
 
 | column | type | meaning |
 |---|---|---|
@@ -871,6 +877,8 @@ Rows: 58,219
 | p50_ev_switch_off | double | P50 with the EV plateau rescale switched off (equal to p50 since D64) |
 | p50_ev_switch_on | double | P50 with the EV plateau hold applied (scenario, D64) |
 | p50_ev_switch_mix_shift | double |  |
+| macro_multiplier | double |  |
+| p50_base_no_macro | double |  |
 | p_order | double | probability that the series orders in the month |
 | expected_order_month | bool | True when p_order says an order is expected this month |
 | series_status | large_string | active / new launch / pre-launch / EOL / EOL run-down / lost account (the series' state in the forecast window) |
@@ -1732,7 +1740,7 @@ Rows: 5
 
 For each origin, the final model against every candidate: WAPE difference and who wins.
 
-Rows: 30
+Rows: 35
 
 | column | type | meaning |
 |---|---|---|
@@ -2122,9 +2130,9 @@ Rows: 98
 | scenario_units | double |  |
 | diff_vs_base | double |  |
 
-## `outputs/review/plan_macro_path_scenario.parquet`
+## `outputs/review/plan_base_no_macro_scenario.parquet`
 
-Macro path scenario (D87, D88) by family and month: P50, the rejected macro level multiplier and p50_macro_path. Conditional on the macro csv path; P50 unchanged.
+Forecast without the macro adjustment (D89) by family and month: published P50 and p50_base_no_macro.
 
 Rows: 133
 
@@ -2133,13 +2141,12 @@ Rows: 133
 | Family_Code | large_string |  |
 | Date | large_string |  |
 | p50 | double |  |
-| multiplier | double | exp(beta x) of Industrial_Util_Rate_Pct 12-month change at lag 2 |
-| p50_macro_path | double | P50 x multiplier |
-| delta | double | p50_macro_path minus P50 |
+| p50_base_no_macro | double | P50 with the macro multiplier divided out |
+| delta | double | p50_base_no_macro minus P50 |
 
-## `outputs/review/plan_macro_path_by_month.parquet`
+## `outputs/review/plan_base_no_macro_by_month.parquet`
 
-Macro path scenario month totals: P50, p50_macro_path and the difference. No intervals.
+Forecast without the macro adjustment, month totals: published P50, p50_base_no_macro and the difference. No intervals.
 
 Rows: 19
 
@@ -2147,8 +2154,8 @@ Rows: 19
 |---|---|---|
 | Date | large_string |  |
 | p50 | double |  |
-| p50_macro_path | double | scenario P50 |
-| delta | double | scenario minus P50 |
+| p50_base_no_macro | double | scenario P50 |
+| delta | double | scenario minus published P50 |
 
 ## `outputs/review/plan_macro_interval_test.parquet`
 
