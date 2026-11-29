@@ -103,7 +103,7 @@ def test_backtest_accuracy_pools_to_overall_wape():
     t = pd.read_parquet(D / "backtest_accuracy.parquet")
     m = pd.read_parquet(OUT / "backtest_metrics.parquet")
     overall = m[(m.subset == "clean") & (m.origin == "all") & (m.model == "hybrid")].iloc[0]
-    assert abs(overall.wape - 0.2757) < 1e-4
+    assert abs(overall.wape - 0.2727) < 1e-4
     for st in ["Family_Code", "Region", "h", "h_bucket"]:
         x = t[t.segment_type == st]
         assert abs((x.wape * x.actual_units).sum() / x.actual_units.sum() - overall.wape) < 1e-4, st
@@ -127,7 +127,7 @@ def test_views(ins):
     for v in VIEWS:
         e = ins["views"][v]
         assert e["inputs"] and e["numbers"] and 20 < len(e["insight"]) < 900, v
-    assert ins["views"]["forecast_accuracy"]["numbers"]["wape_row"] == pytest.approx(0.2757, abs=1e-4)
+    assert ins["views"]["forecast_accuracy"]["numbers"]["wape_row"] == pytest.approx(0.2727, abs=1e-4)
 
 
 def test_p90_demand_exposure_matches_procurement_plan():

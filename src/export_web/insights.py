@@ -4,6 +4,10 @@ one by the arithmetic shown; nothing is typed in. Each insight is stored as
 
 Views: today, executive, data_health, demand_explorer, anomaly_monitor, forecast_accuracy, lifecycle, stockouts,
 p90_exposure, whatif, macro, exceptions, download."""
+import re
+import string
+from decimal import ROUND_HALF_UP, Decimal
+
 import numpy as np
 
 from .core import clean
@@ -19,9 +23,25 @@ def _change_note(note):
     return re.sub(r"(-?\d+(?:\.\d+)?) -> (-?\d+(?:\.\d+)?)", lambda m: f"{fmt(m.group(1))} to {fmt(m.group(2))}", str(note))
 
 
+class _HalfUpFormatter(string.Formatter):
+    """str.format, except that '%' fields round half up on the value as emitted (the rounded number stored in
+    `numbers`), the way the web formatter (Intl.NumberFormat, formatPct) rounds it. Python's own format rounds the
+    binary float, so 0.0365 gave 3.6% where the dashboard tile shows 3.7%."""
+
+    def format_field(self, value, format_spec):
+        m = re.fullmatch(r"\.(\d+)%", format_spec)
+        if m and isinstance(value, (int, float)) and not isinstance(value, bool):
+            q = Decimal(1).scaleb(-int(m.group(1)))
+            return f"{(Decimal(repr(float(value))) * 100).quantize(q, rounding=ROUND_HALF_UP)}%"
+        return super().format_field(value, format_spec)
+
+
+_FMT = _HalfUpFormatter()
+
+
 def _ins(id, view, tpl, numbers, source):
     n = clean(numbers)
-    return {"id": id, "view": view, "text": tpl.format(**n), "numbers": n, "source": source}
+    return {"id": id, "view": view, "text": _FMT.vformat(tpl, (), n), "numbers": n, "source": source}
 
 
 def build_insights(R) -> list:

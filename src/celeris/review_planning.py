@@ -770,33 +770,27 @@ def _h13_error(bt: pd.DataFrame, panel: pd.DataFrame, origin: str, decay: float 
             "abs_error_pct": float((pred - act).abs().sum() / act.sum()), "signed_pct": float((pred - act).sum() / act.sum())}
 
 
-MACRO_PATH_NOTE = ("Conditional on the macro path given in macro_indicators.csv (Industrial_Util_Rate_Pct, csv projection from 2026-11). "
-                   "The backtest gain of this adjustment is not reproducible with information available at forecast time, and the projected "
-                   "path is smoother than history (D87, D88). P50 delta only; no intervals.")
+BASE_NO_MACRO_NOTE = ("The published forecast is conditional on the macro path given in macro_indicators.csv (Industrial_Util_Rate_Pct, "
+                      "12-month change at lag 2; D89). This scenario is the same forecast without that macro adjustment. It is the "
+                      "forecast to plan against if the provided macro path is not the true driver: with the feature built only from "
+                      "information available at each backtest origin the macro gain disappears (D87), and then the published total "
+                      "is about {pct:.1%} high. P50 delta only; no intervals.")
 
 
-def macro_path_scenario(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    """Scenario p50_macro_path (D88): the rejected macro level adjustment (D87) applied to the main P50 as an overlay.
-    Variant: Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company
-    one, fitted on all five backtest origins (src/celeris/macro_level.py). Returns family x month, month totals, summary."""
-    from . import macro_level as ML
+def base_no_macro_scenario(L: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Scenario p50_base_no_macro (D89): the published P50 with the macro level multiplier divided back out
+    (forecast_full.p50_base_no_macro). Returns family x month, month totals, summary."""
     fc = L["fc"]
-    bt = pd.read_parquet(OUT / "backtest_predictions.parquet")
-    months = sorted(fc.Date.unique())
-    mt, fit = ML.forecast_multipliers(bt, months)
-    fam = fc.groupby(["Family_Code", "Date"], as_index=False).p50.sum()
-    fam = fam.merge(mt[["Family_Code", "Date", "multiplier"]], on=["Family_Code", "Date"], how="left")
-    assert fam.multiplier.notna().all(), "family without a macro multiplier"
-    fam["p50_macro_path"] = fam.p50 * fam.multiplier
-    fam["delta"] = fam.p50_macro_path - fam.p50
-    by = fam.groupby("Date", as_index=False)[["p50", "p50_macro_path", "delta"]].sum()
+    fam = fc.groupby(["Family_Code", "Date"], as_index=False)[["p50", "p50_base_no_macro"]].sum()
+    fam["delta"] = fam.p50_base_no_macro - fam.p50
+    by = fam.groupby("Date", as_index=False)[["p50", "p50_base_no_macro", "delta"]].sum()
     pk = by.loc[by.delta.abs().idxmax()]
-    summary = {"p50_units": float(by.p50.sum()), "p50_macro_path_units": float(by.p50_macro_path.sum()),
+    summary = {"p50_units": float(by.p50.sum()), "p50_base_no_macro_units": float(by.p50_base_no_macro.sum()),
                "delta_units": float(by.delta.sum()), "delta_pct": float(by.delta.sum() / by.p50.sum()),
+               "published_vs_base_pct": float(by.p50.sum() / by.p50_base_no_macro.sum() - 1),
                "peak_month": str(pk.Date), "peak_delta_units": float(pk.delta), "peak_delta_pct": float(pk.delta / pk.p50),
-               "months": len(by), "company_beta": float(fit["company_beta"]),
-               "variant": {"indicator": ML.INDICATOR, "form": ML.FORM, "lag": ML.LAG, "family_blend_w": ML.BLEND_W, "shrink": ML.SHRINK},
-               "note": MACRO_PATH_NOTE, "decision": "D87, D88"}
+               "months": len(by), "decision": "D89"}
+    summary["note"] = BASE_NO_MACRO_NOTE.format(pct=summary["published_vs_base_pct"])
     return fam, by, summary
 
 
@@ -983,9 +977,9 @@ def run() -> dict:
     _save(ev_dr, "plan_ev_decline_drivers.parquet")
     ups, ups_sum = upswing_scenario(L)
     _save(ups, "plan_upswing_scenario.parquet")
-    mp_fam, mp_month, mp_sum = macro_path_scenario(L)
-    _save(mp_fam, "plan_macro_path_scenario.parquet")
-    _save(mp_month, "plan_macro_path_by_month.parquet")
+    mp_fam, mp_month, mp_sum = base_no_macro_scenario(L)
+    _save(mp_fam, "plan_base_no_macro_scenario.parquet")
+    _save(mp_month, "plan_base_no_macro_by_month.parquet")
     _, nj_sum = novjan_yoy(L)
     mt, mac_sum = macro_interval_test(macro)
     _save(mt, "plan_macro_interval_test.parquet")
@@ -1014,7 +1008,7 @@ def run() -> dict:
         "landing": landing(L, tops, money_sum, ev_sum),
         "top5_decisions_for_tomorrow": tops,
         "portfolio_decisions": port,
-        "ev_scenarios": ev_sum, "upswing_persists": ups_sum, "macro_path": mp_sum, "forecast_yoy_nov_jan": nj_sum, "macro_interval_test": mac_sum, "price_pull_forward": pr_sum, "orion_what_if": or_sum,
+        "ev_scenarios": ev_sum, "upswing_persists": ups_sum, "base_no_macro": mp_sum, "forecast_yoy_nov_jan": nj_sum, "macro_interval_test": mac_sum, "price_pull_forward": pr_sum, "orion_what_if": or_sum,
         "dormant": dm_sum, "actions": act_sum, "money": money_sum, "missing_insights": ins_sum,
         "filter_context": {"rows": int(len(fcx)), "thin_selections": fcx[fcx.reliability_flag != "ok"][["dimension", "key", "series"]].to_dict("records"),
                            "thin_rule": f"fewer than {THIN_SERIES} series",

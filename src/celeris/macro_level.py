@@ -1,5 +1,4 @@
-"""Macro path scenario (D87, D88): the macro level adjustment tested on branch `exp/macro-level` and rejected for the
-shipped P50 (D87), kept here only to compute the conditional scenario column p50_macro_path. The P50 is not changed.
+"""Gated macro level adjustment of the final P50 (D87, D88).
 
 Same definitions as experiments/macro_level/run.py (validated there, nothing re-tuned):
   indicator   Industrial_Util_Rate_Pct from data/clean/macro_clean.parquet
@@ -30,7 +29,7 @@ LAG = 2
 BLEND_W = 0.5
 SHRINK = 1.0
 FINAL_ORIGIN = "2026-10"
-PRE = "hybrid"   # on this branch the backtest `hybrid` is the final model without any macro adjustment
+PRE = "hybrid_pre_macro"
 
 
 def mi(d: str) -> int:

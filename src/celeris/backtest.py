@@ -126,7 +126,7 @@ def baseline_models() -> dict[str, Callable]:
 
 
 POINT_MODELS = ["seasonal_naive_shipped", "naive_ma12", "naive_ma3", "seasonal_naive", "croston", "sba", "tsb",
-                "cycle", "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid_lgb", "generative", "hybrid_pre_lifecycle", "hybrid"]
+                "cycle", "lgb_l1", "lgb_tweedie", "lgb_ens_raw", "hybrid_lgb", "generative", "hybrid_pre_lifecycle", "hybrid_pre_macro", "hybrid"]
 SEGMENTS = ["Family_Code", "Region", "Sales_Channel", "Customer_Name", "Powertrain_Application", "h",
             "h_bucket", "intermittency", "cyc_k"]
 AGG_LEVELS = {"total": [], "family": ["Family_Code"], "region": ["Region"], "channel": ["Sales_Channel"],
@@ -291,9 +291,11 @@ def aggregate_sigmas(agg: pd.DataFrame, level_err: pd.DataFrame) -> pd.DataFrame
     """Log-scale spread of aggregate errors = window level error (shared by every month of a
     window) + month noise around it.
 
-    sigma_level: robust sd of log(actual / cycle-level forecast) of 19-month totals over all monthly
-    origins since LEVEL_ERR_FROM (outputs/level_error_by_aggregate.parquet; the final model's
-    family totals equal the cycle model's, so this is its level error).
+    sigma_level: robust sd of log(actual / forecast) of 19-month totals over all monthly origins since
+    LEVEL_ERR_FROM (outputs/level_error_by_aggregate.parquet). The forecast is the cycle model times the
+    macro multiplier fitted leak-free at each origin (D87 rule, D91), because the final model's family
+    totals equal the cycle model's only before the macro adjustment (D87-D90); so sigma_level measures the
+    macro-adjusted level, the same model as sigma_month.
     sigma_month: sd of month log errors around their window mean, from the backtest.
     Five backtest origins alone are too few for the level part: their empirical ratio quantiles
     covered only 58-75% out of sample.
@@ -340,6 +342,27 @@ def run() -> dict:
         if cold is not None:
             colds.append(cold)
     pred = pd.concat(preds, ignore_index=True)
+    # macro level adjustment (D87, D88): the final P50 (and the uncalibrated quantiles) times a per-family,
+    # per-month multiplier fitted leak-free (expanding window) on the pre-adjustment final model's errors;
+    # the pre-adjustment columns are kept, and the intervals below are calibrated on the adjusted P50
+    from . import macro_level
+    for c in ["hybrid", "q10", "q90"]:
+        pred[f"{c}_pre_macro"] = pred[c]
+    mult, macro_coefs, macro_tab = macro_level.backtest_multipliers(pred, "hybrid_pre_macro")
+    pred["macro_multiplier"] = mult
+    for c in ["hybrid", "q10", "q90", "hybrid_ev_switch_off"]:
+        pred[c] = pred[c] * mult
+    macro_tab.to_parquet(OUT / "macro_level_multipliers_backtest.parquet", index=False)
+    macro_level.write_coefficients(macro_coefs)
+    # the same calibration on the pre-adjustment columns, for the scorecard's pre-macro row
+    clp = pred[pred.clean]
+    calp = hybrid.fit_calibration_groups(clp.y, clp.hybrid_pre_macro, clp.q10_pre_macro, clp.q90_pre_macro, clp.cyc_k)
+    pred["p10_pre_macro"], pred["p90_pre_macro"] = hybrid.apply_calibration_groups(
+        pred.hybrid_pre_macro, pred.q10_pre_macro, pred.q90_pre_macro, pred.cyc_k, calp)
+    topp = hybrid.fit_top_decile(clp.y, clp.hybrid_pre_macro, pred.loc[clp.index, "p10_pre_macro"],
+                                 pred.loc[clp.index, "p90_pre_macro"])
+    pred["p10_pre_macro"], pred["p90_pre_macro"] = hybrid.apply_top_decile(
+        pred.hybrid_pre_macro, pred.p10_pre_macro, pred.p90_pre_macro, topp)
     # interval calibration: leave-one-origin-out for honest coverage, then on all origins for use
     # interval calibration per cycle group, fitted on clean rows: leave-one-origin-out for honest
     # coverage, then on all origins for use in the forecast
@@ -389,6 +412,8 @@ def run() -> dict:
     sc = score(pred, POINT_MODELS)
     seg = pd.concat([segment_scores(pred, POINT_MODELS, s) for s in SEGMENTS], ignore_index=True)
     agg = aggregate_errors(pred)
+    from . import level_test
+    level_test.origin_table(pred)   # writes level_error_by_aggregate.parquet from the macro-adjusted level
     level_err = pd.read_parquet(OUT / "level_error_by_aggregate.parquet")
     aggt = aggregate_sigmas(agg, level_err)
     aggc = aggregate_coverage_loo(agg, level_err)
