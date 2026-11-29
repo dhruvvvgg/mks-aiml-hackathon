@@ -1,5 +1,7 @@
 # Sprint 1 report: data and modelling backbone
 
+Superseded note (D89): the figures in this report are the model and forecast at the end of sprint 1. The current final model (macro level adjustment, adopted in D89) has row WAPE 0.2727, bias -0.68%, company-total monthly WAPE 3.65% and a 19-month submission total of 2,822,368 units (`outputs/scorecard.parquet`, `submission.csv`); see `docs/SPRINT4_REPORT.md` and `docs/PROGRESS.md`.
+
 Scope: milestones 1-8 (setup, discovery, cleaning, anomalies and unconstrained demand, drivers,
 backtest harness, models, intervals / hierarchy / lifecycle, submission). No dashboard work.
 Every number below is read from pipeline outputs (`outputs/*.json`, `outputs/*.parquet`,
@@ -93,19 +95,19 @@ series (D26), Orion shutdown from the Nexon analogue (D21), decomposed aggregate
 
 ## 4. The forecast
 
-- 2.76M units over Nov 2026-May 2028 (rounded point forecasts: 2026: 276,804; 2027: 1,747,069; 2028 Jan-May: 740,506;
-  `outputs/insights.json` forecast_by_year), about $2.48B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
-- 3.8% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +8.3%,
-  ICE -1.8% (`outputs/insights.json`; current pipeline). The forecast carries EV parts at the model level; the EV hold
+- 2.82M units over Nov 2026-May 2028 (rounded point forecasts: 2026: 316,295; 2027: 1,822,148; 2028 Jan-May: 683,925;
+  `outputs/insights.json` forecast_by_year; 2.76M before D89), about $2.53B at 2026 list prices plus +4.5% (2027) and +4.0% (2028).
+- 6.0% above the same 19 calendar months one year earlier (`outputs/forecast_sanity.json`); EV +10.6%,
+  ICE +0.6% (`outputs/insights.json`; current pipeline; 3.8%, +8.3% and -1.8% before D89). The forecast carries EV parts at the model level; the EV hold
   of sprint 3 no longer applies (D64, see section 1 of the sprint 4 report).
 - Rule 5: 156 rows after EOL are zero; launches are zero before their launch month.
-- North America July 2027 and Europe August 2027 dips present (0.57 and 0.44 of the April-May / October-November level, `outputs/forecast_sanity.json`); the Orion shutdown is
+- North America July 2027 and Europe August 2027 dips present (0.56 and 0.42 of the April-May / October-November level, `outputs/forecast_sanity.json`; 0.57 and 0.44 before D89); the Orion shutdown is
   applied on top.
-- 440 series on the planner exception list (`outputs/exception_list.parquet`).
+- 442 series on the planner exception list (`outputs/exception_list.parquet`; 440 before D89).
 
 ## 5. Open risks
 
-- **Level risk**: a 5% level error on 2.76M units is about 138k units; the anchor's backtest level
+- **Level risk**: a 5% level error on 2.82M units is about 141k units (138k on 2.76M before D89); the anchor's backtest level
   error ranged from -4.2% to +5.3%.
 - **Lost accounts**: 16 series set to zero on the evidence that none ever resumed; if some are only
   paused, the forecast misses about 1,019 units a month.

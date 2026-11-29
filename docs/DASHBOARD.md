@@ -21,7 +21,7 @@ Every page also loads these through the shared shell (`web/src/lib/useSelection.
 | `/forecast/accuracy/` | Forecast | The forecast against history, and how accurate past forecasts were, next to seasonal naive. | `accuracy.json`, `lifecycle.json`, `insights.json` |
 | `/forecast/lifecycle/` | Forecast | Which series are launches, end-of-life run-downs or lost accounts in the forecast. | `lifecycle.json`, `series/<FAM>.json`, `insights.json` |
 | `/forecast/p90-exposure/` | Forecast | How much extra demand the high case (P90) holds, and what planning on P90 costs. Not a procurement plan. | `p90_exposure.json`, `hierarchy.json`, `insights.json` |
-| `/forecast/what-if/` | Forecast | What each stored scenario changes in units (EV, upswing, price pull-forward, Orion shutdown, macro lead-lag pairs, macro path as a P50 change only, D88). | `scenarios.json`, `insights.json` |
+| `/forecast/what-if/` | Forecast | What each stored scenario changes in units (EV, upswing, price pull-forward, Orion shutdown, macro lead-lag pairs, the forecast without the macro adjustment as a P50 change only, D89). | `scenarios.json`, `insights.json` |
 | `/forecast/macro/` | Forecast | Which macro series lead demand, and whether the lag held in both halves. Correlation, not a model input. | `macro.json`, `insights.json` |
 | `/act/exceptions/` | Act | Which series need action, who owns it, units and value at risk. | `actions.json`, `insights.json` |
 | `/act/download/` | Act | The files and the filtered history or forecast as CSV. | `series/<FAM>.json`, `insights.json`, `download/*.csv` (6 files) |
@@ -57,12 +57,12 @@ Measured on `web/public/data/` with `stat` and `gzip -9` per file. Production se
 
 | Group | Files | Bytes | Gzipped bytes |
 |---|---:|---:|---:|
-| All of `web/public/data/` | 44 | 23,415,179 | 3,290,220 |
-| JSON only | 38 | 9,735,850 | 1,825,960 |
-| `download/*.csv` | 6 | 13,679,329 | 1,464,260 |
+| All of `web/public/data/` | 44 | 23,423,050 | 3,332,640 |
+| JSON only | 38 | 9,741,539 | 1,840,575 |
+| `download/*.csv` | 6 | 13,681,511 | 1,492,065 |
 
-- Largest file gzipped: `download/forecast_p10_p50_p90.csv`, 6,118,981 bytes, 847,674 gzipped. It loads only when a person clicks the download.
-- Largest JSON gzipped: `series/PMP.json`, 595,263 bytes, 160,755 gzipped.
+- Largest file gzipped: `download/forecast_p10_p50_p90.csv`, 6,120,546 bytes, 864,269 gzipped. It loads only when a person clicks the download.
+- Largest JSON gzipped: `series/PMP.json`, 595,416 bytes, 162,797 gzipped.
 - Every file is under the 5 MB gzipped limit in the sprint spec, and so is the whole folder.
 - Page weight in the Lighthouse run (`web/e2e/results/lighthouse.json`, `transfer_kb`): Today 911 KB, Forecast and accuracy 887 KB, Demand explorer 1,952 KB.
 
@@ -83,16 +83,16 @@ Where a filter does not apply:
 
 | Check | Command | Result when this page was written |
 |---|---|---|
-| Export (pytest) | `PYTHONPATH=src python3 -m pytest -q tests/test_export_web.py` | 12 passed |
-| Freeze | `PYTHONPATH=src python3 -m pytest -q tests/test_freeze.py` | 68 passed |
-| Unit (Vitest) | `cd web && npm test` | 67 passed, 8 files |
-| End to end (Playwright) | `cd web && npm run build && npm run test:e2e` | 467 tests, 6 files |
+| Export (pytest) | `PYTHONPATH=src python3 -m pytest -q tests/test_export_web.py` | 13 passed |
+| Freeze | `PYTHONPATH=src python3 -m pytest -q tests/test_freeze.py` | 71 passed |
+| Unit (Vitest) | `cd web && npm test` | 74 tests, 8 files, all passed |
+| End to end (Playwright) | `cd web && npm run build && npm run test:e2e` | 578 tests, 12 files |
 | No typed-in numbers | `cd web && npm run check:numbers` | `web/scripts/check-no-numbers.mjs` |
 | Types | `cd web && npm run typecheck` | |
 
 What the export tests check: every manifest entry matches its frozen source md5, every headline figure equals its value in the source file, the series files add up to the hierarchy totals, and a second export is byte-identical.
 
-What the 431 end-to-end tests cover (`npx playwright test --list`):
+What the 578 end-to-end tests cover (the main files listed below) (`npx playwright test --list`):
 
 - `pages.spec.ts`, 295: each of the 14 pages loads with no console errors for each of 21 filter sets (`web/e2e/filter-combos.json`: the default, each family, a SKU, a customer, a channel, a region, combinations, a thin selection of one series, a thin selection of four, and an empty selection), plus one more test.
 - `filters-url.spec.ts`, 4: filters persist across pages through the URL.
@@ -151,5 +151,5 @@ Fixed (commits 2e0c33a and 1a26579):
 
 ## Number audit
 
-Number audit (`outputs/app/dashboard_audit.json`): three rounds. Round 1 checked 1,393 figures and found 8 mismatches and 0 unsourced; round 2 checked 1,745 and found 3 minor ones; round 3 rechecked those and scanned every page. Final result: 0 mismatches, 0 unsourced.
-- **Macro path scenario** (`p50_macro_path`, D88): the macro level adjustment rejected for the P50 in D87 (Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company one) applied to the published P50 by family and month, shown as a P50 change only with no intervals: +57,774 units over 19 months (+2.1%), largest monthly change +21,940 in 2027-01 (+16.0%), negative from 2027-08 (`outputs/review/plan_summary.json`, `macro_path`). It is conditional on the macro path given in macro_indicators.csv; its backtest gain is not reproducible with information available at forecast time, and the projected path is smoother than history (see D87 in `docs/DECISIONS.md`).
+Number audit (`outputs/app/dashboard_audit.json`): three rounds. Round 1 checked 1,393 figures and found 8 mismatches and 0 unsourced; round 2 checked 1,745 and found 3 minor ones (plus 4 unsourced, resolved); round 3 rechecked those and scanned every page. Final result: 0 mismatches, 0 unsourced.
+- **Forecast without the macro adjustment** (`p50_base_no_macro`, D89): the published P50 includes the macro level adjustment (D89; Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company one). The what-if page shows the forecast without it as a P50 change only, with no intervals: -57,983 units over 19 months (published total 2.1% above it), largest monthly change -21,940 in 2027-01 (`outputs/review/plan_summary.json`, `base_no_macro`). The adjustment is conditional on the macro path given in macro_indicators.csv; its stated risk is the origin-available result (feature built only from data available at each origin: confirmation row WAPE 0.2782 against 0.2780 for the baseline, bias +3.1%, gate fails; `outputs/experiments/macro_level_origin_available/summary.json`), in which case the published total is about 2.1% high (see D87 and D89 in `docs/DECISIONS.md`).

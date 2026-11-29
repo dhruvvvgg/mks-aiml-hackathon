@@ -1,5 +1,7 @@
 # Sprint 2 report: hardening and improving the model
 
+Superseded note (D89): the figures in this report are the model and forecast at the end of sprint 2. The current final model (macro level adjustment, adopted in D89) has row WAPE 0.2727, bias -0.68%, company-total monthly WAPE 3.65% and a 19-month submission total of 2,822,368 units (`outputs/scorecard.parquet`, `submission.csv`); see `docs/SPRINT4_REPORT.md` and `docs/PROGRESS.md`.
+
 Scope: the open issues from the sprint 1 review, a re-check of every first-pass data finding,
 and further model research. No dashboard work. Every number is read from pipeline outputs
 (`outputs/*.json`, `outputs/*.parquet`, `docs/generated/BACKTEST.md`, `docs/generated/ABLATION.md`);

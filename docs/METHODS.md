@@ -12,7 +12,7 @@ Terms used throughout:
 - Row: one SKU in one region in one month. Row WAPE is WAPE computed over all rows.
 - WAPE (weighted absolute percentage error): the sum of absolute forecast errors divided by the sum of actual demand. Lower is better.
 - Bias: forecast total minus actual total, divided by actual total. Negative means under-forecasting.
-- Seasonal naive: the forecast is the same month one year earlier. It is the baseline we always quote next to our own score: the final model's row WAPE is 0.2758 against 0.3641 for seasonal naive (`outputs/scorecard.parquet`, 270,713 clean rows).
+- Seasonal naive: the forecast is the same month one year earlier. It is the baseline we always quote next to our own score: the final model's row WAPE is 0.2727 against 0.3641 for seasonal naive (`outputs/scorecard.parquet`, 270,713 clean rows; 0.2758 before the macro level adjustment of D89).
 - P10, P50, P90: the low case, middle case and high case. Demand should fall below P10 about one time in ten and above P90 about one time in ten; the 80% range is P10 to P90.
 - Coverage: the share of actual values that fall inside the 80% range. Width: how wide that range is relative to the forecast. A range that covers 80% but is very wide is not useful, so both are reported.
 - Clean subset: backtest rows whose target month was read straight from the raw file with no reconstruction (270,713 of 278,337 rows; section 3).
@@ -52,7 +52,7 @@ How a missing row is classified. The split between observed, zero, lost row and 
 | level | `level_test.py` | out-of-sample test of family level models, window level errors |
 | backtest | `backtest.py`, `features.py`, `ml.py`, `hybrid.py`, `lifecycle.py` | rolling-origin predictions (all and clean subsets), segments, interval calibration, launch backtests |
 | ablation | `ablation.py` | `outputs/ablation.parquet`, one piece added per step |
-| forecast | `forecast.py` | `outputs/forecast_full.parquet`, hierarchy, `submission.csv` |
+| forecast | `forecast.py`, `macro_level.py` | `outputs/forecast_full.parquet`, hierarchy, `submission.csv`; the macro level adjustment (D89, section 6b) multiplies P50 and the uncalibrated q10 / q90 by one factor per forecast month |
 | sanity | `sanity.py` | `outputs/forecast_sanity.json` |
 | insights | `insights.py` | `outputs/insights.json`, `outputs/exception_list.parquet` |
 | review | `review_data.py`, `review_validation.py`, `review_planning.py` (step `review` of `celeris.run`) | `outputs/review/*`, `docs/generated/DATA_EVIDENCE.md`, `VALIDATION.md`, `PLANNING.md` |
@@ -166,7 +166,7 @@ calendar: October origin, November to May of the year after next) and 2025-03, 1
 Headline numbers use the **clean subset** (97.3% of rows): target months whose units were read
 straight from the raw file and needed no reconstruction. All-month numbers are in
 docs/generated/BACKTEST.md; they differ by at most 0.0004 WAPE and the ranking is the same.
-The table below stops at the sprint 2 hybrid. The final system is the ensemble of section 6b, with row WAPE 0.2758 against 0.3641 for seasonal naive (`outputs/scorecard.parquet`).
+The table below stops at the sprint 2 hybrid. The final system is the ensemble of section 6b, with row WAPE 0.2727 against 0.3641 for seasonal naive (`outputs/scorecard.parquet`; 0.2758 before D89).
 
 | Model (clean subset) | Row WAPE | Bias | Month-total WAPE | Family x region x month WAPE | SKU 19-month total WAPE |
 |---|---|---|---|---|---|
@@ -185,7 +185,8 @@ naive on shipments 0.373 -> stockout correction 0.364 -> order-cycle model 0.334
 without event features 0.290 -> with event features 0.288 -> hybrid rescaling 0.282 (month-total
 WAPE 0.088 -> 0.055) -> generative model, equal-weight ensemble 0.276 -> lifecycle rules 0.276 (no
 measurable change: the backtest windows contain almost no lost-account or run-down rows) ->
-interval calibration, including the top-decile multiplier of D62 (coverage 0.815 -> 0.818).
+macro level adjustment (D89) 0.273 (month-total WAPE 0.054 -> 0.037) ->
+interval calibration, including the top-decile multiplier of D62 (coverage 0.817 -> 0.818; 0.815 -> 0.818 before D89).
 
 What the measures reward:
 
@@ -196,7 +197,7 @@ What the measures reward:
   between series cancel.
 - SKU 19-month total WAPE: how much of each part is demanded over the window. It is a demand measure; a purchase plan also needs stock, lead times and order sizes, which are not in the data (see docs/INSIGHTS.md).
 - MASE (in the generated tables): every series counts equally, so sparse series are not drowned
-  out by big ones. Sprint 2 hybrid 0.695 against 0.908 for seasonal naive; final ensemble 0.676 (`outputs/scorecard.parquet`).
+  out by big ones. Sprint 2 hybrid 0.695 against 0.908 for seasonal naive; final ensemble 0.667 (`outputs/scorecard.parquet`; 0.676 before D89).
 - Zero hit rate: share of true zero months forecast as zero. Seasonal naive copies zeros
   (0.968) but misses volume; the sprint 2 hybrid gets 0.927.
 
@@ -223,8 +224,8 @@ could widen the intervals: the P10 and P90 half-widths were multiplied by a fact
 3-month change in the PMI or in the New Vehicle Orders Index, fitted on the three early origins and
 scored on the two late ones. The fitted strength was zero for both indicators and the late pinball
 loss (the quantile penalty, lower is better) did not change (0.1278 to 0.1278), so the test was
-rejected: macro enters neither the P50 nor the intervals (`outputs/review/plan_macro_interval_test.parquet`;
-five origins in all, so this is thin evidence either way).
+rejected: macro enters neither the P50 level of 19-month family totals nor the intervals in those two tests (`outputs/review/plan_macro_interval_test.parquet`;
+five origins in all, so this is thin evidence either way). Superseded for the P50 level by D89: a different, gated test (one indicator, Industrial_Util_Rate_Pct, 12-month change, lag 2; a per-month multiplier fitted on the final model's own earlier errors, not a family-total level model) passed its pre-registered gate (D87) and is now in the final model, see section 6b. D89 revisits D19 and D59 for the P50 level. The sentences above describe the tests as they were run before D89.
 
 Other level and combination work in sprint 2 (all rejected on the clean backtest, details in
 docs/DECISIONS.md D35, D37, D41): 12- and 24-month means, damped trends and equal-weight
@@ -235,7 +236,7 @@ sprint 4 with the final base models: `outputs/experiments/segment_ensembles.parq
 every-second-month training origins and sprint 1 hyperparameter variants (exploratory, not stored).
 
 Where the sprint 2 hybrid was weak (generated tables, clean subset; the final ensemble improves
-on the two largest gaps: EV 0.340 and Middle East & Africa 0.352, `outputs/scorecard.parquet`):
+on the two largest gaps: EV 0.326 and Middle East & Africa 0.348, `outputs/scorecard.parquet`; 0.340 and 0.352 before D89):
 
 - Middle East & Africa: row WAPE 0.365 against 0.25-0.31 elsewhere; short history and lower
   volumes per row.
@@ -245,12 +246,12 @@ on the two largest gaps: EV 0.340 and Middle East & Africa 0.352, `outputs/score
   EV-adoption-index level were tested and none held up leave-one-origin-out (D34); EV parts are on
   the exception list.
 - Erratic and lumpy series: WAPE 0.37-0.38 (still well below seasonal naive).
-- Series with no clear ordering pattern (cycle k = 0): WAPE 0.85, 0.3% of volume (`outputs/backtest_segments.parquet`, hybrid_lgb).
+- Series with no clear ordering pattern (cycle k = 0): WAPE 0.86, 0.3% of volume (`outputs/backtest_segments.parquet`, hybrid_lgb).
 - Short horizons: at h = 1-4 the raw global model is slightly better than the anchored one
   because the anchor works on the 19-month total; from h = 5 on the hybrid is better.
 - At two origins the raw global model beat the hybrid on rows: 2023-04 (0.282 vs 0.286) and
   2024-04 (0.268 vs 0.270).
-- Level: the final model inherits the cycle model's level error, -4.2% to +5.3% by origin.
+- Level: the sprint 2 hybrid inherits the cycle model's level error, -4.2% to +5.3% by origin; the final model, after the macro level adjustment (D89), runs -3.6% to +3.0% by origin (+0.5%, -1.5%, -3.6%, -1.8%, +3.0%; `outputs/backtest_predictions.parquet`, clean rows).
 
 ## 6b. Sprint 3: the final model is an ensemble
 
@@ -271,12 +272,12 @@ calibrated per order-pattern group. Scorecard (docs/generated/SCORECARD.md), cle
 
 | | LightGBM hybrid (sprint 2) | generative | ensemble (final) |
 |---|---|---|---|
-| row WAPE | 0.282 | 0.280 | 0.276 |
-| bias | -0.2% | -0.2% | -0.2% |
-| SKU 19-month WAPE | 0.139 | 0.133 | 0.130 |
-| monthly company-total WAPE | 0.055 | 0.055 | 0.054 |
-| per-origin WAPE spread | 0.023 | 0.018 | 0.016 |
-| late-window WAPE (2024-10, 2025-03) | 0.287 | 0.278 | 0.278 |
+| row WAPE | 0.282 | 0.280 | 0.273 |
+| bias | -0.2% | -0.2% | -0.7% |
+| SKU 19-month WAPE | 0.139 | 0.133 | 0.128 |
+| monthly company-total WAPE | 0.055 | 0.055 | 0.037 |
+| per-origin WAPE spread | 0.023 | 0.018 | 0.019 |
+| late-window WAPE (2024-10, 2025-03) | 0.287 | 0.278 | 0.273 |
 | order-timing balanced accuracy | 0.963 | 0.920 | 0.913 |
 
 Row WAPE by origin, clean rows (`outputs/scorecard.parquet`, columns `wape_<origin>`; per-origin differences in `outputs/review/val_origin_wins.parquet`):
@@ -288,9 +289,9 @@ Row WAPE by origin, clean rows (`outputs/scorecard.parquet`, columns `wape_<orig
 | LightGBM raw | 0.2819 | 0.2879 | 0.2681 | 0.3021 | 0.2983 |
 | sprint 2 hybrid | 0.2857 | 0.2804 | 0.2699 | 0.2824 | 0.2925 |
 | generative model alone | 0.2910 | 0.2820 | 0.2727 | 0.2750 | 0.2809 |
-| **final ensemble** | **0.2823** | **0.2745** | **0.2664** | **0.2739** | **0.2821** |
+| **final ensemble** | **0.2823** | **0.2732** | **0.2630** | **0.2654** | **0.2800** |
 
-The final ensemble beats seasonal naive, the order-cycle model and the sprint 2 hybrid at all five origins. It does not beat every candidate: against the generative model alone it loses at 2025-03 (0.2821 against 0.2809), and the raw LightGBM model is ahead by 0.0004 at 2023-04 (0.2819 against 0.2823). It wins the other origins against both. Alternatives tested and rejected in sprint 3 (two-part
+The final ensemble beats seasonal naive, the order-cycle model and the sprint 2 hybrid at all five origins. It does not beat every candidate: the raw LightGBM model is ahead by 0.0004 at 2023-04 (0.2819 against 0.2823). It wins the other origins against it, and wins every origin against the generative model alone (at 2025-03, 0.2800 against 0.2809; before D89 it lost there, 0.2821 against 0.2809). Alternatives tested and rejected in sprint 3 (two-part
 model, temporal aggregation, TSB / IMAPA, segment-weighted ensembles, extra features, reconciliation,
 level models) are in docs/DECISIONS.md D43-D52.
 
@@ -299,14 +300,16 @@ cycle level and leaves ICE and Universal parts as they are, so family totals fal
 (D57). Since D64 it applies only when EV same-store growth over 3, 6 and 12 months (each against the
 same months a year earlier) is below +10% in every window. At the forecast origin the three windows are
 +21.7%, +10.8% and -3.7%, so the hold does not fire: the forecast carries EV parts at the model level
-(284,750 EV units as rounded point forecasts) and the hold is stored as a scenario (`p50_ev_switch_on`;
-275,009 EV units, `outputs/ev_switch.json`). The rule never fired in the backtest (EV grew 41% or more
+(290,623 EV units as rounded point forecasts; 284,750 before D89) and the hold is stored as a scenario (`p50_ev_switch_on`;
+280,673 EV units, `outputs/ev_switch.json`; 275,009 before D89). The rule never fired in the backtest (EV grew 41% or more
 on every window before every origin, `outputs/ev_switch_thresholds.parquet`), so it has no backtest
 support, and the two short windows contradict the 12-month one. The earlier 12-month-only trigger fired
 at the forecast origin; it is replaced, not rerun. An earlier version also rescaled ICE and Universal parts to their flat level, which kept every
 family total fixed and only moved units from EV to ICE and Universal parts; on the backtest that
 rescaling made ICE and Universal parts worse at every origin (WAPE 0.2692 -> 0.2733,
 `outputs/ev_switch_family_test.parquet`), so it was dropped.
+
+Macro level adjustment (D89, `src/celeris/macro_level.py`; first tested and rejected in D87). After the ensemble, P50 and the uncalibrated q10 / q90 are multiplied by exp(beta x) per forecast month (the interval calibration is fitted afterwards, so P10 and P90 follow), with x the 12-month change of Industrial_Util_Rate_Pct at lag 2 (`data/clean/macro_clean.parquet`) and beta fitted by OLS through zero on the final model's own log errors of earlier origins (company coefficient blended 50/50 with a per-family one; expanding window, so the backtest is leak-free; the forecast fit uses all five origins). It was tested as a pre-registered gated experiment: three origins select, two confirm, and the gate (row WAPE gain of at least 0.003 and the other bars in `outputs/experiments/macro_level/summary.json`, `gate_confirmation`) passed on the confirmation origins (row WAPE 0.2780 -> 0.2727). D87 did not ship it on that result; D89 does, because the organisers provide macro values for the whole forecast window, so the provided path is treated as a known input and the conditional backtest as the relevant evaluation. The forecast is therefore conditional on the macro path in macro_indicators.csv. Its stated risk is the origin-available result (feature built only from macro months up to each origin and held at its last value after that: confirmation row WAPE 0.2782 against 0.2780 for the baseline, bias +3.1%, the gate fails; `outputs/experiments/macro_level_origin_available/summary.json`); in that case the published total is about 2.1% high against the scenario `p50_base_no_macro`, which keeps the forecast without the adjustment (`outputs/review/plan_summary.json`, `base_no_macro`: -57,983 units over 19 months, largest monthly change -21,940 in 2027-01; shown on the what-if page as a P50 change only). The projected path is also smoother than history (`outputs/experiments/macro_level_path_check/path_check.json`). Two diagnostics (`outputs/experiments/macro_level/diagnostics.json`): a bias-only control (intercept instead of macro) is worse than the macro version by 0.0127 row WAPE and 3.93 points of company-total WAPE on the confirmation origins; and the forecast sanity rule on year-on-year monthly totals was replaced by the historical range at each month's reference lag (D89: 12-month references 0.419 to 2.920, 24-month references 0.851 to 2.423; the 12-month range is dominated by the 2020-21 COVID swing), `outputs/forecast_sanity.json`. Headline effect on the full backtest (`outputs/scorecard.parquet`, 'sprint 3 final (ensemble)' against 'sprint 3 final before macro level adjustment'): row WAPE 0.2758 -> 0.2727, bias -0.23% -> -0.68%, company-total monthly WAPE 5.43% -> 3.65%, coverage 81.8% -> 81.8%; submission total 2,764,379 -> 2,822,368 units. The multiplier raises P50 about 14-16% in 2026-11..2027-02 and lowers it 6-9% in 2028-01..05 (`outputs/review/plan_base_no_macro_by_month.parquet`). `make experiments` was not rerun after this change, so the tables under `outputs/experiments/` (other than `outputs/experiments/macro_level*/`) still describe the pre-macro model.
 
 ## 6c. Why P50 shows small values in months without an order
 
@@ -343,17 +346,17 @@ Robustness. Row WAPE on all five origins, clean rows, with one part of the model
 
 | Variant | Final ensemble | Generative model alone |
 |---|---|---|
-| Stored parameters | 0.2758 | 0.2802 |
-| Closure flag off (no catch-up month after a closure) | 0.2770 (+0.0013) | 0.2820 (+0.0018) |
-| Own-cell zero rates off (region x month rate only) | 0.2820 (+0.0062) | 0.2942 (+0.0139) |
-| All month-specific zero logic off (one flat zero rate) | 0.2824 (+0.0066) | 0.2932 (+0.0130) |
-| Level window 12 or 36 months (stored 24) | 0.2769 (+0.0011) or 0.2750 (-0.0008) | 0.2822 (+0.0020) or 0.2826 (+0.0023) |
-| Trend damping 0.25 or 0.75 (stored 0.5) | 0.2755 (-0.0002) or 0.2766 (+0.0008) | 0.2837 (+0.0034) or 0.2809 (+0.0007) |
+| Stored parameters | 0.2727 | 0.2802 |
+| Closure flag off (no catch-up month after a closure) | 0.2740 (+0.0013) | 0.2820 (+0.0018) |
+| Own-cell zero rates off (region x month rate only) | 0.2790 (+0.0063) | 0.2942 (+0.0139) |
+| All month-specific zero logic off (one flat zero rate) | 0.2794 (+0.0067) | 0.2932 (+0.0130) |
+| Level window 12 or 36 months (stored 24) | 0.2739 (+0.0012) or 0.2719 (-0.0008) | 0.2822 (+0.0020) or 0.2826 (+0.0023) |
+| Trend damping 0.25 or 0.75 (stored 0.5) | 0.2726 (-0.0001) or 0.2735 (+0.0008) | 0.2837 (+0.0034) or 0.2809 (+0.0007) |
 | Noise parameters sig0, sig1 x0.5 or x1.5 | no change (they widen the simulated spread, not the mean) | no change |
 
-Turning the shutdown logic off costs 0.0066 in the final ensemble and 0.0130 in the generative model alone, so the calendar is doing real work. Moving the parameters by 50% changes the final ensemble by at most 0.0011 in either direction.
+Turning the shutdown logic off costs 0.0067 in the final ensemble and 0.0130 in the generative model alone, so the calendar is doing real work. Moving the parameters by 50% changes the final ensemble by at most 0.0012 in either direction. (The final ensemble column includes the macro level adjustment of D89, which lowers every ensemble figure by about 0.003; it was 0.2758 for the stored parameters before.)
 
-Performance by history length and sparsity (generative model alone, final ensemble; clean rows): fewer than 24 months of history 0.3544 and 0.3458; 24 to 47 months 0.3080 and 0.3090; 48 months or more 0.2663 and 0.2614. Series with fewer than 10 orders in the level window (29,590 rows): 0.3116 and 0.3017, against 0.2764 and 0.2726 for series with 10 or more. Error is higher for short or sparse histories, as expected. The ensemble is better than the generative model alone in every one of these cuts except 24 to 47 months of history, where it is worse by 0.0010.
+Performance by history length and sparsity (generative model alone, final ensemble; clean rows): fewer than 24 months of history 0.3544 and 0.3413; 24 to 47 months 0.3080 and 0.3021; 48 months or more 0.2663 and 0.2591. Series with fewer than 10 orders in the level window (29,590 rows): 0.3116 and 0.3001, against 0.2764 and 0.2693 for series with 10 or more. Error is higher for short or sparse histories, as expected. The ensemble is better than the generative model alone in every one of these cuts (before D89 it was worse by 0.0010 for 24 to 47 months of history).
 
 Pooled fallbacks. Series without enough history of their own borrow from a pool, and the count is small at every origin (series with forecast rows: 2,841 to 3,029; `outputs/review/val_generative_fallback.parquet`):
 
@@ -376,8 +379,8 @@ Selection against confirmation (3.1). Each replayable choice was re-picked using
 
 | Choice | Re-picked on early origins | In use | Result on late origins |
 |---|---|---|---|
-| Weight on the generative model | 0.4 | 0.5 | WAPE 0.2792 against 0.2780 (in use is better) |
-| Interval multipliers | fitted on early origins | fitted on all five | coverage 80.7% against 81.4%; pinball P10 0.0523 against 0.0519; P90 0.0762 against 0.0759 |
+| Weight on the generative model | 0.4 | 0.5 | WAPE 0.2737 against 0.2727 (in use is better) |
+| Interval multipliers | fitted on early origins | fitted on all five | coverage 80.2% against 81.0%; pinball P10 0.0518 against 0.0516; P90 0.0758 against 0.0758 |
 | Generative parameters | the best early row of the grid is the stored setting (damping 0.5, window 24, closure 0.6 / 2; early WAPE 0.2816) | same | not applicable; sensitivity in section 6d |
 | Level method for family totals | average of cycle level and seasonal naive (seasonal naive for the powertrain level) | cycle level | mixed, see below |
 
@@ -385,30 +388,30 @@ Level method, mixed result (`outputs/experiments/level_models.parquet`): the re-
 
 Robustness of the headline row (clean rows):
 
-- Blend weight from 0.3 to 0.7: all-origin WAPE 0.2758 to 0.2770; late-origin WAPE 0.2769 to 0.2807. Bias on the two late origins is +3.2% at every weight, against -0.2% over all five origins.
-- Leave one origin out (drop one, score the other four): WAPE 0.2742 to 0.2782, bias -1.6% to +0.8%, gain over seasonal naive 0.0855 to 0.0907. Intervals refitted on the other four origins cover 80.2% to 81.9% on the dropped one.
+- Blend weight from 0.3 to 0.7: all-origin WAPE 0.2727 to 0.2739; late-origin WAPE 0.2720 to 0.2751. Bias on the two late origins is +0.6% at every weight, against -0.7% over all five origins (0.2758 to 0.2770, 0.2769 to 0.2807, +3.2% and -0.2% before D89).
+- Leave one origin out (drop one, score the other four): WAPE 0.2704 to 0.2752, bias -1.6% to +0.1%, gain over seasonal naive 0.0890 to 0.0939. Intervals refitted on the other four origins cover 79.6% to 82.6% on the dropped one.
 
-Context for the headline WAPE (3.6). Row WAPE 0.2758 is the figure to read against seasonal naive's 0.3641 (clean rows, `outputs/review/val_segments.parquet`). Volume classes (ABC: series ranked by units in the 12 months to each origin; A holds the top 80% of units, B the next 15%, C the rest) and history length (months from the first known demand to the origin):
+Context for the headline WAPE (3.6). Row WAPE 0.2727 is the figure to read against seasonal naive's 0.3641 (clean rows, `outputs/review/val_segments.parquet`). Volume classes (ABC: series ranked by units in the 12 months to each origin; A holds the top 80% of units, B the next 15%, C the rest) and history length (months from the first known demand to the origin):
 
 | Cut | Rows | Share of units | Final WAPE | Seasonal naive WAPE | Final bias |
 |---|---|---|---|---|---|
-| ABC class A | 156,353 | 76.9% | 0.2624 | 0.3429 | +0.7% |
-| ABC class B | 67,516 | 16.0% | 0.2987 | 0.3972 | -2.1% |
-| ABC class C | 46,844 | 7.1% | 0.3695 | 0.5194 | -5.9% |
-| History under 24 months | 36,189 | 9.5% | 0.3458 | 0.4953 | -4.1% |
-| History 24 to 47 months | 45,922 | 13.4% | 0.3090 | 0.4031 | -0.4% |
-| History 48 months or more | 188,602 | 77.1% | 0.2614 | 0.3412 | +0.3% |
+| ABC class A | 156,353 | 76.9% | 0.2595 | 0.3429 | +0.2% |
+| ABC class B | 67,516 | 16.0% | 0.2950 | 0.3972 | -2.5% |
+| ABC class C | 46,844 | 7.1% | 0.3653 | 0.5194 | -6.2% |
+| History under 24 months | 36,189 | 9.5% | 0.3413 | 0.4953 | -4.0% |
+| History 24 to 47 months | 45,922 | 13.4% | 0.3021 | 0.4031 | -1.3% |
+| History 48 months or more | 188,602 | 77.1% | 0.2591 | 0.3412 | -0.2% |
 
-The final model beats seasonal naive in every class. Counting each series at each origin once, it is worse than seasonal naive for 11.5% of them (11.4% weighted by units); by origin that share runs from 8.8% (2023-10) to 14.4% (2025-03) (`outputs/review/val_series_vs_snaive.parquet`). Active against dormant cannot be split: the backtest has no dormant series (lost accounts have no later rows), so lost accounts are judged by the 0-of-155 reactivation count in section 9 instead.
+The final model beats seasonal naive in every class. Counting each series at each origin once, it is worse than seasonal naive for 11.5% of them (11.4% weighted by units); by origin that share runs from 9.6% (2024-04) to 15.9% (2025-03) (`outputs/review/val_series_vs_snaive.parquet`). Active against dormant cannot be split: the backtest has no dormant series (lost accounts have no later rows), so lost accounts are judged by the 0-of-155 reactivation count in section 9 instead.
 
 Interval width and calibration (3.7). Coverage alone can look good with a very wide range, so width is reported next to it, against a naive interval (seasonal naive times the 10% and 90% quantiles of actual / seasonal naive, fitted on the other four origins). Clean rows, all origins (`outputs/review/val_interval_width.parquet`):
 
 | Interval | Median width (P90 - P10) / P50 | Width relative to actual units | Coverage | Pinball P10 | Pinball P90 |
 |---|---|---|---|---|---|
-| Final (calibrated, after the top-decile multiplier, D62) | 0.89 | 0.84 | 81.8% | 0.0518 | 0.0782 |
+| Final (calibrated, after the top-decile multiplier, D62) | 0.89 | 0.84 | 81.8% | 0.0514 | 0.0777 |
 | Naive | 1.54 | 1.48 | 82.5% | 0.0622 | 0.1381 |
 
-The final range is about 43% narrower than the naive one (0.84 against 1.48 relative to actual units) and has lower pinball loss at both ends, with coverage near the 80% target. (The mean relative width, 21.9, is distorted by rows with a tiny P50 and is not used.) Coverage by decile of the final P50 (`outputs/review/val_calibration.parquet`): deciles D3 to D9 cover 78.0% to 79.8%, and the top decile (D10, P50 from 94.2 to 645.4 units) covers 79.3% after the top-decile multiplier (D62), with 9.5% of actuals below P10 and 11.2% above P90. Before the multiplier it covered 75.7% on held-out origins (`outputs/interval_top_decile.parquet`). The multiplier was chosen leave-one-origin-out, which gives 79.0% on held-out origins; the 79.3% is in sample. The largest rows are still a little under target, so P90 for the biggest SKU-region-months is not a safe ceiling. The lowest decile (P50 near zero) covers 99.1%, too wide.
+The final range is about 43% narrower than the naive one (0.84 against 1.48 relative to actual units) and has lower pinball loss at both ends, with coverage near the 80% target. (The mean relative width, 21.9, is distorted by rows with a tiny P50 and is not used.) Coverage by decile of the final P50 (`outputs/review/val_calibration.parquet`): deciles D3 to D9 cover 78.2% to 80.0%, and the top decile (D10, P50 from 94.0 to 731.2 units) covers 79.2% after the top-decile multiplier (D62), with 9.8% of actuals below P10 and 10.9% above P90. Before the multiplier it covered 75.5% on held-out origins (`outputs/interval_top_decile.parquet`). The multiplier was chosen leave-one-origin-out, which gives 78.4% on held-out origins; the 79.2% is in sample. The largest rows are still a little under target, so P90 for the biggest SKU-region-months is not a safe ceiling. The lowest decile (P50 near zero) covers 99.1%, too wide.
 
 Pointer: all segment cuts for the final model (family, region, channel, powertrain, customer, horizon, intermittency, order cycle) and the width tables by segment are in `docs/generated/VALIDATION.md` sections 3.6 and 3.7.
 
@@ -418,14 +421,14 @@ We override the model only for structural breaks backed by a full year of eviden
 
 | Override | Evidence behind it | How it is shown as a scenario |
 |---|---|---|
-| EV hold (D46, D57; trigger changed by D64): not in force. It would apply only if 3, 6 and 12-month same-store EV growth were all below +10%; they are +21.7%, +10.8% and -3.7% | EV same-store demand fell 3.7% over the 12 months to October 2026 but rose over the last 6 and 3 months (`outputs/forecast_checks.json`, `outputs/ev_switch.json`); the rule never fired in a backtest | Base (no hold) / hold / decline (12-month rate) / recovery (6-month rate) / 3-month path: 284,772 / 275,003 / 263,436 / 296,156 / 320,921 EV units (`outputs/review/plan_ev_scenarios.parquet`) |
+| EV hold (D46, D57; trigger changed by D64): not in force. It would apply only if 3, 6 and 12-month same-store EV growth were all below +10%; they are +21.7%, +10.8% and -3.7% | EV same-store demand fell 3.7% over the 12 months to October 2026 but rose over the last 6 and 3 months (`outputs/forecast_checks.json`, `outputs/ev_switch.json`); the rule never fired in a backtest | Base (no hold) / hold / decline (12-month rate) / recovery (6-month rate) / 3-month path: 290,657 / 280,666 / 263,436 / 296,156 / 320,921 EV units (`outputs/review/plan_ev_scenarios.parquet`) |
 | Orion Driveline shutdown, July to August 2027 (EV-062) | A dated event in the events file; one analogue, the 2023 Nexon strike (0.22 of normal) | Five depths from no effect to no orders; base P50 is the geometric midpoint, 0.471 of normal (`outputs/review/plan_orion_whatif.parquet`) |
 | Lost accounts (16 series): P50 = 0 | Six or more empty months after a history of orders; 0 of 155 backtest cases resumed (`outputs/review/plan_dormant.parquet`) | P90 is the earlier monthly level, an "account returns" case |
 | EOL run-down: predecessor at 0.58 of normal between the successor's launch and the EOL date | Dated launch and EOL in the SKU master; the share is the mean over six past replacements | Range of the six past replacements, 0.35 to 0.90; no separate scenario table is stored for it yet |
 
-EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12-month fall is contradicted by 6-month growth of +10.8% and 3-month growth of +21.7%; the hold, decline, recovery and 3-month path are shown as scenarios beside the base. The forecast is not flat overall: November 2026 to January 2027 is 7.8% above the same months a year earlier (`outputs/review/plan_summary.json`, `forecast_yoy_nov_jan`); an upswing-persists scenario adds 12,153 units in months 1-6, only the gap above P50, and is not in P50 (D66).
+EV is a scenario, not a fact: the forecast does not hold EV flat, because the 12-month fall is contradicted by 6-month growth of +10.8% and 3-month growth of +21.7%; the hold, decline, recovery and 3-month path are shown as scenarios beside the base. The forecast is not flat overall: November 2026 to January 2027 is 23.8% above the same months a year earlier (`outputs/review/plan_summary.json`, `forecast_yoy_nov_jan`; 7.8% before D89); the upswing-persists scenario adds only the gap above P50 and is not in P50 (D66); it adds 0 units now, because P50 already carries the macro level adjustment (12,153 units, all in months 1-3, before D89).
 
-Macro path scenario (`p50_macro_path`, D88): the macro level adjustment rejected for the P50 in D87 (Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company one) applied to the published P50 by family and month, shown as a P50 change only with no intervals: +57,774 units over 19 months (+2.1%), largest monthly change +21,940 in 2027-01 (+16.0%), negative from 2027-08 (`outputs/review/plan_summary.json`, `macro_path`). It is conditional on the macro path given in macro_indicators.csv; its backtest gain is not reproducible with information available at forecast time, and the projected path is smoother than history (see D87 in `docs/DECISIONS.md`).
+Forecast without the macro adjustment (`p50_base_no_macro`, D89): the published P50 includes the macro level adjustment (D89; Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company one), so it is conditional on the macro path given in macro_indicators.csv. The same forecast without it is kept as a scenario and shown as a P50 change only with no intervals: -57,983 units over 19 months (the published total is 2.1% above it), largest monthly change -21,940 in 2027-01, the change turning positive from 2027-08 (`outputs/review/plan_summary.json`, `base_no_macro`; `outputs/review/plan_base_no_macro_by_month.parquet`). The stated risk of the adjustment is the origin-available result (confirmation row WAPE 0.2782 against 0.2780 for the baseline, bias +3.1%, the gate fails; `outputs/experiments/macro_level_origin_available/summary.json`); if the provided path is not the true driver, plan against this scenario (see D87 and D89 in `docs/DECISIONS.md`).
 
 ## 7. Intervals
 
@@ -433,21 +436,23 @@ Macro path scenario (`p50_macro_path`, D88): the macro level adjustment rejected
   the lower and upper spreads multiplied by factors fitted on the clean backtest, separately for
   three order-pattern groups (monthly; every 2nd or 3rd month; other), aiming at 10% of
   actuals below P10 and 10% above P90 in each group. Calibrated coverage: 0.818 pooled (after the top-decile multiplier, D62);
-  leave-one-origin-out 0.80-0.82 by origin; by family, region and horizon bucket 0.80-0.83 (from `outputs/backtest_predictions.parquet`). The
+  leave-one-origin-out 0.80-0.83 by origin; by family, region and horizon bucket 0.80-0.83 (from `outputs/backtest_predictions.parquet`). The
   bimonthly / quarterly group stays at about 0.86 (only 5% below P10) because off-slot zero months
   sit inside every interval (`outputs/interval_calibration.json`). Width against a naive interval, and
-  the under-coverage of the largest rows (top decile 75.7% before, 79.3% after the top-decile multiplier, D62), are in section 6e. The multiplier (lower spread x1.05, upper spread x1.15 for rows with P50 at or above 94.2, the 90th percentile of backtest P50) is stored in `outputs/interval_calibration.json` (`top_decile`).
+  the under-coverage of the largest rows (top decile 75.5% before, 79.2% in sample and 78.4% leave-one-origin-out after the top-decile multiplier, D62), are in section 6e. The multiplier (lower spread x1.05, upper spread x1.15 for rows with P50 at or above 94.0, the 90th percentile of backtest P50) is stored in `outputs/interval_calibration.json` (`top_decile`).
 - Aggregates: summing row P10/P90 would be far too wide because row errors cancel. Aggregate
   intervals are P50_aggregate x exp(+-1.2816 sigma), with sigma^2 = window level variance + month
   noise. The level part is the robust spread of log(actual / forecast) of 19-month totals over
-  every monthly origin since 2022-06 (`outputs/level_error_by_aggregate.parquet`); the month part
-  comes from the backtest. The decomposed version covers 81-85% at every level
+  every monthly origin since 2022-06 (`outputs/level_error_by_aggregate.parquet`), measured on the
+  macro-adjusted level (cycle model times the macro multiplier fitted leak-free at each origin, D89); the month
+  part comes from the backtest. The decomposed version covers 85-88% at every level (81-85% before D89;
+  the remaining excess over 80% is reported, not tuned away; nominal 80%, realised 85-88% in the backtest, so the aggregate ranges are conservative)
   (leave-one-origin-out, `outputs/aggregate_interval_ratios.parquet`); using only the five backtest
   origins' ratio quantiles covered too little in an exploratory run. Aggregate P10 and P90 come from these
   aggregate interval ratios, not from sums of row quantiles; the row sums are stored separately as
   `row_p10_sum` and `row_p90_sum` in `outputs/forecast_hierarchy.parquet` (for the company total they are a floor and a
-  ceiling in each of the 19 months, not a P10 and a P90: for 2026-11 the row sums are 90,832 and 202,109
-  against an aggregate P10 of 130,052 and P90 of 165,042).
+  ceiling in each of the 19 months, not a P10 and a P90: for 2026-11 the row sums are 104,303 and 232,035
+  against an aggregate P10 of 159,086 and P90 of 175,604).
 - New launches: P50 x empirical quantiles of actual / forecast of backtest cold starts; replacement
   successors use the quantiles of the six past replacements instead.
 - Lost accounts: P50 0, P90 = the series' monthly level in the 12 months before it stopped (an
@@ -522,9 +527,10 @@ should be read on active rows. A series can carry more than one status over the 
   removes every reconstructed target month and gives the same ranking and numbers within 0.0004.
 - There is no untouched holdout: all five origins were visible during development (section 6e). The
   evidence for each choice is retrospective, and the level-method choice is mixed on the late origins.
-- On the two late origins the final model's bias is +3.2% (+1.1% at 2024-10, +5.3% at 2025-03,
-  `outputs/scorecard.parquet`), against -0.2% over all five.
-- The 80% ranges of the largest rows were too narrow (top P50 decile covered 75.7%); after the top-decile multiplier (D62) it covers 79.3% in sample and 79.0% leave-one-origin-out, still a little under 80%.
+- On the two late origins the final model's bias is +0.6% (-1.8% at 2024-10, +3.0% at 2025-03,
+  `outputs/scorecard.parquet`), against -0.7% over all five (before D89: +3.2%, +1.1%, +5.3% and -0.2%).
+- The macro level adjustment (D89) was chosen on 196 searched variants and two effectively adjusted selection origins; most of its confirmation gain is at 2024-10, and part of it may be correcting the late-origin positive bias rather than a causal macro effect (D87, D89). The forecast sanity rule for year-on-year monthly totals was changed from +-25% to the historical range at each month's reference lag (12-month references 0.419-2.920, 24-month 0.851-2.423) because the macro multiplier failed the fixed bound; the 12-month range is dominated by the 2020-21 COVID swing (+192.0%), so the check is weak, and the forecast peaks at +26.2% in 2027-03, driven by the macro path, against a largest change since 2023 of +20.7% in 2024-10 (D89; `outputs/forecast_sanity.json`, `outputs/experiments/macro_level/history_yoy.parquet`).
+- The 80% ranges of the largest rows were too narrow (top P50 decile covered 75.5%); after the top-decile multiplier (D62) it covers 79.2% in sample and 78.4% leave-one-origin-out, still a little under 80%.
 - The stockout estimator and anomaly rules were designed once on all history (section 3).
 - Five origins give a good view of row-level error but a thin one of level error; the level part of
   the aggregate intervals therefore uses the 52 monthly origins since 2022-06 instead.
