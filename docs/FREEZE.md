@@ -1,7 +1,7 @@
 # Submission freeze (submission-final)
 
 Label: `submission-final` (the dashboard export's freeze tag; no git tag is created). The macro-conditional forecast
-(D89); supersedes the non-macro freeze of D86 to D88. Last verified pipeline commit: pending
+(D89); supersedes the non-macro freeze of D86 to D88. Last verified pipeline commit: 1ad0318
 (`make verify` on a fresh clone, all compared files byte-identical, `outputs/verify_report.json`).
 
 From here on the dashboard reads these outputs and nothing else. It does not change them. Any backend change
@@ -57,7 +57,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/macro_level.json` | `d73b27c80bc4c106b9e2f171d521ca32` |
 | `outputs/macro_level_multipliers.parquet` | `7482c7a41e2b92b4559621eecb9d4c16` |
 | `outputs/macro_level_multipliers_backtest.parquet` | `d59fdda3595405aa4ac53546322ea84d` |
-| `outputs/number_audit.json` | `ee89436aa464ef34b1b21b725fe3feed` |
+| `outputs/number_audit.json` | `610cc9279648573d0c83932d4a0a18b1` |
 | `outputs/order_cycles.parquet` | `8e65d288aaef4e0fc38d97947c4debc9` |
 | `outputs/order_timing.parquet` | `6d81c080dcf52823afb30a55b7dab35c` |
 | `outputs/price_effects.json` | `5868b49f1fd760532bca0d5162a7f812` |
@@ -67,7 +67,7 @@ Rerunning `make verify` rewrites `outputs/verify_report.json`, so it changes the
 | `outputs/quantile_choice.parquet` | `16bcfd2ff0473d90dfe95d6e14455cb1` |
 | `outputs/scorecard.parquet` | `3ecf398f5e3d31e92eb672241046d0af` |
 | `outputs/unconstrained_validation.json` | `da1e62c0434c8bc3f0bd6af3a75bda5d` |
-| `outputs/verify_report.json` | `b5f86790b81963d2753e79859ca862ca` |
+| `outputs/verify_report.json` | `5b9dbcd0c77d769835cd794d79b04d3d` |
 | `outputs/dashboard/anomaly_summary.parquet` | `19bf5cd714bdca29725d1c9e03508104` |
 | `outputs/dashboard/backtest_accuracy.parquet` | `a875c831ef04dd37445e07b3c15a0619` |
 | `outputs/dashboard/data_health.parquet` | `bc41e7e1546395f6ce81a44f371dc8d4` |
