@@ -17,6 +17,10 @@ Scored on a rolling-origin backtest: five origins (2023-04, 2023-10, 2024-04, 20
 | WAPE of monthly company totals | 5.43% | 8.14% |
 | P10 to P90 coverage (target 80%) | 81.8% | |
 
+![Company-total demand: history and forecast with P10 to P90 range](docs/figures/company_total.png)
+
+*Company-total demand: history and forecast with P10 to P90 range*
+
 Seasonal naive repeats the same month of the previous year. The same five origins were used to choose the model, so these scores are retrospective and no data was held back untouched (`docs/generated/VALIDATION.md` separates selection origins from confirmation origins).
 
 ## Demand reconstructed from stockouts
@@ -52,6 +56,8 @@ Each rule in section 3 of the problem statement (`data/raw/problem_statement.pdf
 ## What each component adds
 
 Each step adds one piece to the previous one, scored on the same backtest rows ([docs/generated/ABLATION.md](docs/generated/ABLATION.md)).
+
+![Row WAPE per ablation step, seasonal naive at the top and the final model at the bottom](docs/figures/ablation.png)
 
 | Step | Row WAPE | Change |
 |---|---|---|
