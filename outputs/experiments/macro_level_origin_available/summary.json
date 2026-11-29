@@ -1,0 +1,281 @@
+{
+ "variant": {
+  "indicator": "Industrial_Util_Rate_Pct",
+  "form": "yoy",
+  "lag": 2,
+  "blend_w": 0.5,
+  "shrink": 1.0
+ },
+ "oracle_reproduces_stored_multiplier": true,
+ "rows_with_held_feature": 242265,
+ "clean_rows": 270713,
+ "coefficients": {
+  "restricted": {
+   "2023-04": {
+    "company_beta": 0.0,
+    "company_pairs": 0
+   },
+   "2023-10": {
+    "company_beta": 4.11505523799957,
+    "company_pairs": 6
+   },
+   "2024-04": {
+    "company_beta": 1.0072195070742773,
+    "company_pairs": 18
+   },
+   "2024-10": {
+    "company_beta": -0.051276696710683474,
+    "company_pairs": 36
+   },
+   "2025-03": {
+    "company_beta": 0.30456747065619993,
+    "company_pairs": 52
+   }
+  },
+  "current": {
+   "2023-04": {
+    "company_beta": 0.0
+   },
+   "2023-10": {
+    "company_beta": 1.8584645849845352
+   },
+   "2024-04": {
+    "company_beta": 1.4039594668955553
+   },
+   "2024-10": {
+    "company_beta": 1.9723736157739833
+   },
+   "2025-03": {
+    "company_beta": 2.316225752136837
+   }
+  }
+ },
+ "multiplier_range": {
+  "restricted": [
+   0.6660305827941554,
+   1.074874093387154
+  ],
+  "current": [
+   0.8053571798751424,
+   1.2897866461729923
+  ]
+ },
+ "scores": [
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "2023-04",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.28229600340214533,
+   "wape_month_total": 0.0382803906498011,
+   "bias": 0.005142974330011576,
+   "coverage": 0.8225138915501053
+  },
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "2023-10",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.27453248316380224,
+   "wape_month_total": 0.04861737500112027,
+   "bias": -0.0376914408966487,
+   "coverage": 0.8252704748023992
+  },
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "2024-04",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.26635553636695924,
+   "wape_month_total": 0.060038226176582464,
+   "bias": -0.04203659913214146,
+   "coverage": 0.8135537129304481
+  },
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "2024-10",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.2738697232647787,
+   "wape_month_total": 0.06451693108327845,
+   "bias": 0.010843617751236833,
+   "coverage": 0.8158426659382683
+  },
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "2025-03",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.28212537116805064,
+   "wape_month_total": 0.059532573893068194,
+   "bias": 0.05315567536277568,
+   "coverage": 0.8127468581687612
+  },
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "selection",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.27424992945341703,
+   "wape_month_total": 0.049175509586349406,
+   "bias": -0.025345349849140615,
+   "coverage": 0.8203912603530338
+  },
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "confirmation",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.27803062185090444,
+   "wape_month_total": 0.06200478363846411,
+   "bias": 0.03216916151893394,
+   "coverage": 0.8142837770645934
+  },
+  {
+   "variant": "baseline (pre-macro)",
+   "subset": "all",
+   "coverage_method": "stored p10/p90",
+   "row_wape": 0.27576630240722655,
+   "wape_month_total": 0.05432111841783369,
+   "bias": -0.002277234191786898,
+   "coverage": 0.8178957050455649
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "2023-04",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.28229600340214533,
+   "wape_month_total": 0.0382803906498011,
+   "bias": 0.005142974330011576,
+   "coverage": 0.8393370377466948
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "2023-10",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.31122156986202254,
+   "wape_month_total": 0.14567241442207712,
+   "bias": -0.14567241442207726,
+   "coverage": 0.7258628099482407
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "2024-04",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.26698179071361816,
+   "wape_month_total": 0.05668614975970899,
+   "bias": -0.03250934471041324,
+   "coverage": 0.8357632696585833
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "2024-10",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.27441208452724447,
+   "wape_month_total": 0.06383026842122201,
+   "bias": 0.008854882857276205,
+   "coverage": 0.8309023035600474
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "2025-03",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.28187974902731394,
+   "wape_month_total": 0.05801748961448487,
+   "bias": 0.051930492274916855,
+   "coverage": 0.823770197486535
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "selection",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.28679530940602116,
+   "wape_month_total": 0.08065401156312911,
+   "bias": -0.058390137209167005,
+   "coverage": 0.8001911329310797
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "confirmation",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.2781758345107782,
+   "wape_month_total": 0.06090059125938129,
+   "bias": 0.03056526154861208,
+   "coverage": 0.8273109433621119
+  },
+  {
+   "variant": "restricted (origin-available)",
+   "subset": "all",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.2833381811255314,
+   "wape_month_total": 0.07273124262436508,
+   "bias": -0.022711603599481957,
+   "coverage": 0.8112724545921326
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "2023-04",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.28229600340214533,
+   "wape_month_total": 0.0382803906498011,
+   "bias": 0.005142974330011576,
+   "coverage": 0.8194481701475378
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "2023-10",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.2731607016648744,
+   "wape_month_total": 0.022394278217383944,
+   "bias": -0.014736499331872712,
+   "coverage": 0.8304650858605677
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "2024-04",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.26303819985578547,
+   "wape_month_total": 0.03817551665215168,
+   "bias": -0.035840681448196306,
+   "coverage": 0.8147671489768528
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "2024-10",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.26539645484608027,
+   "wape_month_total": 0.030763148697931914,
+   "bias": -0.01785785772708597,
+   "coverage": 0.8110898661567878
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "2025-03",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.27998562416441275,
+   "wape_month_total": 0.052849314180589906,
+   "bias": 0.029959098170110842,
+   "coverage": 0.800197486535009
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "selection",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.27265744618803084,
+   "wape_month_total": 0.03290504524108855,
+   "bias": -0.015516655925047158,
+   "coverage": 0.8215405564091993
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "confirmation",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.2727494881513572,
+   "wape_month_total": 0.041894715330431924,
+   "bias": 0.006242189478976306,
+   "coverage": 0.8056050264430683
+  },
+  {
+   "variant": "current (oracle macro path)",
+   "subset": "all",
+   "coverage_method": "loo recalibration",
+   "row_wape": 0.2726943626914461,
+   "wape_month_total": 0.036510652667974146,
+   "bias": -0.006789544272506752,
+   "coverage": 0.8150292006663884
+  }
+ ]
+}

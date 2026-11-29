@@ -113,7 +113,7 @@ def load_inputs():
 # --------------------------------------------- final pipeline replication ----
 class Pipeline:
     """Re-creates the final P50 from the two ensemble components: (1 - w) x hybrid_lgb + w x generative, then the
-    EV plateau rescale and the lifecycle rules. At w = 0.5 and the stored generative column it must return the
+    EV plateau rescale, the lifecycle rules and the macro level multiplier (D89). At w = 0.5 and the stored generative column it must return the
     stored `hybrid` column (checked in run(): `repro_max_abs_diff`)."""
 
     def __init__(self, D, P: pd.DataFrame):
@@ -127,8 +127,9 @@ class Pipeline:
             r = ix[flag[ix] == "eol_rundown"]
             ok = r[P.hybrid_pre_lifecycle.to_numpy()[r] > 0]
             if len(ok):
-                lf[r] = float(np.median(P.hybrid.to_numpy()[ok] / P.hybrid_pre_lifecycle.to_numpy()[ok]))
+                lf[r] = float(np.median(P.hybrid_pre_macro.to_numpy()[ok] / P.hybrid_pre_lifecycle.to_numpy()[ok]))
         self.lf = lf
+        self.macro = P.macro_multiplier.to_numpy()   # D89 level multiplier, independent of the blend weight
         self.dorm = P.dormant.to_numpy()
 
     def final(self, hl: np.ndarray, gen: np.ndarray, w: float = 0.5, rules: bool = True) -> np.ndarray:
@@ -136,14 +137,14 @@ class Pipeline:
         raw = (1 - w) * hl + w * gen
         raw = np.where(self.dorm, 0.0, raw)
         if not rules:
-            return raw
+            return raw * self.macro
         out = np.zeros(len(P))
         for o, ix in self.idx.items():
             f = pd.DataFrame({"origin_c": o, "Family_Code": P.Family_Code.to_numpy()[ix], "sid": P.sid.to_numpy()[ix],
                               "cycle": P.cycle.to_numpy()[ix], "p50": raw[ix], "q10": 0.0, "q90": 0.0})
             f, _ = hybrid.ev_plateau_rescale(f, self.D.keys, self.growth[o], self.dorm[ix])
             out[ix] = f.p50.to_numpy()
-        return out * self.lf
+        return out * self.lf * self.macro
 
 
 def _score_subsets(P: pd.DataFrame, pred: np.ndarray, clean_only=True) -> dict:

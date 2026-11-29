@@ -63,7 +63,10 @@ describe('series aggregation', () => {
     expect(agg.revenue[0]).toBeNull();
     expect(agg.p10.every((v) => v == null)).toBe(true);
     expect(agg.demand[0]).toBe(total.demand[0]);
-    expect(agg.p50[nHistory]).toBeCloseTo(total.p50[nHistory] as number, 0);
+    // each series P50 is exported at 1 decimal, so the sum of ~3,000 series can differ from the total by up to
+    // 0.05 x n_series units; allow that rounding bound, not more
+    const bound = 0.05 * files.reduce((a, f) => a + f.n_series, 0);
+    expect(Math.abs((agg.p50[nHistory] as number) - (total.p50[nHistory] as number))).toBeLessThanOrEqual(bound);
     expect(agg.counted?.series).toBe(files.reduce((a, f) => a + f.n_series, 0));
   });
   it('an SKU filter keeps only that SKU and reads as thin', () => {

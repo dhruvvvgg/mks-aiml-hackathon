@@ -222,7 +222,7 @@ def finish(comp, org, l1, tw) -> pd.DataFrame:
     out = B.assemble(c, D(), org, _master)
     lc = np.where(out.lifecycle_flag.isin(["eol_zero", "pre_launch_zero"]), 0.0,
                   np.where(out.lifecycle_flag == "eol_rundown",
-                           out.hybrid / out.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
+                           (out.hybrid_pre_macro if "hybrid_pre_macro" in out else out.hybrid) / out.hybrid_pre_lifecycle.replace(0, np.nan), 1.0))
     out["p50"] = out.hybrid_lgb.to_numpy() * np.nan_to_num(lc, nan=1.0)
     return out[["origin", "sid", "h", "p50"]]
 
@@ -284,7 +284,7 @@ def score_variant(name: str, by_origin: dict[str, pd.DataFrame], source: str) ->
     m = sub.drop(columns=["p10", "p90", "p50"], errors="ignore").merge(p[["origin", "sid", "h", "p50"]], on=C.KEYS, how="left")
     assert m.p50.notna().all(), f"{name}: rows without a forecast"
     m["ens"] = 0.5 * m.p50 + 0.5 * m.lc * m.generative      # inside the final ensemble (the EV switch never fires in the backtest)
-    sub["alone"], sub["ens"] = sub.sprint2_hybrid, sub.hybrid
+    sub["alone"], sub["ens"] = sub.sprint2_hybrid, sub.hybrid   # eval_rows: hybrid is the pre-macro final model
     out = []
     for approach, ref_col, new_col in [("LightGBM alone (sprint 2 path)", "alone", "p50"),
                                        ("inside the final ensemble", "ens", "ens")]:

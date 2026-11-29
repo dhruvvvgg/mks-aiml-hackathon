@@ -2,12 +2,12 @@
 
 Scope: five gaps from an outside review of sprint 3, then a dashboard-ready backend. No dashboard,
 app or chart work. The final P50 model's backtest is unchanged by this sprint: row WAPE 0.2758, bias -0.2%; the
-current forecast is 2,764,379 units as rounded point forecasts (`outputs/forecast_checks.json`; P50 sum
+forecast at the end of the sprint was 2,764,379 units as rounded point forecasts (`outputs/forecast_checks.json`; P50 sum
 2,764,311, against 2,764,282 under the earlier mix-shift design and 2,754,542 with the EV hold applied;
 `outputs/ev_switch.json`). These figures are the stored values after D86 (the `announced_next` leak fix,
 `docs/leak_fix_d86.json`); before D86 they were row WAPE 0.2757, 2,764,167 units, P50 sum 2,764,198,
 2,764,171 and 2,754,945. The forecast no longer holds EV (D64, which supersedes the hold described
-in section 1). Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
+in section 1). Superseded by D89 (macro level adjustment, now the final model): the current stored values are row WAPE 0.2727, bias -0.68%, company-total monthly WAPE 3.65%, P10-P90 coverage 81.8% (`outputs/scorecard.parquet`, 'sprint 3 final (ensemble)') and 2,822,368 units (`outputs/forecast_checks.json`); the figures in this report are as of D86. Decisions are D53-D56 in `docs/DECISIONS.md`; every number below comes from the
 outputs named next to it.
 
 ## 1. EV switch: the judgement and its cost (D54)
@@ -138,7 +138,7 @@ fitted on (`outputs/quantile_choice.parquet`, all origins):
 
 - The EV hold rested on judgement, and the latest three months argue against it. Since D64 the
   forecast does not apply it; it is the largest single call that no backtest supports, now shown as a
-  scenario (hold 275,009 EV units, forecast 284,750, rounded point forecasts).
+  scenario (hold 275,009 EV units, forecast 284,750, rounded point forecasts; 280,673 and 290,623 after D89).
 - Order timing: the P50 stays soft month by month; planners scheduling by month should use
   `expected_order_month`.
 - The what-if covers only four indicator-family pairs. The validation windows overlap, so the

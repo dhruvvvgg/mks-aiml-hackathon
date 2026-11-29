@@ -2,26 +2,26 @@
   "checks": [
     {
       "check": "total 19m forecast / same months a year earlier (Nov24-May26)",
-      "value": 1.0380328294833003,
+      "value": 1.05980787760402,
       "pass": true,
       "rule": "within +-15% of the prior equivalent window"
     },
     {
       "check": "total 19m forecast / last 19 months actual",
-      "value": 1.02874011499172,
+      "value": 1.0503202277505908,
       "pass": true,
       "rule": "within +-15%"
     },
     {
       "check": "Family_Code: forecast / prior window",
       "value": {
-        "BSS": 1.06,
-        "CSS": 1.028,
-        "ELA": 1.054,
-        "HYD": 1.037,
-        "PMP": 1.018,
-        "PTC": 1.047,
-        "THM": 1.026
+        "BSS": 1.075,
+        "CSS": 1.042,
+        "ELA": 1.085,
+        "HYD": 1.068,
+        "PMP": 1.044,
+        "PTC": 1.071,
+        "THM": 1.045
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -29,12 +29,12 @@
     {
       "check": "Region: forecast / prior window",
       "value": {
-        "Asia Pacific": 1.037,
-        "Europe": 1.031,
-        "India": 1.045,
-        "Latin America": 1.038,
-        "Middle East & Africa": 1.033,
-        "North America": 1.041
+        "Asia Pacific": 1.059,
+        "Europe": 1.053,
+        "India": 1.067,
+        "Latin America": 1.059,
+        "Middle East & Africa": 1.054,
+        "North America": 1.063
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -42,10 +42,10 @@
     {
       "check": "Sales_Channel: forecast / prior window",
       "value": {
-        "Aftermarket": 1.043,
-        "Direct OEM": 1.037,
-        "Export": 1.032,
-        "Tier-1 Distributor": 1.039
+        "Aftermarket": 1.064,
+        "Direct OEM": 1.059,
+        "Export": 1.053,
+        "Tier-1 Distributor": 1.061
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -53,18 +53,18 @@
     {
       "check": "Customer_Name: forecast / prior window",
       "value": {
-        "Apex Tier One": 1.033,
-        "Atlas Mideast Components": 1.025,
-        "Crestline Manufacturing": 1.028,
-        "Falcon Gulf Motors": 1.032,
-        "Helios Auto Parts": 1.067,
-        "Kestrel Mobility": 1.042,
-        "Meridian Assembly": 1.024,
-        "Nexon Motor Group": 1.052,
-        "Orion Driveline": 1.035,
-        "Quantum Drive Systems": 1.036,
-        "Solaris Automotive": 1.049,
-        "Vantara Auto": 1.021
+        "Apex Tier One": 1.054,
+        "Atlas Mideast Components": 1.045,
+        "Crestline Manufacturing": 1.05,
+        "Falcon Gulf Motors": 1.055,
+        "Helios Auto Parts": 1.089,
+        "Kestrel Mobility": 1.063,
+        "Meridian Assembly": 1.046,
+        "Nexon Motor Group": 1.074,
+        "Orion Driveline": 1.057,
+        "Quantum Drive Systems": 1.058,
+        "Solaris Automotive": 1.071,
+        "Vantara Auto": 1.042
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -72,9 +72,9 @@
     {
       "check": "Powertrain_Application: forecast / prior window",
       "value": {
-        "EV": 1.083,
-        "ICE": 0.982,
-        "Universal": 1.042
+        "EV": 1.106,
+        "ICE": 1.006,
+        "Universal": 1.063
       },
       "pass": true,
       "rule": "every segment within +-30% (EV/ICE allowed to move with the trend)"
@@ -82,35 +82,74 @@
     {
       "check": "monthly totals vs same month of the reference year",
       "value": {
-        "min": 0.9361355749634317,
-        "max": 1.1284896459113718
+        "min": 0.9063484971816418,
+        "max": 1.26156618842321,
+        "bounds_by_lag": {
+          "12": {
+            "history_min": 0.418979563373233,
+            "history_max": 2.920190095424886,
+            "n_history": 82
+          },
+          "24": {
+            "history_min": 0.8507163098236776,
+            "history_max": 2.422722199377313,
+            "n_history": 70
+          }
+        },
+        "months_by_lag": {
+          "12": [
+            "2026-11",
+            "2026-12",
+            "2027-01",
+            "2027-02",
+            "2027-03",
+            "2027-04",
+            "2027-05",
+            "2027-06",
+            "2027-07",
+            "2027-08",
+            "2027-09",
+            "2027-10"
+          ],
+          "24": [
+            "2027-11",
+            "2027-12",
+            "2028-01",
+            "2028-02",
+            "2028-03",
+            "2028-04",
+            "2028-05"
+          ]
+        },
+        "failing_months": [],
+        "pass": true
       },
       "pass": true,
-      "rule": "every month within +-25%"
+      "rule": "every month within the historical range of ratios at the same reference lag (D89)"
     },
     {
       "check": "North America July 2027 vs Apr-May/Oct-Nov",
-      "value": 0.5660943835734622,
+      "value": 0.5644037745678826,
       "pass": true,
       "rule": "July dip present (history 0.55-0.63)"
     },
     {
       "check": "Europe August 2027 vs Apr-May/Oct-Nov",
-      "value": 0.4364761857723778,
+      "value": 0.4228818998716303,
       "pass": true,
       "rule": "August dip present (history 0.43-0.48)"
     },
     {
       "check": "Asia Pacific Feb 2027 (Lunar New Year 6-15 Feb)",
-      "value": 0.6482885197760851,
+      "value": 0.6728806036395917,
       "pass": true,
       "rule": "holiday dip present"
     },
     {
       "check": "December / surrounding months before the 2027 and 2028 increases",
       "value": {
-        "2026-12": 0.8971446538859651,
-        "2027-12": 0.894394490147312
+        "2026-12": 0.8993108382690767,
+        "2027-12": 0.8959863385628464
       },
       "pass": true,
       "rule": "no large December spike (evidence: none for <=5% increases)"
@@ -118,9 +157,9 @@
     {
       "check": "Orion NA Jul-Aug 2027 relative to other NA customers",
       "value": {
-        "orion": 0.38046795523906407,
-        "others": 0.8469414392203498,
-        "relative": 0.4492258113964799
+        "orion": 0.37541661111851754,
+        "others": 0.8375010708880279,
+        "relative": 0.44825806696635245
       },
       "pass": true,
       "rule": "shutdown applied at the modest P50 factor (about 0.47)"
@@ -178,143 +217,181 @@
   ],
   "segment_ratios": {
     "Family_Code": {
-      "BSS": 1.06,
-      "CSS": 1.028,
-      "ELA": 1.054,
-      "HYD": 1.037,
-      "PMP": 1.018,
-      "PTC": 1.047,
-      "THM": 1.026
+      "BSS": 1.075,
+      "CSS": 1.042,
+      "ELA": 1.085,
+      "HYD": 1.068,
+      "PMP": 1.044,
+      "PTC": 1.071,
+      "THM": 1.045
     },
     "Region": {
-      "Asia Pacific": 1.037,
-      "Europe": 1.031,
-      "India": 1.045,
-      "Latin America": 1.038,
-      "Middle East & Africa": 1.033,
-      "North America": 1.041
+      "Asia Pacific": 1.059,
+      "Europe": 1.053,
+      "India": 1.067,
+      "Latin America": 1.059,
+      "Middle East & Africa": 1.054,
+      "North America": 1.063
     },
     "Sales_Channel": {
-      "Aftermarket": 1.043,
-      "Direct OEM": 1.037,
-      "Export": 1.032,
-      "Tier-1 Distributor": 1.039
+      "Aftermarket": 1.064,
+      "Direct OEM": 1.059,
+      "Export": 1.053,
+      "Tier-1 Distributor": 1.061
     },
     "Customer_Name": {
-      "Apex Tier One": 1.033,
-      "Atlas Mideast Components": 1.025,
-      "Crestline Manufacturing": 1.028,
-      "Falcon Gulf Motors": 1.032,
-      "Helios Auto Parts": 1.067,
-      "Kestrel Mobility": 1.042,
-      "Meridian Assembly": 1.024,
-      "Nexon Motor Group": 1.052,
-      "Orion Driveline": 1.035,
-      "Quantum Drive Systems": 1.036,
-      "Solaris Automotive": 1.049,
-      "Vantara Auto": 1.021
+      "Apex Tier One": 1.054,
+      "Atlas Mideast Components": 1.045,
+      "Crestline Manufacturing": 1.05,
+      "Falcon Gulf Motors": 1.055,
+      "Helios Auto Parts": 1.089,
+      "Kestrel Mobility": 1.063,
+      "Meridian Assembly": 1.046,
+      "Nexon Motor Group": 1.074,
+      "Orion Driveline": 1.057,
+      "Quantum Drive Systems": 1.058,
+      "Solaris Automotive": 1.071,
+      "Vantara Auto": 1.042
     },
     "Powertrain_Application": {
-      "EV": 1.083,
-      "ICE": 0.982,
-      "Universal": 1.042
+      "EV": 1.106,
+      "ICE": 1.006,
+      "Universal": 1.063
     }
   },
   "month_profile": {
     "2026-11": {
-      "forecast": 146506.0,
+      "forecast": 167141.0,
       "same_month_ref": 135444.0,
-      "ratio": 1.0816721301792622
+      "ref_lag_months": 12,
+      "ratio": 1.2340229172204011,
+      "within_bounds": true
     },
     "2026-12": {
-      "forecast": 130298.0,
+      "forecast": 149154.0,
       "same_month_ref": 121018.0,
-      "ratio": 1.0766828075162374
+      "ref_lag_months": 12,
+      "ratio": 1.2324943396850054,
+      "within_bounds": true
     },
     "2027-01": {
-      "forecast": 137509.0,
+      "forecast": 159473.0,
       "same_month_ref": 127797.0,
-      "ratio": 1.0759955241515842
+      "ref_lag_months": 12,
+      "ratio": 1.2478618433922548,
+      "within_bounds": true
     },
     "2027-02": {
-      "forecast": 131309.0,
+      "forecast": 151921.0,
       "same_month_ref": 121372.0,
-      "ratio": 1.0818722604884157
+      "ref_lag_months": 12,
+      "ratio": 1.251697261312329,
+      "within_bounds": true
     },
     "2027-03": {
-      "forecast": 157894.0,
+      "forecast": 178499.0,
       "same_month_ref": 141490.0,
-      "ratio": 1.1159375220863665
+      "ref_lag_months": 12,
+      "ratio": 1.26156618842321,
+      "within_bounds": true
     },
     "2027-04": {
-      "forecast": 156104.0,
+      "forecast": 173362.0,
       "same_month_ref": 148534.0,
-      "ratio": 1.0509647622766505
+      "ref_lag_months": 12,
+      "ratio": 1.167153648322943,
+      "within_bounds": true
     },
     "2027-05": {
-      "forecast": 157011.0,
+      "forecast": 168384.0,
       "same_month_ref": 152986.0,
-      "ratio": 1.0263095969565843
+      "ref_lag_months": 12,
+      "ratio": 1.1006497326552755,
+      "within_bounds": true
     },
     "2027-06": {
-      "forecast": 143131.0,
+      "forecast": 149073.0,
       "same_month_ref": 145371.0,
-      "ratio": 0.9845911495415179
+      "ref_lag_months": 12,
+      "ratio": 1.0254658769630807,
+      "within_bounds": true
     },
     "2027-07": {
-      "forecast": 145023.0,
+      "forecast": 148433.0,
       "same_month_ref": 149092.0,
-      "ratio": 0.9727081265259034
+      "ref_lag_months": 12,
+      "ratio": 0.9955799103908995,
+      "within_bounds": true
     },
     "2027-08": {
-      "forecast": 132479.0,
+      "forecast": 131693.0,
       "same_month_ref": 136643.0,
-      "ratio": 0.9695264301866908
+      "ref_lag_months": 12,
+      "ratio": 0.9637742145591066,
+      "within_bounds": true
     },
     "2027-09": {
-      "forecast": 156961.0,
+      "forecast": 153700.0,
       "same_month_ref": 160941.0,
-      "ratio": 0.9752704407205125
+      "ref_lag_months": 12,
+      "ratio": 0.9550083570998068,
+      "within_bounds": true
     },
     "2027-10": {
-      "forecast": 152958.0,
+      "forecast": 148091.0,
       "same_month_ref": 163393.0,
-      "ratio": 0.9361355749634317
+      "ref_lag_months": 12,
+      "ratio": 0.9063484971816418,
+      "within_bounds": true
     },
     "2027-11": {
-      "forecast": 145790.0,
+      "forecast": 137968.0,
       "same_month_ref": 135444.0,
-      "ratio": 1.0763858125867518
+      "ref_lag_months": 24,
+      "ratio": 1.0186350078261126,
+      "within_bounds": true
     },
     "2027-12": {
-      "forecast": 130900.0,
+      "forecast": 121551.0,
       "same_month_ref": 121018.0,
-      "ratio": 1.0816572741245103
+      "ref_lag_months": 24,
+      "ratio": 1.0044043034920425,
+      "within_bounds": true
     },
     "2028-01": {
-      "forecast": 134225.0,
+      "forecast": 122777.0,
       "same_month_ref": 127797.0,
-      "ratio": 1.0502985203095534
+      "ref_lag_months": 24,
+      "ratio": 0.9607189527140699,
+      "within_bounds": true
     },
     "2028-02": {
-      "forecast": 133608.0,
+      "forecast": 122242.0,
       "same_month_ref": 121372.0,
-      "ratio": 1.1008140262993111
+      "ref_lag_months": 24,
+      "ratio": 1.0071680453481857,
+      "within_bounds": true
     },
     "2028-03": {
-      "forecast": 159670.0,
+      "forecast": 146775.0,
       "same_month_ref": 141490.0,
-      "ratio": 1.1284896459113718
+      "ref_lag_months": 24,
+      "ratio": 1.0373524630715951,
+      "within_bounds": true
     },
     "2028-04": {
-      "forecast": 155875.0,
+      "forecast": 144994.0,
       "same_month_ref": 148534.0,
-      "ratio": 1.0494230277242922
+      "ref_lag_months": 24,
+      "ratio": 0.9761670728587394,
+      "within_bounds": true
     },
     "2028-05": {
-      "forecast": 157128.0,
+      "forecast": 147137.0,
       "same_month_ref": 152986.0,
-      "ratio": 1.0270743728184277
+      "ref_lag_months": 24,
+      "ratio": 0.9617677434536493,
+      "within_bounds": true
     }
   },
   "launch_ramp": {

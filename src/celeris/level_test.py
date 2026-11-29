@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import backtest as B
+from . import macro_level
 from . import models as S
 from .data import load, per_str
 from .features import Calendar
@@ -26,8 +27,15 @@ CANDIDATES = {"flat (cycle level)": [], "macro path: pmi": ["d_pmi"], "macro pat
               "momentum": ["mom12", "mom3"], "macro as of origin": ["o_pmi", "o_orders", "o_auto"]}
 
 
-def origin_table() -> pd.DataFrame:
+def origin_table(pred: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Family-window table of the cycle model (pre-macro, for the level-model test).
+
+    With `pred` (the backtest predictions holding the pre-macro final P50 in `hybrid_pre_macro`) it also
+    writes outputs/level_error_by_aggregate.parquet: the window error of every aggregation level at every
+    monthly origin, where the forecast is the cycle model TIMES the macro multiplier fitted leak-free at that
+    origin (D89), so it measures the macro-adjusted level the shipped model uses. Called by backtest.run."""
     D = load()
+    mult = macro_level.monthly_origin_multipliers(pred) if pred is not None else None
     mac = Calendar(D).macro
     fam = D.keys.Family_Code.to_numpy()
     rows, lrows = [], []
@@ -48,7 +56,10 @@ def origin_table() -> pd.DataFrame:
                 r[f"d_{k}"] = float(np.mean(x[cs - 2] - x[o]))
                 r[f"o_{k}"] = float(x[o] - x[o - 12])
             rows.append(r)
-        # window-level error of every aggregation level (for aggregate intervals)
+        if mult is None:
+            continue
+        # window-level error of every aggregation level (for aggregate intervals), macro-adjusted forecast
+        ev["f"] = ev.f * mult(per_str(D.t0 + o), ev.Family_Code, ev.Date)
         for lvl, keys in AGG.items():
             gg = ev.groupby(keys)[["y", "f"]].sum() if keys else ev[["y", "f"]].sum().to_frame().T
             for key, rr in gg.iterrows():
@@ -56,9 +67,10 @@ def origin_table() -> pd.DataFrame:
                               "H": int(ev.h.max()), "y": float(rr.y), "f": float(rr.f)})
     t = pd.DataFrame(rows)
     t["logR"] = np.log(t.y / t.f)
-    lv = pd.DataFrame(lrows)
-    lv["logR"] = np.log(lv.y / lv.f)
-    lv.to_parquet(OUT / "level_error_by_aggregate.parquet", index=False)
+    if mult is not None:
+        lv = pd.DataFrame(lrows)
+        lv["logR"] = np.log(lv.y / lv.f)
+        lv.to_parquet(OUT / "level_error_by_aggregate.parquet", index=False)
     return t
 
 

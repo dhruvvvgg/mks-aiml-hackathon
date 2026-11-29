@@ -1,0 +1,337 @@
+{
+ "baseline": {
+  "recomputed": {
+   "row_wape": 0.27576630240722655,
+   "bias": -0.002277234191786898,
+   "wape_month_total": 0.05432111841783369,
+   "coverage_80": 0.8178957050455649
+  },
+  "stored_scorecard": {
+   "row_wape": 0.27576630240722655,
+   "bias": -0.002277234191786898,
+   "wape_month_total": 0.05432111841783369,
+   "coverage_80": 0.8178957050455649
+  },
+  "quoted": {
+   "row_wape": 0.275766,
+   "bias": -0.0023,
+   "wape_month_total": 0.0543,
+   "coverage_80": 0.8179
+  },
+  "reproduced_to_4dp": true
+ },
+ "scheme": {
+  "target": "log(sum clean y / sum clean hybrid) per (origin, target month), company total",
+  "fit": "OLS through origin on final-model errors of EARLIER origins, target months <= current origin (expanding); first origin adjustment 0",
+  "apply": "exp(shrink*beta*x) on every row's P50 of that origin and month; x built from macro at t-lag (csv path for target months)",
+  "macro_source": "data/clean/macro_clean.parquet = macro_indicators.csv + repo repairs M09/M10/M11 and single-blank interpolation; no outside data",
+  "macro_future_assumption": "backtest target months use the realised csv values (<= 2026-10); the final forecast uses the csv path from 2026-11, which is a projection",
+  "selection_rule": "eligible if selection row WAPE and month-total WAPE both beat baseline; lowest selection row WAPE chosen",
+  "interval": "primary: nested leave-one-origin-out recalibration with repo functions (group multipliers + top decile) on adjusted P50/q10/q90; grid variants: scaled p10/p90"
+ },
+ "grid": {
+  "company_variants": 192,
+  "step3_variants": 4,
+  "total_evaluated_on_selection": 196,
+  "company_eligible": 48
+ },
+ "baseline_selection": {
+  "row_wape": 0.27424992945341703,
+  "bias": -0.025345349849140615,
+  "wape_month_total": 0.04917550958634952,
+  "coverage": 0.8203912603530338
+ },
+ "baseline_confirmation": {
+  "row_wape": 0.27803062185090444,
+  "bias": 0.03216916151893394,
+  "wape_month_total": 0.062004783638464275,
+  "coverage": 0.8142837770645934
+ },
+ "macro_repairs": {
+  "cells_differing_from_raw_csv": 6,
+  "raw_blank_cells": 5,
+  "raw_rows": 114,
+  "clean_rows": 113
+ },
+ "chosen": {
+  "variant": "family|Industrial_Util_Rate_Pct|yoy|lag2|s1.0|w0.5",
+  "level": "family",
+  "indicator": "Industrial_Util_Rate_Pct",
+  "form": "yoy",
+  "lag": 2,
+  "shrink": 1.0,
+  "w": 0.5,
+  "company_choice": "co|Industrial_Util_Rate_Pct|yoy|lag2|s1.0",
+  "selection_metrics": {
+   "row_wape": 0.27265744618803084,
+   "bias": -0.015516655925047158,
+   "wape_month_total": 0.0329050452410885,
+   "coverage": 0.8251695836300266
+  },
+  "baseline_selection": {
+   "row_wape": 0.27424992945341703,
+   "bias": -0.025345349849140615,
+   "wape_month_total": 0.04917550958634952,
+   "coverage": 0.8203912603530338
+  },
+  "beta_by_origin_company_choice": {
+   "2023-04": 0.0,
+   "2023-10": 1.8584645849845352,
+   "2024-04": 1.4039594668955553,
+   "2024-10": 1.9723736157739833,
+   "2025-03": 2.316225752136837
+  },
+  "max_abs_log_mult": 0.25447681413148143
+ },
+ "gate_confirmation": {
+  "row_wape_improves_ge_0.003": {
+   "baseline": 0.27803062185090444,
+   "variant": 0.2727494881513572,
+   "gain": 0.005281133699547247,
+   "pass": true
+  },
+  "month_total_wape_improves": {
+   "baseline": 0.06200478363846411,
+   "variant": 0.041894715330431924,
+   "gain": 0.020110068308032185,
+   "pass": true
+  },
+  "abs_bias_le_1pct": {
+   "baseline": 0.03216916151893394,
+   "variant": 0.006242189478976306,
+   "pass": true
+  },
+  "coverage_in_78_85": {
+   "variant_loo_recal": 0.8056050264430683,
+   "variant_scaled": 0.8123672196356733,
+   "variant_selection_fit": 0.8045292229806085,
+   "baseline_stored": 0.8142837770645934,
+   "baseline_loo_recal": 0.8113094969036749,
+   "pass": true
+  },
+  "overall_pass": true
+ },
+ "per_origin_deltas_chosen": [
+  {
+   "origin": "2023-04",
+   "role": "selection",
+   "d_row_wape": 0.0,
+   "d_wape_month_total": 0.0,
+   "bias_base": 0.005142974330011576,
+   "bias_var": 0.005142974330011576,
+   "cov_base_stored": 0.8225138915501053,
+   "cov_var_loo": 0.8194481701475378
+  },
+  {
+   "origin": "2023-10",
+   "role": "selection",
+   "d_row_wape": -0.0013717814989278598,
+   "d_wape_month_total": -0.026223096783736324,
+   "bias_base": -0.0376914408966487,
+   "bias_var": -0.014736499331872712,
+   "cov_base_stored": 0.8252704748023992,
+   "cov_var_loo": 0.8304650858605677
+  },
+  {
+   "origin": "2024-04",
+   "role": "selection",
+   "d_row_wape": -0.003317336511173774,
+   "d_wape_month_total": -0.021862709524430785,
+   "bias_base": -0.04203659913214146,
+   "bias_var": -0.035840681448196306,
+   "cov_base_stored": 0.8135537129304481,
+   "cov_var_loo": 0.8147671489768528
+  },
+  {
+   "origin": "2024-10",
+   "role": "confirmation",
+   "d_row_wape": -0.008473268418698443,
+   "d_wape_month_total": -0.03375378238534654,
+   "bias_base": 0.010843617751236833,
+   "bias_var": -0.01785785772708597,
+   "cov_base_stored": 0.8158426659382683,
+   "cov_var_loo": 0.8110898661567878
+  },
+  {
+   "origin": "2025-03",
+   "role": "confirmation",
+   "d_row_wape": -0.002139747003637893,
+   "d_wape_month_total": -0.006683259712478289,
+   "bias_base": 0.05315567536277568,
+   "bias_var": 0.029959098170110842,
+   "cov_base_stored": 0.8127468581687612,
+   "cov_var_loo": 0.800197486535009
+  }
+ ],
+ "context_company_version_gate_confirmation": {
+  "variant": "co|Industrial_Util_Rate_Pct|yoy|lag2|s1.0",
+  "row_wape": 0.2726411328227942,
+  "gain": 0.005389489028110261,
+  "wape_month_total": 0.041947253923066016,
+  "bias": 0.005677563971080148,
+  "coverage_loo_recal": 0.8050897256249152
+ },
+ "context_grid_confirmation_pass_ex_coverage": {
+  "of_192": 7,
+  "of_selection_eligible": 4,
+  "selection_eligible": 48
+ },
+ "context_final_forecast_implied_multiplier_company_version": {
+  "beta_all_origins": 1.5557766475715045,
+  "months": [
+   "2026-11",
+   "2026-12",
+   "2027-01",
+   "2027-02",
+   "2027-03",
+   "2027-04",
+   "2027-05",
+   "2027-06",
+   "2027-07",
+   "2027-08",
+   "2027-09",
+   "2027-10",
+   "2027-11",
+   "2027-12",
+   "2028-01",
+   "2028-02",
+   "2028-03",
+   "2028-04",
+   "2028-05"
+  ],
+  "multiplier": [
+   1.1404714768149928,
+   1.143796609741095,
+   1.1594086483653039,
+   1.1570454454468786,
+   1.1301508743946902,
+   1.110917673723015,
+   1.0723441968854932,
+   1.0414489950840986,
+   1.0234043332303728,
+   0.9942508883555092,
+   0.9791062420934828,
+   0.9678935606945269,
+   0.9459787671882358,
+   0.9281999119531842,
+   0.9141143238311829,
+   0.9141143238311829,
+   0.9190379788172562,
+   0.9293480867553165,
+   0.936240092801243
+  ],
+  "note": "indicative only: months whose macro value at t-lag is after 2026-10 use the csv projected path"
+ },
+ "selection_top10_company": [
+  {
+   "variant": "co|Industrial_Util_Rate_Pct|yoy|lag2|s1.0",
+   "sel_row_wape": 0.2727160035714052,
+   "sel_bias": -0.016230436353776283,
+   "sel_wape_month_total": 0.033405807258668804,
+   "sel_coverage": 0.8260065709752776,
+   "conf_row_wape": 0.2726411328227942,
+   "conf_bias": 0.005677563971080148,
+   "conf_wape_month_total": 0.0419472539230659,
+   "conf_coverage": 0.8129548433756724
+  },
+  {
+   "variant": "co|Industrial_Util_Rate_Pct|yoy|lag1|s1.0",
+   "sel_row_wape": 0.27273417961487834,
+   "sel_bias": -0.018736674063348165,
+   "sel_wape_month_total": 0.03633150309064741,
+   "sel_coverage": 0.8251758298042449,
+   "conf_row_wape": 0.2750835753238805,
+   "conf_bias": 0.011491658546937468,
+   "conf_wape_month_total": 0.053869379575717066,
+   "conf_coverage": 0.8120960086787506
+  },
+  {
+   "variant": "co|Industrial_Util_Rate_Pct|yoy|lag2|s0.5",
+   "sel_row_wape": 0.27294816975005265,
+   "sel_bias": -0.02100608987735281,
+   "sel_wape_month_total": 0.037571989477892524,
+   "sel_coverage": 0.8240577646191708,
+   "conf_row_wape": 0.27231768565516695,
+   "conf_bias": 0.017772939012127374,
+   "conf_wape_month_total": 0.037254953366989293,
+   "conf_coverage": 0.8170953306513583
+  },
+  {
+   "variant": "co|Industrial_Util_Rate_Pct|yoy|lag1|s0.5",
+   "sel_row_wape": 0.27303123570858473,
+   "sel_bias": -0.022233164552797544,
+   "sel_wape_month_total": 0.039261754648588415,
+   "sel_coverage": 0.823526839810616,
+   "conf_row_wape": 0.27350248405436683,
+   "conf_bias": 0.02066295700071648,
+   "conf_wape_month_total": 0.044706295819078534,
+   "conf_coverage": 0.8170682095556661
+  },
+  {
+   "variant": "co|Industrial_Util_Rate_Pct|yoy|lag0|s1.0",
+   "sel_row_wape": 0.27303251625947783,
+   "sel_bias": -0.021263746302858884,
+   "sel_wape_month_total": 0.04108537596173362,
+   "sel_coverage": 0.823870379392622,
+   "conf_row_wape": 0.27779449011269824,
+   "conf_bias": 0.019492469904865334,
+   "conf_wape_month_total": 0.06474190400931294,
+   "conf_coverage": 0.8115716674953668
+  },
+  {
+   "variant": "co|Industrial_Util_Rate_Pct|yoy|lag3|s1.0",
+   "sel_row_wape": 0.2731063201334988,
+   "sel_bias": -0.014854672089549626,
+   "sel_wape_month_total": 0.034890962551527197,
+   "sel_coverage": 0.8257629701807643,
+   "conf_row_wape": 0.27198689637910034,
+   "conf_bias": 0.0033701231790598356,
+   "conf_wape_month_total": 0.04396983030291081,
+   "conf_coverage": 0.8132983772544411
+  },
+  {
+   "variant": "co|Industrial_Util_Rate_Pct|yoy|lag3|s0.5",
+   "sel_row_wape": 0.2731464893441537,
+   "sel_bias": -0.020311712385419574,
+   "sel_wape_month_total": 0.03857979847116425,
+   "sel_coverage": 0.8237891791277843,
+   "conf_row_wape": 0.27192604542530374,
+   "conf_bias": 0.016596691991934302,
+   "conf_wape_month_total": 0.034578118378088024,
+   "conf_coverage": 0.8166071509288976
+  },
+  {
+   "variant": "co|Vehicle_Inventory_Days|mom|lag1|s1.0",
+   "sel_row_wape": 0.27316500282112016,
+   "sel_bias": -0.02472872440537345,
+   "sel_wape_month_total": 0.042659878765681704,
+   "sel_coverage": 0.8223150820122674,
+   "conf_row_wape": 0.27850498450229705,
+   "conf_bias": 0.038717504375312836,
+   "conf_wape_month_total": 0.05974063997618101,
+   "conf_coverage": 0.8163449803372056
+  },
+  {
+   "variant": "co|Vehicle_Inventory_Days|mom|lag0|s1.0",
+   "sel_row_wape": 0.27318081491305507,
+   "sel_bias": -0.02448354169933119,
+   "sel_wape_month_total": 0.04251548269834622,
+   "sel_coverage": 0.8224025284513236,
+   "conf_row_wape": 0.28010450199529774,
+   "conf_bias": 0.03867009092398391,
+   "conf_wape_month_total": 0.06822405144645023,
+   "conf_coverage": 0.814817158613208
+  },
+  {
+   "variant": "co|New_Vehicle_Orders_Index|yoy|lag3|s1.0",
+   "sel_row_wape": 0.27318883985373715,
+   "sel_bias": -0.01892095555111629,
+   "sel_wape_month_total": 0.038590991231429256,
+   "sel_coverage": 0.8247011205636547,
+   "conf_row_wape": 0.2749025590876722,
+   "conf_bias": 0.019023852562221902,
+   "conf_wape_month_total": 0.05280908957884778,
+   "conf_coverage": 0.8147357953261312
+  }
+ ]
+}

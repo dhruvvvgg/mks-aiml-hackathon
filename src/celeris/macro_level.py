@@ -1,5 +1,4 @@
-"""Macro path scenario (D87, D88): the macro level adjustment tested on branch `exp/macro-level` and rejected for the
-shipped P50 (D87), kept here only to compute the conditional scenario column p50_macro_path. The P50 is not changed.
+"""Macro level adjustment of the final P50 (D89; tested and first rejected in D87).
 
 Same definitions as experiments/macro_level/run.py (validated there, nothing re-tuned):
   indicator   Industrial_Util_Rate_Pct from data/clean/macro_clean.parquet
@@ -30,7 +29,7 @@ LAG = 2
 BLEND_W = 0.5
 SHRINK = 1.0
 FINAL_ORIGIN = "2026-10"
-PRE = "hybrid"   # on this branch the backtest `hybrid` is the final model without any macro adjustment
+PRE = "hybrid_pre_macro"
 
 
 def mi(d: str) -> int:
@@ -149,7 +148,7 @@ def write_coefficients(backtest_coefs: dict, final_fit: dict | None = None) -> N
     path = OUT / "macro_level.json"
     d = json.load(open(path)) if path.exists() else {}
     d["setting"] = {"indicator": INDICATOR, "form": FORM, "lag": LAG, "family_blend_w": BLEND_W, "shrink": SHRINK,
-                    "source": "data/clean/macro_clean.parquet", "decision": "D87, D88"}
+                    "source": "data/clean/macro_clean.parquet", "decision": "D89"}
     if backtest_coefs is not None:
         d["backtest_by_origin"] = backtest_coefs
     if final_fit is not None:

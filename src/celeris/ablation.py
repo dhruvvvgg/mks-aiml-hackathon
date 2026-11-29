@@ -73,7 +73,8 @@ def run() -> dict:
              ("4 + calendar-event features", "lgb_ens_raw"),
              ("5 + hybrid rescaling to cycle family level", "hybrid_lgb"),
              ("6 + generative model, equal-weight ensemble", "hybrid_pre_lifecycle"),
-             ("7 + lifecycle rules (lost accounts, EOL run-down)", "hybrid")]
+             ("7 + lifecycle rules (lost accounts, EOL run-down)", "hybrid_pre_macro"),
+             ("7b + macro level adjustment (D89)", "hybrid")]
     rows = []
     for sub in ["clean", "all"]:
         P = pred[pred.clean] if sub == "clean" else pred
@@ -97,6 +98,7 @@ def run() -> dict:
                          "sprint 2 final (LightGBM hybrid)": ("hybrid_lgb", "p10_lgb", "p90_lgb"),
                          "generative model": ("generative", None, None),
                          "sprint 3 final (ensemble)": ("hybrid", "p10", "p90"),
+                         "sprint 3 final before macro level adjustment": ("hybrid_pre_macro", "p10_pre_macro", "p90_pre_macro"),
                          f"ensemble reshaped onto {best} order months": ("hybrid_reshaped", None, None)})
     sc["timing_source"] = best
     sc.to_parquet(OUT / "scorecard.parquet", index=False)

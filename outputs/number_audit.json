@@ -211,5 +211,27 @@
    "stale_remaining": 0,
    "unsourced": 0
   }
+ },
+ "d89_macro_submission": {
+  "date": "2026-11-29",
+  "scope": "README.md, D89, and the hand-written docs refreshed for the macro-conditional forecast",
+  "checked": {
+   "2,822,368": true,
+   "0.2727/-0.68%/3.65%/81.8%": true,
+   "before 0.2758/-0.23%/5.43%": true,
+   "drop-one 0.2704-0.2752, -1.6..+0.1, refit 79.6-82.6": true,
+   "weights 0.2727-0.2739": true,
+   "aggregate 85.3-87.6": true,
+   "VaR $52.3M, 56 series": true,
+   "top3 1,171/$2.93M 976/$2.45M 1,420/$2.30M": true,
+   "EV 290,657 and scenarios": true,
+   "base_no_macro -57,983, 2.1%": true,
+   "OA 0.2782/0.2780/+3.1%": true
+  },
+  "docs_refresh": "INSIGHTS, METHODS, DASHBOARD, WALKTHROUGH_DASHBOARD, CRITIQUE_RESPONSE, PROGRESS, SPRINT1-4: every changed figure recomputed from the named output",
+  "result": {
+   "stale_remaining": 0,
+   "unsourced": 0
+  }
  }
 }

@@ -36,10 +36,10 @@ def test_files_exist():
 def test_headline_row_wape_reproduces():
     P = pd.read_parquet(OUT / "backtest_predictions.parquet")
     c = P[P.clean]
-    assert abs(M.wape(c.y.astype(float), c.hybrid) - 0.2757) < 1e-4
+    assert abs(M.wape(c.y.astype(float), c.hybrid) - 0.2727) < 1e-4
     seg = tab("val_segments")
     top = seg[(seg.dimension == "all") & (seg.subset == "all origins")].iloc[0]
-    assert abs(top.wape_final - 0.2757) < 1e-4
+    assert abs(top.wape_final - 0.2727) < 1e-4
     assert top.rows == len(c)
 
 
@@ -73,7 +73,7 @@ def test_final_pipeline_replication_matches_stored_hybrid():
 def test_blend_grid_current_weight_equals_headline():
     g = tab("val_blend_grid")
     r = g[(g.pipeline == "with_rules") & (g.subset == "all") & (np.isclose(g.w, 0.5))].iloc[0]
-    assert abs(r.wape - 0.2757) < 1e-4
+    assert abs(r.wape - 0.2727) < 1e-4
 
 
 def test_loo_origin_rows_and_series_shares():
