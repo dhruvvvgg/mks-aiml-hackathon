@@ -1,7 +1,7 @@
-# Submission freeze (submission-final)
+# Submission freeze (submission-v2)
 
-Label: `submission-final` (the dashboard export's freeze tag; no git tag is created). The macro-conditional forecast
-(D89); supersedes the non-macro freeze of D86 to D88. Last verified pipeline commit: 1ad0318
+Label: `submission-v2` (the dashboard export's freeze tag in `web/public/data/manifest.json`). The macro-conditional forecast
+(D89). It supersedes `submission-final` (git tag at cde7677), the earlier non-macro snapshot (D86 to D88). Last verified pipeline commit: 1ad0318
 (`make verify` on a fresh clone, all compared files byte-identical, `outputs/verify_report.json`).
 
 From here on the dashboard reads these outputs and nothing else. It does not change them. Any backend change

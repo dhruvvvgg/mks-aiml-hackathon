@@ -260,5 +260,15 @@
   "playwright": "578 passed",
   "vitest": "74 passed",
   "mismatches": 0
+ },
+ "submission_v2_label": {
+  "date": "2026-11-29",
+  "export_files_changed": [
+   "manifest.json"
+  ],
+  "change": "freeze_tag submission-final -> submission-v2; no figure changed",
+  "note": "submission-final (git tag at cde7677) is the earlier non-macro snapshot, superseded by submission-v2; the d89_macro_submission entry above recorded the old label",
+  "playwright": "e2e/seam.spec.ts 99 passed",
+  "mismatches": 0
  }
 }
