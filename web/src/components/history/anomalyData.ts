@@ -2,8 +2,9 @@
 
 import { useMemo } from 'react';
 import { loadJson, useLoaded } from '@/lib/data';
-import type { FilterState } from '@/lib/filters';
+import { allows, isSet, valuesOf, type FilterState } from '@/lib/filters';
 import { TYPE_ORDER, TYPE_PALETTE } from './consts';
+import { familyCodesFor } from './seriesData';
 import type { Anomaly, AnomalyFile, FiltersFile } from './types';
 
 export function decodeAnomalies(file: AnomalyFile, family: string | null): Anomaly[] {
@@ -55,14 +56,8 @@ export function useAnomalyRows(filters: FilterState): AnomalyData {
   const lists = useLoaded<FiltersFile>('filters', () => loadJson<FiltersFile>('filters'));
   const codes = useMemo(() => {
     if (!lists.data) return null;
-    const all = lists.data.families.rows.map((r) => r[0]);
-    if (filters.family) return all.includes(filters.family) ? [filters.family] : [];
-    if (filters.sku) {
-      const hit = lists.data.skus.rows.find((r) => r[0] === filters.sku);
-      return hit ? [hit[1]] : [];
-    }
-    return all;
-  }, [lists.data, filters.family, filters.sku]);
+    return familyCodesFor(lists.data, filters);
+  }, [lists.data, filters]);
   const key = codes ? codes.join(',') : 'pending';
   const state = useLoaded<Anomaly[]>(`anomalies:${key}`, async () => {
     if (!codes) return [];
@@ -87,22 +82,24 @@ export function useAnomalyRows(filters: FilterState): AnomalyData {
 /** Does an anomaly belong to the selection? Events carry a scope text instead of a SKU and region. */
 function matches(a: Anomaly, f: FilterState, familyName: Map<string, string>): boolean {
   if (a.sku || a.family) {
-    if (f.family && a.family && a.family !== f.family) return false;
-    if (f.sku && a.sku !== f.sku) return false;
-    if (f.region && a.region && a.region !== f.region) return false;
+    if (a.family && !allows(f, 'family', a.family)) return false;
+    if (!allows(f, 'sku', a.sku)) return false;
+    if (a.region && !allows(f, 'region', a.region)) return false;
     return true;
   }
   // calendar and customer events, or rows that lost their SKU
-  if (f.sku) return false;
+  if (isSet(f, 'sku')) return false;
   const scope = a.scope;
+  const anyIn = (key: 'family' | 'region' | 'customer', text: (v: string) => string) =>
+    valuesOf(f, key).some((v) => scope.includes(text(v)));
   if (scope.startsWith('Product_Family:')) {
-    return !f.family || scope.includes(familyName.get(f.family) ?? '\u0000');
+    return !isSet(f, 'family') || anyIn('family', (v) => familyName.get(v) ?? '\u0000');
   }
-  if (scope.startsWith('Region:')) return !f.region || scope.includes(f.region);
+  if (scope.startsWith('Region:')) return !isSet(f, 'region') || anyIn('region', (v) => v);
   if (scope.startsWith('Customer:')) {
-    if (f.customer && !scope.includes(f.customer)) return false;
-    return !f.region || scope.includes(f.region);
+    if (isSet(f, 'customer') && !anyIn('customer', (v) => v)) return false;
+    return !isSet(f, 'region') || anyIn('region', (v) => v);
   }
-  if (f.customer || f.region) return scope.startsWith('Global');
+  if (isSet(f, 'customer') || isSet(f, 'region')) return scope.startsWith('Global');
   return true;
 }

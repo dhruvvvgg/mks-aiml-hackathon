@@ -1,5 +1,6 @@
 'use client';
 
+import { allows, valuesOf, type FilterState } from '@/lib/filters';
 import { Note } from '@/components/Note';
 import { useMemo } from 'react';
 import { CardGrid } from '@/components/CardGrid';
@@ -151,7 +152,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
 
       <Section id="where" title="Where it sits" description="Exposure by family, what planning at P90 would have cost in the backtest, and what a real plan needs.">
         <CardGrid cols="three">
-          <FamilyPanel part="chart" money={money} filterFamily={sel.filters.family} />
+          <FamilyPanel part="chart" money={money} filterFamily={valuesOf(sel.filters, 'family')} />
           <CostPanel part="chart" money={money} basis={e.cost_basis} before={e.summary.money.cost_view_unit_costs} />
           <Panel title="What a real purchasing plan would also need" description="None of these are in the data, so this page stops at demand." footer={e.note}>
             <ul className="flex flex-col text-body">
@@ -173,7 +174,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
               label: 'By family',
               title: 'Exposure by family',
               description: "Family P90s are the family's own interval; rows do not add up.",
-              render: () => <FamilyPanel part="table" money={money} filterFamily={sel.filters.family} />,
+              render: () => <FamilyPanel part="table" money={money} filterFamily={valuesOf(sel.filters, 'family')} />,
             },
             {
               id: 'cost',
@@ -197,7 +198,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
   );
 }
 
-function FamilyPanel({ part, money, filterFamily }: { part: 'chart' | 'table'; money: Money[]; filterFamily?: string }) {
+function FamilyPanel({ part, money, filterFamily }: { part: 'chart' | 'table'; money: Money[]; filterFamily?: string[] }) {
   const families = Array.from(new Set(money.filter((m) => m.section === 'revenue' && m.key !== TOTAL).map((m) => m.key)));
   const get = (key: string, metric: string) => money.find((m) => m.section === 'revenue' && m.key === key && m.metric === metric)?.value ?? null;
   const rows = families.map((f) => {
@@ -214,7 +215,7 @@ function FamilyPanel({ part, money, filterFamily }: { part: 'chart' | 'table'; m
     };
   });
   const cols: Column<(typeof rows)[number]>[] = [
-    { key: 'f', header: 'Family', value: (r) => r.family, render: (r) => <span className={r.family === filterFamily ? 'font-semibold' : undefined}>{r.family}{r.family === filterFamily ? ' (selected)' : ''}</span> },
+    { key: 'f', header: 'Family', value: (r) => r.family, render: (r) => <span className={filterFamily?.includes(r.family) ? 'font-semibold' : undefined}>{r.family}{filterFamily?.includes(r.family) ? ' (selected)' : ''}</span> },
     { key: 'p50', header: 'P50 units', numeric: true, value: (r) => r.p50, render: (r) => formatInt(r.p50) },
     { key: 'p90', header: 'P90 units (monthly sum)', numeric: true, value: (r) => r.p90, render: (r) => formatInt(r.p90) },
     { key: 'gap', header: 'Extra units at P90', numeric: true, value: (r) => r.gap, render: (r) => formatInt(r.gap) },
@@ -229,7 +230,7 @@ function FamilyPanel({ part, money, filterFamily }: { part: 'chart' | 'table'; m
     <Panel title="Where the exposure sits, by family" description="High-case demand above the central case." hint="Family P90s come from the family's own interval, so rows do not add to the total.">
       <BarCompare
         categories={rows.map((r) => r.family)}
-        highlight={filterFamily ? [filterFamily] : []}
+        highlight={filterFamily ?? []}
         format={(v) => formatInt(v)}
         label="Extra units at P90 above P50 by family"
         series={[{ name: 'Extra units at P90', data: rows.map((r) => r.gap), color: colors.history }]}
@@ -290,9 +291,9 @@ function CostPanel({ part, money, basis, before }: { part: 'chart' | 'table'; mo
   );
 }
 
-function DetailTable({ e, filters }: { e: ExposureJson; filters: { family?: string; region?: string } }) {
+function DetailTable({ e, filters }: { e: ExposureJson; filters: FilterState }) {
   const all = useMemo(() => records<{ Family_Code: string; Region: string; Date: string; h: number; p10: number; p50: number; p90: number; coverage_80: number }>(e.table), [e]);
-  const rows = all.filter((r) => (!filters.family || r.Family_Code === filters.family) && (!filters.region || r.Region === filters.region));
+  const rows = all.filter((r) => allows(filters, 'family', r.Family_Code) && allows(filters, 'region', r.Region));
   const cols: Column<(typeof all)[number]>[] = [
     { key: 'f', header: 'Family', value: (r) => r.Family_Code },
     { key: 'r', header: 'Region', value: (r) => r.Region },

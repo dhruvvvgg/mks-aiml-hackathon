@@ -22,6 +22,7 @@ import { EFFECT_LABEL, EFFECT_SHORT, EFFECT_SYMBOL, SIZE } from './consts';
 import { typeColor, useAnomalyRows } from './anomalyData';
 import { SeriesChart, esc, type Marker } from './SeriesChart';
 import { aggregate, selectSeries, useSeriesFiles } from './seriesData';
+import { allows, isSet, valuesOf } from '@/lib/filters';
 import { useHistFilters } from './selection';
 import type { Anomaly } from './types';
 
@@ -294,10 +295,10 @@ function useTopRows(top: TopFile | null, kind: Kind, anomalies: Anomaly[]): TopR
         };
       })
       .filter((r) => (want ? r.kind === want : true))
-      .filter((r) => (filters.sku ? r.sku === filters.sku : true))
-      .filter((r) => (filters.region && r.region ? r.region === filters.region : true))
-      .filter((r) => (filters.family && r.sku ? r.sku.startsWith(`${filters.family}-`) : true));
-  }, [top, kind, anomalies, filters.sku, filters.region, filters.family]);
+      .filter((r) => allows(filters, 'sku', r.sku))
+      .filter((r) => (r.region ? allows(filters, 'region', r.region) : true))
+      .filter((r) => (isSet(filters, 'family') && r.sku ? valuesOf(filters, 'family').some((c) => r.sku?.startsWith(`${c}-`)) : true));
+  }, [top, kind, anomalies, filters]);
 }
 
 const sentenceCase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

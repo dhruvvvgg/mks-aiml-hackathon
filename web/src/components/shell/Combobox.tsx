@@ -13,10 +13,12 @@ import type { FilterOption } from '@/lib/data';
 interface ComboboxProps {
   label: string;
   allLabel: string;
-  value: string | undefined;
+  /** The selected values; [] means all. */
+  value: string[];
   options: FilterOption[];
   loading?: boolean;
-  onChange: (value: string | null) => void;
+  /** The new selection; [] clears the filter. */
+  onChange: (value: string[]) => void;
   /**
    * toolbar: an Apple pop-up button of a fixed width, the label over the current choice.
    * field: the same button at the full width of its container, for the Filters popover.
@@ -25,18 +27,25 @@ interface ComboboxProps {
 }
 
 /**
- * Single-select as an Apple pop-up button. The menu is the shared popover surface: 36 px rows, the selected row marked with a
- * check and highlighted when it opens, arrow-key navigation, and an internal scroll when the list is long. A list of more than
+ * Multi-select as an Apple pop-up button. The menu is the shared popover surface: 36 px rows, each selected row marked with a
+ * check, arrow-key navigation, and an internal scroll when the list is long. Choosing a row toggles it and keeps the menu open,
+ * so several values can be picked in one go; the "All" row clears the filter and closes the menu. A list of more than
  * config.combobox.searchMin options also gets a search field (a plain menu does not need one). Renders at most
- * config.combobox.maxVisible rows; search narrows the rest.
+ * config.combobox.maxVisible rows; search narrows the rest. The button shows the one value, or the first value and "+n more".
  */
 export function Combobox({ label, allLabel, value, options, loading, onChange, variant = 'toolbar' }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const listId = useId();
 
-  const selected = options.find((o) => o.value === value);
-  const shownValue = value ? (selected?.label ?? selected?.value ?? value) : allLabel;
+  const nameOf = (v: string) => {
+    const o = options.find((x) => x.value === v);
+    return o?.label ?? o?.value ?? v;
+  };
+  const any = value.length > 0;
+  const shownValue = !any ? allLabel : value.length === 1 ? nameOf(value[0]) : `${value[0]} +${value.length - 1}`;
+  const fullValue = any ? value.map(nameOf).join(', ') : allLabel;
+  const chosen = new Set(value);
 
   const { visible, total } = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -46,10 +55,22 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
     return { visible: matches.slice(0, config.combobox.maxVisible), total: matches.length };
   }, [options, query]);
 
-  const choose = (next: string | null) => {
-    onChange(next);
+  const clear = () => {
+    onChange([]);
     setOpen(false);
     setQuery('');
+  };
+  // Toggling keeps the menu and the search open, so the next value can be picked straight away. The selection is tracked
+  // locally as well, so a second quick toggle builds on the first even before the URL (and so `value`) has caught up.
+  const pending = useRef<string[] | null>(null);
+  useEffect(() => {
+    pending.current = null;
+  }, [value]);
+  const toggle = (v: string) => {
+    const base = pending.current ?? value;
+    const next = base.includes(v) ? base.filter((x) => x !== v) : [...base, v];
+    pending.current = next;
+    onChange(next);
   };
 
   const typed = query.trim();
@@ -76,8 +97,8 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
       aria-expanded={open}
       aria-haspopup="listbox"
       aria-controls={open ? listId : undefined}
-      aria-label={`${label}: ${shownValue}`}
-      title={`${label}: ${shownValue}`}
+      aria-label={`${label}: ${fullValue}`}
+      title={`${label}: ${fullValue}`}
       onClick={inline ? () => {
             setOpen(!open);
             setQuery('');
@@ -85,12 +106,12 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
       className={cn(
         'interactive flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-control bg-control px-3 text-left ring-1 ring-inset hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
         inline ? 'w-full' : 'w-32 shrink-0',
-        value ? 'ring-history' : 'ring-rule-strong',
+        any ? 'ring-history' : 'ring-rule-strong',
       )}
     >
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate text-footnote text-ink-2">{label}</span>
-        <span className={cn('truncate text-callout', value ? 'font-semibold text-tint' : 'text-ink')}>{shownValue}</span>
+        <span className={cn('truncate text-callout', any ? 'font-semibold text-tint' : 'text-ink')}>{shownValue}</span>
       </span>
       {inline ? <ChevronDown className={cn('turn size-4 shrink-0 text-ink-3', open && 'rotate-180')} aria-hidden /> : <ChevronsUpDown className="size-4 shrink-0 text-ink-3" aria-hidden />}
     </button>
@@ -100,25 +121,26 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
     <Command
       ref={menu}
       shouldFilter={false}
-      defaultValue={value ?? '__all__'}
+      defaultValue={value[0] ?? '__all__'}
       tabIndex={-1}
       onKeyDown={inline ? (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); setQuery(''); } } : undefined}
     >
       {searchable ? <CommandInput value={query} onValueChange={setQuery} placeholder={`Search ${label.toLowerCase()}`} aria-label={`Search ${label.toLowerCase()}`} /> : null}
-      <CommandList id={listId} aria-label={label}>
-        <CommandItem value="__all__" onSelect={() => choose(null)}>
-          <Check className={cn('size-4 shrink-0 text-tint', value ? 'opacity-0' : 'opacity-100')} strokeWidth={config.icon.stroke} aria-hidden />
+      <CommandList id={listId} aria-label={label} aria-multiselectable="true">
+        <CommandItem value="__all__" onSelect={clear}>
+          <Check className={cn('size-4 shrink-0 text-tint', any ? 'opacity-0' : 'opacity-100')} strokeWidth={config.icon.stroke} aria-hidden />
           {allLabel}
+          {value.length > 1 ? <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-footnote text-ink-2">{value.length} selected</span> : null}
         </CommandItem>
         {visible.map((o) => (
-          <CommandItem key={o.value} value={o.value} onSelect={() => choose(o.value)}>
-            <Check className={cn('size-4 shrink-0 text-tint', o.value === value ? 'opacity-100' : 'opacity-0')} strokeWidth={config.icon.stroke} aria-hidden />
+          <CommandItem key={o.value} value={o.value} onSelect={() => toggle(o.value)} data-checked={chosen.has(o.value) || undefined}>
+            <Check className={cn('size-4 shrink-0 text-tint', chosen.has(o.value) ? 'opacity-100' : 'opacity-0')} strokeWidth={config.icon.stroke} aria-hidden />
             <span className="truncate">{o.label ?? o.value}</span>
-            {o.label && o.label !== o.value ? <span className="ml-auto pl-2 text-footnote text-ink-2">{o.value}</span> : null}
+            {o.label && o.label !== o.value ? <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-footnote text-ink-2">{o.value}</span> : null}
           </CommandItem>
         ))}
         {canUseTyped ? (
-          <CommandItem value={`__typed__${typed}`} onSelect={() => choose(typed)}>
+          <CommandItem value={`__typed__${typed}`} onSelect={() => { toggle(typed); setQuery(''); }}>
             Use &ldquo;{typed}&rdquo;
           </CommandItem>
         ) : null}

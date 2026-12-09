@@ -16,7 +16,7 @@ import { EChart } from '@/components/EChart';
 import { colors, familyColors } from '@/lib/chartTheme';
 import { config } from '@/config';
 import { useJson } from '@/lib/data';
-import { useFilters } from '@/lib/filters';
+import { activeFilterCount, useFilters, valuesOf } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { isReliable, resolveThresholds } from '@/lib/reliability';
 import { Insights } from './insights';
@@ -84,7 +84,7 @@ export function LifecycleView() {
     const one = (r: SeriesRef) => names.find((n) => Array.from({ length: fLen }, (_, m) => statusAt(r, m)).includes(n));
     const own = new Map<SeriesRef, string | undefined>(matched.map((r) => [r, one(r)]));
     const stored = records<{ series_status: string; rows: number; series: number }>(life.data?.series_status_exclusive);
-    const unfiltered = !Object.values(filters).some(Boolean);
+    const unfiltered = activeFilterCount(filters) === 0;
     return names
       .map((name) => {
         const mine = matched.filter((r) => own.get(r) === name);
@@ -140,7 +140,7 @@ export function LifecycleView() {
                   <CardGrid cols="three">
                     <EolPanel part="chart" matched={matched} life={life.data} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} />
                     <LaunchBandPanel life={life.data} />
-                    <LaunchPairsPanel life={life.data} loose={loose} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} skuFilter={filters.sku} />
+                    <LaunchPairsPanel life={life.data} loose={loose} first={first} hLen={hLen} fLen={fLen} forecastStart={manifest.data?.forecast_start} skuFilter={valuesOf(filters, 'sku')} />
                   </CardGrid>
                 </Section>
                 <Section id="tables" title="Tables" description="The tables behind the charts: every series reaching end of life and every planned launch.">
@@ -158,7 +158,7 @@ export function LifecycleView() {
                         label: 'Planned launches',
                         title: 'Planned launches and the SKU each one replaces',
                         description: 'Each planned launch replaces an SKU that reaches end of life.',
-                        render: () => <LaunchTablePanel life={life.data!} loose={loose} skuFilter={filters.sku} />,
+                        render: () => <LaunchTablePanel life={life.data!} loose={loose} skuFilter={valuesOf(filters, 'sku')} />,
                       },
                     ]}
                   />
@@ -316,10 +316,11 @@ interface LaunchProps {
   hLen: number;
   fLen: number;
   forecastStart?: string;
-  skuFilter?: string;
+  /** Selected SKUs; empty = all. */
+  skuFilter?: string[];
 }
 
-const launchesFor = (life: LifecycleJson, skuFilter?: string) => life.upcoming.launches.filter((l) => !skuFilter || l.SKU_ID === skuFilter || l.Replaces_SKU === skuFilter);
+const launchesFor = (life: LifecycleJson, skuFilter: string[] = []) => life.upcoming.launches.filter((l) => skuFilter.length === 0 || skuFilter.includes(l.SKU_ID) || skuFilter.includes(l.Replaces_SKU));
 
 /** One card for the planned launches: a segmented control picks the launch, the chart shows the predecessor's history and run-down against the successor's P50. */
 function LaunchPairsPanel({ life, loose, first, hLen, fLen, forecastStart, skuFilter }: LaunchProps) {
@@ -357,7 +358,7 @@ function LaunchPairsPanel({ life, loose, first, hLen, fLen, forecastStart, skuFi
   );
 }
 
-function LaunchTablePanel({ life, loose, skuFilter }: { life: LifecycleJson; loose: SeriesRef[]; skuFilter?: string }) {
+function LaunchTablePanel({ life, loose, skuFilter }: { life: LifecycleJson; loose: SeriesRef[]; skuFilter?: string[] }) {
   const detail = useMemo(() => records<{ SKU_ID: string; Region: string; insight: string; analogue: string; backtest_wape_of_method: number; units: number; p90: number }>(life.insight_detail).filter((d) => d.insight === 'launch and analogue quality'), [life]);
   const eolDates = useMemo(() => new Map(records<{ SKU_ID: string; EOL_Date: string | null }>(life.sku_lifecycle).map((s) => [s.SKU_ID, s.EOL_Date])), [life]);
   const launches = launchesFor(life, skuFilter);

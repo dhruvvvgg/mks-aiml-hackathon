@@ -1,7 +1,7 @@
 import { config } from '@/config';
 import type { AccuracyFile, ActionsFile, LandingFile } from '@/lib/dataTypes';
 import { tableObjects } from '@/lib/dataTypes';
-import type { FilterState } from '@/lib/filters';
+import { allows, isSet, single, type FilterState } from '@/lib/filters';
 import { monthlyFileFor, type SelectionData, type SelectionPlan } from '@/lib/selectionCore';
 
 /**
@@ -61,18 +61,22 @@ export function changeFigure(data: SelectionData, plan: SelectionPlan): ChangeFi
 
 const ACCURACY_DIM = { family: 'Family_Code', region: 'Region', channel: 'Sales_Channel', customer: 'Customer_Name' } as const;
 
-/** WAPE for the selection when exactly one of family, region, channel or customer is set (and no SKU); else the portfolio value. */
+/**
+ * WAPE for the selection when exactly one of family, region, channel or customer is set, with exactly one value (and no SKU);
+ * else the portfolio value, flagged `portfolio: true` (several values have no single accuracy segment).
+ */
 export function wapeFigure(filters: FilterState, landing: LandingFile, accuracy: AccuracyFile | null | undefined): WapeFigure {
   const portfolioNaive = tableObjects<{ dimension: string; subset: string; wape_snaive: number }>(accuracy?.segments).find(
     (r) => r.dimension === 'all' && r.subset === 'all origins',
   )?.wape_snaive ?? null;
   const portfolio = { wape: landing.landing.backtest_reliability.row_wape, naive: portfolioNaive, source: 'landing.json, accuracy.json' };
-  const set = (Object.keys(filters) as (keyof FilterState)[]).filter((k) => filters[k]);
+  const set = (Object.keys(filters) as (keyof FilterState)[]).filter((k) => isSet(filters, k));
   if (set.length === 0) return { ...portfolio, portfolio: false };
   const key = set[0] as keyof typeof ACCURACY_DIM;
-  if (set.length === 1 && key in ACCURACY_DIM) {
+  const value = single(filters, key);
+  if (set.length === 1 && key in ACCURACY_DIM && value !== undefined) {
     const row = tableObjects<{ dimension: string; segment: string; subset: string; wape_final: number; wape_snaive: number }>(accuracy?.segments).find(
-      (r) => r.dimension === ACCURACY_DIM[key] && r.segment === filters[key] && r.subset === 'all origins',
+      (r) => r.dimension === ACCURACY_DIM[key] && r.segment === value && r.subset === 'all origins',
     );
     if (row) return { wape: row.wape_final, naive: row.wape_snaive, portfolio: false, source: 'accuracy.json' };
   }
@@ -92,17 +96,17 @@ interface ActionRow {
 export function riskFigure(filters: FilterState, landing: LandingFile, actions: ActionsFile | null | undefined): RiskFigure {
   const L = landing.actions;
   const portfolio = { usd: L.value_at_risk_exception_headline_usd, units: L.units_at_risk_exception_headline, series: L.series_rows, source: 'landing.json' };
-  const set = Object.values(filters).some(Boolean);
+  const set = Object.values(filters).some((v) => v.length > 0);
   if (!set) return { ...portfolio, portfolio: false };
-  if (filters.channel || !actions) return { ...portfolio, portfolio: true };
+  if (isSet(filters, 'channel') || !actions) return { ...portfolio, portfolio: true };
   const rows = tableObjects<ActionRow>(actions.actions).filter((r) => {
     if (r.row_type !== 'series') return false;
     const [sku, region] = r.series.split(' | ');
     return (
-      (!filters.family || r.Family_Code === filters.family) &&
-      (!filters.sku || sku === filters.sku) &&
-      (!filters.region || region === filters.region) &&
-      (!filters.customer || r.customer === filters.customer)
+      allows(filters, 'family', r.Family_Code) &&
+      allows(filters, 'sku', sku) &&
+      allows(filters, 'region', region) &&
+      allows(filters, 'customer', r.customer)
     );
   });
   return { usd: sum(rows.map((r) => r.value_at_risk_usd)), units: sum(rows.map((r) => r.units_at_risk)), series: rows.length, portfolio: false, source: 'actions.json' };

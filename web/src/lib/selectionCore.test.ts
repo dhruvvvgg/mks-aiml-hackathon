@@ -17,16 +17,37 @@ describe('planSelection', () => {
   const skuFamily = { 'BSS-001': 'BSS' };
   it('uses stored grains where they exist', () => {
     expect(planSelection({}, skuFamily, families)).toMatchObject({ grain: 'total', key: 'Total' });
-    expect(planSelection({ family: 'BSS' }, skuFamily, families)).toMatchObject({ grain: 'family', key: 'BSS' });
-    expect(planSelection({ region: 'Europe' }, skuFamily, families)).toMatchObject({ grain: 'region' });
-    expect(planSelection({ family: 'BSS', region: 'Europe' }, skuFamily, families)).toMatchObject({ grain: 'family_region', key: 'BSS|Europe' });
+    expect(planSelection({ family: ['BSS'] }, skuFamily, families)).toMatchObject({ grain: 'family', key: 'BSS' });
+    expect(planSelection({ region: ['Europe'] }, skuFamily, families)).toMatchObject({ grain: 'region' });
+    expect(planSelection({ family: ['BSS'], region: ['Europe'] }, skuFamily, families)).toMatchObject({ grain: 'family_region', key: 'BSS|Europe' });
   });
   it('sums series for an SKU or combinations beyond a stored grain', () => {
-    expect(planSelection({ sku: 'BSS-001' }, skuFamily, families)).toMatchObject({ grain: 'series', families: ['BSS'] });
-    expect(planSelection({ region: 'Europe', channel: 'Export' }, skuFamily, families)).toMatchObject({ grain: 'series', families });
+    expect(planSelection({ sku: ['BSS-001'] }, skuFamily, families)).toMatchObject({ grain: 'series', families: ['BSS'] });
+    expect(planSelection({ region: ['Europe'], channel: ['Export'] }, skuFamily, families)).toMatchObject({ grain: 'series', families });
   });
   it('flags a SKU outside the chosen family', () => {
-    expect(planSelection({ sku: 'BSS-001', family: 'CSS' }, skuFamily, families).contradictory).toBe(true);
+    expect(planSelection({ sku: ['BSS-001'], family: ['CSS'] }, skuFamily, families).contradictory).toBe(true);
+  });
+  describe('several values', () => {
+    const owners = { 'A-1': 'BSS', 'A-2': 'BSS', 'C-1': 'CSS' };
+    it('two families give summed series over those two families', () => {
+      expect(planSelection({ family: ['BSS', 'CSS'] }, owners, families)).toMatchObject({ grain: 'series', families: ['BSS', 'CSS'], contradictory: false });
+    });
+    it('one family in an array still uses the stored family grain', () => {
+      expect(planSelection({ family: ['BSS'] }, owners, families)).toMatchObject({ grain: 'family', key: 'BSS', families: ['BSS'] });
+    });
+    it('one family and one region still use family_region', () => {
+      expect(planSelection({ family: ['BSS'], region: ['Europe'] }, owners, families)).toMatchObject({ grain: 'family_region', key: 'BSS|Europe' });
+    });
+    it('two regions give series over all families', () => {
+      expect(planSelection({ region: ['Europe', 'Asia'] }, owners, families)).toMatchObject({ grain: 'series', families });
+    });
+    it('SKUs from two families give series over both families', () => {
+      expect(planSelection({ sku: ['A-1', 'C-1'] }, owners, families)).toMatchObject({ grain: 'series', families: ['BSS', 'CSS'], contradictory: false });
+    });
+    it('SKUs in a family that is not selected are contradictory', () => {
+      expect(planSelection({ sku: ['A-1', 'A-2'], family: ['CSS', 'HYD'] }, owners, families).contradictory).toBe(true);
+    });
   });
 });
 
@@ -71,12 +92,48 @@ describe('series aggregation', () => {
   });
   it('an SKU filter keeps only that SKU and reads as thin', () => {
     const fam = files[0];
-    const agg = dataFromSeries([fam], { sku: fam.keys.sku[0] }, months, nHistory);
+    const agg = dataFromSeries([fam], { sku: [fam.keys.sku[0]] }, months, nHistory);
     expect(agg.counted!.series).toBeGreaterThan(0);
     expect(agg.counted!.series).toBeLessThan(fam.n_series);
   });
+  it('several regions sum exactly the rows of those regions', () => {
+    const file: SeriesFile = {
+      family: 'BSS',
+      n_series: 4,
+      hist_months: ['2024-01', '2024-02'],
+      fc_months: ['2024-03'],
+      hist: {
+        demand: [[1, 2], [10, 20], [100, 200], [1000, null]],
+        units_sold: [[1, 2], [10, 20], [100, 200], [1000, null]],
+        demand_flag: ['', '', '', ''],
+      },
+      fc: {
+        p10: [[null], [null], [null], [null]],
+        p50: [[5], [50], [500], [5000]],
+        p90: [[null], [null], [null], [null]],
+        revenue_p50_usd: [[7], [70], [700], [7000]],
+        series_status: ['a', 'a', 'a', 'a'],
+        expected_order: ['', '', '', ''],
+        lifecycle_flag: ['', '', '', ''],
+      },
+      keys: {
+        sku: ['s1', 's2', 's3', 's4'],
+        region: ['R1', 'R2', 'R3', 'R1'],
+        channel: ['c', 'c', 'c', 'c'],
+        customer: ['x', 'x', 'x', 'x'],
+        powertrain: ['p', 'p', 'p', 'p'],
+      },
+    };
+    const fixtureMonths = ['2024-01', '2024-02', '2024-03'];
+    const agg = dataFromSeries([file], { region: ['R1', 'R2'] }, fixtureMonths, 2);
+    expect(agg.counted!.series).toBe(3);
+    expect(agg.demand.slice(0, 2)).toEqual([1 + 10 + 1000, 2 + 20]);
+    expect(agg.p50[2]).toBe(5 + 50 + 5000);
+    expect(agg.revenue[2]).toBe(7 + 70 + 7000);
+    expect(agg.bandAvailable).toBe(false);
+  });
   it('an impossible combination is empty', () => {
-    const agg = dataFromSeries([files[0]], { sku: 'NOPE-000' }, months, nHistory);
+    const agg = dataFromSeries([files[0]], { sku: ['NOPE-000'] }, months, nHistory);
     expect(agg.counted!.series).toBe(0);
     expect(agg.demand.every((v) => v == null)).toBe(true);
   });
@@ -95,7 +152,7 @@ describe('size and warnings', () => {
     expect(w.some((t) => t.includes('Middle East & Africa'))).toBe(true);
   });
   it('does not warn about a region the filter already picked', () => {
-    const w = buildWarnings({ filters: { region: 'Middle East & Africa' }, rows: ctx, historyStart: manifest.history_start, priceRises: [], plan: planSelection({ region: 'Middle East & Africa' }, {}, families) });
+    const w = buildWarnings({ filters: { region: ['Middle East & Africa'] }, rows: ctx, historyStart: manifest.history_start, priceRises: [], plan: planSelection({ region: ['Middle East & Africa'] }, {}, families) });
     expect(w.some((t) => t.startsWith('Middle East & Africa'))).toBe(false);
   });
 });

@@ -466,7 +466,9 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-:focus-visible {
+/* The search field inside a filter or list menu is excluded: it takes focus as soon as the menu opens, so a ring there would
+   always show (an unlayered rule like this one beats the `outline-none` utility on the field). */
+:focus-visible:not([cmdk-input]) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

@@ -13,7 +13,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { config } from '@/config';
 import { downloadCsv, toCsv, type CsvValue } from '@/lib/csv';
 import { useJson } from '@/lib/data';
-import { useFilters, FILTER_KEYS, FILTER_LABELS } from '@/lib/filters';
+import { useFilters, isSet, valueLabel, FILTER_KEYS, FILTER_LABELS } from '@/lib/filters';
 import { formatInt, formatUsd } from '@/lib/format';
 import { Insights } from '@/components/forecast/insights';
 import { Loadable } from '@/components/forecast/Loadable';
@@ -94,7 +94,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
   const { filters } = useFilters();
   const files = useSeriesFiles(familiesFor(filters));
   const matched = useMatchedSeries(files.data, filters);
-  const active = FILTER_KEYS.filter((k) => filters[k]);
+  const active = FILTER_KEYS.filter((k) => isSet(filters, k));
 
   const counts = useMemo(() => {
     let hist = 0;
@@ -122,7 +122,7 @@ function FilteredPanel({ m }: { m: Manifest }) {
     return { hist, fc, fcSeries, histUnits, fcUnits, fcRevenue };
   }, [matched]);
 
-  const label = active.length ? active.map((k) => `${FILTER_LABELS[k]}: ${filters[k]}`).join(', ') : 'all series';
+  const label = active.length ? active.map((k) => `${FILTER_LABELS[k]}: ${valueLabel(filters, k)}`).join(', ') : 'all series';
 
   const history = () => {
     const header = ['Date', 'SKU_ID', 'Region', 'Family_Code', 'Customer_Name', 'Sales_Channel', 'Powertrain_Application', 'Demand_Reconstructed', 'Units_Shipped', 'Demand_Flag'];

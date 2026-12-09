@@ -24,6 +24,7 @@ import { SIZE } from './consts';
 import { launchPairs, lifecycleSkus, monthsBetween, quantile, valueAtOffset, type LifecycleFile, type LifecycleSku } from './lifecycleData';
 import { esc, yearAxisLabel } from './SeriesChart';
 import { selectSeries, sum, useSeriesFiles } from './seriesData';
+import { allows, isSet } from '@/lib/filters';
 import { useHistFilters } from './selection';
 
 const YEAR = config.calendar.monthsPerYear;
@@ -69,10 +70,10 @@ export function LifecycleView() {
 
   const skus = useMemo(() => {
     if (!life.data) return [];
-    const narrowed = filters.region || filters.channel || filters.customer;
+    const narrowed = isSet(filters, 'region') || isSet(filters, 'channel') || isSet(filters, 'customer');
     return lifecycleSkus(life.data)
-      .filter((s) => (filters.family ? s.family === filters.family : true))
-      .filter((s) => (filters.sku ? s.sku === filters.sku : true))
+      .filter((s) => allows(filters, 'family', s.family))
+      .filter((s) => allows(filters, 'sku', s.sku))
       .filter((s) => (narrowed ? stats.has(s.sku) : true));
   }, [life.data, filters, stats]);
 

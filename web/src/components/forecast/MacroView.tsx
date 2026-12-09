@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { colors, heatStyle } from '@/lib/chartTheme';
 import { useActiveTheme } from '@/lib/theme';
 import { useJson } from '@/lib/data';
-import { useFilters } from '@/lib/filters';
+import { isSet, single, useFilters, valueLabel } from '@/lib/filters';
 import { formatInt } from '@/lib/format';
 import { Insights } from './insights';
 import { Loadable } from './Loadable';
@@ -68,6 +68,8 @@ const PERIODS: ReadonlyArray<{ value: Period; label: string }> = [
 export function MacroView() {
   const sel = useSelection();
   const { filters } = useFilters();
+  // the heatmap shows one family: with several selected it falls back to the unset behaviour (own picker)
+  const filterFamily = single(filters, 'family');
   const macro = useJson<MacroJson>('macro');
   const [picked, setPicked] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('full');
@@ -89,7 +91,7 @@ export function MacroView() {
         {(m) => {
           const cells = records<Cell>(m.heatmap);
           const families = ALL_FAMILIES.filter((f) => cells.some((c) => c.Family_Code === f));
-          const family = filters.family && families.includes(filters.family) ? filters.family : (picked ?? families[0]);
+          const family = filterFamily && families.includes(filterFamily) ? filterFamily : (picked ?? families[0]);
           const mine = cells.filter((c) => c.Family_Code === family);
           const indicators = Array.from(new Set(mine.map((c) => c.indicator)));
           const lags = Array.from(new Set(mine.map((c) => c.lag))).sort((a, b) => a - b);
@@ -106,15 +108,20 @@ export function MacroView() {
                   <KpiTile label="Pairs whose lag holds in both halves" value={formatInt(m.stable.n_stable)} detail="pass the stability check" />
                   <KpiTile label="Pairs where the best lag shifts" value={formatInt(m.stable.n_pairs - m.stable.n_stable)} detail="The lag found in one half is not the lag in the other" />
                 </div>
-                {filters.family && !families.includes(filters.family) ? (
+                {filterFamily && !families.includes(filterFamily) ? (
                   <EmptyState title="No macro data for this family" hint="Clear the family filter or pick another family." />
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      {filters.family ? (
+                      {filterFamily ? (
                         <span className="text-callout text-ink-2">Family: {family} (from the filter)</span>
                       ) : (
-                        <Segmented label="Family" value={family} options={families.map((f) => ({ value: f, label: f }))} onChange={setPicked} compact />
+                        <>
+                          <Segmented label="Family" value={family} options={families.map((f) => ({ value: f, label: f }))} onChange={setPicked} compact />
+                          {isSet(filters, 'family') ? (
+                            <span className="text-callout text-ink-2">Shows one family at a time; the filter holds {valueLabel(filters, 'family')}.</span>
+                          ) : null}
+                        </>
                       )}
                       {period === 'full' ? (
                         <Segmented
@@ -141,7 +148,7 @@ export function MacroView() {
                   </>
                 )}
               </Section>
-              {filters.family && !families.includes(filters.family) ? null : (
+              {filterFamily && !families.includes(filterFamily) ? null : (
                 <>
                   <Section id="stability" title="Stability" description="Whether the best lag found in the first half of the history is still the best in the second.">
                     <Panel title="Does the best lag hold in both halves?" description={m.stable.statement} hint={m.stable.statement}>

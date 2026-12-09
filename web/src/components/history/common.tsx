@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { Reveal } from '@/components/Reveal';
 import { Button } from '@/components/ui/button';
-import { FILTER_KEYS, FILTER_LABELS, type FilterState } from '@/lib/filters';
+import { FILTER_KEYS, FILTER_LABELS, isSet, valueLabel, type FilterState } from '@/lib/filters';
 
 export function LoadingBlock({ what, shape = 'page' }: { what: string; shape?: 'page' | 'chart' | 'table' }) {
   return <LoadingState what={what} shape={shape} />;
@@ -29,7 +29,7 @@ export function ErrorBlock({ what, error }: { what: string; error: Error }) {
 
 /** The standard empty state for a filter combination with no rows. */
 export function NoMatch({ filters, reset }: { filters: FilterState; reset: () => void }) {
-  const active = FILTER_KEYS.filter((k) => filters[k]).map((k) => `${FILTER_LABELS[k]} ${filters[k]}`);
+  const active = FILTER_KEYS.filter((k) => isSet(filters, k)).map((k) => `${FILTER_LABELS[k]} ${valueLabel(filters, k)}`);
   return (
     <EmptyState
       title="No series match these filters"

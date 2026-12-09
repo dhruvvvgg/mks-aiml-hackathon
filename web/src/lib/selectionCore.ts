@@ -1,4 +1,4 @@
-import type { FilterState } from '@/lib/filters';
+import { allows, hasMulti, isSet, single, valuesOf, type FilterState } from '@/lib/filters';
 import type {
   FilterContextRow,
   HierarchyFile,
@@ -14,8 +14,8 @@ import { isReliable, resolveThresholds, type Thresholds } from '@/lib/reliabilit
  * Pure selection logic behind useSelection (lib/useSelection.ts). No fetching here.
  *
  *   planSelection(filters, skuFamily, families) -> which stored file and key answers the filters,
- *     or "series" when the combination is not a stored grain (an SKU, or filters that combine
- *     beyond family x region).
+ *     or "series" when the combination is not a stored grain (an SKU, filters that combine
+ *     beyond family x region, or any filter holding more than one value).
  *   dataFromMonthly(monthly, hierarchy, plan, axis)  -> SelectionData from a stored grain
  *   dataFromSeries(files, filters, axis)             -> SelectionData summed from series/<FAM>.json
  *   describeSize / buildWarnings                     -> counts, reliability and non-comparable warnings
@@ -62,27 +62,33 @@ export function planSelection(
   skuFamily: Record<string, string>,
   allFamilies: string[],
 ): SelectionPlan {
-  const { family, sku, region, channel, customer } = filters;
-  const set = [family, sku, region, channel, customer].filter(Boolean);
-  if (set.length === 0) return { grain: 'total', key: 'Total', families: allFamilies, contradictory: false };
-  if (set.length === 1 && !sku) {
-    if (family) return { grain: 'family', key: family, families: [family], contradictory: false };
-    if (region) return { grain: 'region', key: region, families: allFamilies, contradictory: false };
-    if (channel) return { grain: 'channel', key: channel, families: allFamilies, contradictory: false };
-    if (customer) return { grain: 'customer', key: customer, families: allFamilies, contradictory: false };
+  const setKeys = (['family', 'sku', 'region', 'channel', 'customer'] as const).filter((k) => isSet(filters, k));
+  if (setKeys.length === 0) return { grain: 'total', key: 'Total', families: allFamilies, contradictory: false };
+  // a stored grain answers only one value per filter
+  if (!hasMulti(filters)) {
+    const family = single(filters, 'family');
+    const region = single(filters, 'region');
+    const channel = single(filters, 'channel');
+    const customer = single(filters, 'customer');
+    if (setKeys.length === 1 && setKeys[0] !== 'sku') {
+      if (family) return { grain: 'family', key: family, families: [family], contradictory: false };
+      if (region) return { grain: 'region', key: region, families: allFamilies, contradictory: false };
+      if (channel) return { grain: 'channel', key: channel, families: allFamilies, contradictory: false };
+      if (customer) return { grain: 'customer', key: customer, families: allFamilies, contradictory: false };
+    }
+    if (setKeys.length === 2 && family && region) {
+      return { grain: 'family_region', key: `${family}|${region}`, families: [family], contradictory: false };
+    }
   }
-  if (set.length === 2 && family && region) {
-    return { grain: 'family_region', key: `${family}|${region}`, families: [family], contradictory: false };
-  }
-  let families = allFamilies;
+  // summed series: read the families the family and SKU filters allow
+  let families = isSet(filters, 'family') ? allFamilies.filter((f) => allows(filters, 'family', f)) : allFamilies;
   let contradictory = false;
-  if (sku) {
-    const own = skuFamily[sku];
-    if (!own || (family && family !== own)) {
-      families = [];
-      contradictory = true;
-    } else families = [own];
-  } else if (family) families = [family];
+  const skus = valuesOf(filters, 'sku');
+  if (skus.length) {
+    const owners = [...new Set(skus.map((k) => skuFamily[k]).filter(Boolean))].filter((f) => allows(filters, 'family', f));
+    families = families.filter((f) => owners.includes(f));
+    if (families.length === 0) contradictory = true;
+  }
   return { grain: 'series', key: '', families, contradictory };
 }
 
@@ -146,10 +152,10 @@ export function dataFromSeries(
   for (const file of files) {
     const n = file.keys.sku.length;
     for (let i = 0; i < n; i++) {
-      if (filters.sku && file.keys.sku[i] !== filters.sku) continue;
-      if (filters.region && file.keys.region[i] !== filters.region) continue;
-      if (filters.channel && file.keys.channel[i] !== filters.channel) continue;
-      if (filters.customer && file.keys.customer[i] !== filters.customer) continue;
+      if (!allows(filters, 'sku', file.keys.sku[i])) continue;
+      if (!allows(filters, 'region', file.keys.region[i])) continue;
+      if (!allows(filters, 'channel', file.keys.channel[i])) continue;
+      if (!allows(filters, 'customer', file.keys.customer[i])) continue;
       series += 1;
       const d = file.hist.demand[i];
       add(demand, d);
@@ -222,9 +228,9 @@ export function describeSize(
   data: SelectionData | null,
   historyStart: string,
 ): SizeInfo {
+  // every selected value of every stored dimension (several per filter when it holds several values)
   const active = (Object.keys(DIM_BY_FILTER) as (keyof typeof DIM_BY_FILTER)[])
-    .filter((k) => filters[k])
-    .map((k) => rows.find((r) => r.dimension === DIM_BY_FILTER[k] && r.key === filters[k]))
+    .flatMap((k) => valuesOf(filters, k).map((v) => rows.find((r) => r.dimension === DIM_BY_FILTER[k] && r.key === v)))
     .filter((r): r is FilterContextRow => Boolean(r));
   const worst = active
     .map((r) => r.reliability)
@@ -293,7 +299,7 @@ export function buildWarnings({ filters, rows, historyStart, priceRises, plan }:
     (r) =>
       (r.dimension === DIM_BY_FILTER.region || r.dimension === DIM_BY_FILTER.customer) &&
       r.history_first > historyStart &&
-      !(r.dimension === DIM_BY_FILTER.region ? filters.region : filters.customer),
+      !isSet(filters, r.dimension === DIM_BY_FILTER.region ? 'region' : 'customer'),
   );
   if (lateStarters.length > 0) {
     const byStart = new Map<string, string[]>();
@@ -302,7 +308,7 @@ export function buildWarnings({ filters, rows, historyStart, priceRises, plan }:
       out.push(`${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} history only from ${formatMonthLabel(start)}: earlier totals cover fewer regions and customers.`),
     );
   }
-  if (plan.grain === 'series' && filters.customer) {
+  if (plan.grain === 'series' && isSet(filters, 'customer')) {
     out.push('Customer is each series’ current customer for the whole history; a few series changed customer.');
   }
   return out;

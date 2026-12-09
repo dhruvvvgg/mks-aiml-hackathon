@@ -18,13 +18,15 @@ export const CommandInput = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
   <div
-    className="mb-1.5 flex min-h-9 items-center gap-1.5 rounded-pop-row bg-fill-2 px-2 focus-within:outline-2 focus-within:outline-focus max-lg:min-h-12"
+    // No focus ring here: the field takes focus as soon as its menu opens, so a ring would always show and read as an error
+    // state. The caret marks the focus; keyboard users are already inside the open menu.
+    className="mb-1.5 flex min-h-9 items-center gap-1.5 rounded-pop-row bg-fill-2 px-2 max-lg:min-h-12"
     cmdk-input-wrapper=""
   >
     <Search className="size-4 shrink-0 text-ink-2" aria-hidden />
     <CommandPrimitive.Input
       ref={ref}
-      className={cn('min-h-9 w-full bg-transparent text-body text-ink outline-none placeholder:text-ink-2 max-lg:min-h-12', className)}
+      className={cn('min-h-9 w-full bg-transparent text-body text-ink outline-none focus-visible:outline-none placeholder:text-ink-2 max-lg:min-h-12', className)}
       {...props}
     />
   </div>

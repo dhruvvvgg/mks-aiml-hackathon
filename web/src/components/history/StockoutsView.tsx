@@ -18,6 +18,7 @@ import { tableObjects, type Table } from '@/lib/dataTypes';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
 import { FilterNote, Gate, NoMatch } from './common';
 import { SIZE } from './consts';
+import { allows, isSet, valuesOf } from '@/lib/filters';
 import { useHistFilters } from './selection';
 import { yearAxisLabel } from './SeriesChart';
 
@@ -109,14 +110,19 @@ export function StockoutsView() {
       sections={SECTIONS}
     >
       <Gate loading={!state.data} error={state.error} what="the stockout tables">
-        {state.data ? <Body file={state.data} family={filters.family ?? (filters.sku ? filters.sku.split('-')[0] : undefined)} sku={filters.sku} region={filters.region} reset={reset} /> : null}
+        {state.data ? <Body file={state.data} reset={reset} /> : null}
       </Gate>
     </PageFrame>
   );
 }
 
-function Body({ file, family, sku, region, reset }: { file: StockoutsFile; family?: string; sku?: string; region?: string; reset: () => void }) {
+function Body({ file, reset }: { file: StockoutsFile; reset: () => void }) {
   const { filters } = useHistFilters();
+  // Family narrows the family tables: the family filter, else the families of the selected SKUs (any of several).
+  const familyActive = isSet(filters, 'family') || isSet(filters, 'sku');
+  const inFamilyCode = (code: string) =>
+    isSet(filters, 'family') ? allows(filters, 'family', code) : !isSet(filters, 'sku') || valuesOf(filters, 'sku').some((s) => s.split('-')[0] === code);
+  const familyKey = `${valuesOf(filters, 'family').join('|')}#${isSet(filters, 'family') ? '' : valuesOf(filters, 'sku').join('|')}`;
   const all = useMemo(
     () => ({
       listed: tableObjects<Listed>(file.listed_by_family_month_reason),
@@ -126,17 +132,21 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
     }),
     [file],
   );
-  const inFamily = <T extends { Family_Code: string }>(rows: T[]) => (family ? rows.filter((r) => r.Family_Code === family) : rows);
-  const listed = useMemo(() => inFamily(all.listed), [all.listed, family]); // eslint-disable-line react-hooks/exhaustive-deps
-  const est = useMemo(() => inFamily(all.est), [all.est, family]); // eslint-disable-line react-hooks/exhaustive-deps
-  const carried = useMemo(() => inFamily(all.carried), [all.carried, family]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inFamily = <T extends { Family_Code: string }>(rows: T[]) => (familyActive ? rows.filter((r) => inFamilyCode(r.Family_Code)) : rows);
+  const listed = useMemo(() => inFamily(all.listed), [all.listed, familyKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const est = useMemo(() => inFamily(all.est), [all.est, familyKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const carried = useMemo(() => inFamily(all.carried), [all.carried, familyKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const missing = useMemo(
     () =>
       all.missing
-        .filter((m) => (family ? m.SKU_ID.startsWith(`${family}-`) : true))
-        .filter((m) => (sku ? m.SKU_ID === sku : true))
-        .filter((m) => (region ? m.Region === region : true)),
-    [all.missing, family, sku, region],
+        .filter((m) => (isSet(filters, 'family') ? valuesOf(filters, 'family').some((c) => m.SKU_ID.startsWith(`${c}-`)) : true))
+        .filter((m) => allows(filters, 'sku', m.SKU_ID))
+        .filter((m) => allows(filters, 'region', m.Region)),
+    [all.missing, filters],
+  );
+  const selectedFamilies = useMemo(
+    () => (familyActive ? [...new Set([...all.listed, ...all.est].map((r) => r.Family_Code))].filter(inFamilyCode) : undefined),
+    [all.listed, all.est, familyKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const totals = useMemo(
@@ -161,7 +171,7 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
       <div className={`${kpiGrid} lg:grid-cols-4`}>
         <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} unit="units" detail="units asked for and never shipped" tone="risk" />
         <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} unit="units" detail="units, for months missing from the file" footnote="An estimate for months the stockout file does not list. It is not recorded." />
-        <KpiTile label="Lost demand at list price" value={family ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)} detail="an estimate at list prices" />
+        <KpiTile label="Lost demand at list price" value={familyActive ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)} detail="an estimate at list prices" />
         <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} unit="units" detail={`units owed, then shipped later (${formatInt(totals.carried)} carried in, already counted)`} />
       </div>
 
@@ -171,7 +181,7 @@ function Body({ file, family, sku, region, reset }: { file: StockoutsFile; famil
       <Section id="where" title="Where it sits" description="Backorders over time, lost demand by family and by reason.">
         <CardGrid cols="three">
           <MonthlyBackorders listed={listed} carried={carried} />
-          <ByFamily listed={all.listed} est={all.est} selected={family} />
+          <ByFamily listed={all.listed} est={all.est} selected={selectedFamilies} />
           <ByReason listed={listed} />
         </CardGrid>
       </Section>
@@ -319,7 +329,7 @@ function MonthlyBackorders({ listed, carried }: { listed: Listed[]; carried: Car
   );
 }
 
-function ByFamily({ listed, est, selected }: { listed: Listed[]; est: Est[]; selected?: string }) {
+function ByFamily({ listed, est, selected }: { listed: Listed[]; est: Est[]; selected?: string[] }) {
   const rows = useMemo(() => {
     const fams = [...new Set([...listed.map((r) => r.Family_Code), ...est.map((r) => r.Family_Code)])].sort();
     return topBars(
@@ -343,8 +353,8 @@ function ByFamily({ listed, est, selected }: { listed: Listed[]; est: Est[]; sel
           axisLabel: { interval: 0, formatter: (v: string) => v, color: colors.ink2 },
         },
         series: [
-          { type: 'bar', name: 'Lost in listed stockouts', stack: 'u', data: rows.map((r) => ({ value: r.lost, itemStyle: { color: colors.risk, opacity: selected && selected !== r.f ? SIZE.fadedOpacity : 1 } })) },
-          { type: 'bar', name: 'Estimated lost demand', stack: 'u', data: rows.map((r) => ({ value: r.est, itemStyle: { color: colors.scenario, opacity: selected && selected !== r.f ? SIZE.fadedOpacity : 1 } })) },
+          { type: 'bar', name: 'Lost in listed stockouts', stack: 'u', data: rows.map((r) => ({ value: r.lost, itemStyle: { color: colors.risk, opacity: selected && !selected.includes(r.f) ? SIZE.fadedOpacity : 1 } })) },
+          { type: 'bar', name: 'Estimated lost demand', stack: 'u', data: rows.map((r) => ({ value: r.est, itemStyle: { color: colors.scenario, opacity: selected && !selected.includes(r.f) ? SIZE.fadedOpacity : 1 } })) },
         ],
       }) as EChartsOption,
     [rows, selected],

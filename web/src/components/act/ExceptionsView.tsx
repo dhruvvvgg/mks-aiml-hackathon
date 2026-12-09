@@ -11,7 +11,7 @@ import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { EmptyState } from '@/components/EmptyState';
 import { colors, topBars } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
-import { useFilters, type FilterState } from '@/lib/filters';
+import { allows, isSet, single, useFilters, type FilterState } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct, formatUsd } from '@/lib/format';
 import { ROUTES } from '@/lib/links';
 import { cn } from '@/lib/utils';
@@ -105,11 +105,7 @@ interface Where {
   customer?: string;
 }
 function inScope(w: Where, f: FilterState): boolean {
-  if (f.family && w.family !== f.family) return false;
-  if (f.sku && w.sku !== f.sku) return false;
-  if (f.region && w.region !== f.region) return false;
-  if (f.customer && w.customer !== f.customer) return false;
-  return true;
+  return allows(f, 'family', w.family) && allows(f, 'sku', w.sku) && allows(f, 'region', w.region) && allows(f, 'customer', w.customer);
 }
 
 const SECTIONS = [
@@ -123,7 +119,7 @@ export function ExceptionsView() {
   const params = useSearchParams();
   // ?series=<SKU | Region> (from the Today page) or ?sku=&region= mark a row; the series form carries no filters.
   const fromSeries = splitSeries(params.get('series') ?? '');
-  const target: Where = fromSeries ?? { sku: filters.sku, region: filters.region };
+  const target: Where = fromSeries ?? { sku: single(filters, 'sku'), region: single(filters, 'region') };
   const data = useJson<ActionsJson>('actions');
   const manifest = useJson<Manifest>('manifest');
   const [tab, setTab] = useState<Tab | null>(null);
@@ -146,7 +142,7 @@ export function ExceptionsView() {
   }, [data.data]);
 
   const hasSelection = Boolean(target.sku);
-  const scoped = Object.values(filters).some(Boolean);
+  const scoped = Object.values(filters).some((v) => v.length > 0);
   const apply = limit && scoped;
 
   const model = useMemo(() => {
@@ -200,7 +196,7 @@ export function ExceptionsView() {
         seriesCount: parsed ? kpiRows.length : null,
         rows: parsed ? kpiRows.length : null,
         reliable: parsed ? (scoped ? reliable : true) : null,
-        nonComparable: filters.channel ? ['The channel filter does not apply here: exceptions are not stored by channel.'] : [],
+        nonComparable: isSet(filters, 'channel') ? ['The channel filter does not apply here: exceptions are not stored by channel.'] : [],
       }}
       insight={<Insights view="exceptions" reliable={parsed && scoped ? reliable : null} />}
       sections={SECTIONS}

@@ -2,23 +2,30 @@
 
 import { useMemo } from 'react';
 import { loadJson, loadSeries, useJson, useLoaded } from '@/lib/data';
-import type { FilterState } from '@/lib/filters';
+import { allows, isSet, type FilterState } from '@/lib/filters';
 import type { Level } from './selection';
 import type { FiltersFile, SeriesFile } from './types';
 
-/** Which family files a selection needs. A SKU or family filter narrows it to one file. */
+/**
+ * The family codes a selection needs: those the family filter allows, narrowed to the families of the selected SKUs
+ * (both set: the intersection). Nothing set: every family. A SKU that is unknown selects no family.
+ */
+export function familyCodesFor(lists: FiltersFile, filters: FilterState): string[] {
+  let codes = lists.families.rows.map((r) => r[0]).filter((c) => allows(filters, 'family', c));
+  if (isSet(filters, 'sku')) {
+    const owners = new Set(lists.skus.rows.filter((r) => allows(filters, 'sku', r[0])).map((r) => r[1]));
+    codes = codes.filter((c) => owners.has(c));
+  }
+  return codes;
+}
+
+/** Which family files a selection needs: one per family the family and SKU filters allow. */
 export function useFamilyCodes(filters: FilterState) {
   const lists = useJson<FiltersFile>('filters');
   const codes = useMemo(() => {
     if (!lists.data) return null;
-    const all = lists.data.families.rows.map((r) => r[0]);
-    if (filters.family) return all.includes(filters.family) ? [filters.family] : [];
-    if (filters.sku) {
-      const hit = lists.data.skus.rows.find((r) => r[0] === filters.sku);
-      return hit ? [hit[1]] : [];
-    }
-    return all;
-  }, [lists.data, filters.family, filters.sku]);
+    return familyCodesFor(lists.data, filters);
+  }, [lists.data, filters]);
   return { codes, lists: lists.data, error: lists.error };
 }
 
@@ -43,17 +50,17 @@ export interface Ref {
   i: number;
 }
 
-/** Series that match every filter. A customer filter also matches a past customer of a switched series. */
+/** Series that match every filter. A customer filter also matches a past customer of a switched series (any selected customer). */
 export function selectSeries(files: SeriesFile[], f: FilterState): Ref[] {
   const out: Ref[] = [];
   for (const file of files) {
-    if (f.family && file.family !== f.family) continue;
+    if (!allows(f, 'family', file.family)) continue;
     const k = file.keys;
     for (let i = 0; i < k.sku.length; i++) {
-      if (f.sku && k.sku[i] !== f.sku) continue;
-      if (f.region && k.region[i] !== f.region) continue;
-      if (f.channel && k.channel[i] !== f.channel) continue;
-      if (f.customer && k.customer[i] !== f.customer && !(k.customers_in_history[String(i)] ?? []).includes(f.customer)) continue;
+      if (!allows(f, 'sku', k.sku[i])) continue;
+      if (!allows(f, 'region', k.region[i])) continue;
+      if (!allows(f, 'channel', k.channel[i])) continue;
+      if (isSet(f, 'customer') && !allows(f, 'customer', k.customer[i]) && !(k.customers_in_history[String(i)] ?? []).some((c) => allows(f, 'customer', c))) continue;
       out.push({ file, i });
     }
   }
