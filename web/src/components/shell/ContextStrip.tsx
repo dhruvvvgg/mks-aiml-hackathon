@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Note } from '@/components/Note';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { FILTER_KEYS, FILTER_LABELS } from '@/lib/filters';
+import { FILTER_KEYS, FILTER_LABELS, isSet, valueLabel } from '@/lib/filters';
 import { formatInt } from '@/lib/format';
 import { useSelection } from '@/lib/useSelection';
 import { cn } from '@/lib/utils';
@@ -13,9 +13,9 @@ import { cn } from '@/lib/utils';
 function useContext() {
   const sel = useSelection();
   const ready = sel.status === 'ready';
-  const active = FILTER_KEYS.filter((k) => sel.filters[k]);
+  const active = FILTER_KEYS.filter((k) => isSet(sel.filters, k));
   return {
-    scope: active.length === 0 ? 'All data, no filters' : active.map((k) => `${FILTER_LABELS[k]} ${sel.filters[k]}`).join(', '),
+    scope: active.length === 0 ? 'All data, no filters' : active.map((k) => `${FILTER_LABELS[k]} ${valueLabel(sel.filters, k)}`).join(', '),
     scoped: active.length > 0,
     months: ready ? sel.monthsCovered : null,
     series: ready ? sel.seriesCount : null,
