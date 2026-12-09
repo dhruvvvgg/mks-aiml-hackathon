@@ -14,7 +14,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { config } from '@/config';
 import { colors, type LegendItem } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
-import { useFilters, type FilterState } from '@/lib/filters';
+import { activeFilterCount, allows, isSet, useFilters, valuesOf, type FilterState } from '@/lib/filters';
 import { formatInt, formatMonthLabel, formatPct, formatSignedPct } from '@/lib/format';
 import { Insights } from './insights';
 import { Loadable } from './Loadable';
@@ -200,18 +200,18 @@ export function WhatIfView() {
             </Section>
             <Section id="others" title="Other scenarios" description="Each one changes a single assumption and leaves the base forecast as published.">
               <CardGrid>
-                <UpswingPanel s={s} filtered={Object.keys(filters).length > 0} />
-                <PricePanel part="chart" s={s} channel={filters.channel} />
+                <UpswingPanel s={s} filtered={activeFilterCount(filters) > 0} />
+                <PricePanel part="chart" s={s} channel={valuesOf(filters, 'channel')} />
                 <OrionPanel part="chart" s={s} filters={filters} />
                 <MacroPanel part="chart" s={s} />
-                <BaseNoMacroPanel s={s} filtered={Object.keys(filters).length > 0} />
+                <BaseNoMacroPanel s={s} filtered={activeFilterCount(filters) > 0} />
               </CardGrid>
             </Section>
             <Section id="tables" title="Tables" description="The tables behind the scenarios, to sort, search and download.">
               <TablesPanel
                 tables={[
                   { id: 'ev', label: 'EV', title: 'EV scenarios: assumption and unit effect', render: () => <EvPanel part="table" s={s} filters={filters} /> },
-                  { id: 'price', label: 'Price rise', title: 'Price pull-forward by rise and month', render: () => <PricePanel part="table" s={s} channel={filters.channel} /> },
+                  { id: 'price', label: 'Price rise', title: 'Price pull-forward by rise and month', render: () => <PricePanel part="table" s={s} channel={valuesOf(filters, 'channel')} /> },
                   { id: 'orion', label: 'Orion depth', title: 'Orion shutdown depth points', render: () => <OrionPanel part="table" s={s} filters={filters} /> },
                   { id: 'macro', label: 'Macro pairs', title: 'Macro pairs allowed in a what-if', render: () => <MacroPanel part="table" s={s} /> },
                 ]}
@@ -229,17 +229,17 @@ function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJs
   const [shown, setShown] = useState<EvKey[]>(EV_START);
   const ev = s.ev;
   const months = ev.series.months;
-  const scoped = Boolean(filters.family || filters.sku || filters.region || filters.customer);
+  const scoped = (['family', 'sku', 'region', 'customer'] as const).some((k) => isSet(filters, k));
   const picked = useMemo(
     () =>
       ev.series.sku
         .map((_, i) => i)
         .filter(
           (i) =>
-            (!filters.family || ev.series.family[i] === filters.family) &&
-            (!filters.sku || ev.series.sku[i] === filters.sku) &&
-            (!filters.region || ev.series.region[i] === filters.region) &&
-            (!filters.customer || ev.series.customer[i] === filters.customer),
+            allows(filters, 'family', ev.series.family[i]) &&
+            allows(filters, 'sku', ev.series.sku[i]) &&
+            allows(filters, 'region', ev.series.region[i]) &&
+            allows(filters, 'customer', ev.series.customer[i]),
         ),
     [ev, filters],
   );
@@ -260,7 +260,7 @@ function EvPanel({ part, s, filters }: { part: 'chart' | 'table'; s: ScenariosJs
     if (!key) return;
     setShown((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key].slice(-config.chart.linesMax)));
   };
-  const channelNote = Boolean(filters.channel);
+  const channelNote = isSet(filters, 'channel');
   const rows = EV_SCENARIOS.map((d) => {
     const total = sumAll(curves[d.key]);
     return { key: d.key, name: d.name, assumption: d.assumption(ev.summary), total, effect: d.key === 'p50_base' ? null : total - baseTotal };
@@ -402,15 +402,16 @@ function BaseNoMacroPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean
   );
 }
 
-function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: ScenariosJson; channel?: string }) {
+function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: ScenariosJson; channel?: string[] }) {
   const all = records<{ Date: string; channel: string; month_role: string; rise_month: string; rise_pct: number; included_in_scenario: boolean; inclusion_reason: string; base: number; scenario: number; delta: number }>(
     s.price.by_channel_month,
   );
-  const shown = all.filter((r) => !channel || r.channel === channel);
+  const channelSet = channel ?? [];
+  const shown = all.filter((r) => channelSet.length === 0 || channelSet.includes(r.channel));
   const groups = Array.from(new Set(shown.map((r) => `${r.rise_month}|${r.month_role}`)));
   const noEffect = s.price.summary.channels_excluded_as_noise;
   // channels with no effect have no bars: they are named in the footer instead
-  const channels = Array.from(new Set(all.map((r) => r.channel))).filter((c) => channel || !noEffect.includes(c));
+  const channels = Array.from(new Set(all.map((r) => r.channel))).filter((c) => channelSet.length > 0 || !noEffect.includes(c));
   const byGroup = groups.map((g) => {
     const mine = shown.filter((r) => `${r.rise_month}|${r.month_role}` === g);
     return { group: g, rise: mine[0].rise_month, role: mine[0].month_role, pct: mine[0].rise_pct, month: mine[0].Date, base: sumAll(mine.map((r) => r.base)), scenario: sumAll(mine.map((r) => r.scenario)), delta: sumAll(mine.map((r) => r.delta)) };
@@ -443,7 +444,7 @@ function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: Scenario
   return (
     <Panel
       title="Price rise: pull-forward into December"
-      footer={!channel && noEffect.length ? `${noEffect.join(' and ')}: no effect, left at base.` : undefined}
+      footer={channelSet.length === 0 && noEffect.length ? `${noEffect.join(' and ')}: no effect, left at base.` : undefined}
       description="Customers buy ahead of an announced January price rise, then buy less in January."
       hint={
         <>
@@ -459,7 +460,7 @@ function PricePanel({ part, s, channel }: { part: 'chart' | 'table'; s: Scenario
       ) : (
         <BarCompare
           categories={channels}
-          highlight={channel ? [channel] : []}
+          highlight={channelSet}
           format={(v) => formatInt(v)}
           label="Price pull-forward unit effect by channel"
           series={roleSeries}
@@ -481,7 +482,7 @@ function OrionPanel({ part, s, filters }: { part: 'chart' | 'table'; s: Scenario
   const i = idx ?? baseIdx;
   const pt = points[i];
   const sum = s.orion.summary;
-  const inScope = (!filters.customer || filters.customer === sum.customer) && (!filters.region || filters.region === sum.region);
+  const inScope = allows(filters, 'customer', sum.customer) && allows(filters, 'region', sum.region);
   const monthRows = pt ? all.filter((r) => r.what_if === pt.what && sum.months.includes(r.Date)) : [];
   const total = pt ? all.find((r) => r.what_if === pt.what && !sum.months.includes(r.Date)) : undefined;
   const cols: Column<(typeof points)[number]>[] = [

@@ -16,7 +16,7 @@ import { chartBox, chartVars, colors } from '@/lib/chartTheme';
 import { useJson } from '@/lib/data';
 import { GLOSSARY } from '@/lib/glossary';
 import { formatInt, formatMonthLabel, formatPct, formatSignedPct } from '@/lib/format';
-import type { FilterKey } from '@/lib/filters';
+import { isSet, valuesOf, type FilterKey, type FilterState } from '@/lib/filters';
 import { Insights } from './insights';
 import { Loadable } from './Loadable';
 import { Segmented } from '@/components/ui/segmented';
@@ -160,7 +160,7 @@ export function AccuracyView() {
               subset={subset}
               setSubset={setSubset}
               filters={sel.filters}
-              skuSelected={Boolean(sel.filters.sku)}
+              skuSelected={isSet(sel.filters, 'sku')}
             />
           )}
         </Loadable>
@@ -202,7 +202,7 @@ function BacktestPanels({
   setDim: (v: string) => void;
   subset: string;
   setSubset: (v: string) => void;
-  filters: Partial<Record<FilterKey, string>>;
+  filters: FilterState;
   skuSelected: boolean;
 }) {
   const segs = useMemo(() => records<Seg>(a.segments), [a]);
@@ -210,7 +210,8 @@ function BacktestPanels({
   const subsets = useMemo(() => Array.from(new Set(segs.map((s) => s.subset))), [segs]);
   const dimInfo = DIMS.find((d) => d.value === dim) ?? DIMS[0];
   const rows = segs.filter((s) => s.dimension === dim && s.subset === subset);
-  const selected = dimInfo.filter ? filters[dimInfo.filter] : undefined;
+  // every selected value of this dimension's filter is highlighted (one value: exactly as before)
+  const selected = dimInfo.filter ? valuesOf(filters, dimInfo.filter) : [];
   const cats = rows.map((r) => r.segment);
   const horizontal = dim === 'Customer_Name';
   // a bar list shows at most eight bars: the customers with the most units; the tables below list every segment
@@ -230,9 +231,9 @@ function BacktestPanels({
       header: dimInfo.label,
       value: (r) => r.segment,
       render: (r) => (
-        <span className={r.segment === selected ? 'font-semibold text-ink' : undefined}>
+        <span className={selected.includes(r.segment) ? 'font-semibold text-ink' : undefined}>
           {r.segment}
-          {r.segment === selected ? ' (selected)' : ''}
+          {selected.includes(r.segment) ? ' (selected)' : ''}
         </span>
       ),
     },
@@ -274,7 +275,7 @@ function BacktestPanels({
             <Panel title="Error (WAPE): lower is better" description="Final model next to the seasonal naive forecast.">
               <BarCompare
                 categories={shownCats}
-                highlight={selected ? [selected] : []}
+                highlight={selected}
                 horizontal={horizontal}
                 format={(v) => formatPct(v)}
                 label={`Backtest WAPE by ${dimInfo.label}, final model next to seasonal naive`}
@@ -287,7 +288,7 @@ function BacktestPanels({
             <Panel title="Range coverage: share of actuals inside P10 to P90" description="The nominal level is the dashed line.">
               <BarCompare
                 categories={shownCats}
-                highlight={selected ? [selected] : []}
+                highlight={selected}
                 horizontal={horizontal}
                 format={(v) => formatPct(v)}
                 reference={{ value: nominalCoverage, label: `Nominal ${formatPct(nominalCoverage)}` }}

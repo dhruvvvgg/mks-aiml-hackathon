@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useFilters, type FilterState } from '@/lib/filters';
+import { hasMulti, isSet, useFilters, valueLabel, valuesOf, type FilterKey, type FilterState } from '@/lib/filters';
 import { isReliable, resolveThresholds } from '@/lib/reliability';
 import { formatMonthRange } from '@/lib/format';
 import { useJson, type AsyncState } from '@/lib/data';
@@ -62,17 +62,21 @@ const DIMENSION: Record<string, string> = {
 
 /** Which monthly file and group the filters point at, or null when the selection needs series files. */
 function groupFor(filters: FilterState): { file: string; key: string; label: string } | null {
-  const set = (Object.keys(filters) as Array<keyof FilterState>).filter((k) => filters[k]);
+  // a stored group answers only one value per filter; several values are a summed-series selection
+  if (hasMulti(filters)) return null;
+  const set = (['family', 'sku', 'region', 'channel', 'customer'] as const).filter((k) => isSet(filters, k));
   if (set.length === 0) return { file: 'total', key: 'Total', label: 'All series' };
-  if (set.length === 1 && set[0] !== 'sku') return { file: set[0], key: filters[set[0]] as string, label: filters[set[0]] as string };
-  if (set.length === 2 && filters.family && filters.region) {
-    return { file: 'family_region', key: `${filters.family}|${filters.region}`, label: `${filters.family}, ${filters.region}` };
+  if (set.length === 1 && set[0] !== 'sku') return { file: set[0], key: valuesOf(filters, set[0])[0], label: valueLabel(filters, set[0]) };
+  if (set.length === 2 && isSet(filters, 'family') && isSet(filters, 'region')) {
+    const family = valuesOf(filters, 'family')[0];
+    const region = valuesOf(filters, 'region')[0];
+    return { file: 'family_region', key: `${family}|${region}`, label: `${family}, ${region}` };
   }
   return null;
 }
 
 function labelOf(filters: FilterState): string {
-  const parts = [filters.family, filters.sku, filters.region, filters.channel, filters.customer].filter(Boolean);
+  const parts = (['family', 'sku', 'region', 'channel', 'customer'] as const).filter((k) => isSet(filters, k)).map((k) => valueLabel(filters, k));
   return parts.length ? parts.join(', ') : 'All series';
 }
 
@@ -173,9 +177,10 @@ export function useSelection(): Selection {
       const dims = records<{ dimension: string; key: string; series: number; forecast_rows: number; history_rows: number }>(
         context.data?.table,
       );
-      const active = (Object.keys(filters) as string[]).find((k) => filters[k as keyof FilterState]);
+      // stored groups only answer single-value selections, so this holds one value; if it ever held several, any of them matches
+      const active = (Object.keys(filters) as FilterKey[]).find((k) => isSet(filters, k));
       const wanted = active ? DIMENSION[active] : DIMENSION.family;
-      const mine = dims.filter((d) => d.dimension === wanted && (!active || d.key === filters[active as keyof FilterState]));
+      const mine = dims.filter((d) => d.dimension === wanted && (!active || valuesOf(filters, active).includes(d.key)));
       seriesCount = mine.reduce((a, d) => a + d.series, 0);
       rows = mine.reduce((a, d) => a + d.forecast_rows + d.history_rows, 0);
     }

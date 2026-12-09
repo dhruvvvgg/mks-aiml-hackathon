@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { loadSeries, useLoaded, type AsyncState } from '@/lib/data';
 import { familyColors } from '@/lib/chartTheme';
-import type { FilterState } from '@/lib/filters';
+import { allows, isSet, valuesOf, type FilterState } from '@/lib/filters';
 
 /** One series/<family>.json file: arrays are parallel, one entry per series. */
 export interface SeriesFile {
@@ -52,9 +52,11 @@ export function familyOfSku(sku: string): string {
 
 /** Families whose series files a selection needs. */
 export function familiesFor(filters: FilterState): string[] {
-  if (filters.family) return [filters.family];
-  if (filters.sku) return [familyOfSku(filters.sku)];
-  return ALL_FAMILIES;
+  const fromFamily = isSet(filters, 'family') ? ALL_FAMILIES.filter((f) => allows(filters, 'family', f)) : null;
+  if (!isSet(filters, 'sku')) return fromFamily ?? ALL_FAMILIES;
+  const owners = [...new Set(valuesOf(filters, 'sku').map(familyOfSku))];
+  // both set: the families that satisfy both (a SKU outside the chosen families has no series)
+  return fromFamily ? owners.filter((f) => fromFamily.includes(f)) : owners;
 }
 
 export function useSeriesFiles(families: string[] | null): AsyncState<SeriesFile[]> {
@@ -84,13 +86,14 @@ export function refsOf(file: SeriesFile): SeriesRef[] {
 }
 
 export function matches(ref: SeriesRef, filters: FilterState): boolean {
-  if (filters.family && ref.family !== filters.family) return false;
-  if (filters.sku && ref.sku !== filters.sku) return false;
-  if (filters.region && ref.region !== filters.region) return false;
-  if (filters.channel && ref.channel !== filters.channel) return false;
-  if (filters.customer) {
+  if (!allows(filters, 'family', ref.family)) return false;
+  if (!allows(filters, 'sku', ref.sku)) return false;
+  if (!allows(filters, 'region', ref.region)) return false;
+  if (!allows(filters, 'channel', ref.channel)) return false;
+  if (isSet(filters, 'customer')) {
     const past = ref.file.keys.customers_in_history[String(ref.i)] ?? [];
-    if (ref.customer !== filters.customer && !past.includes(filters.customer)) return false;
+    // any selected customer is the current one or one of its past customers
+    if (!valuesOf(filters, 'customer').some((c) => ref.customer === c || past.includes(c))) return false;
   }
   return true;
 }
