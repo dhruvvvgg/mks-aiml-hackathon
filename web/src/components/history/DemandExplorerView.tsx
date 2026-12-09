@@ -18,7 +18,7 @@ import { chartBox, chartVars, colors, familyColors } from '@/lib/chartTheme';
 import { useForecastStart, useJson, useMonths } from '@/lib/data';
 import { formatInt, formatMonthLabel, formatPct } from '@/lib/format';
 import { tableObjects, type Table } from '@/lib/dataTypes';
-import { FILTER_LABELS } from '@/lib/filters';
+import { FILTER_LABELS, isSet, valueLabel, valuesOf } from '@/lib/filters';
 import { cn } from '@/lib/utils';
 import { ErrorBlock, Gate, NoMatch } from './common';
 import { SIZE } from './consts';
@@ -140,7 +140,7 @@ export function DemandExplorerView() {
                 <SeasonalityPanel refs={refs} histMonths={axis.historyMonths} />
                 <ZeroPanel refs={refs} cut={cut} />
                 <CyclePanel refs={refs} />
-                <OrderTimingPanel family={filters.family} region={filters.region} narrowed={Boolean(filters.sku || filters.customer || filters.channel)} />
+                <OrderTimingPanel families={valuesOf(filters, 'family')} regions={valuesOf(filters, 'region')} narrowed={isSet(filters, 'sku') || isSet(filters, 'customer') || isSet(filters, 'channel')} />
               </CardGrid>
             </Section>
           </>
@@ -152,7 +152,7 @@ export function DemandExplorerView() {
 
 function Breadcrumbs() {
   const { filters, setMany } = useHistFilters();
-  const crumbs = LEVELS.filter((l) => filters[l]);
+  const crumbs = LEVELS.filter((l) => isSet(filters, l));
   return (
     <nav aria-label="Drill-down path" className="flex flex-wrap items-center gap-1 text-callout">
       <button
@@ -177,13 +177,13 @@ function Breadcrumbs() {
             )}
           >
             <span className="text-ink-2">{LEVEL_LABEL[l]} </span>
-            {filters[l]}
+            {valueLabel(filters, l)}
           </button>
         </span>
       ))}
-      {filters.channel ? (
+      {isSet(filters, 'channel') ? (
         <span className="ml-2 rounded-full bg-fill-4 px-3 py-1 text-ink-2">
-          {FILTER_LABELS.channel}: <span className="font-semibold text-ink">{filters.channel}</span>
+          {FILTER_LABELS.channel}: <span className="font-semibold text-ink">{valueLabel(filters, 'channel')}</span>
         </span>
       ) : null}
     </nav>
@@ -259,7 +259,7 @@ function DrillPanel({
         level ? (
           <button
             type="button"
-            onClick={() => setMany({ [level]: g.key })}
+            onClick={() => setMany({ [level]: [g.key] })}
             className="text-left font-semibold text-tint underline-offset-2 hover:underline focus-visible:outline-2"
           >
             {lvl === 'family' && g.family ? (
@@ -419,20 +419,21 @@ interface OrderTimingRow {
 }
 
 /** Expected orders per forecast month for the selected family and region (outputs/dashboard/order_timing_family_region). */
-function OrderTimingPanel({ family, region, narrowed }: { family?: string; region?: string; narrowed: boolean }) {
+/** The order-timing rows are keyed by family and region, so several of either are filtered row by row. */
+function OrderTimingPanel({ families, regions, narrowed }: { families: string[]; regions: string[]; narrowed: boolean }) {
   const file = useJson<{ months: string[]; table: Table }>('order_timing');
   const rows = useMemo(() => tableObjects<OrderTimingRow>(file.data?.table), [file.data]);
   const byMonth = useMemo(() => {
     const map = new Map<string, { orders: number; series: number }>();
     for (const r of rows) {
-      if ((family && r.Family_Code !== family) || (region && r.Region !== region)) continue;
+      if ((families.length && !families.includes(r.Family_Code)) || (regions.length && !regions.includes(r.Region))) continue;
       const cell = map.get(r.Date) ?? { orders: 0, series: 0 };
       cell.orders += r.expected_orders;
       cell.series += r.series;
       map.set(r.Date, cell);
     }
     return (file.data?.months ?? []).filter((m) => map.has(m)).map((m) => ({ month: m, ...(map.get(m) as { orders: number; series: number }) }));
-  }, [rows, family, region, file.data]);
+  }, [rows, families, regions, file.data]);
   const option = useMemo<EChartsOption>(() => {
     const base = barOption(
       byMonth.map((b) => b.month),
@@ -445,7 +446,7 @@ function OrderTimingPanel({ family, region, narrowed }: { family?: string; regio
     (base as { tooltip: { valueFormatter: (v: number) => string } }).tooltip.valueFormatter = (v: number) => `${formatInt(v)} series`;
     return base;
   }, [byMonth]);
-  const scope = [family, region].filter(Boolean).join(' in ') || 'all families and regions';
+  const scope = [families.join(', '), regions.join(', ')].filter(Boolean).join(' in ') || 'all families and regions';
   const series = byMonth[0]?.series;
   return (
     <Panel

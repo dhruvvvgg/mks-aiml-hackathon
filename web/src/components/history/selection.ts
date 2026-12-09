@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { FILTER_KEYS, serializeFilters, useFilters, withQuery, type FilterKey, type FilterState } from '@/lib/filters';
+import { FILTER_KEYS, isSet, serializeFilters, useFilters, withQuery, type FilterKey, type FilterState } from '@/lib/filters';
 
 /** The drill-down order. Channel is a filter but not a drill level. */
 export const LEVELS = ['family', 'sku', 'region', 'customer'] as const;
@@ -28,12 +28,13 @@ export function useHistFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const setMany = useCallback(
-    (patch: Partial<Record<FilterKey, string | null>>) => {
+    (patch: Partial<Record<FilterKey, string | string[] | null>>) => {
       const next: FilterState = { ...base.filters };
       for (const key of FILTER_KEYS) {
         if (key in patch) {
           const v = patch[key];
-          if (v) next[key] = v;
+          const values = v == null ? [] : Array.isArray(v) ? v : [v];
+          if (values.length) next[key] = values;
           else delete next[key];
         }
       }
@@ -44,9 +45,9 @@ export function useHistFilters() {
   return { ...base, setMany };
 }
 
-/** First drill level that has no filter yet; null when every level is fixed. */
+/** First drill level that has no filter yet (one or more values counts as set); null when every level is fixed. */
 export function nextLevel(filters: FilterState): Level | null {
-  for (const level of LEVELS) if (!filters[level]) return level;
+  for (const level of LEVELS) if (!isSet(filters, level)) return level;
   return null;
 }
 
@@ -59,5 +60,5 @@ export function clearBelow(level: Level | null): Partial<Record<FilterKey, null>
 }
 
 export function anyFilter(filters: FilterState): boolean {
-  return FILTER_KEYS.some((k) => Boolean(filters[k]));
+  return FILTER_KEYS.some((k) => isSet(filters, k));
 }
