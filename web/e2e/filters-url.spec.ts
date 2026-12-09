@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { settle } from './helpers';
 
-/** Pick an option of a filter combobox by its field label and a text of the option. */
+/** Pick an option of a filter combobox by its field label and a text of the option. Filters are multi-select: choosing a
+ * value keeps the menu open for the next one, so close it with Escape. */
 async function pick(page: Page, label: string, option: string | RegExp) {
   await page.getByRole('combobox', { name: new RegExp(`^${label}:`) }).click();
   await page.getByRole('option', { name: option }).first().click();
+  await page.keyboard.press('Escape');
 }
 
 /** (ii) Filters persist across pages through the URL. */

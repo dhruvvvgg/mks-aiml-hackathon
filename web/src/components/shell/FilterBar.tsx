@@ -28,7 +28,7 @@ export function FilterBar({ inline, className }: { inline: boolean; className?: 
       variant={variant}
       label={FILTER_LABELS[key]}
       allLabel={FILTER_ALL_LABELS[key]}
-      value={filters[key]}
+      value={filters[key] ?? []}
       options={options.data?.[key] ?? []}
       loading={options.loading}
       onChange={(v) => setFilter(key, v)}
