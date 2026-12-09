@@ -24,10 +24,13 @@ test('a filter takes several values: the menu stays open, the URL repeats the ke
 });
 
 test('a two-family selection counts the series of both families', async ({ page }) => {
+  await page.setViewportSize({ width: 2000, height: 900 });
   await page.goto('/?family=BSS&family=CSS');
   await settle(page);
   const expected = familySeries('BSS') + familySeries('CSS');
-  await expect(page.getByText(/^Series/).first().locator('..')).toContainText(expected.toLocaleString('en-US'));
+  const strip = page.locator('[data-toolbar]').getByRole('group', { name: 'Context for this view' });
+  await expect(strip).toContainText('Family BSS, CSS');
+  await expect(strip).toContainText(`Series ${expected.toLocaleString('en-US')}`);
 });
 
 test('choosing "All" clears every value of that filter', async ({ page }) => {
@@ -47,4 +50,15 @@ test('the search field in a filter menu shows no focus outline when the menu ope
   await expect(input).toBeFocused();
   const outlines = await input.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el.parentElement!).outlineStyle]);
   expect(outlines).toEqual(['none', 'none']);
+});
+
+test('two quick picks in one open menu keep both values', async ({ page }) => {
+  await page.goto('/');
+  await settle(page);
+  await page.getByRole('combobox', { name: /^Region:/ }).click();
+  // no wait between the clicks: the second must build on the first even before the URL has updated
+  await page.getByRole('option', { name: /^Europe/ }).first().click({ noWaitAfter: true });
+  await page.getByRole('option', { name: /^India/ }).first().click();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => new URL(page.url()).searchParams.getAll('region').sort()).toEqual(['Europe', 'India']);
 });

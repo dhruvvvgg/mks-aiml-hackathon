@@ -60,8 +60,18 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
     setOpen(false);
     setQuery('');
   };
-  // toggling keeps the menu and the search open, so the next value can be picked straight away
-  const toggle = (v: string) => onChange(chosen.has(v) ? value.filter((x) => x !== v) : [...value, v]);
+  // Toggling keeps the menu and the search open, so the next value can be picked straight away. The selection is tracked
+  // locally as well, so a second quick toggle builds on the first even before the URL (and so `value`) has caught up.
+  const pending = useRef<string[] | null>(null);
+  useEffect(() => {
+    pending.current = null;
+  }, [value]);
+  const toggle = (v: string) => {
+    const base = pending.current ?? value;
+    const next = base.includes(v) ? base.filter((x) => x !== v) : [...base, v];
+    pending.current = next;
+    onChange(next);
+  };
 
   const typed = query.trim();
   const canUseTyped = options.length === 0 && typed.length > 0;

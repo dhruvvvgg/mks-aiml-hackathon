@@ -129,11 +129,14 @@ export function useFilters() {
     [router, pathname],
   );
 
+  // Build each change from the live URL, not the query captured at render: two quick picks in an open multi-select menu
+  // can land before the router has applied the first, and a stale base would drop it.
+  const latest = useCallback(() => (typeof window === 'undefined' ? query : window.location.search.replace(/^\?/, '')), [query]);
   const setFilter = useCallback(
-    (key: FilterKey, value: string | string[] | null) => push(setFilterQuery(query, key, value)),
-    [push, query],
+    (key: FilterKey, value: string | string[] | null) => push(setFilterQuery(latest(), key, value)),
+    [push, latest],
   );
-  const reset = useCallback(() => push(resetFilterQuery(query)), [push, query]);
+  const reset = useCallback(() => push(resetFilterQuery(latest())), [push, latest]);
   const hrefFor = useCallback((path: string) => withQuery(path, query), [query]);
 
   return { filters, query, setFilter, reset, hrefFor };
