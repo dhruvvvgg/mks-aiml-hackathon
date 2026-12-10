@@ -8,6 +8,7 @@ import { Insight } from '@/components/Insight';
 import { KpiTile, kpiGrid } from '@/components/KpiTile';
 import { CardGrid } from '@/components/CardGrid';
 import { PageFrame, Section } from '@/components/PageFrame';
+import { Note } from '@/components/Note';
 import { Panel } from '@/components/Panel';
 import { ShareBar } from '@/components/charts/ShareBar';
 import { config } from '@/config';
@@ -23,6 +24,8 @@ type Cell = string | number | null;
 
 interface DataHealth {
   issues: Table;
+  by_file: Table;
+  total_rules: Record<string, string>;
   ruled_out: Table;
   taxonomy: Table;
   unit_repairs: Table;
@@ -54,7 +57,21 @@ interface Issue {
   after: Cell;
   detail: string;
   audit_rows: number;
+  /** Table sizes and status counts (raw rows, clean sales rows, series-month status): rows of the report that are not problems found in a file. */
+  is_total: boolean;
 }
+
+interface FileHealth {
+  file: string;
+  checks_run: number;
+  issues_found: number;
+  rows_affected: number;
+  issue_types: string[];
+  audit_rows_changed: number;
+}
+
+/** Issue types named in a cell of the by-file table before it says "and more". */
+const TYPES_SHOWN = 3; // check-numbers: allow layout constant
 
 interface Taxon {
   situation: string;
@@ -88,6 +105,7 @@ const CORRECTED_OVERLAYS = ['sign error (negative units)', 'scale error (x10, x1
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'files', label: 'By source file' },
   { id: 'treatment', label: 'Treatment' },
   { id: 'tables', label: 'Tables' },
 ] as const;
@@ -110,6 +128,7 @@ export function DataHealthView() {
 
 function Body({ dh }: { dh: DataHealth }) {
   const issues = useMemo(() => tableObjects<Issue>(dh.issues), [dh.issues]);
+  const byFile = useMemo(() => tableObjects<FileHealth>(dh.by_file), [dh.by_file]);
   const taxonomy = useMemo(() => tableObjects<Taxon>(dh.taxonomy), [dh.taxonomy]);
   const repairs = useMemo(() => tableObjects<{ repair: string; rows: number }>(dh.unit_repairs), [dh.unit_repairs]);
 
@@ -145,6 +164,10 @@ function Body({ dh }: { dh: DataHealth }) {
         <IssuesChart issues={issues} />
       </Section>
 
+      <Section id="files" title="Issues by source file" description="What the checks found in each input file.">
+        <FilesPanel files={byFile} totals={Object.values(dh.total_rules)} />
+      </Section>
+
       <Section id="treatment" title="Treatment" description="How the rows were treated, and what that did to the units.">
         <CardGrid>
           <SharesPanel shares={shares} decisions={decisions} panelRows={dh.summary.taxonomy.panel_rows} />
@@ -161,8 +184,9 @@ function Body({ dh }: { dh: DataHealth }) {
 
 function IssuesChart({ issues }: { issues: Issue[] }) {
   const { rows, files } = useMemo(() => {
-    const files = [...new Set(issues.map((i) => i.file))];
-    const rows = issues
+    const real = issues.filter((i) => !i.is_total);
+    const files = [...new Set(real.filter((i) => i.rows_affected > 0).map((i) => i.file))];
+    const rows = real
       .filter((i) => i.rows_affected > 0)
       .sort((a, b) => b.rows_affected - a.rows_affected)
       .slice(0, config.chart.barsMax);
@@ -199,10 +223,44 @@ function IssuesChart({ issues }: { issues: Issue[] }) {
     <Panel
       variant="primary"
       title="Where the problems were"
-      description={`The ${formatInt(rows.length)} largest issue types by rows affected, across ${formatInt(files.length)} source files.`}
+      description={`The ${formatInt(rows.length)} largest issue types by rows affected, found in ${formatInt(files.length)} source files. Table sizes are not issues and are left out.`}
       hint="Hover a bar for the file, rule and action. Only the largest issue types are drawn; every issue is in the tables below."
     >
       <EChart option={option} label="Rows affected by issue type, largest first" size={{ bars: rows.length }} />
+    </Panel>
+  );
+}
+
+function FilesPanel({ files, totals }: { files: FileHealth[]; totals: string[] }) {
+  const columns: Column<FileHealth>[] = [
+    { key: 'file', header: 'Source file', value: (f) => f.file },
+    { key: 'checks', header: 'Checks run', value: (f) => f.checks_run, render: (f) => formatInt(f.checks_run), numeric: true },
+    { key: 'found', header: 'Issues found', value: (f) => f.issues_found, render: (f) => formatInt(f.issues_found), numeric: true },
+    { key: 'rows', header: 'Rows affected', value: (f) => f.rows_affected, render: (f) => formatInt(f.rows_affected), numeric: true },
+    {
+      key: 'types',
+      header: 'Issue types',
+      value: (f) => (f.issue_types.length ? f.issue_types.join('; ') : 'None found'),
+      render: (f) =>
+        f.issue_types.length
+          ? `${f.issue_types.slice(0, TYPES_SHOWN).join('; ')}${f.issue_types.length > TYPES_SHOWN ? `; and ${formatInt(f.issue_types.length - TYPES_SHOWN)} more` : ''}`
+          : 'None found',
+    },
+    { key: 'audit', header: 'Rows changed (audit log)', value: (f) => f.audit_rows_changed, render: (f) => formatInt(f.audit_rows_changed), numeric: true },
+  ];
+  const unlogged = files.filter((f) => f.audit_rows_changed === 0).map((f) => f.file);
+  return (
+    <Panel
+      title="Issues by source file"
+      description="One row per input file: issues found, rows affected, the types, and rows changed in the audit log."
+      hint="Issues found counts the checks that touched at least one row. Rows affected adds those rows up, so a row hit by two checks is counted twice. Rows changed is the number of audit log lines for that file."
+    >
+      <div data-testid="issues-by-file">
+        <DataTable caption="Issues by source file" columns={columns} rows={files} csvName="data-health-by-file" rowKey={(f) => f.file} />
+      </div>
+      <Note tone="neutral" className="mt-3">
+        {unlogged.length ? `The audit log holds no row changes for ${unlogged.join(', ')}. ` : ''}Rows changed are not split by issue type: the audit log is counted by rule, and one rule can cover several issue types. Left out as table sizes, not issues: {totals.join(', ')}.
+      </Note>
     </Panel>
   );
 }
@@ -334,6 +392,7 @@ function IssuesTable({ issues }: { issues: Issue[] }) {
     { key: 'type', header: 'Issue type', value: (i) => i.issue_type },
     { key: 'rule', header: 'Rule', value: (i) => i.rule },
     { key: 'rows', header: 'Rows affected', value: (i) => i.rows_affected, render: (i) => formatInt(i.rows_affected), numeric: true },
+    { key: 'counts', header: 'Counted as', value: (i) => (i.is_total ? 'Table size, not an issue' : 'Issue') },
     { key: 'action', header: 'Action', value: (i) => i.action },
     { key: 'before', header: 'Before', value: (i) => i.before },
     { key: 'after', header: 'After', value: (i) => i.after },

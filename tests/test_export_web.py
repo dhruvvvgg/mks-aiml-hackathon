@@ -229,3 +229,56 @@ def test_base_no_macro_scenario_is_a_p50_delta_only(runs):
     for phrase in ("macro_indicators.csv", "D87", "D89", "2.1% high"):
         assert phrase in mp["note"]
     assert mp["decision"] == "D89"
+
+
+def test_data_health_by_file_matches_report(runs):
+    """One row per input file; its counts add up to the report's issue rows, and the size rows are left out."""
+    a, _, _, _ = runs
+    report = json.loads((ROOT / "outputs" / "data_quality_report.json").read_text())["issues"]
+    dh = _load(a, "data_health.json")
+    totals = dh["total_rules"]
+    assert set(totals) == {"T00", "T17", "T18"}
+    real = [i for i in report if i["rule"] not in totals]
+    cols = dh["by_file"]["columns"]
+    by = {r[0]: dict(zip(cols, r)) for r in dh["by_file"]["rows"]}
+    assert set(by) == {i["file"] for i in report}
+    for f, row in by.items():
+        mine = [i for i in real if i["file"] == f]
+        assert row["checks_run"] == len(mine)
+        assert row["issues_found"] == sum(1 for i in mine if i["rows_affected"] > 0)
+        assert row["rows_affected"] == sum(i["rows_affected"] for i in mine)
+        assert set(row["issue_types"]) == {i["issue_type"] for i in mine if i["rows_affected"] > 0}
+    assert sum(r["rows_affected"] for r in by.values()) == sum(i["rows_affected"] for i in real)
+    ic = dh["issues"]["columns"]
+    flagged = {(r[ic.index("rule")], r[ic.index("issue_type")]) for r in dh["issues"]["rows"] if r[ic.index("is_total")]}
+    assert {k for k, _ in flagged} == set(totals)
+    import pandas as pd
+    audit = pd.read_parquet(ROOT / "outputs" / "audit_log.parquet", columns=["file"]).file.value_counts()
+    assert {f: r["audit_rows_changed"] for f, r in by.items()} == {f: int(audit.get(f, 0)) for f in by}
+
+
+def test_anomaly_top_has_error_or_event_reason_action(runs):
+    a, _, _, _ = runs
+    d = _load(a, "anomaly_top.json")
+    for key in ("top", "top30"):
+        cols = d[key]["columns"]
+        assert {"classification", "reason", "action", "register_id"} <= set(cols)
+        for r in d[key]["rows"]:
+            row = dict(zip(cols, r))
+            assert row["classification"] in {"error", "real event", "real event, no visible demand effect", "error (master data)", "recoverable, region not applied"}
+            assert isinstance(row["reason"], str) and row["reason"].strip()
+            assert isinstance(row["action"], str) and row["action"].strip()
+    top = d["top30"]
+    imp = [r[top["columns"].index("impact_units")] for r in top["rows"]]
+    assert len(imp) == 30 and imp == sorted(imp, reverse=True)
+    assert d["top30_basis"]["impact_field"] == "impact_units"
+    # the 30 share their scoring with the ranked list: its data-error rows are the first ten
+    rk = d["top"]["columns"]
+    ranked = [(r[rk.index("id")], r[rk.index("impact_units")]) for r in d["top"]["rows"] if r[rk.index("kind")] == "data_error"]
+    assert [(r[top["columns"].index("id")], r[top["columns"].index("impact_units")]) for r in top["rows"][: len(ranked)]] == ranked
+    # register text is carried unchanged
+    import pandas as pd
+    reg = pd.read_parquet(ROOT / "outputs" / "anomaly_register.parquet").set_index("anomaly_id")
+    for r in d["top30"]["rows"]:
+        row = dict(zip(top["columns"], r))
+        assert reg.loc[row["register_id"], "reason"] == row["reason"] and reg.loc[row["register_id"], "action"] == row["action"]
