@@ -105,7 +105,7 @@ function ExposureBody({ e, h, sel }: { e: ExposureJson; h: HierarchyJson; sel: R
 
   return (
     <>
-      <Section id="exposure" title="Exposure" description="How far the high case sits above the central case, month by month.">
+      <Section id="exposure" title="Exposure" description="How far the high case (P90) sits above the central case (P50): the extra units to cover if demand lands high.">
       {!node ? (
         <EmptyState
           title="P90 exposure needs a total, family, region, channel, customer or family and region"
@@ -224,10 +224,17 @@ function FamilyPanel({ part, money, filterFamily }: { part: 'chart' | 'table'; m
     { key: 'rg', header: 'Revenue, P90 minus P50', numeric: true, value: (r) => r.revGap, render: (r) => formatUsd(r.revGap) },
   ];
   if (part === 'table') {
-    return <DataTable caption="P90 exposure by family" columns={cols} rows={rows} csvName="p90_exposure_by_family" rowKey={(r) => r.family} />;
+    return (
+      <div className="flex flex-col gap-3">
+        <DataTable caption="P90 exposure by family" columns={cols} rows={rows} csvName="p90_exposure_by_family" rowKey={(r) => r.family} />
+        <Caption>
+          Above P50 is the extra units at P90 as a share of P50. It is the same for every family because the aggregate range uses one ratio per level and horizon, applied to each family&apos;s P50 (source: outputs/aggregate_interval_ratios.parquet), so it does not rank families by risk.
+        </Caption>
+      </div>
+    );
   }
   return (
-    <Panel title="Where the exposure sits, by family" description="High-case demand above the central case." hint="Family P90s come from the family's own interval, so rows do not add to the total.">
+    <Panel title="Where the exposure sits, by family" description="Extra units at P90 above P50, by family." footer="Each family uses its own range, so the bars add up to more than the all-series figure." hint="Family P90s come from the family's own interval, so rows do not add to the total.">
       <BarCompare
         categories={rows.map((r) => r.family)}
         highlight={filterFamily ?? []}

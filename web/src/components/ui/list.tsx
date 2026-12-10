@@ -32,6 +32,8 @@ interface ListItemProps {
   onClick?: () => void;
   /** Let the subtitle run to two lines (a file description) instead of one. */
   wrapSubtitle?: boolean;
+  /** Let the title and the subtitle wrap in full (an action or event description) instead of cutting them with an ellipsis. */
+  wrap?: boolean;
   /** Force the chevron on or off; by default it shows when the row navigates. */
   chevron?: boolean;
   /** Anchor element override, for example next/link: pass a component that takes href and className. */
@@ -43,15 +45,15 @@ const row = 'interactive relative flex min-h-11 w-full flex-1 items-center gap-3
 // the hairline is inset by the row padding, so it does not touch the card edge, as in a grouped table
 const separator = "after:absolute after:inset-x-4 after:bottom-0 after:border-b after:border-rule last:after:hidden";
 
-export function ListItem({ leading, title, subtitle, trailing, href, onClick, chevron, wrapSubtitle, as, className }: ListItemProps) {
+export function ListItem({ leading, title, subtitle, trailing, href, onClick, chevron, wrapSubtitle, wrap, as, className }: ListItemProps) {
   const navigates = Boolean(href) || Boolean(onClick);
   const showChevron = chevron ?? Boolean(href);
   const content = (
     <>
       {leading ? <span className="flex min-w-5 shrink-0 items-center justify-center text-tint [&_svg]:size-5">{leading}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span title={typeof title === 'string' ? title : undefined} className="truncate text-body text-ink">{title}</span>
-        {subtitle ? <span title={typeof subtitle === 'string' ? subtitle : undefined} className={cn('text-footnote text-ink-2', wrapSubtitle ? 'line-clamp-2' : 'truncate')}>{subtitle}</span> : null}
+        <span title={typeof title === 'string' ? title : undefined} className={cn('text-body text-ink', wrap ? 'break-words' : 'truncate')}>{title}</span>
+        {subtitle ? <span title={typeof subtitle === 'string' ? subtitle : undefined} className={cn('text-footnote text-ink-2', wrap ? 'break-words' : wrapSubtitle ? 'line-clamp-2' : 'truncate')}>{subtitle}</span> : null}
       </span>
       {trailing ? <span className="shrink-0 text-right text-body tabular-nums text-ink-2">{trailing}</span> : null}
       {showChevron ? <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden /> : null}

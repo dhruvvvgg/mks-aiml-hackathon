@@ -117,7 +117,7 @@ export function ExceptionTable<T>({ caption, columns, rows, csvName, rowKey, hig
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={cn('flex min-h-10 w-full items-center gap-1 px-2 text-ink-2 interactive hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11', state && 'text-ink', c.numeric && 'justify-end')}
+                          className={cn('flex min-h-10 w-full items-center gap-1 px-2 py-1 text-left leading-tight text-ink-2 interactive hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus max-lg:min-h-11', state && 'text-ink', c.numeric && 'justify-end')}
                         >
                           {c.header}
                           <Icon className={cn('size-4 shrink-0 interactive', state ? 'text-ink opacity-100' : 'text-ink-3 opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100')} aria-hidden />

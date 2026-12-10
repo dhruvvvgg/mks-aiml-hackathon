@@ -112,10 +112,14 @@ export function Headline({
           compact
           className="max-lg:col-span-2"
           label="Value at risk"
-          value={formatUsd(risk.usd)}
-          tone="risk"
-          tag={scopeTag(risk.portfolio)}
-          detail={`${formatInt(risk.units)} units across ${formatInt(risk.series)} flagged series`}
+          value={risk.applicable ? formatUsd(risk.usd) : 'Not applicable'}
+          tone={risk.applicable ? 'risk' : 'neutral'}
+          tag={risk.applicable ? scopeTag(risk.portfolio) : 'No flagged series here'}
+          detail={
+            risk.applicable
+              ? `${formatInt(risk.units)} units across ${formatInt(risk.series)} flagged series`
+              : 'Value at risk is only defined for flagged series. None of the flagged series in the exception list match this selection, so there is no figure to show.'
+          }
           source={risk.source}
         />
       </div>

@@ -54,8 +54,10 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
       data: categories,
       axisLabel: {
         interval: 0,
-        hideOverlap: true,
+        // every category keeps its label: a horizontal list wraps long names (the plot is as tall as its rows need), a column chart may only hide a label that would overlap
+        hideOverlap: !horizontal,
         color: colors.ink2,
+        ...(horizontal ? { width: 190, overflow: 'break' as const, lineHeight: 14 } : {}),
       },
     };
     return {

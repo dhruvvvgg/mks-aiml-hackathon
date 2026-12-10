@@ -84,7 +84,26 @@ export function EChart({ option, label, size = 'secondary', fill = true, legend 
     const o = resolveTokens(adapted, theme);
     return reduced ? { ...o, animation: false } : o;
   }, [adapted, theme, reduced]);
-  const events = useMemo(() => ({ rendered: () => setSeq((n) => n + 1) }), []);
+  const instance = useRef<{ getZr: () => { storage: { getDisplayList: (update?: boolean) => unknown[] } } } | null>(null);
+  /** The text the plot drew (axis labels that were not hidden, value labels): tests read it from data-drawn-text to check that no category label was dropped. */
+  const [drawn, setDrawn] = useState('');
+  const events = useMemo(
+    () => ({
+      rendered: () => {
+        setSeq((n) => n + 1);
+        try {
+          const list = instance.current?.getZr().storage.getDisplayList(true) ?? [];
+          const texts = (list as { ignore?: boolean; invisible?: boolean; style?: { text?: unknown }; type?: string }[])
+            .filter((e) => !e.ignore && !e.invisible && typeof e.style?.text === 'string')
+            .map((e) => String(e.style?.text).replace(/\s+/g, ' ').trim());
+          setDrawn(texts.join('|'));
+        } catch {
+          setDrawn('');
+        }
+      },
+    }),
+    [],
+  );
   useEffect(() => {
     let live = true;
     import('echarts').then((echarts) => {
@@ -108,9 +127,9 @@ export function EChart({ option, label, size = 'secondary', fill = true, legend 
   return (
     <div className={cn('flex w-full min-w-0 flex-col gap-2', fill && 'grow', className)} style={heights} data-fill={fill ? '' : undefined}>
       {items.length >= 2 ? <ChartLegend items={items} /> : null}
-      <div ref={box} role="img" aria-label={label} data-render-seq={seq} data-chart-box="" className={cn('relative w-full', chartMin, fill && 'grow')}>
+      <div ref={box} role="img" aria-label={label} data-render-seq={seq} data-drawn-text={drawn} data-chart-box="" className={cn('relative w-full', chartMin, fill && 'grow')}>
         {ready ? (
-          <ReactECharts option={themed} theme={chartThemeId(theme)} style={chartFillStyle} notMerge onEvents={events} />
+          <ReactECharts option={themed} theme={chartThemeId(theme)} style={chartFillStyle} notMerge onEvents={events} onChartReady={(c: unknown) => { instance.current = c as typeof instance.current; }} />
         ) : (
           <div className="absolute inset-0">
             <ChartSkeleton />

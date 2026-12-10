@@ -19,6 +19,7 @@ export function TopActions({ decisions, totalSeries, className }: { decisions: D
       <InsetList ordered flush label="Top planner actions">
         {shown.map((d) => (
           <ListItem
+            wrap
             key={d.series}
             as={Link}
             href={exceptionHref(d.series)}

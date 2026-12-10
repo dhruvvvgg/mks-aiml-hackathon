@@ -36,6 +36,8 @@ export interface RiskFigure {
   units: number;
   series: number;
   portfolio: boolean;
+  /** false when the selection has no flagged series: value at risk is not defined for it, and the tile says so instead of showing $0. */
+  applicable: boolean;
   source: string;
 }
 
@@ -97,8 +99,8 @@ export function riskFigure(filters: FilterState, landing: LandingFile, actions: 
   const L = landing.actions;
   const portfolio = { usd: L.value_at_risk_exception_headline_usd, units: L.units_at_risk_exception_headline, series: L.series_rows, source: 'landing.json' };
   const set = Object.values(filters).some((v) => v.length > 0);
-  if (!set) return { ...portfolio, portfolio: false };
-  if (isSet(filters, 'channel') || !actions) return { ...portfolio, portfolio: true };
+  if (!set) return { ...portfolio, portfolio: false, applicable: true };
+  if (isSet(filters, 'channel') || !actions) return { ...portfolio, portfolio: true, applicable: true };
   const rows = tableObjects<ActionRow>(actions.actions).filter((r) => {
     if (r.row_type !== 'series') return false;
     const [sku, region] = r.series.split(' | ');
@@ -109,5 +111,5 @@ export function riskFigure(filters: FilterState, landing: LandingFile, actions: 
       allows(filters, 'customer', r.customer)
     );
   });
-  return { usd: sum(rows.map((r) => r.value_at_risk_usd)), units: sum(rows.map((r) => r.units_at_risk)), series: rows.length, portfolio: false, source: 'actions.json' };
+  return { usd: sum(rows.map((r) => r.value_at_risk_usd)), units: sum(rows.map((r) => r.units_at_risk)), series: rows.length, portfolio: false, applicable: rows.length > 0, source: 'actions.json' };
 }

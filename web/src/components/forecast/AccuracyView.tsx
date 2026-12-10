@@ -102,7 +102,7 @@ export function AccuracyView() {
       <div className="flex flex-col gap-6">
         <Section id="forecast" title="Future forecast" description="Where demand is heading, and how far the model can be trusted.">
         <Loadable state={acc} what="accuracy figures" shape="kpis">
-          {(a) => <Kpis a={a} />}
+          {(a) => <Kpis a={a} filtered={Object.values(sel.filters).some((v) => v.length > 0)} />}
         </Loadable>
 
         <Panel
@@ -170,17 +170,21 @@ export function AccuracyView() {
   );
 }
 
-function Kpis({ a }: { a: AccuracyJson }) {
+/** The scope line on every tile while a filter is set: these four figures are portfolio backtest figures and ignore the filters. */
+const PORTFOLIO_TAG = 'Portfolio, filter not applied';
+
+function Kpis({ a, filtered }: { a: AccuracyJson; filtered: boolean }) {
   const segs = records<Seg>(a.segments);
   const all = segs.find((s) => s.dimension === 'all' && s.subset === 'all origins');
   const cards = records<Record<string, number | string>>(a.scorecard);
   const naive = cards.find((c) => c.candidate === 'seasonal naive');
+  const tag = filtered ? PORTFOLIO_TAG : undefined;
   return (
     <div className={`${kpiGrid} lg:grid-cols-4`}>
-      <KpiTile label="Row error (WAPE), final model" value={formatPct(a.scope.row_wape)} detail={all ? `Seasonal naive: ${formatPct(all.wape_snaive)}` : undefined} tone="good" />
-      <KpiTile label="Bias, final model" value={formatSignedPct(a.scope.bias)} detail={all ? `Seasonal naive: ${formatSignedPct(all.bias_snaive)}` : undefined} />
-      <KpiTile label="Company total by month (WAPE)" value={formatPct(a.scope.wape_month_total)} detail={naive ? `Seasonal naive: ${formatPct(naive.wape_month_total as number)}` : undefined} />
-      <KpiTile label="Range coverage (P10 to P90)" value={formatPct(a.scope.interval_coverage_80_all_origins)} detail={`Nominal: ${formatPct(nominalCoverage)}`} />
+      <KpiTile label="Row WAPE (SKU-region-month), final model" value={formatPct(a.scope.row_wape)} detail={all ? `Level: row (SKU-region-month). Seasonal naive: ${formatPct(all.wape_snaive)}` : undefined} tone="good" tag={tag} />
+      <KpiTile label="Row bias (SKU-region-month), final model" value={formatSignedPct(a.scope.bias)} detail={all ? `Level: row (SKU-region-month). Seasonal naive: ${formatSignedPct(all.bias_snaive)}` : undefined} tag={tag} />
+      <KpiTile label="Company total by month (WAPE)" value={formatPct(a.scope.wape_month_total)} detail={naive ? `Level: company total by month. Seasonal naive: ${formatPct(naive.wape_month_total as number)}` : undefined} tag={tag} />
+      <KpiTile label="Row range coverage (P10 to P90)" value={formatPct(a.scope.interval_coverage_80_all_origins)} detail={`Level: row (SKU-region-month). Nominal: ${formatPct(nominalCoverage)}`} tag={tag} />
     </div>
   );
 }
@@ -272,7 +276,7 @@ function BacktestPanels({
           <EmptyState title="No backtest rows for this breakdown" hint="Choose another breakdown or the other origins." />
         ) : (
           <CardGrid>
-            <Panel title="Error (WAPE): lower is better" description="Final model next to the seasonal naive forecast.">
+            <Panel title="Error (WAPE): lower is better" description="Row level (SKU-region-month): final model next to the seasonal naive forecast.">
               <BarCompare
                 categories={shownCats}
                 highlight={selected}
@@ -285,7 +289,7 @@ function BacktestPanels({
                 ]}
               />
             </Panel>
-            <Panel title="Range coverage: share of actuals inside P10 to P90" description="The nominal level is the dashed line.">
+            <Panel title="Range coverage: share of actuals inside P10 to P90" description="Row level (SKU-region-month). The nominal level is the dashed line.">
               <BarCompare
                 categories={shownCats}
                 highlight={selected}
@@ -381,7 +385,7 @@ function LaunchCharts({ l, overall }: { l: LifecycleJson; overall: AccuracyJson 
       description="New launches with little or no history are scored on their own backtest, without a naive comparison."
     >
       <CardGrid>
-        <Panel title="Error (WAPE) by group" description="The highest error is in red.">
+        <Panel title="Error (WAPE) by group" description="Row level (SKU-region-month). The highest error is in red.">
           <BarCompare
             categories={[...(overallRow ? ['All rows, final model'] : []), ...heads.map((h) => h.headline)]}
             horizontal

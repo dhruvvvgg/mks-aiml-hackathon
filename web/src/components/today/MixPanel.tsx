@@ -96,11 +96,10 @@ export function MixPanel() {
   return (
     <Panel
       collapsible
-      defaultOpen={false}
       keepMounted={false}
       title="Mix by family, region and channel"
       description={`Units in the last ${w} months of history against the P50 forecast for the next ${w} months.`}
-      hint="In each row the upper bar is history and the lower bar is forecast; bar length is share of the total."
+      hint="In each row the upper bar is history and the lower bar is forecast; bar length is share of the total. These tables cover all series: the filters do not narrow them."
     >
       <div className="grid items-start gap-6 md:grid-cols-3 md:gap-6">
         {GRAINS.map((g) => (

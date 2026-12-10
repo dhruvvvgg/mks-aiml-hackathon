@@ -84,6 +84,7 @@ export function UpcomingEvents({
     const away = forecastStart ? monthsBetween(forecastStart, e.date) : null;
     return (
       <ListItem
+        wrap
         key={e.key}
         as={Link}
         href={e.href}
