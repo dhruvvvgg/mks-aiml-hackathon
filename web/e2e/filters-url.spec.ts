@@ -7,6 +7,9 @@ async function pick(page: Page, label: string, option: string | RegExp) {
   await page.getByRole('combobox', { name: new RegExp(`^${label}:`) }).click();
   await page.getByRole('option', { name: option }).first().click();
   await page.keyboard.press('Escape');
+  // wait for the menu to finish closing: it hands focus back to its button as it closes, and a menu opened before that lands
+  // would read the returning focus as a click outside and close again
+  await expect(page.getByRole('option')).toHaveCount(0);
 }
 
 /** (ii) Filters persist across pages through the URL. */
