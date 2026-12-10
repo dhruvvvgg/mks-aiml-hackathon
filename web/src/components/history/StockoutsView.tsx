@@ -171,7 +171,12 @@ function Body({ file, reset }: { file: StockoutsFile; reset: () => void }) {
       <div className={`${kpiGrid} lg:grid-cols-4`}>
         <KpiTile label="Lost in listed stockouts" value={formatInt(totals.lost)} unit="units" detail="units asked for and never shipped" tone="risk" />
         <KpiTile label="Estimated lost demand" value={formatInt(totals.est)} unit="units" detail="units, for months missing from the file" footnote="An estimate for months the stockout file does not list. It is not recorded." />
-        <KpiTile label="Lost demand at list price" value={familyActive ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)} detail="an estimate at list prices" />
+        <KpiTile
+          label="Unmet demand at list price"
+          value={familyActive ? 'All families only' : formatUsd(file.validation.lost_demand_revenue_usd_at_list_price)}
+          detail={`${formatInt(file.validation.lost_demand_units.listed_months_unmet_in_month + file.validation.lost_demand_units.estimated_unlisted_months)} units unmet in their month, including units shipped later`}
+          footnote={`An estimate at list prices: ${formatInt(file.validation.lost_demand_units.listed_months_unmet_in_month)} units unmet in listed stockout months plus ${formatInt(file.validation.lost_demand_units.estimated_unlisted_months)} estimated units. It includes backordered units, so it is larger than the value of the ${formatInt(file.validation.lost_demand_units.listed_months_never_shipped)} units never shipped.`}
+        />
         <KpiTile label="Confirmed backorders" value={formatInt(totals.backordered)} unit="units" detail={`units owed, then shipped later (${formatInt(totals.carried)} carried in, already counted)`} />
       </div>
 

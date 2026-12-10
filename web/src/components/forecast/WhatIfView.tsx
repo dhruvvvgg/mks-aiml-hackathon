@@ -69,6 +69,7 @@ interface ScenariosJson {
       g3: number;
       half_life_months: number;
       max_horizon: number;
+      months_with_uplift: number;
       origin: string;
       method: string;
       units: { base: number; scenario: number; delta: number; delta_pct: number };
@@ -342,6 +343,12 @@ function UpswingPanel({ s, filtered }: { s: ScenariosJson; filtered: boolean }) 
         {fig('Fades by half every', `${formatInt(q.half_life_months)} months`, `Limited to months 1 to ${formatInt(q.max_horizon)}`)}
         {fig('Backtest of this rule', q.backtest_record.verdict, 'Shown as a scenario only', 'text-risk')}
       </dl>
+      {q.months_with_uplift === 0 ? (
+        <p className="mb-3 text-footnote text-ink-2" data-testid="upswing-zero-note">
+          The published forecast is already above the upswing target in every month the scenario covers (months 1 to {formatInt(q.max_horizon)}), so the
+          scenario adds no units.
+        </p>
+      ) : null}
       <TimelineLines
         months={months}
         label="Company total base forecast against the upswing scenario"

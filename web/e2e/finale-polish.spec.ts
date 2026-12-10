@@ -60,3 +60,37 @@ test('a horizontal bar chart draws every category label', async ({ page }) => {
   const flat = drawn.replace(/[\s|]+/g, '').toLowerCase();
   for (const type of types) expect(flat, `label for ${type}`).toContain(type.replace(/\s+/g, '').toLowerCase());
 });
+
+test('the upswing scenario explains why it adds no units', async ({ page }) => {
+  const q = readData('scenarios.json').upswing.summary;
+  await page.goto('/forecast/what-if/');
+  await settle(page);
+  const note = page.getByTestId('upswing-zero-note');
+  if (q.months_with_uplift === 0) {
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('already above the upswing target');
+    await expect(note).toContainText('adds no units');
+  } else {
+    await expect(note).toHaveCount(0);
+  }
+});
+
+test('the top 30 chart says it ranks unit corrections only', async ({ page }) => {
+  await page.goto('/history/anomalies/');
+  await settle(page);
+  await expect(page.getByRole('heading', { name: /largest unit corrections by impact/ })).toBeVisible();
+  await expect(page.getByText(/Unit corrections only/).first()).toBeVisible();
+});
+
+test('the stockouts money tile names its unit basis', async ({ page }) => {
+  const u = readData('stockouts.json').validation.lost_demand_units;
+  const units = Math.round(u.listed_months_unmet_in_month + u.estimated_unlisted_months).toLocaleString('en-US');
+  await page.goto('/history/stockouts/');
+  await settle(page);
+  await expect(page.getByText('Unmet demand at list price').first()).toBeVisible();
+  // the tile's detail and footnote sit in its info popover
+  await page.getByRole('button', { name: /^What is Unmet demand at list price/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(`${units} units unmet in their month, including units shipped later`);
+  await expect(dialog).toContainText('larger than the value of the');
+});

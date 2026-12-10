@@ -47,7 +47,12 @@ Two figures quoted earlier do not hold and must not be used: "company month 3.3%
 | Hidden-month test | listed months hidden and predicted from shipments, series-grouped 5-fold | row WAPE 0.083 against 0.338 with no correction, on 4,314 rows | same, `methods`, `n_hidden_rows` | verified |
 | Unmet demand in listed months | requested minus shipped in the month | 95,150 units | same, `lost_demand_units.listed_months_unmet_in_month` | verified |
 | Backorder double count removed | backorder shipped in the next month subtracted | 13,321 units | same, `backorder_double_count_removed` | verified |
+| Units never shipped in listed stockout months | the stockout file's lost units; shown on the Stockouts page as "Lost in listed stockouts" | 81,827 | `outputs/unconstrained_validation.json` `lost_demand_units.listed_months_never_shipped` | verified |
+| Confirmed backorders | backordered units in listed stockout months, shipped later; Stockouts page | 16,886 | `data/clean/stockouts_clean.parquet` `Backordered_Units`; `web/public/data/stockouts.json` | verified |
+| Unmet demand at list price | units unmet in their own month (95,150 listed + 23,284 estimated) times list price; includes backorders shipped later, so it is larger than the value of the 81,827 units never shipped; Stockouts page | $118,476,597 ($118.48M) | `outputs/unconstrained_validation.json` `lost_demand_revenue_usd_at_list_price` | verified |
 | PTC-034, Asia Pacific, 2024-12 | requested and shipped units in a listed stockout month | 264 requested, 41 shipped | `data/clean/stockouts_clean.parquet` | verified |
+
+Where these appear on the dashboard (production build, every view opened): the 5,830 listed and 1,925 unlisted stockout months are not printed as single figures on the Stockouts page. It shows units instead (81,827, 23,284, 16,886) and its by-reason table rows add up to 5,830. The cleaning counts 7,364 (T01) and 3,544 (T10) appear on the Data health page under the "Issues" table.
 
 ## Cleaning
 

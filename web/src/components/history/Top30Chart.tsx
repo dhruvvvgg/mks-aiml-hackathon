@@ -26,7 +26,7 @@ export interface Top30Row {
 
 const NAME = 'Units changed';
 
-/** The largest anomalies by units changed, one horizontal bar each, labelled "SKU, Region, Month". Whole portfolio: the filters do not narrow it. */
+/** The largest unit corrections by units changed, one horizontal bar each, labelled "SKU, Region, Month". Whole portfolio: the filters do not narrow it. */
 export function Top30Chart({ rows, basis }: { rows: Top30Row[]; basis: Top30Basis | null }) {
   const categories = useMemo(() => rows.map((r) => [r.sku, r.region, r.date ? formatMonthLabel(r.date) : null].filter(Boolean).join(', ')), [rows]);
   const series = useMemo(() => [{ name: NAME, data: rows.map((r) => r.impact), color: colors.history }], [rows]);
@@ -35,8 +35,8 @@ export function Top30Chart({ rows, basis }: { rows: Top30Row[]; basis: Top30Basi
   return (
     <Panel
       variant="primary"
-      title={`${formatInt(rows.length)} largest anomalies by impact`}
-      description={`Units changed by each correction, largest first. Measured as ${basis?.impact_rule ?? 'units changed'}.`}
+      title={`${formatInt(rows.length)} largest unit corrections by impact`}
+      description={`Unit corrections only, largest first, measured as ${basis?.impact_rule ?? 'units changed'}. Real events and restated duplicates have no impact in units and are ranked in the list below.`}
       hint={basis ? <p>Ranked by {basis.impact_field}, the same field as the ranked list below. Covers {basis.scope}. Whole portfolio: the filters do not narrow this chart.</p> : undefined}
     >
       <div data-testid="top30-chart" style={{ ['--bars-h' as string]: `${plot}px` }} className="flex flex-col [&_[data-chart-box]]:min-h-(--bars-h)">
@@ -46,7 +46,7 @@ export function Top30Chart({ rows, basis }: { rows: Top30Row[]; basis: Top30Basi
           series={series}
           format={formatInt}
           size={{ bars: rows.length }}
-          label={`The ${formatInt(rows.length)} largest anomalies by units changed, labelled by SKU, region and month`}
+          label={`The ${formatInt(rows.length)} largest unit corrections by units changed, labelled by SKU, region and month`}
         />
       </div>
     </Panel>
