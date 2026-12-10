@@ -209,7 +209,9 @@ keeps the row accuracy and removes the drift. Anchoring per series, per family x
 horizon, per family x region or in total was compared in an exploratory run that was not stored;
 per family was kept.
 
-Why no macro level. A separate test (`outputs/level_model_test.parquet`) fitted level models on
+Macro and the level. The published P50 is conditional on the macro path in macro_indicators.csv (D89, section 6b). The forecast without the macro adjustment is kept as the scenario `p50_base_no_macro`, and the stated risk is the one in D89 and the README: if the path is not the true driver, the backtest gain does not hold and the published total is about 2.1% high. The next paragraph records the sprint 1 tests that first kept macro out of the level (D19). They are history; they tested family-total level models, a different thing from the monthly multiplier of D89.
+
+Sprint 1 tests (history, before D89). A separate test (`outputs/level_model_test.parquet`) fitted level models on
 earlier origins and scored 19-month family totals out of sample (210 family-windows): flat
 level 0.064 WAPE, PMI path 0.175, PMI + orders 0.158, auto production 0.116, all five indicators
 0.377, momentum 0.145, macro as of the origin 0.149. The metric is the WAPE of 19-month family
@@ -224,7 +226,7 @@ could widen the intervals: the P10 and P90 half-widths were multiplied by a fact
 3-month change in the PMI or in the New Vehicle Orders Index, fitted on the three early origins and
 scored on the two late ones. The fitted strength was zero for both indicators and the late pinball
 loss (the quantile penalty, lower is better) did not change (0.1278 to 0.1278), so the test was
-rejected: macro enters neither the P50 level of 19-month family totals nor the intervals in those two tests (`outputs/review/plan_macro_interval_test.parquet`;
+rejected: in those two tests macro entered neither the P50 level of 19-month family totals nor the intervals (`outputs/review/plan_macro_interval_test.parquet`;
 five origins in all, so this is thin evidence either way). Superseded for the P50 level by D89: a different, gated test (one indicator, Industrial_Util_Rate_Pct, 12-month change, lag 2; a per-month multiplier fitted on the final model's own earlier errors, not a family-total level model) passed its pre-registered gate (D87) and is now in the final model, see section 6b. D89 revisits D19 and D59 for the P50 level. The sentences above describe the tests as they were run before D89.
 
 Other level and combination work in sprint 2 (all rejected on the clean backtest, details in
@@ -402,7 +404,7 @@ Context for the headline WAPE (3.6). Row WAPE 0.2727 is the figure to read again
 | History 24 to 47 months | 45,922 | 13.4% | 0.3021 | 0.4031 | -1.3% |
 | History 48 months or more | 188,602 | 77.1% | 0.2591 | 0.3412 | -0.2% |
 
-The final model beats seasonal naive in every class. Counting each series at each origin once, it is worse than seasonal naive for 11.5% of them (11.4% weighted by units); by origin that share runs from 9.6% (2024-04) to 15.9% (2025-03) (`outputs/review/val_series_vs_snaive.parquet`). Active against dormant cannot be split: the backtest has no dormant series (lost accounts have no later rows), so lost accounts are judged by the 0-of-155 reactivation count in section 9 instead.
+The final model beats seasonal naive in every class. Counting each series at each origin once (14,729 series-origin pairs), its 19-month absolute error is higher than seasonal naive's in 1,699 pairs, 11.5% (11.4% weighted by units); by origin that share runs from 9.6% (2024-04) to 15.9% (2025-03). Those pairs carry 14.8% of all absolute error, and their extra error over seasonal naive is 2.1% of all absolute error (`outputs/review/val_series_vs_snaive.parquet`). Active against dormant cannot be split: the backtest has no dormant series (lost accounts have no later rows), so lost accounts are judged by the 0-of-155 reactivation count in section 9 instead.
 
 Interval width and calibration (3.7). Coverage alone can look good with a very wide range, so width is reported next to it, against a naive interval (seasonal naive times the 10% and 90% quantiles of actual / seasonal naive, fitted on the other four origins). Clean rows, all origins (`outputs/review/val_interval_width.parquet`):
 

@@ -4,6 +4,8 @@ A static web app in `web/` (Next.js 15.5.29, `output: 'export'`, ECharts 6.1.0; 
 
 The app has four sections (Today, History, Forecast, Act) and a glossary. History runs 2019-01 to 2026-10. The forecast runs 2026-11 to 2028-05 (`web/public/data/manifest.json`: `history_start`, `history_end`, `forecast_start`, `forecast_end`). The forecast start is read from the manifest, never typed into the code.
 
+Terms used on the pages: row WAPE is the sum of absolute forecast errors divided by the sum of actual demand, over all rows, a row being one SKU in one region in one month. Company-total monthly WAPE sums the rows per origin and month first, then takes WAPE of those totals. Bias is forecast total minus actual total, divided by actual total; negative means under-forecasting. Coverage is the share of actual values that fall inside the 80% range (P10 to P90). Value at risk is, for each series, the units at risk times the assumed price, summed over the series listed; it is a ranking measure, not money at stake. Full definitions are in the "Terms used throughout" list of [METHODS.md](METHODS.md).
+
 ## View map
 
 Every page under `web/src/app`. Routes end with a slash (`trailingSlash: true` in `web/next.config.mjs`).
@@ -151,5 +153,5 @@ Fixed (commits 2e0c33a and 1a26579):
 
 ## Number audit
 
-Number audit (`outputs/app/dashboard_audit.json`): three rounds. Round 1 checked 1,393 figures and found 8 mismatches and 0 unsourced; round 2 checked 1,745 and found 3 minor ones (plus 4 unsourced, resolved); round 3 rechecked those and scanned every page. Final result: 0 mismatches, 0 unsourced.
+Number audit (`outputs/app/dashboard_audit.json`): three passes. Pass 1 checked 1,393 figures and found 8 mismatches and 0 unsourced; pass 2 checked 1,745 and found 3 minor ones (plus 4 unsourced, resolved); pass 3 rechecked those and scanned every page. Final result: 0 mismatches, 0 unsourced.
 - **Forecast without the macro adjustment** (`p50_base_no_macro`, D89): the published P50 includes the macro level adjustment (D89; Industrial_Util_Rate_Pct, 12-month change, lag 2, per-family coefficient blended 50/50 with the company one). The what-if page shows the forecast without it as a P50 change only, with no intervals: -57,983 units over 19 months (published total 2.1% above it), largest monthly change -21,940 in 2027-01 (`outputs/review/plan_summary.json`, `base_no_macro`). The adjustment is conditional on the macro path given in macro_indicators.csv; its stated risk is the origin-available result (feature built only from data available at each origin: confirmation row WAPE 0.2782 against 0.2780 for the baseline, bias +3.1%, gate fails; `outputs/experiments/macro_level_origin_available/summary.json`), in which case the published total is about 2.1% high (see D87 and D89 in `docs/DECISIONS.md`).

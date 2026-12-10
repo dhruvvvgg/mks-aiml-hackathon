@@ -920,10 +920,10 @@ def render_walkthrough() -> str:
         f"We found one weak spot. The top tenth of rows by P50 was covered only {td.at[('top decile', 'before'), 'coverage_80']:.1%} of the time, scored by leaving one origin out. "
         f"A separate multiplier for those rows lifts it to {td.at[('top decile', 'after'), 'coverage_80']:.1%}. Pinball loss, the score for a quantile forecast, did not get worse: "
         f"{td.at[('top decile', 'before'), 'pinball_sum']:.4f} before and {td.at[('top decile', 'after'), 'pinball_sum']:.4f} after for those rows.",
-        f"Where it loses: the ensemble is worse than seasonal naive on {sv.share_worse_unweighted:.1%} of series. Error rises as volume falls, and the weakest region is {worst.segment} at {worst.wape:.3f}."],
+        f"Where it loses: the ensemble is worse than seasonal naive on {sv.share_worse_unweighted:.1%} of series-origin pairs. Error rises as volume falls, and the weakest region is {worst.segment} at {worst.wape:.3f}."],
         "outputs/review/val_loo_origin.parquet; outputs/review/val_segments.parquet; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet; outputs/interval_calibration.json; outputs/review/val_series_vs_snaive.parquet")
     sec(5, [
-        f"The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, {nm['Date']}: P10 {nm['p10']:,.0f}, P50 {nm['p50']:,.0f}, P90 {nm['p90']:,.0f} units. "
+        f"The app is live at https://celeris-demand-dashboard.vercel.app, so I show this on its Today and Exceptions pages. The landing page opens on next month, {nm['Date']}: P10 {nm['p10']:,.0f}, P50 {nm['p50']:,.0f}, P90 {nm['p90']:,.0f} units. "
         f"The first 12 months total {land['forecast_p50_first12m_units']:,.0f} units, {land['change_vs_last12_demand']:+.1%} against the last 12 months of demand. "
         f"Beside it sits past accuracy, labelled as such: row error {br['row_wape']:.3f}, coverage {br['interval_coverage_80_all_origins']:.1%}.",
         f"From the outlook a planner goes to an exception. Rank 1 is {tx1['series']}, {tx1['risk_type']}: {tx1['units_at_risk']:,.0f} units and {dm(tx1['value_at_risk_usd'])} at risk. "
@@ -1081,7 +1081,7 @@ def render_walkthrough() -> str:
         ("4 Forecasting", "Events in the forecast window", "outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet", f"{int(ev.in_forecast_window.sum())} events in the window; {int(ev.changes_forecast.sum())} change the forecast"),
         ("4 Forecasting", "P10/P50/P90 ranges", "outputs/interval_calibration.json; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet", f"coverage {fi.coverage_80:.1%}"),
         ("4 Forecasting", "Forecasts that add up across the hierarchy", "outputs/forecast_checks.json; outputs/forecast_hierarchy.parquet", f"coherent: {fchk['coherent']}"),
-        ("5 Dashboard", "4 more optional views, deployed or polished", "outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md", f"input files exist for: {', '.join(opt)} (checked by file); the app itself is not built yet"),
+        ("5 Dashboard", "4 more optional views, deployed or polished", "outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md", f"pages in the live app (https://celeris-demand-dashboard.vercel.app): {', '.join(opt)}; the input file of each is checked by name"),
     ]
     a_(_md_table(pd.DataFrame(rows, columns=["workstream", "Expert item (problem statement)", "evidence file", "what it shows"])))
     a_("")

@@ -54,13 +54,13 @@ Drop any one origin and the row error stays between 0.270 and 0.275, always 0.08
 
 At company level, the error on monthly totals is 0.037 against 0.081 for seasonal naive. Ranges: 81.8% of actuals fall inside P10 to P90, against 80% aimed for, with a width of 0.84 of the P50 against 1.48 for a naive range. We found one weak spot. The top tenth of rows by P50 was covered only 75.5% of the time, scored by leaving one origin out. A separate multiplier for those rows lifts it to 78.4%. Pinball loss, the score for a quantile forecast, did not get worse: 0.1174 before and 0.1171 after for those rows.
 
-Where it loses: the ensemble is worse than seasonal naive on 11.5% of series. Error rises as volume falls, and the weakest region is Middle East & Africa at 0.348.
+Where it loses: the ensemble is worse than seasonal naive on 11.5% of series-origin pairs. Error rises as volume falls, and the weakest region is Middle East & Africa at 0.348.
 
 > Sources: outputs/review/val_loo_origin.parquet; outputs/review/val_segments.parquet; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet; outputs/interval_calibration.json; outputs/review/val_series_vs_snaive.parquet
 
 ### 6. Live dashboard: from outlook to an exception action (2 min)
 
-The app itself is not built yet, so I show this from the tables it will read. The landing page opens on next month, 2026-11: P10 159,086, P50 167,141, P90 175,604 units. The first 12 months total 1,878,924 units, +10.3% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.273, coverage 81.8%.
+The app is live at https://celeris-demand-dashboard.vercel.app, so I show this on its Today and Exceptions pages. The landing page opens on next month, 2026-11: P10 159,086, P50 167,141, P90 175,604 units. The first 12 months total 1,878,924 units, +10.3% against the last 12 months of demand. Beside it sits past accuracy, labelled as such: row error 0.273, coverage 81.8%.
 
 From the outlook a planner goes to an exception. Rank 1 is PTC-005 | North America, end of life: 1,171 units and $2,934,821 at risk. The suggested action is to confirm the last-buy and end-of-life date; plan run-down quantities and the successor ramp together. The owner is product management, confidence medium.
 
@@ -242,7 +242,7 @@ The tier table is in section 4 of `data/raw/problem_statement.pdf`. Each Expert 
 | 4 Forecasting | Events in the forecast window | outputs/review/data_event_effect_on.parquet; outputs/event_effects.parquet | 9 events in the window; 10 change the forecast |
 | 4 Forecasting | P10/P50/P90 ranges | outputs/interval_calibration.json; outputs/review/val_interval_width.parquet; outputs/interval_top_decile.parquet | coverage 81.8% |
 | 4 Forecasting | Forecasts that add up across the hierarchy | outputs/forecast_checks.json; outputs/forecast_hierarchy.parquet | coherent: True |
-| 5 Dashboard | 4 more optional views, deployed or polished | outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md | input files exist for: macro lead/lag heatmap, what-if, P90 demand exposure, lifecycle, stockouts and lost sales, exception list, data download (checked by file); the app itself is not built yet |
+| 5 Dashboard | 4 more optional views, deployed or polished | outputs/dashboard/*.parquet; outputs/review/plan_*.parquet; docs/SCHEMAS.md | pages in the live app (https://celeris-demand-dashboard.vercel.app): macro lead/lag heatmap, what-if, P90 demand exposure, lifecycle, stockouts and lost sales, exception list, data download; the input file of each is checked by name |
 
 ### Glossary
 
