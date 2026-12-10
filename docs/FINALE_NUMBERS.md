@@ -91,10 +91,10 @@ The figures "EV hold 275,003" and "upswing +10,880" predate the macro-conditiona
 
 ## Tests and checks
 
-Counts from the final verification run on this branch (`docs/FINALE_NUMBERS.md` is updated with them at the end of the run).
+Counts from the final verification run on this branch (2026-12-10, after all edits).
 
 | Check | Value | Status |
 |---|---|---|
-| Python tests | see final run | pending |
-| Playwright tests | see final run | pending |
-| Vitest tests | see final run | pending |
+| Python tests (`pytest tests`) | 349 passed | verified |
+| Playwright tests (`npm run e2e`, production build) | 590 passed | verified |
+| Vitest unit tests (`npx vitest run`) | 86 passed | verified |

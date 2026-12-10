@@ -165,7 +165,7 @@ Each rule in section 3 of the problem statement (`data/raw/problem_statement.pdf
 ## How it is checked
 
 - `make verify` clones the repo fresh, rebuilds everything from the raw CSVs and byte-compares the key outputs, `submission.csv` included.
-- 345 Python tests cover the cleaning rules, leakage, outputs and the submission format. 578 Playwright tests cover the dashboard.
+- 349 Python tests cover the cleaning rules, leakage, outputs and the submission format. 590 Playwright tests and 86 unit tests cover the dashboard.
 - Every figure in the docs and on the dashboard is checked against its source file (`outputs/number_audit.json`, `outputs/app/dashboard_audit.json`).
 - `docs/FREEZE.md` lists the md5 of every frozen output and names the verified commit behind `submission.csv`. This snapshot is labelled `submission-v2` (the dashboard manifest's freeze tag). `submission-final` (git tag at cde7677) is the earlier non-macro snapshot, superseded by `submission-v2`.
 - Every modelling and cleaning choice is logged with its evidence and the alternatives considered in [docs/DECISIONS.md](docs/DECISIONS.md).
