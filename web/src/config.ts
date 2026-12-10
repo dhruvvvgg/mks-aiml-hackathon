@@ -84,6 +84,9 @@ export const config = {
     barMin: 160,
     barMax: 360,
     barsMax: 8,
+    /** Horizontal bar lists: category labels wrap at this width, px, with this line height. */
+    barLabelWidth: 190,
+    barLabelLineHeight: 14,
     /** Most columns a column chart draws; a longer series is a line. */
     columnsMax: 24,
     /** Bars: share of the category band a bar fills, and the thinnest and thickest a bar gets, px. */

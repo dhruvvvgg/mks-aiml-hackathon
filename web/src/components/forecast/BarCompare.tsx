@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '@/components/EChart';
+import { config } from '@/config';
 import { colors, type ChartSize } from '@/lib/chartTheme';
 
 export interface BarSeries {
@@ -57,7 +58,7 @@ export function BarCompare({ categories, series, format, reference, horizontal, 
         // every category keeps its label: a horizontal list wraps long names (the plot is as tall as its rows need), a column chart may only hide a label that would overlap
         hideOverlap: !horizontal,
         color: colors.ink2,
-        ...(horizontal ? { width: 190, overflow: 'break' as const, lineHeight: 14 } : {}),
+        ...(horizontal ? { width: config.chart.barLabelWidth, overflow: 'break' as const, lineHeight: config.chart.barLabelLineHeight } : {}),
       },
     };
     return {
