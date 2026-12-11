@@ -167,8 +167,10 @@ def build_insights(R) -> list:
     bo = float(R.parquet("data/clean/stockouts_clean.parquet").Backordered_Units.sum())
     add("stockouts.lost_demand", "stockouts",
         "The stockout file records {never:,.0f} units that were never shipped (lost sales), and a further {est:,.0f} units are estimated for stockout months missing from the file. "
-        "The rebuild values lost demand at about {usd_m:,.0f} million USD at list prices, an estimate. Backordered units ({bo:,.0f}) were only late, and are kept apart.",
-        {"never": ld["listed_months_never_shipped"], "est": ld["estimated_unlisted_months"], "usd_m": uv["lost_demand_revenue_usd_at_list_price"] / 1e6, "bo": bo},
+        "At list prices, demand left unmet in its own month is worth about {usd_m:,.0f} million USD, an estimate: {unmet:,.0f} units in listed stockout months plus the {est:,.0f} estimated units. "
+        "That basis includes backordered units ({bo:,.0f}) that were shipped later, so it is larger than the value of lost sales alone.",
+        {"never": ld["listed_months_never_shipped"], "est": ld["estimated_unlisted_months"], "unmet": ld["listed_months_unmet_in_month"],
+         "usd_m": uv["lost_demand_revenue_usd_at_list_price"] / 1e6, "bo": bo},
         "outputs/unconstrained_validation.json; data/clean/stockouts_clean.parquet")
     m = uv["methods"]
     add("stockouts.method_check", "stockouts",

@@ -1,6 +1,7 @@
 """Builds every file under web/public/data/. Reads frozen files only (see core.Reader)."""
 import io
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -118,11 +119,34 @@ def b_accuracy(R, E):
 
 
 # ------------------------------------------------------------------------------------------------ data health
+# rows of the issues table that are table sizes or status counts, not problems found in a file
+TOTAL_RULES = {"T00": "raw rows", "T17": "rows in clean sales table", "T18": "series-month status"}
+
+
+def _health_by_file(issues: pd.DataFrame, audit_files: pd.Series) -> pd.DataFrame:
+    """One row per input file from the issue rows that are real issues (totals left out) and the audit log's row count."""
+    real = issues[~issues.is_total]
+    audit = audit_files.value_counts()
+    out = []
+    for f in dict.fromkeys(issues.file):
+        g = real[real.file == f]
+        hit = g[g.rows_affected > 0].sort_values("rows_affected", ascending=False, kind="stable")
+        out.append({"file": f, "checks_run": int(len(g)), "issues_found": int(len(hit)), "rows_affected": int(hit.rows_affected.sum()),
+                    "issue_types": list(dict.fromkeys(hit.issue_type)), "audit_rows_changed": int(audit.get(f, 0))})
+    return pd.DataFrame(out)
+
+
 def b_data_health(R, E):
     with R.track() as used:
         ds = R.json(REV + "data_summary.json")
+        iss = R.parquet(DASH + "data_health.parquet")
+        iss["is_total"] = iss.rule.isin(TOTAL_RULES)
+        assert dict(iss[iss.is_total].groupby("rule").issue_type.first()) == TOTAL_RULES
+        by_file = _health_by_file(iss, R.parquet(OUT + "audit_log.parquet", columns=["file"]).file)
         o = {
-            "issues": table(R.parquet(DASH + "data_health.parquet")),
+            "issues": table(iss),
+            "by_file": table(by_file),
+            "total_rules": TOTAL_RULES,
             "taxonomy": table(R.parquet(REV + "data_taxonomy.parquet")),
             "ruled_out": table(R.parquet(REV + "data_ruled_out.parquet")),
             "open_items": {
@@ -268,9 +292,74 @@ def b_p90(R, E):
         E.json("p90_exposure.json", o, len(p), used)
 
 
+TOP30_BASIS = {"impact_field": "impact_units", "impact_rule": "|new - old| units (a blank old value counts as 0)",
+               "scope": "unit corrections in the audit log (sign error, unit scale error, missing units recovered, units contradict stockout file), "
+                        "scored by the same rule as the ranked list; events and restated duplicates are scored only in the ranked list"}
+UNIT_RULES = {"T12": "sign error", "T13": "unit scale error", "T14": "missing units", "T19": "units contradict stockout file"}
+RAW_ROW = re.compile(r"\(raw row (\d+),")
+
+
+def _num(s):
+    return pd.to_numeric(s.astype(str).str.replace(",", ""), errors="coerce")
+
+
+def _anomaly_top_detail(R):
+    """The 20 ranked rows and the 30 largest unit corrections, each with its register classification, reason and action."""
+    top = R.parquet(REV + "data_anomaly_top.parquet")
+    reg = R.parquet(OUT + "anomaly_register.parquet")
+    audit = R.parquet(OUT + "audit_log.parquet")
+    sales = R.parquet("data/clean/sales_clean.parquet", columns=["Record_ID", "Date", "SKU_ID", "Region"]).dropna(subset=["Record_ID"]).drop_duplicates("Record_ID").set_index("Record_ID")
+    reg = reg.assign(raw_row=pd.to_numeric(reg.reason.str.extract(RAW_ROW)[0]))
+    by_row = reg.dropna(subset=["raw_row"]).set_index(["type", "raw_row"])
+    assert by_row.index.is_unique
+
+    def fill(df):
+        """Add register_id, classification, reason, action; text falls back to what the row itself says (type, detector)."""
+        rid, cls, why, act = [], [], [], []
+        for r in df.itertuples():
+            if r.raw_row == r.raw_row and (r.reg_type, r.raw_row) in by_row.index:
+                m = by_row.loc[(r.reg_type, r.raw_row)]
+            else:
+                c = reg[reg.reason.str.startswith(r.id) & (reg.type == r.reg_type)]
+                assert len(c) == 1, (r.id, r.reg_type, len(c))
+                m = c.iloc[0]
+            rid.append(m.anomaly_id); cls.append(m.classification)
+            why.append(m.reason if isinstance(m.reason, str) and m.reason.strip() else f"{m.type}, found by {m.detector}")
+            act.append(m.action if isinstance(m.action, str) and m.action.strip() else "no action recorded")
+        return df.assign(register_id=rid, classification=cls, reason=why, action=act)
+
+    # the ranked list: data errors are matched to the register by raw row, events by their EV id in the reason
+    rawrow = audit[audit.column == "Units_Sold"].drop_duplicates("record_id").set_index("record_id").raw_row_id
+    reg_type = {"unit scale error": "unit scale error", "sign error": "sign error", "missing units recovered": "missing units",
+                "units contradict stockout file": "units contradict stockout file"}
+    t = top.assign(reg_type=top.type.map(lambda x: reg_type.get(x, x)))
+    t["raw_row"] = [rawrow.get(i) if k == "data_error" else None for i, k in zip(t.id, t.kind)]
+    t["raw_row"] = pd.to_numeric(t.raw_row)
+    # a record can appear under several rules: take the raw row of the audit line for this rule
+    ur = audit[(audit.column == "Units_Sold") & (audit.file == "train.csv") & audit.rule.isin(UNIT_RULES)].copy()
+    ur["type"] = ur.rule.map(UNIT_RULES)
+    for i, r in t.iterrows():
+        if r.kind == "data_error":
+            hit = ur[(ur.record_id == r.id) & (ur.type == r.reg_type)]
+            assert len(hit) == 1, r.id
+            t.loc[i, "raw_row"] = hit.raw_row_id.iloc[0]
+    t = fill(t).drop(columns=["reg_type", "raw_row"])
+
+    ur["old"], ur["new"] = _num(ur.old_value), _num(ur.new_value)
+    ur["impact_units"] = (ur.new - ur.old.fillna(0)).abs()
+    for c in ["Date", "SKU_ID", "Region"]:
+        ur[c] = ur.record_id.map(sales[c])
+    ur = ur.sort_values(["impact_units", "record_id"], ascending=[False, True]).head(30).reset_index(drop=True)
+    d = pd.DataFrame({"rank": range(1, 31), "id": ur.record_id, "type": ur.type, "Date": ur.Date, "SKU_ID": ur.SKU_ID, "Region": ur.Region,
+                      "impact_units": ur.impact_units, "detail": ur.old_value.astype(str) + " -> " + ur.new_value.astype(str),
+                      "reg_type": ur.type, "raw_row": ur.raw_row_id.astype(float)})
+    return t, fill(d).drop(columns=["reg_type", "raw_row"])
+
+
 def b_anomaly_top(R, E):
     with R.track() as used:
-        o = {"top": table(R.parquet(REV + "data_anomaly_top.parquet")), "by_type": table(R.parquet(REV + "data_anomaly_by_type.parquet")),
+        top, top30 = _anomaly_top_detail(R)
+        o = {"top": table(top), "top30": table(top30), "top30_basis": TOP30_BASIS, "by_type": table(R.parquet(REV + "data_anomaly_by_type.parquet")),
              "summary_by_family_year": table(R.parquet(DASH + "anomaly_summary.parquet")),
              "effect_on_counts": R.json(REV + "data_summary.json")["anomaly_effect_on"],
              "ranking": R.json(REV + "data_summary.json")["anomaly_ranking"]}

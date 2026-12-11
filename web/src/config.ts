@@ -84,6 +84,9 @@ export const config = {
     barMin: 160,
     barMax: 360,
     barsMax: 8,
+    /** Horizontal bar lists: category labels wrap at this width, px, with this line height. */
+    barLabelWidth: 190,
+    barLabelLineHeight: 14,
     /** Most columns a column chart draws; a longer series is a line. */
     columnsMax: 24,
     /** Bars: share of the category band a bar fills, and the thinnest and thickest a bar gets, px. */
@@ -128,8 +131,8 @@ export const config = {
    * filters when there are contextStripMinPx left beside them; with less it is one "i" button with a popover.
    */
   toolbar: {
-    inlineFiltersMinPx: 770,
-    contextStripMinPx: 380,
+    inlineFiltersMinPx: 850,
+    contextStripMinPx: 430,
     titleScrollPx: 56,
     /** Mirrors --spacing-toolbar in globals.css: the section menu sticks right under it. */
     heightPx: 56,

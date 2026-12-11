@@ -208,7 +208,12 @@ export function ExceptionsView() {
               <Section id="summary" title="Summary" description="What is flagged for action, and what it is worth.">
               <div className={`${kpiGrid} lg:grid-cols-4`}>
                 <KpiTile label="Series flagged for action" value={formatInt(kpiRows.length)} detail={scoped ? 'Matching your filters' : 'All series-level actions'} />
-                <KpiTile label="Value at risk" value={formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))} detail="Units at risk times assumed price" tone="risk" />
+                <KpiTile
+                  label="Value at risk"
+                  value={kpiRows.length === 0 ? 'Not applicable' : formatUsd(sumAll(kpiRows.map((r) => r.value_at_risk_usd)))}
+                  detail={kpiRows.length === 0 ? 'Value at risk is only defined for flagged series, and none match these filters.' : 'Units at risk times assumed price'}
+                  tone={kpiRows.length === 0 ? 'neutral' : 'risk'}
+                />
                 <KpiTile label="Units at risk" value={formatInt(sumAll(kpiRows.map((r) => r.units_at_risk)))} unit="units" detail="Across the flagged series" />
                 <KpiTile
                   label="Low-confidence actions"
@@ -367,7 +372,7 @@ function positions<T extends { rank: number }>(rows: T[]): Map<T, number> {
 /** Prose in a table cell: two lines at most, the whole text on hover. */
 function Clamp({ text, className }: { text: string; className?: string }) {
   return (
-    <span title={text} className={cn('line-clamp-2 block', className)}>
+    <span className={cn('block break-words', className)}>
       {text}
     </span>
   );
@@ -403,15 +408,15 @@ function ActionsTable({
   const pos = useMemo(() => positions(rows), [rows]);
   const cols: ExColumn<Action>[] = [
     { key: 'pos', header: '#', numeric: true, value: (r) => pos.get(r), render: (r) => formatInt(pos.get(r)) },
-    { key: 'series', header: 'Series', value: (r) => r.series },
+    { key: 'series', header: 'Series', value: (r) => r.series, render: (r) => <span className="whitespace-nowrap">{r.series}</span> },
     { key: 'customer', header: 'Customer', value: (r) => r.customer },
     { key: 'risk', header: 'Risk type', value: (r) => r.risk_type },
     { key: 'owner', header: 'Owner', value: (r) => r.owner },
     { key: 'units', header: 'Units at risk', numeric: true, value: (r) => r.units_at_risk, render: (r) => formatInt(r.units_at_risk) },
     { key: 'val', header: 'Value at risk', numeric: true, value: (r) => r.value_at_risk_usd, render: (r) => formatUsd(r.value_at_risk_usd) },
+    { key: 'act', header: 'Suggested action', value: (r) => r.suggested_action, render: (r) => <Clamp text={r.suggested_action} className="min-w-56 max-w-sm" /> },
     { key: 'conf', header: 'Confidence', value: (r) => r.confidence, render: (r) => <ConfidenceTag c={r.confidence} /> },
-    { key: 'basis', header: 'Confidence basis', value: (r) => r.confidence_basis, render: (r) => <Clamp text={r.confidence_basis} /> },
-    { key: 'act', header: 'Suggested action', value: (r) => r.suggested_action, render: (r) => <Clamp text={r.suggested_action} className="min-w-64 max-w-md" /> },
+    { key: 'basis', header: 'Confidence basis', value: (r) => r.confidence_basis, render: (r) => <Clamp text={r.confidence_basis} className="min-w-32 max-w-44" /> },
     { key: 'rank', header: 'Overall rank', numeric: true, value: (r) => r.rank, render: (r) => <span className="text-ink-2">{formatInt(r.rank)}</span> },
   ];
   return (
@@ -472,7 +477,7 @@ function FlagsTable({ rows, all, target, reason, setReason }: { rows: Flag[]; al
   const pos = useMemo(() => positions(rows), [rows]);
   const cols: ExColumn<Flag>[] = [
     { key: 'pos', header: '#', numeric: true, value: (r) => pos.get(r), render: (r) => formatInt(pos.get(r)) },
-    { key: 'sku', header: 'SKU', value: (r) => r.SKU_ID },
+    { key: 'sku', header: 'SKU', value: (r) => r.SKU_ID, render: (r) => <span className="whitespace-nowrap">{r.SKU_ID}</span> },
     { key: 'region', header: 'Region', value: (r) => r.Region },
     { key: 'cust', header: 'Customer', value: (r) => r.Customer_Name },
     { key: 'reason', header: 'Reason', value: (r) => r.reason },

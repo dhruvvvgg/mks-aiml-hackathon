@@ -24,6 +24,7 @@ import { SeriesChart, esc, type Marker } from './SeriesChart';
 import { aggregate, selectSeries, useSeriesFiles } from './seriesData';
 import { allows, isSet, valuesOf } from '@/lib/filters';
 import { useHistFilters } from './selection';
+import { Top30Chart, type Top30Basis, type Top30Row } from './Top30Chart';
 import type { Anomaly } from './types';
 
 type Kind = 'all' | 'error' | 'event';
@@ -33,6 +34,8 @@ interface TopFile {
   effect_on_counts: Record<string, number>;
   ranking: Record<string, unknown>;
   top: { columns: string[]; rows: (string | number | boolean | null)[][] };
+  top30: { columns: string[]; rows: (string | number | boolean | null)[][] };
+  top30_basis: Top30Basis;
 }
 
 interface TopRow {
@@ -48,9 +51,16 @@ interface TopRow {
   rank: number;
   changes: boolean;
   effect: string;
+  /** The register's own classification, reason and action for this row (see the export). */
+  classification: string;
+  reason: string;
+  action: string;
 }
 
 const KIND_LABEL: Record<string, string> = { data_error: 'Data error', demand_event: 'Demand event', error: 'Data error', event: 'Event' };
+
+/** The register says "error" or "real event"; shown as the reader's question: is it a data error or a real event. */
+const classLabel = (c: string) => (c.startsWith('error') ? `Data error${c.slice('error'.length)}` : c.charAt(0).toUpperCase() + c.slice(1));
 
 const SECTIONS = [
   { id: 'flags', label: 'Flagged points' },
@@ -136,6 +146,21 @@ export function AnomalyView() {
   }, [anomalies.all]);
 
   const topRows = useTopRows(top.data, kind, anomalies.raw);
+  const top30 = useMemo<Top30Row[]>(() => {
+    if (!top.data) return [];
+    const c = top.data.top30.columns;
+    const at = (name: string) => c.indexOf(name);
+    return top.data.top30.rows.map((r) => ({
+      rank: Number(r[at('rank')]),
+      id: String(r[at('id')]),
+      type: String(r[at('type')]),
+      date: r[at('Date')] as string | null,
+      sku: r[at('SKU_ID')] as string | null,
+      region: r[at('Region')] as string | null,
+      impact: Number(r[at('impact_units')]),
+      detail: r[at('detail')] as string | null,
+    }));
+  }, [top.data]);
   const loading = series.loading || months.loading || forecastStart.loading || anomalies.loading;
   const err = series.error ?? months.error ?? forecastStart.error ?? anomalies.error;
 
@@ -158,6 +183,7 @@ export function AnomalyView() {
               <KpiTile label="Supply events" value={formatInt(counts.supply)} detail={EFFECT_LABEL.supply} />
               <KpiTile label="Demand events" value={formatInt(counts.demand)} detail={EFFECT_LABEL.demand} />
             </div>
+            {top30.length ? <Top30Chart rows={top30} basis={top.data?.top30_basis ?? null} /> : null}
             <Panel
               variant="primary"
               title="Flagged points on the series"
@@ -292,6 +318,9 @@ function useTopRows(top: TopFile | null, kind: Kind, anomalies: Anomaly[]): TopR
           rank: Number(r[at('rank')]),
           changes: Boolean(r[at('changes_forecast')]),
           effect: k === 'data_error' ? 'observation' : (hit?.effect ?? 'demand'),
+          classification: String(r[at('classification')]),
+          reason: String(r[at('reason')]),
+          action: String(r[at('action')]),
         };
       })
       .filter((r) => (want ? r.kind === want : true))
@@ -344,6 +373,7 @@ function TopTable({ rows }: { rows: TopRow[] }) {
         </span>
       ),
     },
+    { key: 'class', header: 'Error or event', value: (r) => classLabel(r.classification) },
     { key: 'effect', header: 'Effect on', value: (r) => EFFECT_SHORT[r.effect] ?? r.effect },
     { key: 'date', header: 'Month', value: (r) => r.date, render: (r) => (r.date ? formatMonthLabel(r.date) : 'Series level') },
     { key: 'sku', header: 'SKU', value: (r) => r.sku },
@@ -351,6 +381,8 @@ function TopTable({ rows }: { rows: TopRow[] }) {
     { key: 'impact', header: 'Effect (units)', value: (r) => r.impact, render: (r) => formatInt(r.impact), numeric: true },
     { key: 'detail', header: 'What changed', value: (r) => r.detail },
     { key: 'rule', header: 'How it is measured', value: (r) => r.rule },
+    { key: 'reason', header: 'Reason', value: (r) => r.reason },
+    { key: 'action', header: 'Action', value: (r) => r.action },
     { key: 'changes', header: 'Changes forecast', value: (r) => (r.changes ? 'Yes' : 'No') },
   ];
   return (

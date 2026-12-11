@@ -43,7 +43,10 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
     return o?.label ?? o?.value ?? v;
   };
   const any = value.length > 0;
-  const shownValue = !any ? allLabel : value.length === 1 ? nameOf(value[0]) : `${value[0]} +${value.length - 1}`;
+  // The toolbar button is narrow: a value with a short code (family, SKU) shows the code; the full name is in the tooltip and the
+  // accessible name. The wider Filters popover has room for the name.
+  const shortOf = (v: string) => (variant === 'field' ? nameOf(v) : v);
+  const shownValue = !any ? allLabel : value.length === 1 ? shortOf(value[0]) : `${value[0]} +${value.length - 1}`;
   const fullValue = any ? value.map(nameOf).join(', ') : allLabel;
   const chosen = new Set(value);
 
@@ -105,7 +108,7 @@ export function Combobox({ label, allLabel, value, options, loading, onChange, v
           } : undefined}
       className={cn(
         'interactive flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-control bg-control px-3 text-left ring-1 ring-inset hover:bg-fill-3 focus-visible:outline-2 focus-visible:outline-focus max-lg:min-h-11',
-        inline ? 'w-full' : 'w-32 shrink-0',
+        inline ? 'w-full' : 'w-36 shrink-0',
         any ? 'ring-history' : 'ring-rule-strong',
       )}
     >

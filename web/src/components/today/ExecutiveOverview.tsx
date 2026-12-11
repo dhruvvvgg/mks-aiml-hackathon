@@ -92,7 +92,7 @@ export function ExecutiveOverview() {
   return (
     <Panel
       variant="primary"
-      title="Demand and forecast timeline"
+      title={modeId === 'revenue' ? 'Revenue and forecast timeline (USD)' : 'Demand and forecast timeline (units)'}
       description={sel.active ? 'Follows the filters. History is reconstructed demand; the forecast is P50 with its P10 to P90 band.' : 'All products, regions and customers. History is reconstructed demand; the forecast is P50 with its P10 to P90 band.'}
       hint={readMore}
       actions={modes.length > 1 ? <Segmented label="Chart values" value={modeId} options={modes.map((m) => ({ value: m.id, label: m.label }))} onChange={setModeId} /> : undefined}

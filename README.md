@@ -17,6 +17,8 @@ Scored on a rolling-origin backtest. Five origins (2023-04, 2023-10, 2024-04, 20
 | WAPE of monthly company totals | 3.65% | 8.14% |
 | P10 to P90 coverage (target 80%) | 81.8% | |
 
+Row WAPE is the sum of absolute forecast errors divided by the sum of actual demand, over all rows; a row is one SKU in one region in one month. Company-total monthly WAPE sums the rows per origin and month first, then takes WAPE of those totals. Bias is forecast total minus actual total, divided by actual total; negative means under-forecasting. Coverage is the share of actual values that fall inside the 80% range (P10 to P90).
+
 ![Company-total demand: history and forecast with P10 to P90 range](docs/figures/company_total.png)
 
 The result holds when any single origin is dropped: row WAPE stays between 0.2704 and 0.2752, bias between -1.6% and +0.1%, and the gain over seasonal naive between 0.089 and 0.094. Interval multipliers refitted without an origin cover 79.6% to 82.6% of that origin's actuals, so the ranges are calibrated rather than just wide (`docs/generated/VALIDATION.md`, section 3).
@@ -87,7 +89,7 @@ The lifecycle rules barely move WAPE because the backtest has few such rows. The
 
 ## What a planner gets
 
-The dashboard and [docs/INSIGHTS.md](docs/INSIGHTS.md) turn the forecast into owned actions, each with its size, confidence and source file. The action table holds 56 series with $52.3M of value at risk. The top five:
+The dashboard and [docs/INSIGHTS.md](docs/INSIGHTS.md) turn the forecast into owned actions, each with its size, confidence and source file. The action table holds 56 series with $52.3M of value at risk: for each series, the units at risk times the assumed price, summed over the 56. It is a ranking measure, not money at stake. The top five:
 
 | Series | Risk | Units at risk | Value at risk | Owner |
 |---|---|---|---|---|
@@ -155,7 +157,7 @@ Each rule in section 3 of the problem statement (`data/raw/problem_statement.pdf
 ## Limits
 
 - **The 2021-22 unlisted stockout estimate** (+23,284 units) can't be tested directly, because those months have no listed value to hide.
-- **11.5% of series** forecast worse than seasonal naive (`outputs/review/val_series_vs_snaive.parquet`).
+- **11.5% of series-origin pairs** (1,699 of 14,729) have a 19-month absolute error higher than seasonal naive's; at the latest origin (2025-03) it is 15.9%. Those pairs carry 14.8% of all absolute error, and their extra error over seasonal naive is 2.1% of all absolute error (`outputs/review/val_series_vs_snaive.parquet`).
 - **Aggregate ranges are conservative.** They are nominal 80% ranges that held the actual 85.3% to 87.6% of the time, depending on the level. The headline is row coverage, 81.8%.
 - **EV and launches** carry the highest error: WAPE 0.326 and 0.648.
 - **The forecast is conditional on the provided macro path.** Its backtest gain does not survive when only macro values known at each origin are used; then the total is about 2.1% high.
@@ -163,7 +165,7 @@ Each rule in section 3 of the problem statement (`data/raw/problem_statement.pdf
 ## How it is checked
 
 - `make verify` clones the repo fresh, rebuilds everything from the raw CSVs and byte-compares the key outputs, `submission.csv` included.
-- 345 Python tests cover the cleaning rules, leakage, outputs and the submission format. 578 Playwright tests cover the dashboard.
+- 349 Python tests cover the cleaning rules, leakage, outputs and the submission format. 598 Playwright tests and 86 unit tests cover the dashboard.
 - Every figure in the docs and on the dashboard is checked against its source file (`outputs/number_audit.json`, `outputs/app/dashboard_audit.json`).
 - `docs/FREEZE.md` lists the md5 of every frozen output and names the verified commit behind `submission.csv`. This snapshot is labelled `submission-v2` (the dashboard manifest's freeze tag). `submission-final` (git tag at cde7677) is the earlier non-macro snapshot, superseded by `submission-v2`.
 - Every modelling and cleaning choice is logged with its evidence and the alternatives considered in [docs/DECISIONS.md](docs/DECISIONS.md).

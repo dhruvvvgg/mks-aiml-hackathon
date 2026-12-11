@@ -87,6 +87,7 @@ is the sprint 2 LightGBM hybrid (`hybrid_lgb`).
    the flat level (PMI 2.74x, PMI + orders 2.47x, auto production 1.82x, all five indicators 5.91x,
    macro as of the origin 2.33x). The earlier wording "2-6x" overstated the low end (1.82x).
    Only the 19-month horizon was tested, so nothing here says how macro behaves at other horizons.
+   Superseded by D89 (2026-11-29): the published P50 is conditional on the macro path in macro_indicators.csv.
 5. **Repair, never delete; never guess** (D03-D11). Each error mechanism has an exact signature;
    ambiguous labels go to an unresolved bucket (14 rows).
 
