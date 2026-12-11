@@ -131,8 +131,8 @@ export const config = {
    * filters when there are contextStripMinPx left beside them; with less it is one "i" button with a popover.
    */
   toolbar: {
-    inlineFiltersMinPx: 770,
-    contextStripMinPx: 380,
+    inlineFiltersMinPx: 850,
+    contextStripMinPx: 430,
     titleScrollPx: 56,
     /** Mirrors --spacing-toolbar in globals.css: the section menu sticks right under it. */
     heightPx: 56,
